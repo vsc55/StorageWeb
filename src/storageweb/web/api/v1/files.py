@@ -14,6 +14,7 @@ from flask import abort, g, request
 from .... import patterns
 from ....core import backends, files as files_core, quota, storage, trash
 from ....core.audit.details import detail_of, pair
+from ....core.files import locks
 from ....core.safe_paths import NameNotAllowed, PathError, safe_filename
 from ....i18n import _
 from ...context import get_db, settings
@@ -57,11 +58,12 @@ def files(address, path):
     audit_path("folder_listed", r, rel)
     space = storage.space_of(r, rel)
     q = quota.status(r)
+    locks_of = locks.in_folder(get_db(), r, rel)
     return {**_of_entry(r, rel, entry), "permissions": sorted(root_perms(r)),
             "space": {k: space[k] for k in ("unlimited", "total", "free") if k in space} if space else None,
             "quota": {"used": q["used"], "limit": q["limit"], "size_complete": q["size_complete"]} if q else None,
             "total": len(children), "offset": offset,
-            "entries": [_of_child(r, c) for c in children[offset:offset + limit]]}
+            "entries": [_of_child(r, c, locks_of) for c in children[offset:offset + limit]]}
 
 
 def _post_into(address: str, path: str):
@@ -79,7 +81,7 @@ def _post_into(address: str, path: str):
         name = safe_filename(data["folder"])
         new_rel = backends.join_rel(rel, name)
         storage.check_visible_name(settings(), new_rel)
-        r["backend"].mkdir(new_rel)
+        files_core.make_folder(get_db(), r, new_rel)
     except NameNotAllowed as exc:
         abort(400, description=exc.message)
     except FileExistsError:
@@ -101,7 +103,7 @@ def _upload_files(r: dict, rel: str):
         if not item or not item.filename:
             continue
         try:
-            final, size = files_core.receive(cfg, r, rel, item.filename, item.save)
+            final, size = files_core.receive(get_db(), cfg, r, rel, item.filename, item.save)
         except files_core.UploadRefused as exc:
             if exc.reason == "quota_exceeded":
                 audit_path("quota_exceeded", r, backends.join_rel(rel, exc.name), detail_of(size=exc.size))
@@ -151,7 +153,7 @@ def _patch(address: str, path: str):
         new_rel = files_core.transfer_item(get_db(), settings(), g.user, r, rel, dst_root, dst_dir, move=True,
                                            ip=client_ip())
     except files_core.FilesError as exc:
-        abort(409, description=exc.message)
+        abort(exc.status, description=exc.message)
     return _stored(dst_root, new_rel)
 
 

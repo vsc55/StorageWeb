@@ -14,7 +14,8 @@ Seguridad (ver ``guards._load_dav_user``):
 - Rutas y nombres por ``clean_rel``/``safe_filename``: nada sale de la carpeta.
 - Los archivos se sirven como adjunto y con ``Content-Security-Policy: sandbox``.
 
-Clase DAV 1: sin bloqueos (``LOCK`` es 405). Se anuncia solo lo que se cumple (ADR 0028).
+Clase DAV 1 y 2: con bloqueos de verdad (``dav_locks.py``, ADR 0028). Con «Solo lectura para todos» se anuncia la 1:
+nadie puede bloquear, y macOS monta la unidad en solo lectura.
 """
 from __future__ import annotations
 
@@ -22,7 +23,7 @@ import hashlib
 import mimetypes
 import urllib.parse
 import xml.etree.ElementTree as ET
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from email.utils import format_datetime
@@ -45,9 +46,8 @@ from ..guards import (REASON_HEADER, audit_path, deny, request_via, require_perm
 bp = Blueprint("dav", __name__, url_prefix="/dav")
 
 
-METHODS = ["OPTIONS", "PROPFIND", "PROPPATCH", "GET", "HEAD", "PUT", "DELETE", "MKCOL", "COPY", "MOVE"]
-NOT_YET = ["LOCK", "UNLOCK"]     # llegan hasta aquí para contestar qué se puede hacer, no como si no existieran
-DAV_HEADERS = {"DAV": "1", "MS-Author-Via": "DAV", "Allow": ", ".join(METHODS)}
+METHODS = ["OPTIONS", "PROPFIND", "PROPPATCH", "GET", "HEAD", "PUT", "DELETE", "MKCOL", "COPY", "MOVE", "LOCK",
+           "UNLOCK"]
 MAX_XML_BYTES = 1024 * 1024  # el cuerpo de PROPFIND, PROPPATCH y MKCOL: unas líneas de XML
 XML = "application/xml; charset=utf-8"
 SW_NAMESPACE = "urn:storageweb"
@@ -56,6 +56,14 @@ _PREFIXES = {"DAV:": "", SW_NAMESPACE: "sw:"}     # espacio de nombres -> cómo 
 
 
 # --------------------------------------------------------------------------- utilidades
+
+def _read_only() -> bool:
+    return bool(settings()["security"].get("webdav_read_only"))
+
+
+def _dav_class() -> str:
+    return "1" if _read_only() else "1, 2"
+
 
 def _xml(body: str, status: int = 207, headers: dict | None = None) -> Response:
     return Response('<?xml version="1.0" encoding="utf-8"?>\n' + body, status=status, mimetype="application/xml",
@@ -171,7 +179,7 @@ def _authenticate():
 def _dav_on_site_root(response):
     """Windows pregunta ``OPTIONS /`` antes de conectar una unidad: se le dice que hay WebDAV."""
     if request.method == "OPTIONS" and request.path == "/":
-        response.headers.update({"DAV": DAV_HEADERS["DAV"], "MS-Author-Via": "DAV"})
+        response.headers.update({"DAV": _dav_class(), "MS-Author-Via": "DAV"})
     return response
 
 
@@ -258,6 +266,14 @@ def _response(href: str, props: dict[str, str], wanted: list[tuple[str, str]] | 
 HIDDEN_HEADER = "X-StorageWeb-Hidden"
 
 
+def locked_response(exc) -> Response:
+    """423 porque está en uso (``files.LockedError``), con cuál es (RFC 4918, 16)."""
+    root_ref, rel = _split((request.view_args or {}).get("path", ""))
+    href = _href({"address": root_ref}, rel) if root_ref else _href()
+    return _xml(f'<d:error xmlns:d="DAV:"><d:lock-token-submitted><d:href>{escape(href)}</d:href>'
+                "</d:lock-token-submitted></d:error>", exc.status)
+
+
 def _hidden_response(status: int) -> Response:
     return Response(f"{status} {'Not Found' if status == 404 else 'Forbidden'}\n", status=status,
                     mimetype="text/plain", headers={HIDDEN_HEADER: "1"})
@@ -298,12 +314,13 @@ def _propfind(root: dict, rel: str) -> Response:
         abort(404)
     name = backends.name_of(rel) or str(root["label"])
     folder_quota = _quota_props(root) if _wants_quota(wanted) else {}  # la de la carpeta, para cada subcarpeta
+    lock_props = dav_locks.props(root, rel, wanted, whole=entry.is_dir and _depth() == "infinity")
     responses = [_response(_href(root, rel, entry.is_dir),
                            {**_props(name, entry.is_dir, entry.size, entry.mtime, entry),
                             **({} if rel else {ROOT_KEY_PROP: root["key"]}),
-                            **(folder_quota if entry.is_dir else {})}, wanted)]
+                            **(folder_quota if entry.is_dir else {}), **lock_props(rel)}, wanted)]
     if entry.is_dir and _depth() == "infinity":
-        return _whole(root, rel, responses, wanted, folder_quota)
+        return _whole(root, rel, responses, wanted, folder_quota, lock_props)
     if entry.is_dir and _depth() == "1":
         try:
             # Siempre con los que empiezan por punto: `storage.show_dotfiles` es una preferencia de la web, y
@@ -313,18 +330,20 @@ def _propfind(root: dict, rel: str) -> Response:
             abort(502)
         for child in children:
             child_entry = backends.Entry(child["name"], child["is_dir"], child["size"], child["mtime"])
-            responses.append(_child_response(root, child["rel"], child_entry, wanted, folder_quota))
+            responses.append(_child_response(root, child["rel"], child_entry, wanted, folder_quota,
+                                             lock_props(child["rel"])))
     return _multistatus(responses)
 
 
 def _child_response(root: dict, rel: str, entry, wanted: list[tuple[str, str]] | None,
-                    folder_quota: dict[str, str]) -> str:
+                    folder_quota: dict[str, str], lock_props: dict[str, str]) -> str:
     props = _props(entry.name, entry.is_dir, entry.size, entry.mtime, entry)
-    return _response(_href(root, rel, entry.is_dir), {**props, **(folder_quota if entry.is_dir else {})}, wanted)
+    return _response(_href(root, rel, entry.is_dir), {**props, **(folder_quota if entry.is_dir else {}), **lock_props},
+                     wanted)
 
 
 def _whole(root: dict, rel: str, responses: list[str], wanted: list[tuple[str, str]] | None,
-           folder_quota: dict[str, str]) -> Response:
+           folder_quota: dict[str, str], lock_props: Callable[[str], dict[str, str]]) -> Response:
     """Una carpeta con todo lo de dentro (``Depth: infinity``) en una respuesta, para quien sincroniza: pedirla carpeta
     a carpeta son cientos de peticiones. Lleva su versión (``ETag``): con ella en ``If-None-Match``, si nada ha
     cambiado, 412 sin cuerpo (RFC 9110: el 304 es solo de ``GET`` y ``HEAD``). Lo que no se lista
@@ -340,11 +359,13 @@ def _whole(root: dict, rel: str, responses: list[str], wanted: list[tuple[str, s
         abort(502)
     # La versión sale de los archivos y de lo que se pide, no del XML: si nada ha cambiado, no se escribe. Sin la
     # fecha de las carpetas: la cambia lo de dentro, que ya cuenta, y Windows la da con retraso al listar
-    seen = [(child_rel, entry.size, 0 if entry.is_dir else entry.mtime) for child_rel, entry in found]
+    seen = [(child_rel, entry.size, 0 if entry.is_dir else entry.mtime, lock_props(child_rel))
+            for child_rel, entry in found]
     version = hashlib.sha256(repr((_href(root, rel), wanted, folder_quota, seen)).encode()).hexdigest()
     if request.if_none_match.contains(version):
         return _empty(412, {"ETag": f'"{version}"'})
-    responses += [_child_response(root, child_rel, entry, wanted, folder_quota) for child_rel, entry in found]
+    responses += [_child_response(root, child_rel, entry, wanted, folder_quota, lock_props(child_rel))
+                  for child_rel, entry in found]
     resp = _multistatus(responses)
     resp.set_etag(version)
     return resp
@@ -355,6 +376,7 @@ def _proppatch(root: dict, rel: str) -> Response:
     _require(root, "upload")
     if _stat(root, rel) is None:
         abort(404)
+    files_core.require_free(get_db(), root, rel)
     body = _body()
     names = []
     if body.strip():
@@ -412,7 +434,7 @@ def _mkcol(root: dict, rel: str) -> Response:
     if not root["backend"].is_dir(backends.parent_rel(rel)):
         abort(409)
     try:
-        root["backend"].mkdir(rel)
+        files_core.make_folder(get_db(), root, rel)
     except FileExistsError:
         abort(405)
     except backends.BackendError:
@@ -559,7 +581,8 @@ def _copy_move(root: dict, rel: str, move: bool) -> Response:
 # --------------------------------------------------------------------------- reparto
 
 def _options() -> Response:
-    return _empty(200, {**DAV_HEADERS, "Content-Length": "0"})
+    return _empty(200, {"DAV": _dav_class(), "MS-Author-Via": "DAV", "Allow": ", ".join(METHODS),
+                        "Content-Length": "0"})
 
 
 def _folder_page() -> Response:
@@ -568,7 +591,7 @@ def _folder_page() -> Response:
 
 
 # Lo que cambia algo (lo que «Solo lectura para todos» rechaza)
-WRITE_METHODS = frozenset({"PUT", "MKCOL", "DELETE", "COPY", "MOVE", "PROPPATCH"})
+WRITE_METHODS = frozenset({"PUT", "MKCOL", "DELETE", "COPY", "MOVE", "PROPPATCH", "LOCK"})
 
 
 @takes_files("PUT")
@@ -578,25 +601,32 @@ def dav(path: str = ""):
     method = request.method
     if method == "OPTIONS":
         return _options()
-    if method in NOT_YET:
-        return _empty(405, DAV_HEADERS)
     root_ref, rel = _split(path)
     if not root_ref:
         if method == "PROPFIND":
             return _propfind_top()
         if method in ("GET", "HEAD"):
             return _folder_page()
-        if method == "PROPPATCH":
+        if method in ("PROPPATCH", "LOCK", "UNLOCK"):
             abort(403)
         abort(405)
     if storage.is_hidden(settings(), rel):  # oculto para todos: no existe, y no se puede crear
-        return _hidden_response(403 if method in ("PUT", "MKCOL") else 404)
+        return _hidden_response(403 if method in ("PUT", "MKCOL", "LOCK") else 404)
     root = _root(root_ref)
-    if method in WRITE_METHODS and settings()["security"].get("webdav_read_only"):
+    if method in WRITE_METHODS and _read_only():
         # API y WebDAV → Unidad de red → «Solo lectura para todos»: se ve y se descarga, nada más
         deny(403, "read_only", _("WebDAV is read-only."))
+    with dav_locks.presented(root, rel):
+        return _answer(method, root, rel)
+
+
+def _answer(method: str, root: dict, rel: str) -> Response:
     if method == "PROPFIND":
         return _propfind(root, rel)
+    if method == "LOCK":
+        return dav_locks.lock(root, rel)
+    if method == "UNLOCK":
+        return dav_locks.unlock(root, rel)
     if method in ("GET", "HEAD"):
         entry = _stat(root, rel)
         if entry is None:
@@ -620,5 +650,7 @@ def dav(path: str = ""):
     abort(405)
 
 
-bp.add_url_rule("/", "root", dav, methods=METHODS + NOT_YET, provide_automatic_options=False, strict_slashes=False)
-bp.add_url_rule("/<path:path>", "item", dav, methods=METHODS + NOT_YET, provide_automatic_options=False)
+bp.add_url_rule("/", "root", dav, methods=METHODS, provide_automatic_options=False, strict_slashes=False)
+bp.add_url_rule("/<path:path>", "item", dav, methods=METHODS, provide_automatic_options=False)
+
+from . import dav_locks  # noqa: E402 (usa lo de este módulo)

@@ -9,8 +9,10 @@ from flask import Blueprint, abort, g, request, url_for
 
 from ....core import backends
 from ....core import uploads as uploads_core
+from ....core.files import locks
 from ....clock import iso_from_ts
 from ....i18n import _
+from ...context import get_db
 from ...downloads import etag
 from ...guards import (rel_or_404, require_perms, require_write, root_or_404,  # noqa: F401 (require_write: los módulos)
                        stat_or_502)
@@ -68,13 +70,22 @@ def _entry(root: dict, rel: str, name: str, is_dir: bool, size: int, mtime: floa
     return out
 
 
+def _in_use(rows: list) -> dict | None:
+    """Quién lo tiene en uso desde la unidad de red y hasta cuándo (core/files/locks.py), o ``None``."""
+    return {"username": rows[0]["username"], "expires_at": rows[0]["expires_at"]} if rows else None
+
+
 def _of_entry(root: dict, rel: str, entry) -> dict:
-    return _entry(root, rel, backends.name_of(rel) or str(root["label"]), entry.is_dir, entry.size, entry.mtime, entry)
+    name = backends.name_of(rel) or str(root["label"])
+    return {**_entry(root, rel, name, entry.is_dir, entry.size, entry.mtime, entry),
+            "in_use": _in_use(locks.covering(get_db(), root, rel))}
 
 
-def _of_child(root: dict, child: dict) -> dict:
+def _of_child(root: dict, child: dict, locks_of) -> dict:
+    """Uno de un listado; ``locks_of``: lo de :func:`locks.in_folder`."""
     e = backends.Entry(child["name"], child["is_dir"], child["size"], child["mtime"])
-    return _entry(root, child["rel"], child["name"], child["is_dir"], child["size"], child["mtime"], e)
+    return {**_entry(root, child["rel"], child["name"], child["is_dir"], child["size"], child["mtime"], e),
+            "in_use": _in_use(locks_of(child["rel"]))}
 
 
 def _stored(root: dict, rel: str) -> dict:

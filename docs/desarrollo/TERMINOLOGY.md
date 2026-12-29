@@ -63,6 +63,7 @@ Los textos se escriben en inglés y se traducen al español ([Textos y traduccio
 | disabled | desactivado (desactivar, activar) | Cuenta, grupo, token, método de inicio de sesión o servidor de VS Code que se conserva pero no da acceso | deshabilitado / habilitado | Las directivas de Windows dicen *Habilitada* y *Deshabilitada* |
 | off | apagado (apagar, encender) | Función, ajuste, tarea o canal que no se usa | desactivado | La verificación en dos pasos se activa y se desactiva |
 | blocked | bloqueado | Dirección o cuenta que no puede entrar durante un tiempo | baneado | `banned` en el código y la API, para las direcciones |
+| in use | en uso | Archivo o carpeta que un programa tiene abierto por la unidad de red: nadie más lo cambia hasta que lo suelta o caduca | bloqueado | `lock` en el código, y «bloqueo de WebDAV» en la documentación técnica |
 | locked | fijado | Ajuste puesto en config.json o en el entorno: no se cambia en la web | bloqueado | |
 | allow list | lista de permitidas | Direcciones que nunca se bloquean | lista blanca | |
 | offense | infracción | Cada fallo de una dirección que cuenta para bloquearla | falta | |

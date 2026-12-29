@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-29 15:14+0100\n"
+"POT-Creation-Date: 2026-12-29 15:35+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -5671,6 +5671,11 @@ msgstr ""
 
 #: storageweb/core/audit/sentences.py
 #, python-format
+msgid "released %(target)s, which was in use"
+msgstr ""
+
+#: storageweb/core/audit/sentences.py
+#, python-format
 msgid "created the folder %(target)s"
 msgstr ""
 
@@ -7250,6 +7255,19 @@ msgstr ""
 
 #: storageweb/core/credentials/uses.py
 msgid "Email of the notifications"
+msgstr ""
+
+#: storageweb/core/files/locks.py
+#, python-format
+msgid "«%(name)s» is in use by %(user)s until %(time)s, from the network drive."
+msgstr ""
+
+#: storageweb/core/files/locks.py
+msgid "Someone is moving or deleting this right now: try again in a moment."
+msgstr ""
+
+#: storageweb/core/files/locks.py
+msgid "Too many files in use at once: close some first."
 msgstr ""
 
 #: storageweb/core/files/page.py
@@ -12190,6 +12208,11 @@ msgid "Read only for everyone"
 msgstr ""
 
 #: storageweb/settings/fields/security.py storageweb/web/templates/admin/settings/apps/_drive.html
+#: storageweb/web/views/settings/security_forms.py
+msgid "Keep a file in use for at most (minutes)"
+msgstr ""
+
+#: storageweb/settings/fields/security.py storageweb/web/templates/admin/settings/apps/_drive.html
 msgid "Networks it can be used from"
 msgstr ""
 
@@ -13537,6 +13560,10 @@ msgid "Send smaller files, or fewer at once."
 msgstr ""
 
 #: storageweb/web/errors.py
+msgid "Wait until it is closed there, or ask that person to close it."
+msgstr ""
+
+#: storageweb/web/errors.py
 msgid "It changed outside StorageWeb: it cannot be opened until an administrator checks it."
 msgstr ""
 
@@ -13558,6 +13585,14 @@ msgstr ""
 
 #: storageweb/web/errors.py
 msgid "The server is busy"
+msgstr ""
+
+#: storageweb/web/errors.py storageweb/web/templates/admin/access/folder.html
+#: storageweb/web/templates/admin/locations/disk.html
+#: storageweb/web/templates/admin/locations/index.html
+#: storageweb/web/templates/admin/settings/auth/saml.html
+#: storageweb/web/templates/admin/users/_macros.html
+msgid "In use"
 msgstr ""
 
 #: storageweb/web/errors.py
@@ -16134,6 +16169,10 @@ msgstr ""
 msgid "It was already revoked."
 msgstr ""
 
+#: storageweb/web/api/v1/locks.py
+msgid "It is not in use."
+msgstr ""
+
 #: storageweb/web/api/v1/search.py
 msgid "«q» is required."
 msgstr ""
@@ -16351,6 +16390,11 @@ msgstr ""
 
 #: storageweb/web/guards/file_access.py
 msgid "It already exists."
+msgstr ""
+
+#: storageweb/web/guards/file_access.py
+#, python-format
+msgid "Only %(user)s or an administrator can release it."
 msgstr ""
 
 #: storageweb/web/guards/gates.py
@@ -17825,13 +17869,6 @@ msgstr ""
 #: storageweb/web/templates/admin/access/folder.html
 #, python-format
 msgid "It only warns (from 90%% and when exceeded)."
-msgstr ""
-
-#: storageweb/web/templates/admin/access/folder.html storageweb/web/templates/admin/locations/disk.html
-#: storageweb/web/templates/admin/locations/index.html
-#: storageweb/web/templates/admin/settings/auth/saml.html
-#: storageweb/web/templates/admin/users/_macros.html
-msgid "In use"
 msgstr ""
 
 #: storageweb/web/templates/admin/access/folder.html
@@ -25499,6 +25536,12 @@ msgstr ""
 
 #: storageweb/web/templates/admin/settings/apps/_drive.html
 msgid ""
+"Whoever opens a document from the network drive has it to themselves until they close it. If "
+"their program hangs, the rest wait this long."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/apps/_drive.html
+msgid ""
 "An address or a network (CIDR) and Enter to add it. Empty = from anywhere. Useful to leave it "
 "only for the office or the VPN."
 msgstr ""
@@ -31951,6 +31994,7 @@ msgid "«It is correct» for everything inside it"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/integrity/_pending_review.html
+#: storageweb/web/templates/files/browse.html
 msgid "Release"
 msgstr ""
 
@@ -38220,6 +38264,10 @@ msgid ""
 "identical copies below."
 msgstr ""
 
+#: storageweb/web/templates/files/browse.html
+msgid "Release it? Whoever has it open may not be able to save what they are doing."
+msgstr ""
+
 #: storageweb/web/templates/files/edit.html
 #, python-format
 msgid "Editing %(name)s"
@@ -40244,6 +40292,11 @@ msgid "write error"
 msgstr ""
 
 #: storageweb/web/views/files.py
+#, python-format
+msgid "In use by %(user)s until %(time)s, from the network drive."
+msgstr ""
+
+#: storageweb/web/views/files.py
 msgid "Your file browser was changed somewhere else: here is how it is now."
 msgstr ""
 
@@ -40261,6 +40314,14 @@ msgstr ""
 
 #: storageweb/web/views/files.py
 msgid "Renamed."
+msgstr ""
+
+#: storageweb/web/views/files.py
+msgid "Released: it can be changed again."
+msgstr ""
+
+#: storageweb/web/views/files.py
+msgid "It was not in use any more."
 msgstr ""
 
 #: storageweb/web/views/files.py
@@ -40959,6 +41020,10 @@ msgstr ""
 
 #: storageweb/web/views/links/public.py
 msgid "Wrong password."
+msgstr ""
+
+#: storageweb/web/views/links/public.py
+msgid "The folder is in use: try again later."
 msgstr ""
 
 #: storageweb/web/views/mfa/login.py

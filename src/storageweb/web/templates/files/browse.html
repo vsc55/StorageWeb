@@ -305,6 +305,15 @@
         <p>{{ _("It changed or appeared outside StorageWeb, or no longer matches its fingerprint (Integrity). Nobody can open, download, move, copy, rename or delete it until an administrator releases it.") }}</p>
         <p class="quarantine-analyze">{{ _("You can analyze it: download it to look at it (it is recorded in the audit log) and see its identical copies below.") }}</p>
       </div>
+      {# En uso desde la unidad de red: quién, y soltarlo si puede (app.js) #}
+      <div class="details-in-use" id="details-in-use" role="status" hidden>
+        <span></span>
+        <form method="post" action="" class="js-confirm" data-quiet data-confirm-tone="warn" data-confirm-ok="{{ _('Release') }}"
+              data-confirm="{{ _('Release it? Whoever has it open may not be able to save what they are doing.') }}">
+          <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+          <button type="submit" class="btn btn-small"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-unlock"></use></svg>{{ _("Release") }}</button>
+        </form>
+      </div>
       <div class="details-actions">
         <a class="btn btn-primary btn-block" id="details-open" href="#"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-open"></use></svg>{{ _("Open") }}</a>
         {% if can_download %}<a class="btn btn-primary btn-block" id="details-download" href="#"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-download"></use></svg>{{ _("Download") }}</a>{% endif %}

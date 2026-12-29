@@ -802,3 +802,30 @@ test("buscar: los resultados llegan en segundo plano, el panel del resultado ens
   assert.equal(await conds(), before);
   noErrors(page);
 });
+
+test("en uso: el explorador abierto lo marca solo, dice quién y se libera sin recargar", async () => {
+  await page.go(`${BASE}/f/home/`);
+  await page.waitFor("!!SW.live.state()");
+  // Otro programa lo abre por la unidad de red, con un token de la misma persona
+  const token = await page.evaluate(`SW.fetch('/profile/tokens', { method: 'POST',
+    body: new URLSearchParams({ label: 'Office', scope: 'write', days: '30' }) })
+    .then((r) => r.text()).then((said) => (/sw_[A-Za-z0-9_-]{20,}/.exec(said) || [''])[0])`);
+  assert.ok(token, "el token recién creado se enseña una vez");
+  const locked = await fetch(`${BASE}/dav/home/texto.txt`, { method: "LOCK", headers: { authorization: `Bearer ${token}`, depth: "0" },
+    body: '<d:lockinfo xmlns:d="DAV:"><d:lockscope><d:exclusive/></d:lockscope><d:locktype><d:write/></d:locktype></d:lockinfo>' });
+  assert.equal(locked.status, 200);
+  const row = "document.querySelector('tr.file-row[data-name=\"texto.txt\"]')";
+  await page.evaluate("window.__misma = 1; SW.live.ask()");
+  await page.waitFor(`!!${row}.querySelector('.mark-in-use')`);
+  await page.evaluate(`${row}.querySelector('td.num, td.col-date').click()`);
+  const box = "document.getElementById('details-in-use')";
+  assert.equal(await page.evaluate(`${box}.hidden`), false);
+  assert.match(await page.evaluate(`${box}.querySelector('span').textContent`), /^En uso por .+ hasta las /);
+  await page.evaluate(`${box}.querySelector('button').click()`);
+  await page.waitFor("document.querySelector('dialog.sw-modal[open]')");
+  await page.evaluate("document.querySelector('dialog.sw-modal[open] button[value=ok]').click()");
+  await page.waitFor(`!${row}.querySelector('.mark-in-use')`);
+  assert.equal(await page.evaluate(`${box}.hidden`), true);
+  assert.equal(await page.evaluate("window.__misma"), 1, "sin recargar");
+  noErrors(page);
+});

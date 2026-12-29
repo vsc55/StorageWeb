@@ -19,7 +19,7 @@ from flask import Blueprint, abort, g, request
 
 from ... import metrics
 
-from ...core import backends, storage
+from ...core import backends, files, storage
 from ...core import uploads as core
 from ...core import quota
 from ...core.audit.details import detail_of
@@ -149,7 +149,7 @@ def _make_folders(root: dict, dir_rel: str, subpath: str) -> str:
             if "mkdir" not in perms:
                 abort(403, description=_("You are not allowed to create folders here"))
             try:
-                root["backend"].mkdir(current)
+                files.make_folder(get_db(), root, current)
             except (FileExistsError, backends.BackendError):
                 if not root["backend"].is_dir(current):   # otra subida de la misma carpeta pudo crearla antes
                     raise
@@ -199,6 +199,7 @@ def init():
     with _quota_errors(root, backends.join_rel(dir_rel, name), size):
         quota.check(root, settings(), size + waiting)
     core.check_space(root["backend"], dir_rel, size)
+    files.require_free(get_db(), root, backends.join_rel(dir_rel, name), member=True)
 
     upload_id = secrets.token_hex(16)
     staging = root["backend"].staging_dir(dir_rel)  # junto al destino si es local; si no, <data_dir>/uploads
@@ -253,7 +254,8 @@ def complete(upload_id: str):
         core.delete(get_db(), upload_id)
         raise
     with room:
-        final = core.finalize(part, root["backend"], dir_rel, row["name"], row["size"])
+        final = core.finalize(part, root["backend"], dir_rel, row["name"], row["size"],
+                              check=lambda new: files.require_free(get_db(), root, new, member=True))
     metrics.inc("storageweb_upload_bytes_total", row["size"], via=request_via())
     core.delete(get_db(), upload_id)
     audit_path("upload", root, final, detail_of(size=row["size"]))

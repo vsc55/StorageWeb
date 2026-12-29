@@ -20,17 +20,19 @@ from ...core import browse as browse_core
 from ...core import files as files_core
 from ...core import quota
 from ...core.audit.details import detail_of, pair
+from ...core.files import locks
 from ...core.finder import duplicates as finder_dups
 from ...core.permissions import PERMISSION_LABELS
 from ...core.safe_paths import NameNotAllowed, PathError, safe_filename
-from ...i18n import _, format_size, ngettext
-from ..context import boot_config, get_db, people_for, person, settings, vscode_link
+from ...i18n import _, format_size, format_time, ngettext
+from ..context import boot_config, get_db, people_for, person, person_name, settings, vscode_link
 from ...settings.errors import UserError
 from .. import live
 from ..downloads import send_entry, zip_response
 from ..forms import choice, flash_outcome, page_of
 from ..guards import (audit_event, audit_path, client_ip, login_required, rel_or_404, request_via, require_dir, require_perms, require_transfer_perms, require_unblocked,
-                      require_write, root_or_404, root_perms, safe_next, stat_or_502, transfer_guard, wants_json)
+                      release_locks, require_write,
+                      root_or_404, root_perms, safe_next, stat_or_502, transfer_guard, wants_json)
 from ..receiving import before_body, takes_files
 from ...clock import iso_from_ts
 
@@ -81,6 +83,15 @@ def _thumbable(name: str) -> bool:
 
 def _back(root: dict, rel: str):
     return redirect(url_for("files.browse", address=root["address"], path=rel))
+
+
+def _in_use(held: list) -> dict:
+    """Lo que dice el explorador de algo en uso desde la unidad de red: quién, hasta cuándo y si esta persona puede
+    soltarlo (core/files/locks.py)."""
+    first = held[0]
+    return {"text": _("In use by %(user)s until %(time)s, from the network drive.",
+                      user=person_name(first["username"], id=first["user_id"]), time=format_time(first["expires_at"])),
+            "can_release": any(locks.can_release(g.user, lock) for lock in held)}
 
 
 def _file(address: str, path: str, *perms: str, analysis: bool = False) -> tuple[dict, str, backends.Entry]:
@@ -204,9 +215,11 @@ def browse(address, path):
     if "copies" in layout["visible_columns"] and every is None:
         _with_copies(r, facts)
     from ...core import integrity  # noqa: PLC0415
+    locks_of = locks.in_folder(get_db(), r, rel)
     rows = {"root": r, "rows": shown, "perms": _perms(r), "viewable": _viewable, "facts": facts,
             "blocked": integrity.blocked(get_db(), settings(), r, [e["rel"] for e in shown if not e["is_dir"]]),
             "can_analyze": integrity.can_analyze(settings(), g.user),
+            "in_use": {e["rel"]: _in_use(held) for e in shown if (held := locks_of(e["rel"]))},
             "columns": layout["visible_columns"],
             "thumbable": _thumbable, "favorite_keys": favorite_keys,
             "focus": request.args.get("focus", ""),
@@ -363,7 +376,7 @@ def upload(address, path):
         if not item or not item.filename:
             continue
         try:
-            final, size = files_core.receive(cfg, r, rel, item.filename, item.save)
+            final, size = files_core.receive(get_db(), cfg, r, rel, item.filename, item.save)
         except files_core.UploadRefused as exc:
             if exc.reason == "quota_exceeded":
                 _audit("quota_exceeded", r, backends.join_rel(rel, exc.name), detail_of(size=exc.size))
@@ -401,7 +414,7 @@ def mkdir(address, path):
         name = safe_filename(request.form.get("name", ""))
         new_rel = backends.join_rel(rel, name)
         storage.check_visible_name(settings(), new_rel)
-        r["backend"].mkdir(new_rel)
+        files_core.make_folder(get_db(), r, new_rel)
         _audit("mkdir", r, new_rel)
         if _api():
             return jsonify(name=name, path=new_rel), 201
@@ -449,6 +462,21 @@ def rename(address, path):
     else:
         answer = None
     return answer or _back(r, parent)
+
+
+@bp.route("/release/<address>/<path:path>", methods=["POST"])
+@login_required
+def release(address, path):
+    """Suelta lo que alguien tiene en uso desde la unidad de red: quien lo tiene o un administrador."""
+    r = _root(address)
+    rel = _rel(path)
+    if not rel or _stat(r, rel) is None:
+        abort(404)
+    message = _("Released: it can be changed again.") if release_locks(r, rel) else _("It was not in use any more.")
+    if _api():
+        return jsonify(ok=True, message=message)
+    flash(message, "ok")
+    return _back(r, backends.parent_rel(rel))
 
 
 @bp.route("/delete/<address>/<path:path>", methods=["POST"])

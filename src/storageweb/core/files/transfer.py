@@ -8,7 +8,8 @@ from ...i18n import _
 from .. import audit, backends, quota, recent, storage
 from ..audit.details import detail_of
 from ..safe_paths import NameNotAllowed, PathError
-from .common import FilesError
+from . import locks
+from .common import FilesError, ItemInUse
 from .operations import relocating
 from .placing import place
 
@@ -139,6 +140,8 @@ def transfer_item(conn, cfg: dict, user, src_root: dict, raw: str, dst_root: dic
         raise FilesError(_("«%(name)s» no longer exists.", name=name)) from exc
     except NameNotAllowed as exc:
         raise FilesError(exc.message) from exc
+    except locks.LockedError as exc:
+        raise ItemInUse(exc.message) from exc
     except backends.BackendError as exc:
         raise FilesError(f"{name}: {exc}") from exc
     if move and size:

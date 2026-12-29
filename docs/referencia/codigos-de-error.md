@@ -24,6 +24,7 @@ Cuando StorageWeb deniega algo a un programa (la [unidad de red](../uso/unidad-d
 | `finite_depth` | 403 | (Unidad de red) Esa carpeta no se lista entera de una vez (`PROPFIND` sin `Depth` o con `Depth: infinity`): está en una ubicación remota o tiene demasiados archivos. Hay que pedirla carpeta a carpeta, con `Depth: 1` |
 | `locked` | 409 | (API de administración) Está en config.json o en el entorno: se cambia allí |
 | `integrity_blocked` | 423 | El archivo cambió o apareció fuera de StorageWeb o ya no coincide con su huella ([Integridad](../administracion/seguridad/integridad.md#bloqueados)): nadie, tampoco un administrador, lo descarga, abre, cambia, mueve, copia ni borra hasta que un administrador lo libere. Un enlace para compartir no lo dice: contesta 404 con la página genérica y la referencia `Q423` |
+| `in_use` | 423 | Alguien lo tiene abierto por la [unidad de red](../uso/unidad-de-red.md) (un bloqueo de WebDAV): el texto dice quién y hasta cuándo. Se puede cambiar cuando lo suelte. Un enlace para compartir no dice quién |
 | `too_large` | 413 | Supera el tamaño máximo de archivo (`uploads.max_file_size_mb`) |
 | `maintenance` | 503 | Se está restaurando una copia de seguridad: reintentar en un momento (`Retry-After`) |
 | `service_closed` | 503 | Un administrador cerró ese servicio para todos (la unidad de red, la API o los enlaces para compartir; *Seguridad → Bloqueos*): el texto dice por qué y hasta cuándo; reintentar más tarde |

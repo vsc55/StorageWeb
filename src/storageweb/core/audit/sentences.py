@@ -191,6 +191,7 @@ SENTENCES = {
     "link_cleaned": _l("deleted old links and their history"),
     "link_activity_exported": _l("downloaded the history of the link to %(target)s"),
     "edit": _l("edited %(target)s"),
+    "lock_released": _l("released %(target)s, which was in use"),
     "mkdir": _l("created the folder %(target)s"),
     "rename": _l("renamed %(target)s"),
     "move": _l("moved %(target)s"),

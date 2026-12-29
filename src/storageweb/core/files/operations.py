@@ -10,17 +10,18 @@ from __future__ import annotations
 import logging
 import threading
 import time
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
 from sqlite3 import Connection
 
 from ...clock import iso_ago
-from ...db.connection import connect, db_file
+from ...db.connection import connect, db_file, write_lock
 from ...db.repositories import pending_operations as repo
 from .. import audit, backends, favorites, links, people, quota, storage
 from ..audit.details import detail_of
 from ..safe_paths import PathError
+from . import locks
 from .paths import path_deleted, path_moved
 
 BEAT_SECONDS = 30.0
@@ -46,30 +47,43 @@ class Spots:
 def relocating(conn: Connection, user, src_root: dict, rel: str, dst_root: dict, new_rel: str, *, move: bool,
                replaces: bool = False) -> Iterator[Spots]:
     """Para mover, renombrar o copiar ``rel`` a la ruta exacta ``new_rel`` (``replaces``: encima de lo que hay). Al
-    salir bien, los favoritos, los enlaces y «Recientes» ya siguen a lo que se movió."""
+    salir bien, los favoritos, los enlaces y «Recientes» ya siguen a lo que se movió. ``locks.LockedError`` si algo de
+    lo que cambia está en uso."""
     spots = Spots(dst_root["backend"].beside(new_rel), dst_root["backend"].beside(new_rel))
-    if not move and not replaces:       # copiar a un sitio libre: lo más que deja un corte es una copia a medias
-        yield spots
-        return
-    with _noted(conn, MOVE if move else COPY, user, src_root, rel, dst_root, new_rel, spots if replaces else None):
+
+    def check() -> None:
+        if move:
+            locks.require_free(conn, src_root, rel, member=True, inside=True)
+        locks.require_free(conn, dst_root, new_rel, member=not replaces, inside=True)
+    with _noted(conn, MOVE if move else COPY, user, src_root, rel, dst_root, new_rel, spots if replaces else None,
+                check=check):
         yield spots
         if move:
             path_moved(conn, user, src_root["key"], rel, dst_root["key"], new_rel)
+            locks.drop(conn, src_root, rel)
 
 
 @contextmanager
 def deleting(conn: Connection, user, root: dict, rel: str) -> Iterator[None]:
-    """Para borrar ``rel``, también a la papelera. Lo que lo señalaba lo quita quien llama, dentro."""
-    with _noted(conn, DELETE, user, root, rel):
+    """Para borrar ``rel``, también a la papelera. Lo que lo señalaba lo quita quien llama, dentro.
+    ``locks.LockedError`` si está en uso, o algo de dentro."""
+    def check() -> None:
+        locks.require_free(conn, root, rel, member=True, inside=True)
+    with _noted(conn, DELETE, user, root, rel, check=check):
         yield
+        locks.drop(conn, root, rel)
 
 
 @contextmanager
 def _noted(conn: Connection, action: str, user, root: dict, rel: str, dst_root: dict | None = None,
-           new_rel: str | None = None, spots: Spots | None = None) -> Iterator[None]:
-    row = repo.add(conn, action=action, user_id=user["id"], root_key=root["key"], rel=rel,
-                   new_root_key=dst_root["key"] if dst_root else None, new_rel=new_rel,
-                   incoming_rel=spots.incoming if spots else None, aside_rel=spots.aside if spots else None)
+           new_rel: str | None = None, spots: Spots | None = None, *, check: Callable[[], None]) -> Iterator[None]:
+    with write_lock(conn):              # entre mirar que nadie lo tiene y apuntarlo, nadie lo bloquea
+        check()
+        row = repo.add(conn, action=action, user_id=user["id"], root_key=root["key"], rel=rel,
+                       new_root_key=dst_root["key"] if dst_root else None, new_rel=new_rel,
+                       incoming_rel=spots.incoming if spots else None, aside_rel=spots.aside if spots else None,
+                       place_key=root["backend"].place_key(rel),
+                       new_place_key=dst_root["backend"].place_key(new_rel) if dst_root else None)
     _start(row["id"], str(db_file(conn)))
     try:
         yield
@@ -127,11 +141,13 @@ def _settle(conn: Connection, row, user, root: dict, dst_root: dict | None) -> b
     if row["action"] == DELETE:
         if entry is None:
             path_deleted(conn, user, root["key"], row["rel"])
+            locks.drop(conn, root, row["rel"])
             finished = True
     else:
         there = _clean_destination(dst_root["backend"], row, entry is None)
         if row["action"] == MOVE and entry is None and there:
             path_moved(conn, user, root["key"], row["rel"], dst_root["key"], row["new_rel"])
+            locks.drop(conn, root, row["rel"])
             finished = True
         quota.invalidate(dst_root)
     if entry is not None and entry.is_dir and row["action"] != COPY:

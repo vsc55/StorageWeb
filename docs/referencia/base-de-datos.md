@@ -2,7 +2,7 @@
 
 # Base de datos
 
-Todas las tablas de `storageweb.db` (SQLite) y qué es cada columna. Es el esquema de la versión 6, la última migración (`PRAGMA user_version`). Cómo está pensado —nombres, vacíos, listas y quién cambió cada fila— está en [Datos](../arquitectura/datos.md).
+Todas las tablas de `storageweb.db` (SQLite) y qué es cada columna. Es el esquema de la versión 7, la última migración (`PRAGMA user_version`). Cómo está pensado —nombres, vacíos, listas y quién cambió cada fila— está en [Datos](../arquitectura/datos.md).
 
 !!! warning "No la cambies a mano"
     Mirarla no tiene riesgo si se abre en solo lectura (`sqlite3 -readonly storageweb.db`). Cambiarla por fuera se salta las comprobaciones, la auditoría y el cifrado: usa la web, la [línea de comandos](cli.md) o la [API](api.md).
@@ -14,7 +14,7 @@ Todas las tablas de `storageweb.db` (SQLite) y qué es cada columna. Es el esque
 | Verificación en dos pasos | [`mfa_factors`](#mfa_factors), [`mfa_recovery_codes`](#mfa_recovery_codes), [`mfa_passkeys`](#mfa_passkeys) |
 | Bloqueos e intentos fallidos | [`ip_rules`](#ip_rules), [`ip_offenses`](#ip_offenses), [`login_failures`](#login_failures) |
 | Ajustes y estado | [`settings_profiles`](#settings_profiles), [`settings_values`](#settings_values), [`state`](#state) |
-| Carpetas y ubicaciones | [`shares`](#shares), [`share_access`](#share_access), [`locations`](#locations), [`location_options`](#location_options), [`uploads`](#uploads), [`pending_operations`](#pending_operations) |
+| Carpetas y ubicaciones | [`shares`](#shares), [`share_access`](#share_access), [`locations`](#locations), [`location_options`](#location_options), [`uploads`](#uploads), [`file_locks`](#file_locks), [`pending_operations`](#pending_operations) |
 | Enlaces para compartir | [`share_links`](#share_links), [`share_link_events`](#share_link_events) |
 | Lo de cada persona | [`favorites`](#favorites), [`recent_items`](#recent_items), [`alert_snoozes`](#alert_snoozes) |
 | Papelera | [`trash_items`](#trash_items), [`trash_favorites`](#trash_favorites), [`trash_usage`](#trash_usage) |
@@ -35,6 +35,7 @@ erDiagram
     users ||--o{ alert_snoozes : ""
     users ||--o{ api_token_offers : ""
     users ||--o{ favorites : ""
+    users ||--o{ file_locks : ""
     users ||--o{ mfa_factors : ""
     users ||--o{ mfa_passkeys : ""
     users ||--o{ mfa_recovery_codes : ""
@@ -476,6 +477,28 @@ Y las [comunes](#columnas-comunes): `created_at`, `updated_at`, `created_by`, `c
 - **Índices:** `idx_uploads_updated`, `idx_uploads_user`.
 - **Cuánto dura:** hasta que termina o pasa `uploads.keep_unused_hours` sin recibir nada.
 
+### `file_locks`
+
+Lo que alguien tiene en uso por la unidad de red (`LOCK` de WebDAV): nadie más lo cambia hasta que lo suelta o caduca.
+
+| Columna | Tipo | Qué es |
+|---|---|---|
+| `id` | entero, clave | Identificador interno de la fila. |
+| `uid` | texto, obligatoria, única | Su identificador público: el token de WebDAV es `urn:uuid:<uid>`. |
+| `place_key` | texto, obligatoria | El sitio de verdad: el tipo de almacenamiento y la ruta completa. El mismo desde cualquier carpeta compartida que llegue a él. |
+| `root_key` | texto, obligatoria | La carpeta de StorageWeb: `home` (la personal de cada uno) o el uid de la compartida. Nunca su dirección. |
+| `rel` | texto, obligatoria | La ruta dentro de esa carpeta, por donde se pidió. |
+| `shared` | entero, obligatoria, `0` si no se dice otro | 1 = lo pueden tener varios a la vez; 0 = es solo suyo. |
+| `whole` | entero, obligatoria, `0` si no se dice otro | 1 = también todo lo que hay dentro de la carpeta. |
+| `user_id` | entero, obligatoria, [`users`](#users) | Quién lo tiene. |
+| `client_owner` | texto | Lo que el programa dice de quién lo pide (el XML `<owner>`). |
+| `expires_at` | texto, obligatoria | Hasta cuándo, si no se renueva. |
+
+Y las [comunes](#columnas-comunes): `created_at`, `updated_at`.
+
+- **Índices:** `idx_file_locks_expires_at`, `idx_file_locks_place_key`, `idx_file_locks_user_id`.
+- **Cuánto dura:** hasta que se suelta, se borra o se mueve lo bloqueado, o caduca. `updated_at` dice cuándo se renovó.
+
 ### `pending_operations`
 
 Lo que se está moviendo, sustituyendo o borrando ahora mismo. Se apunta antes de empezar, para terminarlo si el servidor se corta a mitad.
@@ -491,6 +514,8 @@ Lo que se está moviendo, sustituyendo o borrando ahora mismo. Se apunta antes d
 | `new_rel` | texto | La ruta que tendrá allí. |
 | `incoming_rel` | texto | Con qué nombre se prepara lo nuevo. `NULL` si no se sustituye nada. |
 | `aside_rel` | texto | Con qué nombre se aparta lo de antes mientras se sustituye. |
+| `place_key` | texto | El sitio de verdad de lo que se mueve o se borra, como en `file_locks`: mientras dura, nadie lo bloquea. |
+| `new_place_key` | texto | El del destino. |
 
 Y las [comunes](#columnas-comunes): `created_at`, `updated_at`.
 

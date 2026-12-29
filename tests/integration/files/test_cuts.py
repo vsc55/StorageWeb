@@ -248,10 +248,11 @@ def desk(world):
     conn.close()
 
 
-def _pending(conn, user, *, action="move", new_rel="plan", incoming=None, aside=None, old=True):
+def _pending(conn, user, team, *, action="move", new_rel="plan", incoming=None, aside=None, old=True):
     row = operations.repo.add(conn, action=action, user_id=user["id"], root_key=S("team"), rel="project",
                               new_root_key=S("team") if new_rel else None, new_rel=new_rel, incoming_rel=incoming,
-                              aside_rel=aside)
+                              aside_rel=aside, place_key=team["backend"].place_key("project"),
+                              new_place_key=team["backend"].place_key(new_rel) if new_rel else None)
     if old:
         conn.execute("UPDATE pending_operations SET created_at = '2026-01-01T00:00:00+00:00'")
         conn.commit()
@@ -265,8 +266,8 @@ def _links(conn) -> list[str]:
 
 def test_what_another_server_is_doing_is_left_alone(desk):
     """La fila que alguien ha renovado hace poco no se toca: puede ser de otro servidor con la misma base de datos."""
-    conn, cfg, user, *_ = desk
-    row = _pending(conn, user, old=False)
+    conn, cfg, user, team, _folder = desk
+    row = _pending(conn, user, team, old=False)
     assert files.finish_pending(conn, cfg) == 0
     conn.execute("UPDATE pending_operations SET created_at = '2026-01-01T00:00:00+00:00'")
     operations.repo.touch(conn, [row["id"]])
@@ -278,8 +279,8 @@ def test_what_another_server_is_doing_is_left_alone(desk):
 
 def test_a_folder_moved_in_part(desk):
     """En el almacenamiento de objetos cada archivo se mueve por su cuenta: lo que ya se fue, sus enlaces van con él."""
-    conn, cfg, user, _team, folder = desk
-    _pending(conn, user)
+    conn, cfg, user, team, folder = desk
+    _pending(conn, user, team)
     (folder / "plan").mkdir()
     (folder / "project" / "a.txt").rename(folder / "plan" / "a.txt")
     assert files.finish_pending(conn, cfg) == 1
@@ -287,8 +288,8 @@ def test_a_folder_moved_in_part(desk):
 
 
 def test_a_folder_deleted_in_part(desk):
-    conn, cfg, user, _team, folder = desk
-    _pending(conn, user, action="delete", new_rel=None)
+    conn, cfg, user, team, folder = desk
+    _pending(conn, user, team, action="delete", new_rel=None)
     (folder / "project" / "a.txt").unlink()
     assert files.finish_pending(conn, cfg) == 1
     assert _links(conn) == ["one.txt", "project", "project/sub/b.txt"]
@@ -298,7 +299,7 @@ def test_what_someone_put_there_meanwhile_is_kept(desk):
     """Lo de antes estaba apartado y alguien ha vuelto a crear la carpeta antes de que se retome: se quedan las dos."""
     conn, cfg, user, team, folder = desk
     aside = team["backend"].beside("old")
-    _pending(conn, user, new_rel="old", aside=aside, incoming=team["backend"].beside("old"))
+    _pending(conn, user, team, new_rel="old", aside=aside, incoming=team["backend"].beside("old"))
     (folder / "old").rename(folder / aside)
     (folder / "old").mkdir()
     (folder / "old" / "mine.txt").write_text("mine")
@@ -308,8 +309,8 @@ def test_what_someone_put_there_meanwhile_is_kept(desk):
 
 
 def test_a_location_that_does_not_answer_waits(desk, monkeypatch):
-    conn, cfg, user, _team, folder = desk
-    _pending(conn, user)
+    conn, cfg, user, team, folder = desk
+    _pending(conn, user, team)
     (folder / "project").rename(folder / "plan")
     with monkeypatch.context() as patch:
         def silent(*_args):

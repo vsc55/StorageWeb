@@ -17,6 +17,7 @@ Una subida a medias que nadie sigue (más de ``uploads.keep_unused_hours`` sin p
 from __future__ import annotations
 
 import logging
+from collections.abc import Callable
 from pathlib import Path
 from typing import BinaryIO
 
@@ -128,14 +129,15 @@ def _append(part: Path, stream: BinaryIO, offset: int, total: int) -> int:
     return current + written
 
 
-def finalize(part: Path, backend: Backend, dir_rel: str, name: str, total: int) -> str:
+def finalize(part: Path, backend: Backend, dir_rel: str, name: str, total: int,
+             check: Callable[[str], None] | None = None) -> str:
     """Guarda la subida completa como ``name`` (o ``name (1)``…) y devuelve su ruta relativa."""
     with claim(f"upload|{part}"):
         size = received(part)
         if size != total:
             raise UploadError(_("The upload is incomplete"), 409, received=size)
         try:
-            return backend.save_new(part, dir_rel, name)
+            return backend.save_new(part, dir_rel, name, check)
         except BackendError as exc:
             raise UploadError(exc.message, exc.status) from exc
 

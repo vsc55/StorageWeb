@@ -321,10 +321,11 @@ def public_upload(token: str):
         if not item or not item.filename:
             continue
         try:
-            final, size = files_core.receive(cfg, root, rel, item.filename, item.save)
+            final, size = files_core.receive(get_db(), cfg, root, rel, item.filename, item.save)
         except files_core.UploadRefused as exc:
             # A quien sube por un enlace no se le cuentan detalles del servidor
-            reason = _("write error") if exc.reason == "write" else exc.message
+            reason = {"write": _("write error"), "in_use": _("The folder is in use: try again later.")}.get(
+                exc.reason, exc.message)
             errors.append(f"{exc.name}: {reason}")
             if exc.reason in ("quota_exceeded", "too_large"):
                 _record(link, "refused", rel=backends.join_rel(rel, exc.name), detail=detail_of(reason=exc.reason))

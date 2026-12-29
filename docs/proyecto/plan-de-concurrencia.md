@@ -231,7 +231,7 @@ No cambia la arquitectura. Va antes que nada porque más hilos o más procesos m
 | `[x]` | 1.7 Los límites de intentos y de tokens, comprobados y apuntados en un solo paso | — | `core/throttle.py`, `core/tokens.py`, `core/blocking/` | M | El resultado es el mismo con cualquier número de hilos |
 | `[ ]` | 1.8 Parar bien: atender la señal de parada, dar un plazo a lo que está en marcha y vaciar las colas. Restaurar una copia para antes todo lo demás | — | `cli/server.py`, `cli/service_host.py`, `web/background.py` | M | Al parar no se corta una petición corta, en Linux y en Windows |
 | `[x]` | 1.9 WebDAV anuncia solo lo que cumple: clase 1 y sin `LOCK`, hasta la 1.10 | — | `web/views/dav.py` | S | `OPTIONS` no anuncia bloqueos y `LOCK` no confirma ninguno |
-| `[ ]` | 1.10 **Bloqueos de WebDAV de verdad**: exclusivos y compartidos, de archivo y de carpeta, con renovación, caducidad y token, guardados en la base de datos y respetados al escribir por cualquier vía | 1.2, 1.9 | `core/locks.py`, `db/`, `web/views/dav.py`, la web y la API | L | *Cómo se comprueban los bloqueos* |
+| `[x]` | 1.10 **Bloqueos de WebDAV de verdad**: exclusivos y compartidos, de archivo y de carpeta, con renovación, caducidad y token, guardados en la base de datos y respetados al escribir por cualquier vía | 1.2, 1.9 | `core/files/locks.py`, `db/`, `web/views/dav_locks.py`, la web y la API | L | *Cómo se comprueban los bloqueos* |
 | `[x]` | 1.11 Lo confirmado aguanta un corte: archivos asegurados en el disco y movimientos que se terminan al arrancar | 1.2, 1.3 | `fsutil.py`, `core/backends/local.py`, `core/files/` | M | Matar el proceso en cada paso de guardar, mover, copiar y borrar no deja un apunte sin archivo ni un enlace sin destino |
 
 **Cómo quedó la 1.11.** Lo que mueve, sustituye o borra se apunta en `pending_operations` antes de empezar y se quita al acabar. Lo que queda apuntado de un servidor que se cortó se termina según lo que haya en el almacenamiento (`core/files/operations.py`):
@@ -250,9 +250,16 @@ No cambia la arquitectura. Va antes que nada porque más hilos o más procesos m
 - la misma carpeta por dos direcciones distintas, y una carpeta bloqueada con todo lo de dentro;
 - a mano, Word, Excel y el Explorador de Windows: abrir, guardar y abrir a la vez desde dos equipos. **Necesita Office instalado.**
 
-**Riesgo:** 1.2 toca todas las formas de guardar. Se reduce haciendo primero las pruebas, que hoy fallan, y pasando cada vía a la función nueva en su propio commit.
+**Cómo quedó la 1.10.** Como dice la [decisión 0028](../arquitectura/decisiones/0028-bloqueos-de-webdav.md) (`core/files/locks.py`):
 
-**Mientras no esté la 1.10,** Office abre en solo lectura los documentos de la unidad de red. No se publica una versión entre las dos.
+- se comprueban al escribir, con el destino reservado o en la misma transacción que apunta la operación: nadie bloquea entre que se mira y se mueve;
+- desde la web y la API no se toca lo que está en uso, tampoco lo de uno mismo: antes hay que soltarlo;
+- al mover o borrar algo, sus bloqueos se acaban, como pide el RFC;
+- soltar el de otro es cosa de un administrador, y queda en la auditoría;
+- cuesta unos 3 ms por escritura en Windows (resolver la ruta de verdad) y 0,14 s en un listado de 10.000 archivos con 1.000 en uso;
+- **falta por comprobar** litmus en Linux, y Office y el Explorador de Windows desde dos equipos. Las pruebas de ahora hablan el protocolo a mano (`tests/integration/files/test_webdav_locks.py`).
+
+**Riesgo:** 1.2 toca todas las formas de guardar. Se reduce haciendo primero las pruebas, que hoy fallan, y pasando cada vía a la función nueva en su propio commit.
 
 ### Fase 2. Lo barato que más se nota
 

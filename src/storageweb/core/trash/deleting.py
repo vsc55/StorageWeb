@@ -90,7 +90,7 @@ def delete_item(conn: Connection, cfg: dict, user, root: dict, raw: str, ip: str
         rel = backends.clean_rel(raw)
     except PathError as exc:
         raise TrashError(_("Invalid path: %(path)s", path=raw)) from exc
-    from .. import integrity  # noqa: PLC0415
+    from .. import files, integrity  # noqa: PLC0415
     try:                                       # lo bloqueado por Integridad no se borra hasta que lo liberen
         integrity.refuse(conn, cfg, user, root, rel, is_dir=True, attempt="delete", ip=ip)
     except integrity.QuarantinedError as exc:
@@ -102,6 +102,8 @@ def delete_item(conn: Connection, cfg: dict, user, root: dict, raw: str, ip: str
     except (PathError, FileNotFoundError) as exc:
         # Otra persona (u otra pestaña) lo borró o lo movió entre mirarlo y moverlo a la papelera
         raise TrashError(_("«%(name)s» no longer exists.", name=name)) from exc
+    except files.LockedError as exc:
+        raise TrashError(exc.message) from exc
     except backends.BackendError as exc:
         raise TrashError(f"{name}: {exc.message}") from exc
     except OSError as exc:

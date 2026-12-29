@@ -13,11 +13,11 @@ from collections.abc import Callable
 from flask import request
 
 from .. import metrics
-from ..core import backends, quota
+from ..core import backends, files, quota
 from ..core.audit.details import detail_of
 from ..core.uploads import UploadError, check_space
 from ..fsutil import COPY_BLOCK
-from .context import settings
+from .context import get_db, settings
 from .guards import audit_path, request_via
 from .receiving import before_body
 
@@ -43,8 +43,10 @@ def write_body(root: dict, rel: str, entry: backends.Entry | None,
     """Guarda el cuerpo de la petición como ``rel`` de ``root``, sustituyendo lo que hubiera (``entry``, o ``None``).
     ``allowed(lo que hay)``, que ya ha dejado pasar a ``entry``, corta la petición si no se puede: si otro cambió el
     archivo mientras se recibía este, se decide con lo que hay ahora. Devuelve lo que había y lo que queda.
-    :class:`FileTooLarge`, :class:`NoSpace` o ``backends.BackendError``; en todos los casos no queda nada a medias."""
+    :class:`FileTooLarge`, :class:`NoSpace`, ``files.LockedError`` o ``backends.BackendError``; en todos los
+    casos no queda nada a medias."""
     backend = root["backend"]
+    files.require_free(get_db(), root, rel, member=entry is None)
     parent = backends.parent_rel(rel)
     length = request.content_length
     limit = settings()["uploads"]["max_file_size_mb"] * 1024 * 1024
@@ -73,6 +75,7 @@ def write_body(root: dict, rel: str, entry: backends.Entry | None,
 
                 def still_allowed(current: backends.Entry | None) -> None:
                     allowed(current)
+                    files.require_free(get_db(), root, rel, member=current is None)
                     room.resize(received, _size(current))    # ahora se sabe cuánto es y a qué sustituye
                 saved = backend.save(tmp, rel, check=still_allowed)
             finally:

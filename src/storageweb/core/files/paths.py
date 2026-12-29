@@ -6,6 +6,7 @@ from __future__ import annotations
 from .. import audit, backends, favorites, links, quota, recent, storage
 from ..audit.details import detail_of
 from ..safe_paths import safe_filename
+from . import locks
 
 
 def path_moved(conn, user, src_root_key: str, rel: str, dst_root_key: str, new_rel: str) -> None:
@@ -37,8 +38,9 @@ def leave_shortcut(conn, cfg: dict, user, root: dict, rel: str, dst_root: dict, 
     try:
         with quota.reserve(root, cfg, len(body)):
             staging.write_bytes(body)
-            new_rel = backend.save_new(staging, dir_rel, name)
-    except quota.QuotaExceeded:
+            new_rel = backend.save_new(staging, dir_rel, name,
+                                       check=lambda new: locks.require_free(conn, root, new, member=True))
+    except (quota.QuotaExceeded, locks.LockedError):
         return None
     finally:
         staging.unlink(missing_ok=True)

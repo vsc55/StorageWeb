@@ -24,6 +24,7 @@ DOORS = {                                     # repositorio -> la única puerta 
     "share_links": "core/links/",
     "uploads": "core/uploads.py",
     "pending_operations": "core/files/",
+    "file_locks": "core/files/",
     "trash": "core/trash/",
     "sessions": "core/sessions/",
     "audit": "core/audit/",

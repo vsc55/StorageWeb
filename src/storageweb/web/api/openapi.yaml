@@ -124,6 +124,7 @@ components:
         address: {type: string, description: Su carpeta de StorageWeb, example: "home"}
         path: {type: string, description: Su ruta dentro de ella, example: "Proyectos/informe.pdf"}
         etag: {type: string, description: "La versión del archivo (solo en archivos): para `If-Match` al escribirlo, o `If-None-Match` al descargarlo", example: "1805103000000-48213"}
+        in_use: {type: [object, "null"], description: "Quién lo tiene en uso desde la unidad de red (`username`) y hasta cuándo (`expires_at`); `null` si nadie. Mientras tanto no se puede cambiar (`423`). En los resultados de una búsqueda no sale", example: null}
     Folder:
       type: object
       description: "Una carpeta: sus datos (como `Entry`) y además…"
@@ -527,6 +528,9 @@ components:
     Conflict:
       description: Ya hay algo con ese nombre, o falta la carpeta donde iría
       content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
+    InUse:
+      description: "Ahora no se puede cambiar: alguien lo tiene en uso desde la unidad de red (`in_use`; el texto dice quién y hasta cuándo) o está en cuarentena por Integridad (`integrity_blocked`)"
+      content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
     StorageError:
       description: El almacenamiento (disco, S3, SMB…) falló
       content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
@@ -716,6 +720,7 @@ paths:
         "404": {$ref: "#/components/responses/NotFound"}
         "409": {$ref: "#/components/responses/Conflict"}
         "413": {description: "La petición supera `server.max_request_mb`"}
+        "423": {$ref: "#/components/responses/InUse"}
         "502": {$ref: "#/components/responses/StorageError"}
         "503": {$ref: "#/components/responses/Busy"}
         "507": {$ref: "#/components/responses/NoSpace"}
@@ -753,6 +758,7 @@ paths:
         "403": {$ref: "#/components/responses/Forbidden"}
         "404": {$ref: "#/components/responses/NotFound"}
         "409": {$ref: "#/components/responses/Conflict"}
+        "423": {$ref: "#/components/responses/InUse"}
         "502": {$ref: "#/components/responses/StorageError"}
     delete:
       operationId: deleteItem
@@ -782,6 +788,7 @@ paths:
         "401": {$ref: "#/components/responses/Unauthorized"}
         "403": {$ref: "#/components/responses/Forbidden"}
         "404": {$ref: "#/components/responses/NotFound"}
+        "423": {$ref: "#/components/responses/InUse"}
         "502": {$ref: "#/components/responses/StorageError"}
 
   /api/v1/content/{address}/{path}:
@@ -848,8 +855,43 @@ paths:
         "409": {$ref: "#/components/responses/Conflict"}
         "412": {description: "No se cumple `If-Match` o `If-None-Match`"}
         "413": {description: "Supera `uploads.max_file_size_mb` o `server.max_request_mb`"}
+        "423": {$ref: "#/components/responses/InUse"}
         "502": {$ref: "#/components/responses/StorageError"}
         "507": {$ref: "#/components/responses/NoSpace"}
+
+  /api/v1/locks/{address}/{path}:
+    parameters:
+      - $ref: "#/components/parameters/Address"
+      - $ref: "#/components/parameters/Path"
+    delete:
+      operationId: releaseLock
+      tags: [Cambiar]
+      x-scope: write
+      summary: Liberar lo que está en uso
+      description: |
+        Lo que un programa tiene abierto por la unidad de red (Word, Excel…) está **en uso** y nadie más lo cambia
+        (`in_use` en sus datos). Aquí se libera sin esperar a que caduque: lo tuyo; un administrador, con un token de
+        administración, lo de cualquiera. Quien lo tenía abierto puede no poder guardar lo que estaba haciendo. Queda en
+        la auditoría.
+      responses:
+        "200":
+          description: Liberado
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  address: {type: string, description: "Su carpeta de StorageWeb", example: "equipo"}
+                  path: {type: string, description: "Su ruta", example: "Proyectos/informe.docx"}
+                  released: {type: integer, description: "Cuántos lo tenían y ya no", example: 1}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403":
+          description: "Lo tiene otra persona (`no_permission`), o el token solo lee"
+          content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
+        "404":
+          description: "No existe, no la ves o no está en uso"
+          content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
+        "502": {$ref: "#/components/responses/StorageError"}
 
   /api/v1/transfers:
     post:
@@ -1008,6 +1050,7 @@ paths:
         "413":
           description: El archivo supera `uploads.max_file_size_mb`
           content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
+        "423": {$ref: "#/components/responses/InUse"}
         "429":
           description: Ya tienes 20 subidas a medias; termina o cancela alguna
           content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
@@ -1112,6 +1155,7 @@ paths:
         "409":
           description: Faltan bytes por recibir
           content: {application/json: {schema: {$ref: "#/components/schemas/OffsetError"}}}
+        "423": {$ref: "#/components/responses/InUse"}
         "507": {$ref: "#/components/responses/NoSpace"}
 
   /api/v1/trash:
@@ -1246,6 +1290,7 @@ paths:
         "409":
           description: "Ya hay algo con ese nombre (`error` y `name`): repite con `on_conflict`"
           content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
+        "423": {$ref: "#/components/responses/InUse"}
 
   /api/v1/trash/empty:
     post:

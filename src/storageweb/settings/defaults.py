@@ -391,6 +391,8 @@ DEFAULTS: dict = {
         "webdav_passwords_enabled": False,
         # La unidad de red solo para ver y descargar (la web, igual)
         "webdav_read_only": False,
+        # Lo más que dura un archivo en uso (LOCK) si el programa no lo renueva: si se cuelga, los demás esperan esto
+        "webdav_lock_minutes": 60,
         # Desde qué redes se puede usar la unidad de red (vacío = desde cualquiera)
         "webdav_allowed_networks": [],
         # Quién debe tener la verificación en dos pasos (MFA_POLICIES): off, admins o all. Quien la tenga la usa siempre

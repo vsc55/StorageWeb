@@ -6,6 +6,7 @@ cada uno con la lista de sus rutas:
     clients.py    /clients…       lo que el servidor fija a las aplicaciones (la extensión de VS Code)
     files.py      /files…         archivos y carpetas: ver, crear, subir, renombrar, mover, eliminar
     content.py    /content…       el contenido de un archivo: descargar y escribir
+    locks.py      /locks…         soltar lo que alguien tiene en uso desde la unidad de red
     transfers.py  /transfers      mover o copiar varios
     zip.py        /zip…           descargar en ZIP
     search.py     /search         buscar
@@ -23,7 +24,7 @@ Ver web/api/openapi.yaml (un test exige que describa exactamente estas rutas), d
 """
 from __future__ import annotations
 from .common import bp
-from . import (clients, content, files, jobs, links, roots, search, transfers, trash, uploads,  # noqa: F401
+from . import (clients, content, files, jobs, links, locks, roots, search, transfers, trash, uploads,  # noqa: F401
                zip)  # (registran sus rutas en bp)
 from .admin import admin_bp
 

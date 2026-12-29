@@ -95,10 +95,10 @@ def test_who_waits_too_long_is_told_so(backend, monkeypatch):
 def test_a_file_is_the_same_from_two_folders(tmp_path):
     (tmp_path / "all" / "team").mkdir(parents=True)
     whole, inside = LocalBackend(tmp_path / "all", tmp_path), LocalBackend(tmp_path / "all" / "team", tmp_path)
-    assert whole._claim_key("team/a.txt") == inside._claim_key("a.txt") != inside._claim_key("b.txt")
+    assert whole.place_key("team/a.txt") == inside.place_key("a.txt") != inside.place_key("b.txt")
     smb = FakeSMB(tmp_path)
     whole, inside = SMBBackend(smb, "nas", "files", "", tmp_path), SMBBackend(smb, "nas", "files", "team", tmp_path)
-    assert whole._claim_key("Team/a.txt") == inside._claim_key("A.txt")
+    assert whole.place_key("Team/a.txt") == inside.place_key("A.txt")
 
 
 def test_two_files_moved_to_the_same_place(backend):

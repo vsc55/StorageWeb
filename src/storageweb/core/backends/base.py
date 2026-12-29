@@ -74,6 +74,12 @@ def claim(key: str, wait: float | None = None):
                 _claims.pop(key, None)
 
 
+def claimed_inside(key: str) -> bool:
+    """Si alguien está guardando ahora mismo algo dentro de ``key`` (:meth:`Backend.place_key`)."""
+    with _claim_guard:
+        return any(other.startswith(key + "/") for other in _claims)
+
+
 @dataclass
 class Entry:
     name: str
@@ -366,17 +372,22 @@ class Backend:
         changes.touched(self, new_rel)
         return new_rel
 
-    def _claim_key(self, rel: str) -> str:
-        """La misma clave para el mismo archivo desde cualquier carpeta de StorageWeb y cualquier petición (sin
-        mayúsculas en Windows o SMB)."""
-        key = f"{self.type}|{self.describe()}/{clean_rel(rel)}".replace("\\", "/")
+    def place_key(self, rel: str) -> str:
+        """El sitio de verdad de ``rel`` (``tipo|ruta completa``, con ``/``): el mismo desde cualquier carpeta de
+        StorageWeb que llegue a él (sin mayúsculas en Windows o SMB)."""
+        return self.place_inside(f"{self.type}|{self.describe()}".replace("\\", "/").rstrip("/"), clean_rel(rel))
+
+    def place_inside(self, key: str, inner: str) -> str:
+        """El de ``inner``, dentro de la carpeta cuyo sitio es ``key``, sin mirar el almacenamiento: para un listado. Un
+        enlace simbólico cuenta como lo que es, no como aquello a lo que lleva."""
+        key = f"{key}/{inner}".rstrip("/")
         return key.casefold() if IS_WINDOWS or self.windows_names or self.type == "smb" else key
 
     @contextmanager
     def claim(self, *rels: str, wait: float | None = None):
         """Reserva estas rutas (:func:`claim`), siempre en el mismo orden: dos que piden las mismas no se bloquean."""
         with ExitStack() as held:
-            for key in sorted({self._claim_key(rel) for rel in rels}):
+            for key in sorted({self.place_key(rel) for rel in rels}):
                 held.enter_context(claim(key, wait))
             yield
 
@@ -406,10 +417,12 @@ class Backend:
             self.store(local, rel)
             return Saved(before, self.stat(rel))
 
-    def save_new(self, local: Path, dir_rel: str, name: str) -> str:
-        """Guarda un archivo local ya completo en la carpeta, sin sustituir nada (:meth:`claim_free`). Devuelve su
-        ruta."""
+    def save_new(self, local: Path, dir_rel: str, name: str, check: Callable[[str], None] | None = None) -> str:
+        """Guarda un archivo local ya completo en la carpeta, sin sustituir nada (:meth:`claim_free`). ``check(ruta)``
+        se llama con ella reservada, justo antes de guardar: si lanza algo, no se guarda. Devuelve su ruta."""
         with self.claim_free(dir_rel, name) as rel:
+            if check is not None:
+                check(rel)
             self.store(local, rel)
             return rel
 

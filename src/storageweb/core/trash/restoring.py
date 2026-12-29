@@ -6,7 +6,7 @@ from sqlite3 import Connection
 from .. import audit
 from ...db.repositories import trash as repo
 from ...i18n import _
-from .. import backends, quota, recent, storage
+from .. import backends, files, quota, recent, storage
 from ..audit.details import detail_of
 from ..permissions import effective_for_root, permissions_for
 from ..safe_paths import PathError
@@ -64,12 +64,13 @@ def restore(conn: Connection, cfg: dict, user, row, on_conflict: str | None = No
                 raise TrashConflict(_("There is already an item called «%(name)s» there.", name=name), name)
         size, size_complete = (int(row["size"] or 0), bool(row["size_complete"])) if not sub else \
             quota.measure(backend, source)
-        _make_parents(backend, backends.parent_rel(target), "mkdir" in perms)
+        _make_parents(conn, root, backends.parent_rel(target), "mkdir" in perms)
+        files.require_free(conn, root, target, member=True)
         with _room(root, cfg, size, size_complete, counted=counts_quota(cfg)):
             backend.move(source, target)
         if not sub:
             _remove_quietly(backend, _folder(row))
-    except quota.QuotaExceeded as exc:
+    except (quota.QuotaExceeded, files.LockedError) as exc:
         raise TrashError(exc.message) from exc
     except backends.BackendError as exc:
         raise TrashError(exc.message) from exc
@@ -120,6 +121,7 @@ def restore_to(conn: Connection, cfg: dict, user, row, dst_root: dict, dst_dir: 
             target = _restored_name(dst_backend, target)
         size, size_complete = (int(row["size"] or 0), bool(row["size_complete"])) if not sub else \
             quota.measure(src_backend, source)
+        files.require_free(conn, dst_root, target, member=True)
         with _room(dst_root, cfg, size, size_complete, counted=counts_quota(cfg) and same):
             if same:
                 src_backend.move(source, target)
@@ -128,7 +130,7 @@ def restore_to(conn: Connection, cfg: dict, user, row, dst_root: dict, dst_dir: 
                 src_backend.delete(source)
         if not sub:
             _remove_quietly(src_backend, _folder(row))
-    except quota.QuotaExceeded as exc:
+    except (quota.QuotaExceeded, files.LockedError) as exc:
         raise TrashError(exc.message) from exc
     except PathError as exc:
         raise TrashError(_("Invalid path: %(path)s", path=dst_dir)) from exc
@@ -171,10 +173,10 @@ def _restored_name(backend, rel: str) -> str:
     raise TrashError(_("There is already an item called «%(name)s» there.", name=name))
 
 
-def _make_parents(backend, rel: str, may_create: bool = True) -> None:
+def _make_parents(conn: Connection, root: dict, rel: str, may_create: bool = True) -> None:
     """Las carpetas de ``rel`` que falten (se borraron después); un archivo donde iba una carpeta, error. Sin
     ``may_create`` (sin el permiso de crear carpetas), que falte alguna también es error."""
-    done = ""
+    done, backend = "", root["backend"]
     for part in [p for p in rel.split("/") if p]:
         done = backends.join_rel(done, part)
         entry = backend.stat(done)
@@ -182,7 +184,7 @@ def _make_parents(backend, rel: str, may_create: bool = True) -> None:
             if not may_create:
                 raise TrashError(_("The folder «%(name)s» no longer exists and you are not allowed to create folders "
                                    "here: restore it to another folder.", name=part))
-            backend.mkdir(done)
+            files.make_folder(conn, root, done)
         elif not entry.is_dir:
             raise TrashError(_("«%(name)s» is a file now: the item cannot go back inside it.", name=part))
 

@@ -4,17 +4,19 @@ from __future__ import annotations
 
 from sqlite3 import Connection
 
-from ..connection import touched_sql
+from ..connection import inside, touched_sql
 
 
 def add(conn: Connection, *, action: str, user_id: int, root_key: str, rel: str, new_root_key: str | None,
-        new_rel: str | None, incoming_rel: str | None, aside_rel: str | None):
+        new_rel: str | None, incoming_rel: str | None, aside_rel: str | None, place_key: str,
+        new_place_key: str | None):
     """Apunta una operación que va a empezar y devuelve su fila."""
     row_id = conn.execute(
         """INSERT INTO pending_operations (action, user_id, root_key, rel, new_root_key, new_rel, incoming_rel,
-                                           aside_rel)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
-        (action, user_id, root_key, rel, new_root_key, new_rel, incoming_rel, aside_rel)).lastrowid
+                                           aside_rel, place_key, new_place_key)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+        (action, user_id, root_key, rel, new_root_key, new_rel, incoming_rel, aside_rel, place_key,
+         new_place_key)).lastrowid
     conn.commit()
     return conn.execute("SELECT * FROM pending_operations WHERE id = ?", (row_id,)).fetchone()
 
@@ -30,6 +32,18 @@ def abandoned(conn: Connection, before: str) -> list:
     """Las que nadie renueva desde ``before``, de la más antigua a la más nueva."""
     return conn.execute("SELECT * FROM pending_operations WHERE COALESCE(updated_at, created_at) < ? ORDER BY id",
                         (before,)).fetchall()
+
+
+def touching(conn: Connection, key: str, above: list[str]) -> bool:
+    """Si hay alguna en marcha sobre ``key``, algo de dentro o una carpeta de encima (``above``)."""
+    marks = ", ".join("?" * (len(above) + 1))
+    where, args = [], []
+    for column in ("place_key", "new_place_key"):
+        within, paths = inside(column, key)
+        where.append(f"{column} IN ({marks}) OR {within}")
+        args += [key, *above, *paths]
+    return conn.execute(f"SELECT 1 FROM pending_operations WHERE {' OR '.join(where)} LIMIT 1",
+                        args).fetchone() is not None
 
 
 def delete(conn: Connection, row_id: int) -> None:

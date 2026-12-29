@@ -277,6 +277,20 @@ TABLES: dict[str, Table] = {
         "size": "Tamaño total, en bytes.",
     }, "Hasta que termina o pasa `uploads.keep_unused_hours` sin recibir nada."),
 
+    "file_locks": Table("folders", "Lo que alguien tiene en uso por la unidad de red (`LOCK` de WebDAV): nadie más lo "
+                                "cambia hasta que lo suelta o caduca.", {
+        "id": _ROW,
+        "uid": "Su identificador público: el token de WebDAV es `urn:uuid:<uid>`.",
+        "place_key": "El sitio de verdad: el tipo de almacenamiento y la ruta completa. El mismo desde cualquier "
+                     "carpeta compartida que llegue a él.",
+        "root_key": _ROOT,
+        "rel": "La ruta dentro de esa carpeta, por donde se pidió.",
+        "shared": "1 = lo pueden tener varios a la vez; 0 = es solo suyo.",
+        "whole": "1 = también todo lo que hay dentro de la carpeta.",
+        "user_id": "Quién lo tiene.",
+        "client_owner": "Lo que el programa dice de quién lo pide (el XML `<owner>`).",
+        "expires_at": "Hasta cuándo, si no se renueva.",
+    }, "Hasta que se suelta, se borra o se mueve lo bloqueado, o caduca. `updated_at` dice cuándo se renovó."),
     "pending_operations": Table("folders", "Lo que se está moviendo, sustituyendo o borrando ahora mismo. Se apunta "
                                            "antes de empezar, para terminarlo si el servidor se corta a mitad.", {
         "id": _ROW,
@@ -288,6 +302,9 @@ TABLES: dict[str, Table] = {
         "new_rel": "La ruta que tendrá allí.",
         "incoming_rel": "Con qué nombre se prepara lo nuevo. `NULL` si no se sustituye nada.",
         "aside_rel": "Con qué nombre se aparta lo de antes mientras se sustituye.",
+        "place_key": "El sitio de verdad de lo que se mueve o se borra, como en `file_locks`: mientras dura, nadie lo "
+                     "bloquea.",
+        "new_place_key": "El del destino.",
     }, "Hasta que termina. `updated_at` se renueva mientras dura; la que lleva unos minutos sin renovarse es de un "
        "servidor que se cortó, y se resuelve sola."),
 

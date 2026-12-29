@@ -6,6 +6,7 @@ from urllib.parse import urlsplit
 from flask import Flask, Response, g, jsonify, render_template, request
 from werkzeug.exceptions import HTTPException, ServiceUnavailable
 
+from ..core.files import LockedError
 from ..core.safe_paths import PathError
 from ..core.storage import RootNotFound
 from ..i18n import _, _l
@@ -58,7 +59,7 @@ ERROR_DESCRIPTIONS = {
 }
 
 
-def _tips(code: int, signed_in: bool) -> list[tuple[str, str]]:
+def _tips(code: int, signed_in: bool, busy: bool) -> list[tuple[str, str]]:
     """«Qué puedes hacer» con cada error: (icono, texto)."""
     if code == 404:
         return [("search", _("Check that the address is written correctly.")),
@@ -72,7 +73,8 @@ def _tips(code: int, signed_in: bool) -> list[tuple[str, str]]:
     if code == 413:
         return [("upload", _("Send smaller files, or fewer at once."))]
     if code == 423:
-        return [("shield", _("It changed outside StorageWeb: it cannot be opened until an administrator checks it.")),
+        return [("clock", _("Wait until it is closed there, or ask that person to close it."))] if busy else [
+                ("shield", _("It changed outside StorageWeb: it cannot be opened until an administrator checks it.")),
                 ("users", _("If you need it, ask an administrator to review it in Security → Integrity."))]
     if code in (429, 503):
         return [("clock", _("Wait a few minutes before trying again."))]
@@ -88,7 +90,7 @@ def error_page(code: int, name, description: str | None, *, busy: bool = False) 
     return render_template("error.html", code=code, name=name, description=description,
                            title=name if busy else ERROR_TITLES.get(code, name),
                            art_kind="wait" if busy else ERROR_ART.get(code, "server"),
-                           tips=_tips(code, signed_in), back=_back_url())
+                           tips=_tips(code, signed_in, busy), back=_back_url())
 
 
 def _back_url() -> str | None:
@@ -148,6 +150,16 @@ def register_error_handlers(app: Flask) -> None:
             page = error_page(exc.code, _("The server is busy"), description, busy=True)
             return page, exc.code, {"Retry-After": str(exc.retry_after)}
         return _render_error(exc.code, ERROR_NAMES.get(exc.code, exc.name), description)
+
+    @app.errorhandler(LockedError)
+    def handle_locked(exc: LockedError):
+        g.deny_reason = "in_use"
+        if request.blueprint == "dav":
+            from .views.dav import locked_response  # noqa: PLC0415 (las vistas importan de aquí)
+            return locked_response(exc)
+        if _from_program() or request.accept_mimetypes.best == "application/json":
+            return jsonify(error=exc.message), exc.status
+        return error_page(exc.status, _("In use"), exc.message, busy=True), exc.status
 
     @app.errorhandler(PathError)
     @app.errorhandler(RootNotFound)

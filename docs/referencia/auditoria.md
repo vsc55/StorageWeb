@@ -62,7 +62,7 @@ El detalle son siempre pares `clave=valor` separados por espacios: `size=1532 vi
 | `count`, `<qué>_count` | Cuántos |
 | `days`, `hours`, `minutes`, `wait` | Cuánto tiempo; `wait`, en segundos |
 | `since`, `until`, `expires_at` | Desde cuándo, hasta cuándo, cuándo caduca |
-| `owner`, `member` | La cuenta dueña de un enlace o de un token de API; la que entra o sale de un grupo |
+| `owner`, `member` | La cuenta dueña de un enlace o de un token de API, o la que tenía algo en uso; la que entra o sale de un grupo |
 | `link` | El inicio del identificador de un enlace para compartir |
 | `section`, `fields` | La página de ajustes; los campos o ajustes |
 | `format` | El formato de una descarga: `csv` o `json` |
@@ -246,6 +246,7 @@ El detalle son siempre pares `clave=valor` separados por espacios: `size=1532 vi
 | `link_cleaned` | `info` | La limpieza diaria borró enlaces revocados o caducados hace más de `links.keep_days` días (su historial sigue: filtro *Eliminados*) o historial más viejo que `links.history_keep_days` | `link_count=` `event_count=` |
 | `link_activity_exported` | `info` | Se descargó en CSV el historial de un enlace (su dueño o un administrador) | `format=` `owner=` |
 | `edit` | `info` | Archivo de texto editado y guardado desde el navegador (permiso *Editar archivos de texto*) | `size=`, el tamaño nuevo |
+| `lock_released` | `info` | Se liberó, desde el explorador o la API, algo que un programa tenía en uso por la unidad de red: lo suyo o, un administrador, lo de otra persona. Que el programa lo suelte al cerrarlo no se apunta | `owner=`, quien lo tenía |
 | `mkdir` | `info` | Carpeta creada | `mode=upload` si la creó la subida de una carpeta |
 | `rename` | `info` | Archivo o carpeta renombrado (en su misma carpeta) | `to=`, el nombre nuevo |
 | `move` | `info` | Archivo o carpeta movido a otra carpeta (*Mover a…*, arrastrar, la unidad de red, la API); el objeto es donde estaba | `to=`, a dónde fue (`carpeta:/ruta`) |

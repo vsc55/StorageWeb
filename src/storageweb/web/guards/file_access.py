@@ -8,6 +8,7 @@ from flask import abort, g, request
 
 from ...core import backends, people, sessions, storage, tokens
 from ...core.audit.details import detail_of
+from ...core.files import locks
 from ...core.permissions import PERMISSION_LABELS, effective_for_root, permissions_for
 from ...core.safe_paths import PathError
 from ...i18n import _
@@ -139,6 +140,17 @@ def require_unblocked(root: dict, rel: str, is_dir: bool = False, analysis: bool
         if request.blueprint == "links":       # un enlace para compartir: nada que dé pistas (lo comprueba antes links._blocked)
             abort(404)
         deny(423, "integrity_blocked", exc.message)
+
+
+def release_locks(root: dict, rel: str) -> list:
+    """Suelta lo que hay en uso en ``rel`` (los bloqueos de la unidad de red) y puede soltar quien pide: lo suyo; un
+    administrador, todo. Lo que ha soltado, que queda en la auditoría; 403 si lo tiene otra persona."""
+    released, left = locks.release_all(get_db(), g.user, root, rel)
+    if left and not released:
+        deny(403, "no_permission", _("Only %(user)s or an administrator can release it.", user=left[0]["username"]))
+    for lock in released:
+        audit_path("lock_released", root, rel, detail_of(owner=lock["username"]))
+    return released
 
 
 def _attempt() -> str:

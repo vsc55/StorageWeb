@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-29 15:14+0100\n"
+"POT-Creation-Date: 2026-12-29 15:35+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: es\n"
@@ -5767,6 +5767,11 @@ msgstr "editó %(target)s"
 
 #: storageweb/core/audit/sentences.py
 #, python-format
+msgid "released %(target)s, which was in use"
+msgstr "liberó %(target)s, que estaba en uso"
+
+#: storageweb/core/audit/sentences.py
+#, python-format
 msgid "created the folder %(target)s"
 msgstr "creó la carpeta %(target)s"
 
@@ -7377,6 +7382,19 @@ msgstr "Correo por Microsoft 365"
 #: storageweb/core/credentials/uses.py
 msgid "Email of the notifications"
 msgstr "Correo de las notificaciones"
+
+#: storageweb/core/files/locks.py
+#, python-format
+msgid "«%(name)s» is in use by %(user)s until %(time)s, from the network drive."
+msgstr "«%(name)s» está en uso por %(user)s hasta las %(time)s, desde la unidad de red."
+
+#: storageweb/core/files/locks.py
+msgid "Someone is moving or deleting this right now: try again in a moment."
+msgstr "Alguien lo está moviendo o eliminando ahora mismo: vuelve a intentarlo en un momento."
+
+#: storageweb/core/files/locks.py
+msgid "Too many files in use at once: close some first."
+msgstr "Demasiados archivos en uso a la vez: cierra antes alguno."
 
 #: storageweb/core/files/page.py
 msgid "Too large"
@@ -12483,6 +12501,11 @@ msgid "Read only for everyone"
 msgstr "Solo lectura para todos"
 
 #: storageweb/settings/fields/security.py storageweb/web/templates/admin/settings/apps/_drive.html
+#: storageweb/web/views/settings/security_forms.py
+msgid "Keep a file in use for at most (minutes)"
+msgstr "Tiempo máximo en uso de un archivo (minutos)"
+
+#: storageweb/settings/fields/security.py storageweb/web/templates/admin/settings/apps/_drive.html
 msgid "Networks it can be used from"
 msgstr "Redes desde las que se puede usar"
 
@@ -13856,6 +13879,10 @@ msgid "Send smaller files, or fewer at once."
 msgstr "Envía archivos más pequeños, o menos a la vez."
 
 #: storageweb/web/errors.py
+msgid "Wait until it is closed there, or ask that person to close it."
+msgstr "Espera a que lo cierre, o pídeselo a esa persona."
+
+#: storageweb/web/errors.py
 msgid "It changed outside StorageWeb: it cannot be opened until an administrator checks it."
 msgstr "Cambió fuera de StorageWeb: no se puede abrir hasta que lo revise un administrador."
 
@@ -13880,6 +13907,14 @@ msgstr ""
 #: storageweb/web/errors.py
 msgid "The server is busy"
 msgstr "El servidor está ocupado"
+
+#: storageweb/web/errors.py storageweb/web/templates/admin/access/folder.html
+#: storageweb/web/templates/admin/locations/disk.html
+#: storageweb/web/templates/admin/locations/index.html
+#: storageweb/web/templates/admin/settings/auth/saml.html
+#: storageweb/web/templates/admin/users/_macros.html
+msgid "In use"
+msgstr "En uso"
 
 #: storageweb/web/errors.py
 msgid "The requested path does not exist."
@@ -16461,6 +16496,10 @@ msgstr "Escribe números enteros en los días y las descargas."
 msgid "It was already revoked."
 msgstr "Ya estaba revocado."
 
+#: storageweb/web/api/v1/locks.py
+msgid "It is not in use."
+msgstr "No está en uso."
+
 #: storageweb/web/api/v1/search.py
 msgid "«q» is required."
 msgstr "Falta «q»."
@@ -16683,6 +16722,11 @@ msgstr "El archivo ha cambiado (o no existe): vuelve a leerlo."
 #: storageweb/web/guards/file_access.py
 msgid "It already exists."
 msgstr "Ya existe."
+
+#: storageweb/web/guards/file_access.py
+#, python-format
+msgid "Only %(user)s or an administrator can release it."
+msgstr "Solo %(user)s o un administrador puede liberarlo."
 
 #: storageweb/web/guards/gates.py
 msgid "Your IP address is blocked for this service. Contact the administrator."
@@ -18174,13 +18218,6 @@ msgstr "Lo que no quepa no se puede subir."
 #, python-format
 msgid "It only warns (from 90%% and when exceeded)."
 msgstr "Solo avisa (a partir del 90 %% y al superarla)."
-
-#: storageweb/web/templates/admin/access/folder.html storageweb/web/templates/admin/locations/disk.html
-#: storageweb/web/templates/admin/locations/index.html
-#: storageweb/web/templates/admin/settings/auth/saml.html
-#: storageweb/web/templates/admin/users/_macros.html
-msgid "In use"
-msgstr "En uso"
 
 #: storageweb/web/templates/admin/access/folder.html
 msgid "Quota exceeded"
@@ -26169,6 +26206,14 @@ msgstr "Por WebDAV se ve y se descarga, pero no se cambia nada (la web sigue igu
 
 #: storageweb/web/templates/admin/settings/apps/_drive.html
 msgid ""
+"Whoever opens a document from the network drive has it to themselves until they close it. If "
+"their program hangs, the rest wait this long."
+msgstr ""
+"Quien abre un documento por la unidad de red lo tiene para él hasta que lo cierra. Si su programa "
+"se cuelga, los demás esperan esto."
+
+#: storageweb/web/templates/admin/settings/apps/_drive.html
+msgid ""
 "An address or a network (CIDR) and Enter to add it. Empty = from anywhere. Useful to leave it "
 "only for the office or the VPN."
 msgstr ""
@@ -32880,6 +32925,7 @@ msgid "«It is correct» for everything inside it"
 msgstr "«Es correcto» de todo lo de dentro"
 
 #: storageweb/web/templates/admin/settings/integrity/_pending_review.html
+#: storageweb/web/templates/files/browse.html
 msgid "Release"
 msgstr "Liberar"
 
@@ -39414,6 +39460,10 @@ msgstr ""
 "Puedes analizarlo: descárgalo para mirarlo (queda en la auditoría) y mira sus copias idénticas "
 "debajo."
 
+#: storageweb/web/templates/files/browse.html
+msgid "Release it? Whoever has it open may not be able to save what they are doing."
+msgstr "¿Liberarlo? Quien lo tiene abierto puede no poder guardar lo que está haciendo."
+
 #: storageweb/web/templates/files/edit.html
 #, python-format
 msgid "Editing %(name)s"
@@ -41500,6 +41550,11 @@ msgid "write error"
 msgstr "error de escritura"
 
 #: storageweb/web/views/files.py
+#, python-format
+msgid "In use by %(user)s until %(time)s, from the network drive."
+msgstr "En uso por %(user)s hasta las %(time)s, desde la unidad de red."
+
+#: storageweb/web/views/files.py
 msgid "Your file browser was changed somewhere else: here is how it is now."
 msgstr "Tu explorador se cambió en otro sitio: así está ahora."
 
@@ -41518,6 +41573,14 @@ msgstr "Carpeta «%(name)s» creada."
 #: storageweb/web/views/files.py
 msgid "Renamed."
 msgstr "Renombrado correctamente."
+
+#: storageweb/web/views/files.py
+msgid "Released: it can be changed again."
+msgstr "Liberado: ya se puede cambiar."
+
+#: storageweb/web/views/files.py
+msgid "It was not in use any more."
+msgstr "Ya no estaba en uso."
 
 #: storageweb/web/views/files.py
 #, python-format
@@ -42230,6 +42293,10 @@ msgstr "Enlace cambiado."
 #: storageweb/web/views/links/public.py
 msgid "Wrong password."
 msgstr "Contraseña incorrecta."
+
+#: storageweb/web/views/links/public.py
+msgid "The folder is in use: try again later."
+msgstr "La carpeta está en uso: vuelve a intentarlo más tarde."
 
 #: storageweb/web/views/mfa/login.py
 msgid "The sign-in waited too long for the code. Sign in again."

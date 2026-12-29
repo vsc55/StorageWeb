@@ -94,7 +94,8 @@ En las carpetas de solo lectura, y con un token de solo lectura, solo se puede v
 
     Ver [Papelera](../administracion/sistema/papelera.md).
 
-- **Sin bloqueos, por ahora:** algunos programas piden «bloquear» un archivo antes de editarlo, para que nadie más lo cambie. StorageWeb contesta que no los admite, así que Office puede abrir los documentos de la unidad en solo lectura, y macOS, montar la unidad entera así. Para editarlos, descárgalos y vuelve a subirlos, o usa la [extensión de VS Code](vscode.md). Los bloqueos están [en camino](../proyecto/plan-de-concurrencia.md).
+- **Lo que abres queda en uso.** Word, Excel y otros programas reservan el documento mientras lo tienes abierto, y nadie más puede cambiarlo: ni por la unidad de red, ni en la web, ni con la API. Los demás pueden abrirlo y descargarlo. Se suelta al cerrarlo.
+- **Si algo sigue en uso y ya nadie lo tiene abierto** (el programa se colgó, el equipo se apagó), se suelta solo al caducar, en una hora como mucho si el administrador no lo ha cambiado. Para no esperar, elígelo en la web y pulsa *Liberar* en el panel de detalles: puedes con lo tuyo, y un administrador, con lo de cualquiera.
 - Por WebDAV, cada archivo puede tener como mucho `server.max_request_mb` (y `uploads.max_file_size_mb`, si está puesto). La web no tiene el primer límite porque sube por partes.
 - **Cuotas:** el Explorador de Windows muestra el espacio usado y libre de la unidad según la cuota de tu carpeta (o, sin cuota, el disco del servidor). Lo que no quepa se rechaza con `507 Insufficient Storage` y el motivo; Windows lo muestra como «no hay espacio suficiente».
 - Todo queda en la [auditoría](../referencia/auditoria.md) como desde la web (con `via=webdav` en el detalle).
@@ -102,6 +103,8 @@ En las carpetas de solo lectura, y con un token de solo lectura, solo se puede v
 ## Para programas
 
 Lo que necesita saber un cliente que habla con la unidad de red (una sincronización, la extensión de VS Code):
+
+- **Bloqueos** (`LOCK` y `UNLOCK`, clase 2 del [RFC 4918](https://www.rfc-editor.org/rfc/rfc4918)): exclusivos y compartidos, de un archivo o de una carpeta entera (`Depth: infinity`). Lo que no trae su token en la cabecera `If` recibe `423`, con el motivo `in_use`. `Timeout` se respeta hasta `security.webdav_lock_minutes`; la respuesta dice cuánto dura. Al mover o borrar algo, sus bloqueos se acaban. No hace falta bloquear para escribir en algo libre.
 
 - **Qué servidor es:** cada respuesta lleva la cabecera `X-StorageWeb-Server` con el identificador de este StorageWeb ([`server.id`](../referencia/configuracion.md), o uno al azar guardado en la base de datos). No cambia aunque cambien la dirección o el puerto: un cliente que sincroniza (la extensión de VS Code) sabe así si una dirección nueva es el mismo servidor.
 - **Una carpeta entera:** `PROPFIND` con `Depth: infinity` da de una vez todo lo que hay dentro, también en sus subcarpetas. Lleva un `ETag`: si lo mandas en `If-None-Match` y nada ha cambiado, la respuesta es un `412` vacío. Solo en carpetas del disco del servidor y hasta 50.000 archivos y carpetas; si no, es un `403` con `propfind-finite-depth` y hay que pedirla carpeta a carpeta (`Depth: 1`).

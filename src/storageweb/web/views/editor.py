@@ -9,10 +9,10 @@ from __future__ import annotations
 
 from flask import current_app, flash, redirect, render_template, request, url_for
 
-from ...core import backends, preview, quota, storage
+from ...core import backends, files, preview, quota, storage
 from ...core.audit.details import detail_of
 from ...i18n import _
-from ..context import settings
+from ..context import get_db, settings
 from ..downloads import etag
 from ..guards import login_required
 from .files import _audit, _file, bp
@@ -86,12 +86,15 @@ def _save_text(root: dict, rel: str, data: bytes, entry: backends.Entry, limit: 
     def unchanged(current: backends.Entry | None) -> None:
         if current is None or etag(current) != etag(entry):
             raise _Changed
+        files.require_free(get_db(), root, rel)
     try:
         with quota.reserve(root, settings(), len(data), freed=entry.size):    # se sustituye: libera lo que ocupaba
             tmp.write_bytes(data)
             backend.save(tmp, rel, check=unchanged)
     except quota.QuotaExceeded as exc:
         _audit("quota_exceeded", root, rel, detail_of(size=len(data), action="edit"))
+        return exc.message
+    except files.LockedError as exc:            # alguien lo tiene abierto en la unidad de red: el texto no se pierde
         return exc.message
     except (OSError, backends.BackendError) as exc:
         current_app.logger.exception("Error saving %s:/%s", root["address"], rel)

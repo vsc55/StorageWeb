@@ -2,9 +2,10 @@
    el filtro en carpetas que no caben enteras). Contexto: root, rows, perms, viewable, thumbable, favorite_keys,
    to_trash (borrar manda a la papelera), slow_trash (S3, Azure: tarda), can_forever (también «Eliminar para
    siempre», sin papelera), focus (el nombre que se marca al llegar: «Ir» de Recientes) y facts (lo que StorageWeb
-   sabe de cada ruta: core/browse.facts; los detalles y las columnas) y columns (las visibles, en su orden) #}
+   sabe de cada ruta: core/browse.facts; los detalles y las columnas), in_use (lo que alguien tiene en uso desde la
+   unidad de red, por su ruta) y columns (las visibles, en su orden) #}
 {% from "_forms.html" import post_button with context %}
-{% from "_ui.html" import blocked_mark, entry_icon with context %}
+{% from "_ui.html" import blocked_mark, entry_icon, in_use_mark with context %}
 {% set can_download = 'download' in perms %}
 {% set can_rename = 'rename' in perms %}
 {% set can_delete = 'delete' in perms %}
@@ -21,8 +22,9 @@
 {% set href = url_for('files.browse', address=root.address, path=e.rel) if e.is_dir else (view_href or download_href) %}
 {% set thumb_href = url_for('files.thumbnail', address=root.address, path=e.rel, v=e.mtime|int) if not e.is_dir and can_download and thumbable(e.name) and not is_blocked else '' %}
 {% set f = (facts or {}).get(e.rel) or {} %}
+{% set used = (in_use or {}).get(e.rel) %}
 {% set author = f.author %}
-<tr class="file-row{% if focus and e.name == focus %} is-focus{% endif %}{% if is_blocked %} is-blocked{% endif %}"{% if is_blocked %} data-blocked="1"{% if can_analyze %} data-analyze="1"{% endif %}{% endif %} data-name="{{ e.name }}" data-dir="{{ '1' if e.is_dir else '0' }}" data-href="{{ href }}"
+<tr class="file-row{% if focus and e.name == focus %} is-focus{% endif %}{% if is_blocked %} is-blocked{% endif %}"{% if is_blocked %} data-blocked="1"{% if can_analyze %} data-analyze="1"{% endif %}{% endif %}{% if used %} data-in-use="{{ used.text }}"{% if used.can_release %} data-release-url="{{ url_for('files.release', address=root.address, path=e.rel) }}"{% endif %}{% endif %} data-name="{{ e.name }}" data-dir="{{ '1' if e.is_dir else '0' }}" data-href="{{ href }}"
     data-download-url="{{ download_href }}" data-view-url="{{ view_href }}" data-fav="{{ '1' if (root.key, e.rel) in favorite_keys else '0' }}"
     data-path="{{ e.rel }}" data-zip-url="{{ url_for('files.zip_folder', address=root.address, path=e.rel) if can_download and not is_blocked else '' }}"
     {% if (can_download or can_rename) and not is_blocked %}draggable="true"{% endif %}
@@ -39,6 +41,7 @@
       {% if href %}<a href="{{ href }}">{{ e.name }}</a>{% else %}<span>{{ e.name }}</span>{% endif %}
       {% if e.ext %}<span class="ext">{{ e.ext }}</span>{% endif %}
       {% if is_blocked %}{{ blocked_mark() }}{% endif %}
+      {% if used %}{{ in_use_mark(used.text) }}{% endif %}
       {% if not e.is_dir and recent_after and e.mtime and e.mtime >= recent_after %}<span class="mark mark-recent" title="{{ _('Changed recently') }} · {{ _('Modified on %(when)s', when=e.mtime_text) }}"><span class="sr-only">{{ _("Changed recently") }}</span></span>{% endif %}
     </span>
   </td>

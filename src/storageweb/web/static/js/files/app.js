@@ -109,6 +109,7 @@
     download: document.getElementById("details-download"),
     fav: document.getElementById("details-fav"),
     blocked: document.getElementById("details-blocked"),
+    inUse: document.getElementById("details-in-use"),
     thumb: document.getElementById("details-thumb"),
     byLabel: document.getElementById("details-by-label"),
     by: document.getElementById("details-by")
@@ -174,6 +175,13 @@
       details.body.classList.toggle("is-quarantined", blockedRow);
       // Quien puede analizarlo (un administrador con el permiso de cuarentena): Descargar y las copias, nada más
       details.body.classList.toggle("can-analyze", blockedRow && r.dataset.analyze === "1");
+      if (details.inUse) {                                   // en uso desde la unidad de red: quién, y soltarlo
+        var releaseForm = details.inUse.querySelector("form");
+        details.inUse.hidden = !r.dataset.inUse;
+        details.inUse.querySelector("span").textContent = r.dataset.inUse || "";
+        releaseForm.hidden = !r.dataset.releaseUrl;
+        releaseForm.action = r.dataset.releaseUrl || "";
+      }
       details.open.hidden = blockedRow || (!isDir(r) && !r.dataset.viewUrl);     // carpetas y archivos que se ven en el visor
       details.open.setAttribute("href", isDir(r) ? r.dataset.href : (r.dataset.viewUrl || "#"));
       if (details.download) {
@@ -217,6 +225,14 @@
         favoriteChanged(address, path, !!data.favorite);
         return window.SW.swapParts("#fav-block");
       }).catch(function () { window.SW.error(t("Network error.")); });
+    });
+  }
+
+  // Soltado: la fila se pone al día ya, sin esperar a la próxima pregunta (live.js)
+  if (details.inUse) {
+    scope.on(details.inUse, "sw:quiet-done", function () {
+      details.inUse.hidden = true;
+      if (window.SW.live) window.SW.live.ask();
     });
   }
 

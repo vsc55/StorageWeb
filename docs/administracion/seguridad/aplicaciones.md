@@ -70,6 +70,10 @@ Solo datos, nada se cambia. Arriba se elige el **periodo** (24 horas, 7 días �
       crear carpetas, renombrar, mover, copiar y borrar se rechazan (`403`, motivo `read_only`). La web sigue igual.
     - **Redes desde las que se puede usar** (`security.webdav_allowed_networks`, vacío = desde cualquiera; una dirección o red
       e Intro para añadirla): desde otra dirección, `403` con el motivo `network_not_allowed`, sin mirar las credenciales ni contar como intento fallido.
+    - **Cuánto dura en uso un archivo abierto** (`security.webdav_lock_minutes`, 60 minutos): quien abre un documento por la
+      unidad de red (Word, Excel…) lo tiene para él y nadie más lo cambia, tampoco en la web ni con la API. Su programa lo
+      renueva mientras lo tiene abierto; si se cuelga, los demás esperan esto. Un administrador puede liberarlo antes,
+      desde el panel de detalles del explorador (`lock_released` en la auditoría).
     - **Las carpetas reemplazadas van a la papelera** (`trash.keep_replaced_folders`): copiar o mover una carpeta encima de
       otra con el mismo nombre y elegir *Reemplazar* la elimina entera; encendido, va a la papelera. Solo pasa por la
       unidad de red (y VS Code), por eso está aquí y no en *Papelera*.

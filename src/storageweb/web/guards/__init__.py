@@ -66,6 +66,7 @@ from .file_access import (  # noqa: F401
     _attempt,
     missing_reason,
     rel_or_404,
+    release_locks,
     require_available,
     require_dir,
     require_perms,
