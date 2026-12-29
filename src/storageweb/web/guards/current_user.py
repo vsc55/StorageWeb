@@ -19,7 +19,7 @@ from ...core import accounts, audit, blocking, mfa, people, sessions, tokens
 from ...core.audit.details import detail_of
 from ...core.permissions import without_admin
 from ...i18n import _
-from ..context import get_db, login_limiter, settings, static_request
+from ..context import end_attempt, get_db, login_limiter, settings, start_attempt, static_request
 from .common import client_agent, client_ip, deny
 from .login_session import clear_session
 
@@ -172,6 +172,13 @@ def _dav_cache_key(username: str, password: str) -> str:
 
 def _load_dav_user(header: str) -> None:
     """WebDAV: ``Basic usuario:token`` (o la contraseña de la cuenta si se permite) o ``Bearer token``."""
+    try:
+        _check_dav_user(header)
+    finally:
+        end_attempt()            # el resto de la petición puede ser un archivo de gigas
+
+
+def _check_dav_user(header: str) -> None:
     cfg = settings()
     if not cfg["security"]["webdav_enabled"]:
         abort(404)
@@ -192,7 +199,7 @@ def _load_dav_user(header: str) -> None:
     ip, limiter = client_ip(), login_limiter()
     if not username:
         return
-    if limiter.is_blocked(ip, username, "webdav"):
+    if start_attempt(ip, username, "webdav"):
         g.deny_reason = "throttled"
         return
     user, token, reason = None, None, "bad_password"

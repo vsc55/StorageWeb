@@ -22,7 +22,7 @@ from ...core import people
 from ...core.audit.details import detail_of
 from ...i18n import _
 from ...providers import SSOError
-from ..context import external_url, get_db, login_limiter, settings, throttle_action, throttle_message
+from ..context import external_url, get_db, login_limiter, settings, start_attempt, throttle_action, throttle_message
 from ..guards import client_ip, end_session, safe_next, start_session, to_login
 from . import mfa as mfa_views
 
@@ -62,7 +62,7 @@ def login():
 
         if not username or not password:
             flash(_("Enter your user name and password."), "error")
-        elif wait := limiter.wait(ip, username):
+        elif wait := start_attempt(ip, username):
             audit.log(get_db(), throttle_action(wait), username=username, ip=ip, detail=detail_of(wait=wait))
             flash(throttle_message(wait), "error")
         else:

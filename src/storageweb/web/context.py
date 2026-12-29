@@ -105,6 +105,22 @@ def login_limiter(conn: Connection | None = None) -> LoginThrottle:
                          sec["account_max_failures"], sec["account_free_failures"], sec["account_max_wait_seconds"])
 
 
+def start_attempt(ip: str, username: str | None, scope: str = "") -> int:
+    """Antes de comprobar una contraseña, un código o una passkey: los segundos que faltan para poder intentarlo
+    (``0``, adelante). El intento cuenta como en curso (:meth:`LoginThrottle.start`) hasta que acaba la petición o, si
+    va a seguir con otra cosa, hasta :func:`end_attempt`."""
+    end_attempt()
+    wait, g.sw_attempt = login_limiter().start(ip, username, scope)
+    return wait
+
+
+def end_attempt(_exc=None) -> None:
+    """Cierra el intento de esta petición, si hay alguno."""
+    attempt = g.pop("sw_attempt", None)
+    if attempt is not None:
+        attempt.end()
+
+
 throttle = login_limiter       # lo frenado ahora (Seguridad → Bloqueos), con los mismos ajustes
 
 

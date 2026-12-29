@@ -33,6 +33,8 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 - **Las tareas que acaban a la vez ya no se borran entre sí lo que apuntan** (cuándo se hicieron, lo que encontraron, las pruebas y el espacio de cada ubicación).
 - **Comprobar la integridad ya no deja esperando a los demás**: los archivos se leen con la base de datos libre, también al buscar lo que cambió por fuera.
 - **Dos carpetas que solo se distinguen por las mayúsculas** (`Docs` y `docs`, en Linux o en S3) ya no comparten favoritos, enlaces, papelera ni índice: borrar o mover una no toca lo de la otra.
+- **El límite de intentos es el mismo aunque lleguen muchos a la vez**, en la web, la verificación en dos pasos, la unidad de red y los enlaces. También el máximo de tokens por persona. Varias personas que entran a la vez desde la misma oficina no se estorban.
+- Una regla de dirección recién puesta se aplica al momento.
 - **Cada ubicación SMB mantiene su propia conexión**, con sus datos y su puerto, también al volver a conectar. Una ubicación que tarda en conectar ya no hace esperar a las demás.
 - El `.rpm` y el `.deb` no llevaban todas las dependencias para Python 3.9 y 3.10, y al instalarse las descargaban de PyPI. Ahora, si falta alguna, el paquete no llega a construirse.
 

@@ -5,11 +5,38 @@ Una dirección de la lista de permitidas (core/blocking) no se frena por direcci
 from __future__ import annotations
 
 import math
+import threading
+import time
 from sqlite3 import Connection
 
 from .. import clock
 from ..db.repositories import login_failures as repo
 from . import blocking
+
+
+ATTEMPT_WAIT_SECONDS = 10.0      # lo más que espera un intento a que acaben los que van delante
+
+_pending: dict[str, int] = {}    # intentos en curso de cada clave: aún no se sabe si fallan
+_ended = threading.Condition()   # avisa cuando acaba alguno (y guarda ``_pending``)
+
+
+class Attempt:
+    """Un intento en curso (:meth:`LoginThrottle.start`): cuenta como un posible fallo hasta :meth:`end`."""
+
+    def __init__(self, keys: list[str]):
+        self._keys = keys
+        for key in keys:
+            _pending[key] = _pending.get(key, 0) + 1
+
+    def end(self) -> None:
+        """Ya se sabe (o no llegó a probarse): lo que hubiera que apuntar ya está apuntado."""
+        with _ended:
+            for key in self._keys:
+                _pending[key] -= 1
+                if not _pending[key]:
+                    del _pending[key]
+            self._keys = []
+            _ended.notify_all()
 
 
 def _now() -> float:
@@ -31,6 +58,7 @@ class LoginThrottle:
     Lo que llega antes de tiempo se rechaza sin mirar la contraseña y no cuenta como fallo (esperar en el servidor
     dejaría a un atacante ocupar todos sus hilos). ``scope`` separa contadores: los fallos de la unidad de red
     (``"webdav"``) no bloquean el inicio de sesión en la web, y al revés (una unidad mal configurada reintenta sola).
+    Quien va a comprobar una contraseña empieza con :meth:`start`: varias a la vez no pasan del límite.
     Los valores son los de ``security.*`` (``web/context.login_limiter`` hace uno por petición con los de ahora).
     """
 
@@ -80,6 +108,44 @@ class LoginThrottle:
             else:
                 until.append(fails[-1] + self.account_delay(len(fails)))
         return math.ceil(max(until) - now_ts)
+
+    def start(self, ip: str, username: str | None, scope: str = "") -> tuple[int, Attempt | None]:
+        """Va a probarse una contraseña o un código: ``(segundos que faltan, None)`` si todavía no se puede
+        (:meth:`wait`) o ``(0, el intento)``, que hay que cerrar (:meth:`Attempt.end`) después de apuntar cómo ha ido.
+
+        Los intentos en curso cuentan como si fueran a fallar: si con ellos se llegara al límite, este espera a que
+        acaben (no es un fallo suyo: en una oficina entran varias personas a la vez por la misma dirección). Si no,
+        cuantos más hilos, más contraseñas se podrían probar antes de apuntar el primer fallo."""
+        limits = [self.ip_max_failures, min(self.account_free_failures + 1, self.account_max_failures)]
+        counted = list(zip(self._keys(ip, username, scope), limits, strict=False))
+        if self._allowed(ip):
+            counted = counted[1:]
+        until = time.monotonic() + ATTEMPT_WAIT_SECONDS
+        with _ended:
+            while not self._room(counted):
+                if wait := self.wait(ip, username, scope):       # ya no puede: no hay a quién esperar
+                    return wait, None
+                left = until - time.monotonic()
+                if left <= 0 or not _ended.wait(left):
+                    return 1, None
+            attempt = Attempt([key for key, _limit in counted])
+        # Los fallos se leen con el intento ya abierto: los que se apunten desde ahora cuentan con él
+        try:
+            wait = self.wait(ip, username, scope)
+        except BaseException:
+            attempt.end()
+            raise
+        if wait:
+            attempt.end()
+            return wait, None
+        return 0, attempt
+
+    def _room(self, counted: list[tuple[str, int]]) -> bool:
+        """Si, aunque fallen todos los intentos en curso, ninguna clave llega a su límite (desde ahí, la dirección se
+        bloquea y la cuenta va de uno en uno)."""
+        since = _now() - self.block_seconds
+        return not any((pending := _pending.get(key)) and len(repo.times(self.conn, key, since)) + pending >= limit
+                       for key, limit in counted)
 
     def is_blocked(self, ip: str, username: str | None, scope: str = "") -> bool:
         return self.wait(ip, username, scope) > 0

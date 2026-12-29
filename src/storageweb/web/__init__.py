@@ -25,7 +25,7 @@ def request_actor():
 def init_web(app: Flask) -> None:
     """Conecta la capa web a la aplicación: hooks de cada petición, plantillas, errores y blueprints."""
     from .background import apply_process_settings
-    from .context import close_db
+    from .context import close_db, end_attempt
     from .errors import register_error_handlers
     from .guards import (check_csrf, ip_gate, load_current_user, maintenance_gate, reset_request_locale,
                          select_locale, service_gate, set_security_headers)
@@ -48,6 +48,7 @@ def init_web(app: Flask) -> None:
     app.after_request(set_security_headers)
     app.after_request(note_request)
     app.teardown_request(reset_request_locale)
+    app.teardown_request(end_attempt)
     app.teardown_appcontext(close_db)
     init_templating(app)
     init_static(app)          # ?v= en las direcciones de static/ y guardarlos en el navegador

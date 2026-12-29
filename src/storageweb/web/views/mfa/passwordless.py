@@ -8,7 +8,7 @@ from ....core import audit
 from ....core import people
 from ....core.audit.details import detail_of
 from ....i18n import _
-from ...context import get_db, settings
+from ...context import get_db, settings, start_attempt
 from ...guards import client_ip, safe_next, start_session
 from .common import _CHALLENGE, _body, _error, _issue, _limiter, _no_passkeys, _raw, _reason, _take, _too_many, bp
 
@@ -51,7 +51,7 @@ def passwordless():
     rp_id, origin = mfa.passkey_scope(cfg)
     if not mfa.passwordless_on(cfg):
         return _no_passkeys()
-    if _limiter().is_blocked(ip, None):
+    if start_attempt(ip, None):
         audit.log(get_db(), "login_blocked", ip=ip, detail=detail_of(method="passkey"))
         return _too_many()
     data = _body()
@@ -60,7 +60,7 @@ def passwordless():
     # también los de esa cuenta
     owner_id = mfa.passkey_owner(get_db(), str(data.get("id") or ""))
     owner = people.get_by_id(get_db(), owner_id) if owner_id is not None else None
-    if owner is not None and _limiter().is_blocked(ip, owner["username"]):
+    if owner is not None and start_attempt(ip, owner["username"]):
         audit.log(get_db(), "login_blocked", username=owner["username"], ip=ip, detail=detail_of(method="passkey"))
         return _too_many()
     try:

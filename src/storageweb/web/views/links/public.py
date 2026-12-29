@@ -20,7 +20,7 @@ from ....core import backends, blocking, links, preview, storage
 from ....core import files as files_core
 from ....core.audit.details import detail_of
 from ....i18n import _, duration_until, format_datetime, format_size, ngettext
-from ...context import boot_config, get_db, login_limiter, settings
+from ...context import boot_config, get_db, login_limiter, settings, start_attempt
 from ...downloads import send_entry, zip_response
 from ...forms import flash_outcome
 from ...guards import TransferGuard, audit_event, client_ip
@@ -210,7 +210,7 @@ def _try_password(token: str, link, root):
     cfg = settings()
     ip = client_ip()
     limiter = login_limiter()
-    if limiter.is_blocked(ip, link["uid"], scope="links"):
+    if start_attempt(ip, link["uid"], "links"):
         _record(link, "refused", detail=detail_of(reason="throttled"))
         flash(_("Too many failed attempts. Wait a few minutes."), "error")
     elif links.check_password(link, request.form.get("password", "")):

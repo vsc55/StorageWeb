@@ -18,7 +18,7 @@ from ....core.accounts import login_state
 from ....core.audit.details import detail_of
 from ....core.permissions import default_role
 from ....i18n import _
-from ...context import get_db, login_limiter, settings
+from ...context import get_db, login_limiter, settings, start_attempt
 from ...forms import remembered
 from ...guards import admin_required, audit_event, client_ip
 from . import bp
@@ -114,7 +114,7 @@ def auth_test():
     if not username or not password:
         return jsonify(ok=False, message=_("Write a user name and its password."))
     limiter, ip = login_limiter(), client_ip()
-    if limiter.wait(ip, username):
+    if start_attempt(ip, username):
         return jsonify(ok=False, message=_("Too many failed attempts: wait a moment and try again."))
     found = accounts.test_password(get_db(), settings(), username, password, method)
     if found["reason"] in ("bad_password", "no_user"):
