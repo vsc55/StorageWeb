@@ -299,7 +299,7 @@ No cambia la arquitectura. Va antes que nada porque más hilos o más procesos m
 |---|---|---|---|---|
 | `[x]` | 3.1 Las descargas del disco no ocupan un hilo, y el árbol entero se pide de una vez. Unido a esta rama, con 100 conexiones como hasta ahora | `web/transfers.py`, `web/downloads.py`, `web/views/dav.py` | L | Con 64 descargas lentas, `/login` contesta en 25 ms |
 | `[x]` | 3.2 Comprobar con las cabeceras quién sube, cuánto y si cabe, antes de recibir el cuerpo. Lo recibido, en una carpeta de StorageWeb y con un tope | `web/body_check.py`, `web/receiving.py`, `cli/server.py` | L | *Cómo se hace la 3.2* |
-| `[ ]` | 3.3 Sitio reservado para la web: los ZIP y las ubicaciones remotas usan como mucho una parte de los hilos; sin sitio, 503 con `Retry-After`. Más hilos de serie, si la prueba de carga dice que ayudan | `web/downloads.py`, `settings/` | M | Con todas las transferencias ocupadas, `/login` contesta |
+| `[x]` | 3.3 Sitio reservado para la web: los ZIP y las ubicaciones remotas usan como mucho una parte de los hilos; sin sitio, 503 con `Retry-After`. Más hilos de serie, si la prueba de carga dice que ayudan | `web/downloads.py`, `settings/` | M | Con todas las transferencias ocupadas, `/login` contesta |
 | `[ ]` | 3.4 Un tope para los trabajos, las búsquedas y las medidas de cuota, con cola limitada | `core/jobs/`, `core/finder/runs.py`, `core/quota.py` | M | 60 carpetas por medir no crean 60 hilos |
 | `[ ]` | 3.5 Métricas: conexiones abiertas, hilos ocupados, peticiones en espera, transferencias, rechazos por falta de sitio y espera de la base de datos | `metrics.py`, `web/views/metrics.py`, *Mantenimiento* | M | Salen en `/metrics` y en la administración |
 | `[ ]` | 3.6 `PROPFIND` a trozos y con un límite propio | `web/views/dav.py`, `core/storage/listing.py`, `core/backends/`, `settings/` | L | *Carpetas grandes* |
@@ -325,6 +325,11 @@ No cambia la arquitectura. Va antes que nada porque más hilos o más procesos m
 - cuesta unos 15 a 20 ms por cada cuerpo grande: una parte de 8 MB pasa de 139 a 157 ms, y 100 MB, de 1,35 a 1,41 s.
 
 Depende de estas partes internas de Waitress 3.0.2, en `NEEDED` (`web/body_check.py`): `HTTPChannel`, `HTTPRequestParser`, `WSGITask`, los búferes de lo recibido y `trigger.pull_trigger`. Al actualizar Waitress, `tests/integration/files/test_body_check.py` dice si sigue valiendo.
+
+**Cómo quedaron las demás.**
+
+- **3.3:** un ZIP o un archivo remoto pide sitio antes de empezar (`core/slots.py`) y lo suelta al acabar de enviarse. De serie son la mitad de los hilos (`server.slow_threads`), y una persona se queda como mucho con tres de cada cuatro. No se espera a que quede sitio, porque esperar es ocupar un hilo. Las demás operaciones remotas (subir, listar…) entrarán en el mismo límite con la 4.3.
+- **3.3, los hilos de serie:** siguen siendo 8. Con 16 y con 32 se hacen las mismas operaciones por segundo y los más lentos esperan más: con 100 clientes, el p95 de la API pasa de 1,2 a 1,8 y 2,5 s. Python solo usa un procesador a la vez para casi todo, y ese es el límite; repartirlo es la fase 5.
 
 ### Fase 4. Aislar las ubicaciones remotas
 

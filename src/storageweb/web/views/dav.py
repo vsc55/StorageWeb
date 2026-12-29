@@ -634,9 +634,10 @@ def _answer(method: str, root: dict, rel: str) -> Response:
         if entry.is_dir:
             return _folder_page()
         _require(root, "download")
+        rv = send_entry(root, rel, entry, headers_only=method == "HEAD", guard=transfer_guard([(root, rel)]))
         if method == "GET":
             _audit("download", root, rel)
-        return send_entry(root, rel, entry, headers_only=method == "HEAD", guard=transfer_guard([(root, rel)]))
+        return rv
     if method == "PUT":
         return _put(root, rel)
     if method == "MKCOL":

@@ -10,6 +10,11 @@ FIELDS: dict[str, Field] = {
     "server.host": Field(doc="Dirección en la que escucha el servidor. Con un proxy inverso delante, `127.0.0.1`."),
     "server.port": Field(doc="Puerto TCP de escucha."),
     "server.threads": Field(doc="Hilos de Waitress para atender peticiones en paralelo."),
+    "server.slow_threads": Field(
+        doc=("Cuántos de esos hilos pueden estar a la vez enviando un ZIP o un archivo de una ubicación remota. Los "
+             "demás quedan para la web, aunque esas descargas vayan muy despacio. Sin sitio, se contesta 503 y se "
+             "puede volver a intentar. `0` = la mitad de `server.threads`; como mucho, todos menos uno. Las "
+             "descargas del disco del servidor no ocupan un hilo y no cuentan.")),
     "server.behind_proxy": Field(
         doc=("Confiar en las cabeceras `X-Forwarded-*` (IP real, HTTPS, host) de un proxy inverso. Actívalo solo si "
          "hay un proxy delante.")),

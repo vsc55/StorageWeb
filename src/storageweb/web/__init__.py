@@ -26,6 +26,7 @@ def init_web(app: Flask) -> None:
     """Conecta la capa web a la aplicación: hooks de cada petición, plantillas, errores y blueprints."""
     from .background import apply_process_settings
     from .context import begin_request, close_db, end_attempt, end_request
+    from .downloads import init_downloads
     from .errors import register_error_handlers
     from .guards import (check_csrf, ip_gate, load_current_user, maintenance_gate, reset_request_locale,
                          select_locale, service_gate, set_security_headers)
@@ -57,6 +58,7 @@ def init_web(app: Flask) -> None:
     init_templating(app)
     init_static(app)          # ?v= en las direcciones de static/ y guardarlos en el navegador
     init_receiving(app)       # lo que se sube, a una carpeta de StorageWeb y comprobado antes de recibirlo
+    init_downloads(app)       # cuántas descargas lentas a la vez
     register_error_handlers(app)
     register_blueprints(app)
 

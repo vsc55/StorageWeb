@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-29 17:35+0100\n"
+"POT-Creation-Date: 2026-12-29 17:43+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: es\n"
@@ -4203,6 +4203,10 @@ msgstr "Esa carpeta está fuera de las que se pueden explorar."
 #, python-format
 msgid "It cannot be read: %(error)s"
 msgstr "No se puede leer: %(error)s"
+
+#: storageweb/core/slots.py
+msgid "There are too many slow downloads right now: try again in a moment."
+msgstr "Ahora mismo hay demasiadas descargas lentas en marcha: inténtalo de nuevo en un momento."
 
 #: storageweb/core/token_offers.py
 #, python-format

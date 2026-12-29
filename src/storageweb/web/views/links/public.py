@@ -21,7 +21,7 @@ from ....core import files as files_core
 from ....core.audit.details import detail_of
 from ....i18n import _, duration_until, format_datetime, format_size, ngettext
 from ...context import boot_config, get_db, login_limiter, settings, start_attempt
-from ...downloads import send_entry, zip_response
+from ...downloads import send_entry, take_place, take_place_for, zip_response
 from ...forms import flash_outcome
 from ...guards import TransferGuard, audit_event, client_ip
 from ...receiving import before_body, takes_files
@@ -250,6 +250,10 @@ def _for_download(token: str, is_dir: bool):
         abort(404)
     if (refused := _blocked(link, root, rel, is_dir)) is not None:
         return None, refused
+    if is_dir:                               # el sitio, antes de contarla: sin él no se gasta ninguna
+        take_place()
+    else:
+        take_place_for(root, rel)
     if not _counted(link):
         _record(link, "refused", rel=rel, detail=detail_of(reason="used_up"))
         return None, _gone(410)

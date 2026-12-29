@@ -2,7 +2,8 @@
 
 De cualquier almacenamiento (el disco del servidor, S3, SMB, SFTP…), un archivo abierto con ``seek`` y el tamaño
 conocido, para que ``Range`` funcione igual (reanudar descargas, vídeo). Los del disco los manda Waitress sin ocupar un
-hilo (``transfers.py``); los demás, y los ZIP, sí ocupan uno mientras se envían.
+hilo (``transfers.py``); los demás, y los ZIP, sí ocupan uno mientras se envían, y piden sitio antes
+(:func:`take_place`, ``core/slots.py``) para no dejar a la web sin ninguno.
 
 Como **adjunto** y con ``Content-Security-Policy: sandbox``: un HTML o un SVG subido por un usuario nunca se
 ejecuta en el origen de StorageWeb aunque se abra en el navegador. El visor (``files.inline``) sirve imágenes, PDF,
@@ -13,32 +14,84 @@ from __future__ import annotations
 import json
 import mimetypes
 import time
+import weakref
 from collections.abc import Iterable
 from datetime import datetime, timezone
 from urllib.parse import quote
 
-from flask import Response, abort, request, send_file, stream_with_context, url_for
+from flask import Flask, Response, abort, g, request, send_file, stream_with_context, url_for
 from werkzeug.exceptions import RequestedRangeNotSatisfiable
 
 from .. import metrics, workload
-from ..core import backends
+from ..core import backends, slots
 from ..core import files as files_core
 from ..i18n import _l
 from ..text import csv_text
 from . import transfers
+from .errors import ServerBusy
 
 SANDBOX = "sandbox"
+RETRY_SECONDS = 10       # cuándo se le dice que vuelva a quien no encuentra sitio
+
+
+def init_downloads(app: Flask) -> None:
+    """Cuántas descargas lentas a la vez (``server.slow_threads``), y soltar el sitio de cada una al acabar."""
+    slots.SLOW.configure(slots.limit_for(app.config["SW"]["server"]))
+    app.teardown_request(_leave_place)
+
+
+def take_place() -> None:
+    """Aparta sitio para lo que va a ocupar un hilo mientras se envía; 503 si no queda. Se lo queda la respuesta
+    (:func:`_keep_place`) o, si no llega a haberla, se suelta al acabar la petición. Pedirlo dos veces es pedirlo una:
+    quien cuenta las descargas (un enlace con un máximo) lo aparta antes de contar."""
+    from .guards import client_ip  # noqa: PLC0415 (guards importa este módulo)
+    if "slow_slot" in g:
+        return
+    user = g.get("user")
+    try:
+        g.slow_slot = slots.SLOW.take(f"user {user['id']}" if user else f"ip {client_ip()}")
+    except slots.NoSlotError as exc:
+        raise ServerBusy(exc.message, retry_after=RETRY_SECONDS) from exc
+
+
+def take_place_for(root: dict, rel: str) -> None:
+    """:func:`take_place` si descargar ese archivo va a ocupar un hilo: no está en el disco del servidor."""
+    if root["backend"].local_path(rel) is None:
+        take_place()
+
+
+def _keep_place(rv: Response) -> None:
+    """El sitio pasa a ser de ``rv`` y se suelta cuando se ha enviado entera o quien descarga se va. La petición acaba
+    antes: Flask la da por terminada al empezar a enviar."""
+    slot = g.pop("slow_slot", None)
+    if slot is None:
+        return
+
+    def until_sent(body):
+        try:
+            yield from body
+        finally:
+            slot.release()
+    rv.response = until_sent(rv.response)
+    rv.call_on_close(slot.release)                   # si no se llega a empezar a enviar
+    weakref.finalize(rv, slot.release)               # o si se descarta por un fallo
+
+
+def _leave_place(_exc=None) -> None:
+    slot = g.pop("slow_slot", None)
+    if slot is not None:
+        slot.release()
 
 
 def guarded(body, guard):
-    """Los trozos de ``body`` mientras ``guard()`` no diga que hay que parar (lo pregunta cada
+    """Los trozos de ``body`` mientras ``guard()`` (si lo hay) no diga que hay que parar (lo pregunta cada
     ``transfers.CHECK_SECONDS``): una descarga de horas no sigue saliendo si a mitad se desactiva la cuenta o se
     pierde el acceso. Al cortar, la conexión se cierra antes de enviar todo lo anunciado (``Content-Length``)
     y el cliente sabe que no la tiene entera. Siempre cierra ``body`` (el archivo)."""
     last = time.monotonic()
     try:
         for chunk in body:
-            if time.monotonic() - last >= transfers.CHECK_SECONDS:
+            if guard is not None and time.monotonic() - last >= transfers.CHECK_SECONDS:
                 last = time.monotonic()
                 reason = guard()
                 if reason:
@@ -56,11 +109,13 @@ def send_entry(root: dict, rel: str, entry, *, headers_only: bool = False, mimet
     """Respuesta con el archivo ``rel`` de ``root`` (``entry`` = su ``Entry``). ``headers_only``: solo cabeceras.
 
     Con ``mimetype``, en línea (no como adjunto) y con ese tipo; ``csp`` es la política de la respuesta. Con
-    ``guard`` (``guards.transfer_guard``…), se corta a mitad si deja de poder descargarse (:func:`_guard_body`). Lo
+    ``guard`` (``guards.transfer_guard``…), se corta a mitad si deja de poder descargarse (:func:`_set_body`). Lo
     bloqueado por Integridad, 423 para todos: todas las descargas pasan por aquí (la web, la unidad de red, la API, los
     enlaces para compartir); ``analysis`` (la descarga de la web) deja pasar a quien puede analizarlo."""
     from .guards import request_via, require_unblocked  # noqa: PLC0415 (guards importa este módulo)
     require_unblocked(root, rel, analysis=analysis)
+    if not headers_only and request.method != "HEAD":
+        take_place_for(root, rel)
     try:
         fh, size, mtime = root["backend"].open(rel)
     except FileNotFoundError:
@@ -83,19 +138,22 @@ def send_entry(root: dict, rel: str, entry, *, headers_only: bool = False, mimet
         rv.response = []
         return rv
     metrics.inc("storageweb_download_bytes_total", rv.content_length or 0, via=request_via())
-    if guard is not None:
-        _guard_body(rv, fh, guard, on_disk=root["backend"].local_path(rel) is not None)
+    _set_body(rv, fh, guard, on_disk=root["backend"].local_path(rel) is not None)
     return rv
 
 
-def _guard_body(rv: Response, fh, guard, *, on_disk: bool) -> None:
-    """El cuerpo de ``rv`` (``fh``), vigilado con ``guard`` mientras se envía. Uno del disco, si el servidor sabe
-    mandarlo solo (Waitress; el de desarrollo no), se le da entero y el hilo queda libre; los demás se leen aquí, trozo
-    a trozo."""
+def _set_body(rv: Response, fh, guard, *, on_disk: bool) -> None:
+    """El cuerpo de ``rv`` (``fh``), vigilado con ``guard`` (si lo hay) mientras se envía. Uno del disco, si el servidor
+    sabe mandarlo solo (Waitress; el de desarrollo no), se le da entero y el hilo queda libre; los demás se leen aquí,
+    trozo a trozo: Waitress los leería en el hilo de la red, y todos esperarían a esa ubicación."""
     wrapper = request.environ.get("wsgi.file_wrapper")
     if not on_disk or wrapper is None:
         workload.only_reads()
         rv.response = stream_with_context(guarded(rv.response, guard))
+        rv.direct_passthrough = False                # con él, el servidor no avisa a ``rv`` al acabar
+        _keep_place(rv)
+        return
+    if guard is None:
         return
     if rv.status_code == 206:
         fh.seek(rv.content_range.start)                  # hasta dónde, lo dice Content-Length
@@ -127,11 +185,12 @@ def zip_response(cfg: dict, items: list[tuple[dict, str]], guard=None) -> Respon
     from .guards import require_unblocked  # noqa: PLC0415
     for root, rel in items:
         require_unblocked(root, rel, is_dir=True)
-    body = files_core.zip_stream(cfg, items)
-    if guard is not None:
-        body = guarded(body, guard)
+    take_place()
+    body = guarded(files_core.zip_stream(cfg, items), guard)
     workload.only_reads()
-    return attachment(stream_with_context(body), "application/zip", files_core.zip_name(items))
+    rv = attachment(stream_with_context(body), "application/zip", files_core.zip_name(items))
+    _keep_place(rv)
+    return rv
 
 
 def csv_response(header: list[str], rows: Iterable[list], filename: str) -> Response:

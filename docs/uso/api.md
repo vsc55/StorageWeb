@@ -165,7 +165,7 @@ HTTP lo dice y el cuerpo trae el motivo:
 | `423` | *Integridad* lo tiene bloqueado: cambió fuera de StorageWeb | Avisar a un administrador |
 | `429` | Demasiadas subidas a medias | Terminar o cancelar alguna |
 | `502` | El almacenamiento (disco, S3, SMB…) falló | Reintentar más tarde |
-| `503` | En mantenimiento: se está restaurando una copia, un administrador cerró la API o la ubicación de esa carpeta está parada | Reintentar tras `Retry-After` |
+| `503` | En mantenimiento: se está restaurando una copia, un administrador cerró la API, la ubicación de esa carpeta está parada o hay demasiado en marcha a la vez | Reintentar tras `Retry-After` |
 | `507` | No cabe en la cuota o en el disco | Liberar espacio |
 
 En los `401` y `403` (y algunos más), la cabecera **`X-StorageWeb-Reason`** lleva un código fijo (`token_expired`,
@@ -640,6 +640,7 @@ Todo lo que hay, con sus parámetros, en la referencia: [Personas](../referencia
 | Tamaño de cada petición (subir, escribir, cada parte) | 2 GB de forma predeterminada | `server.max_request_mb` |
 | Tamaño de cada archivo | Sin límite predeterminado | `uploads.max_file_size_mb` |
 | Lo que se recibe a la vez en el servidor | El sitio libre de su disco (`503` con `Retry-After` si lo ocupan otros, `507` si no cabe) | |
+| Descargas a la vez en ZIP o de una ubicación remota | Las que admita el servidor; una persona no las ocupa todas (`503` con `Retry-After`) | `server.slow_threads` |
 | Lo que cabe en cada carpeta | Su cuota (`507` si no cabe) | [Cuotas](../administracion/acceso/cuotas.md) |
 | Elementos por petición al ver una carpeta | 10000 (`limit` y `offset` para más) | |
 | Subidas por partes a medias | 20 por persona | |

@@ -536,8 +536,8 @@ components:
       content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
     Busy:
       description: |
-        El servidor está recibiendo demasiado a la vez y no le queda sitio para esto. `Retry-After` dice cuántos
-        segundos esperar.
+        El servidor está recibiendo o enviando demasiado a la vez y no le queda sitio para esto. `Retry-After` dice
+        cuántos segundos esperar.
       content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
     NoSpace:
       description: No cabe en la cuota de la carpeta o en el almacenamiento
@@ -817,6 +817,7 @@ paths:
         "403": {$ref: "#/components/responses/Forbidden"}
         "404": {$ref: "#/components/responses/NotFound"}
         "416": {description: El `Range` está fuera del archivo}
+        "503": {$ref: "#/components/responses/Busy"}
     put:
       operationId: writeFile
       tags: [Cambiar]
@@ -950,6 +951,7 @@ paths:
         "401": {$ref: "#/components/responses/Unauthorized"}
         "403": {$ref: "#/components/responses/Forbidden"}
         "404": {$ref: "#/components/responses/NotFound"}
+        "503": {$ref: "#/components/responses/Busy"}
 
   /api/v1/zip:
     post:
@@ -975,6 +977,7 @@ paths:
         "401": {$ref: "#/components/responses/Unauthorized"}
         "403": {$ref: "#/components/responses/Forbidden"}
         "404": {description: Alguno de los elementos no existe}
+        "503": {$ref: "#/components/responses/Busy"}
 
   /api/v1/search:
     get:
@@ -1245,6 +1248,7 @@ paths:
         "401": {$ref: "#/components/responses/Unauthorized"}
         "403": {$ref: "#/components/responses/Forbidden"}
         "404": {$ref: "#/components/responses/NotFound"}
+        "503": {$ref: "#/components/responses/Busy"}
 
   /api/v1/trash/{uid}/restore:
     parameters:

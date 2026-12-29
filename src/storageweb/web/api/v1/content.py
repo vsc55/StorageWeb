@@ -26,8 +26,9 @@ def content(address, path):
     _require(r, "download")
     if entry.is_dir:
         abort(400, description=_("It is a folder: download it with /api/v1/zip."))
+    rv = send_entry(r, rel, entry, headers_only=request.method == "HEAD", guard=transfer_guard([(r, rel)]))
     audit_path("download", r, rel)
-    return send_entry(r, rel, entry, headers_only=request.method == "HEAD", guard=transfer_guard([(r, rel)]))
+    return rv
 
 
 

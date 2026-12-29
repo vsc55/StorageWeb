@@ -20,6 +20,8 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 
 - **Aviso si la base de datos está en un disco de red** (NFS, SMB…), donde [se puede estropear](https://vsc55.github.io/StorageWeb/referencia/rutas/#la-base-de-datos-en-un-disco-del-servidor). Sale en el Resumen y en *Sistema → Información*.
 
+- **Un tope para las descargas que sí ocupan el servidor**: los ZIP y los archivos de una ubicación remota ([`server.slow_threads`](https://vsc55.github.io/StorageWeb/referencia/configuracion/), la mitad de los hilos). Con todas en marcha la web sigue contestando, y a quien no le queda sitio se le dice que lo intente enseguida. Una persona sola no las ocupa todas, y un enlace con un máximo de descargas no gasta ninguna.
+
 ### Cambiado
 
 - **Las descargas ya no ocupan el servidor.** Con ocho lentas a la vez (`server.threads`), la web y la unidad de red dejaban de contestar hasta que terminaba alguna. Ahora los archivos del disco del servidor se mandan aparte: con decenas en marcha, los demás no lo notan. Se siguen cortando si quien descarga pierde el acceso. Los ZIP y los archivos de ubicaciones remotas todavía ocupan un hilo cada uno.

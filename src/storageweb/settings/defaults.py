@@ -136,6 +136,8 @@ DEFAULTS: dict = {
         "host": "127.0.0.1",
         "port": 8080,
         "threads": 8,
+        # Cuántos de esos hilos puede ocupar a la vez lo que tarda (los ZIP y las ubicaciones remotas); 0 = la mitad
+        "slow_threads": 0,
         # True si hay un proxy inverso (nginx) delante que envía X-Forwarded-*
         "behind_proxy": True,
         # Tamaño máximo de cada petición HTTP (cada parte de una subida y la subida clásica sin JS)

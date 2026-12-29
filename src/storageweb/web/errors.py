@@ -137,7 +137,8 @@ def register_error_handlers(app: Flask) -> None:
             body = f"{exc.code} {exc.name}"
             if exc.description and exc.description != type(exc).description:
                 body += f"\n{exc.description}"  # p. ej. por qué no cabe en la cuota (lo muestra la extensión)
-            return Response(body, exc.code, mimetype="text/plain")
+            wait = {"Retry-After": str(exc.retry_after)} if isinstance(exc, ServerBusy) else None
+            return Response(body, exc.code, mimetype="text/plain", headers=wait)
         _audit_denied(exc)
         # Si la descripción es la genérica de Werkzeug (en inglés), se usa la traducida
         description = exc.description

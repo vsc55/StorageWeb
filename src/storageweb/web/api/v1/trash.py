@@ -105,10 +105,9 @@ def trash_content(uid: str):
         abort(404)
     if entry is None:
         abort(404)
+    rv = zip_response(cfg, [(root, rel)]) if entry.is_dir else send_entry(root, rel, entry)
     audit_event("download", storage.target_of(settings(), row["root_key"], backends.join_rel(row['rel'], sub) if sub else row['rel']), detail_of(mode="trash"))
-    if entry.is_dir:
-        return zip_response(cfg, [(root, rel)])
-    return send_entry(root, rel, entry)
+    return rv
 
 
 @bp.route("/trash/<uid>/restore", methods=["POST"])

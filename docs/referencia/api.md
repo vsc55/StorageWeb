@@ -335,6 +335,9 @@ Token: **lectura** · permiso: `download`
 | `403` | Sin permiso: el rol, una carpeta de solo lectura o un token de lectura (`read_only`, `token_read_only`, `no_permission`) — `error`, `field`, `name` |
 | `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
 | `416` | El `Range` está fuera del archivo |
+| `503` | El servidor está recibiendo o enviando demasiado a la vez y no le queda sitio para esto. `Retry-After` dice
+cuántos segundos esperar.
+ — `error`, `field`, `name` |
 
 ### Una carpeta en ZIP {#zipFolder}
 
@@ -357,6 +360,9 @@ Token: **lectura** · permiso: `download`
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 | `403` | Sin permiso: el rol, una carpeta de solo lectura o un token de lectura (`read_only`, `token_read_only`, `no_permission`) — `error`, `field`, `name` |
 | `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
+| `503` | El servidor está recibiendo o enviando demasiado a la vez y no le queda sitio para esto. `Retry-After` dice
+cuántos segundos esperar.
+ — `error`, `field`, `name` |
 
 ### Varios en un ZIP {#zipItems}
 
@@ -396,6 +402,9 @@ Cuerpo (`application/json`):
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 | `403` | Sin permiso: el rol, una carpeta de solo lectura o un token de lectura (`read_only`, `token_read_only`, `no_permission`) — `error`, `field`, `name` |
 | `404` | Alguno de los elementos no existe |
+| `503` | El servidor está recibiendo o enviando demasiado a la vez y no le queda sitio para esto. `Retry-After` dice
+cuántos segundos esperar.
+ — `error`, `field`, `name` |
 
 ### Buscar por nombre, tipo, tamaño, fecha o contenido {#search}
 
@@ -505,8 +514,8 @@ Cuerpo (`multipart/form-data`):
 | `413` | La petición supera `server.max_request_mb` |
 | `423` | Ahora no se puede cambiar: alguien lo tiene en uso desde la unidad de red (`in_use`; el texto dice quién y hasta cuándo) o está en cuarentena por Integridad (`integrity_blocked`) — `error`, `field`, `name` |
 | `502` | El almacenamiento (disco, S3, SMB…) falló — `error`, `field`, `name` |
-| `503` | El servidor está recibiendo demasiado a la vez y no le queda sitio para esto. `Retry-After` dice cuántos
-segundos esperar.
+| `503` | El servidor está recibiendo o enviando demasiado a la vez y no le queda sitio para esto. `Retry-After` dice
+cuántos segundos esperar.
  — `error`, `field`, `name` |
 | `507` | No cabe en la cuota de la carpeta o en el almacenamiento — `error`, `field`, `name` |
 
@@ -912,8 +921,8 @@ Cuerpo (`application/octet-stream`): datos binarios.
 | `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
 | `409` | El offset no coincide con lo recibido — `error`, `received` |
 | `413` | La parte supera `server.max_request_mb` — `error`, `field`, `name` |
-| `503` | El servidor está recibiendo demasiado a la vez y no le queda sitio para esto. `Retry-After` dice cuántos
-segundos esperar.
+| `503` | El servidor está recibiendo o enviando demasiado a la vez y no le queda sitio para esto. `Retry-After` dice
+cuántos segundos esperar.
  — `error`, `field`, `name` |
 | `507` | No cabe en la cuota de la carpeta o en el almacenamiento — `error`, `field`, `name` |
 
@@ -1128,6 +1137,9 @@ Token: **lectura** · permiso: view_trash + download
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 | `403` | Sin permiso: el rol, una carpeta de solo lectura o un token de lectura (`read_only`, `token_read_only`, `no_permission`) — `error`, `field`, `name` |
 | `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
+| `503` | El servidor está recibiendo o enviando demasiado a la vez y no le queda sitio para esto. `Retry-After` dice
+cuántos segundos esperar.
+ — `error`, `field`, `name` |
 
 ### Restaurar {#trashRestore}
 

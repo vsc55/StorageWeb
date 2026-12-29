@@ -377,8 +377,9 @@ def _listing(entries: list[dict], sort: str, descending: bool) -> dict:
 @login_required
 def download(address, path):
     r, rel, entry = _file(address, path, analysis=True)        # (en cuarentena: solo quien puede analizarlo)
+    rv = send_entry(r, rel, entry, guard=transfer_guard([(r, rel)]), analysis=True)
     _audit("download", r, rel)
-    return send_entry(r, rel, entry, guard=transfer_guard([(r, rel)]), analysis=True)
+    return rv
 
 
 # --------------------------------------------------------------------------- subir, crear, renombrar, eliminar
