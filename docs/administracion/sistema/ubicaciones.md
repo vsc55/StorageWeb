@@ -372,6 +372,8 @@ Un NAS apagado, un corte de red o un servicio caído no paran StorageWeb:
 
 En S3 y Azure, una petición que falla se repite una vez.
 
+En FTP y WebDAV, una conexión que acaba de usarse queda abierta 20 segundos por si hace falta otra vez: si el servidor cuenta las conexiones de cada usuario, verá alguna sin actividad.
+
 - **No frena a las demás.** Las operaciones remotas ocupan como mucho una parte del servidor; el resto queda para la web y para el disco local. Quien no encuentra sitio espera unos segundos y, si sigue sin haberlo, recibe un 503 con cuándo volver. Descargar y guardar dejan sitio para ver carpetas, y los trabajos en segundo plano no pasan de la mitad.
 - **Se la deja descansar.** Tras varias veces seguidas sin responder, sus carpetas fallan al momento, sin esperar. Pasado un rato se prueba una vez y, si contesta, todo sigue: no hay que reiniciar nada. *Probar* le pregunta siempre, y si contesta también la recupera.
 - **Se ve.** Mientras no se le pregunta sale en rojo en la lista, en su *Resumen* (desde cuándo y por qué) y como aviso en el [Resumen](../index.md), sin esperar a la prueba siguiente. En su ficha está también lo que se le pide ahora y su tope, y todo va en las [métricas](monitorizacion.md).

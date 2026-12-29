@@ -9,6 +9,7 @@ import ftplib
 import io
 import os
 import shutil
+import socket
 from datetime import datetime, timezone
 from pathlib import Path
 from types import SimpleNamespace
@@ -221,6 +222,7 @@ class FakeFTP:
     def __init__(self, root: Path, mlsd: bool = True):
         self.root, self.has_mlsd = root, mlsd
         self.cwd_path = "/"
+        self.sock = None
 
     def __call__(self, *args, **kwargs):  # se usa como «clase»: fake(timeout=…) da una conexión nueva
         return FakeFTP(self.root, self.has_mlsd)
@@ -236,7 +238,13 @@ class FakeFTP:
         return p
 
     def connect(self, host, port, timeout=None):
-        self.sock = SimpleNamespace(settimeout=lambda _seconds: None)
+        self.sock, self.other_end = socket.socketpair()       # de verdad: se mira si sigue viva para reutilizarla
+
+    def putcmd(self, cmd):
+        pass
+
+    def voidresp(self):
+        return "226 OK"
 
     def login(self, user, passwd):
         if user == "malo":
@@ -310,14 +318,15 @@ class FakeFTP:
         fh.seek(rest or 0)
         sock = type("Sock", (), {})()
         sock.makefile = lambda mode: fh
+        sock.settimeout = lambda _seconds: None
         sock.close = fh.close
         return sock
 
-    def quit(self):
-        pass
-
     def close(self):
-        pass
+        if self.sock is not None:
+            self.sock.close()
+            self.other_end.close()
+            self.sock = None
 
 
 # --------------------------------------------------------------------------- WebDAV

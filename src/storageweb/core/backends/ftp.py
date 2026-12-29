@@ -1,7 +1,8 @@
 """Almacenamiento en un servidor FTP o FTPS (FTP con TLS): NAS, hostings, equipos antiguos.
 
 Usa ``ftplib`` (biblioteca estándar, sin dependencias). FTP no permite varias operaciones a la vez por
-conexión, así que cada operación abre la suya (modo pasivo). Para listar usa ``MLSD`` y, si el servidor
+conexión, así que cada operación tiene la suya (modo pasivo): una que haya quedado libre (``idle.py``) o una nueva.
+Para listar usa ``MLSD`` y, si el servidor
 no lo tiene, ``NLST`` preguntando por cada nombre. Las descargas usan ``REST`` para empezar donde haga
 falta (descargas reanudadas, vídeo).
 
@@ -22,9 +23,11 @@ from ...i18n import _, _l
 from ...settings.location_types import LocationSchema, Option
 from .base import (BackendError, Entry, RangedReader, RemoteBackend, certificate_error, clean_rel, join_rel, limits_of,
                    name_of, remove_tree)
+from .idle import IdleConnections
 from ...tls import client_context
 
-
+SURE_SECONDS = 5         # una que lleva parada más que esto se comprueba antes de usarla
+FAREWELL_SECONDS = 2     # lo que se espera a que el servidor dé por acabada una descarga
 
 def _error(exc: Exception) -> BackendError:
     if isinstance(exc, BackendError):
@@ -54,23 +57,58 @@ class FTPConnector:
         self.location = location
         self.ftp_class = ftp_class or ftplib.FTP
         self.tls_class = tls_class or ftplib.FTP_TLS
+        self.limits = limits_of(location)
+        self.idle = IdleConnections(_hang_up)
 
     def open(self):
-        loc = self.location
-        limits = limits_of(loc)
-        if loc.get("tls"):
-            context = client_context(loc.get("tls_verify", True))
-            ftp = self.tls_class(context=context, timeout=limits.timeout_seconds)
-        else:
-            ftp = self.ftp_class(timeout=limits.timeout_seconds)
-        ftp.connect(loc["host"], int(loc.get("port") or 21), timeout=limits.connect_seconds)
-        ftp.timeout = limits.timeout_seconds              # el de las conexiones de datos
-        ftp.sock.settimeout(limits.timeout_seconds)
-        ftp.login(loc.get("username") or "anonymous", loc.get("password") or "")
-        if loc.get("tls"):
-            ftp.prot_p()
+        """Una sesión: la que haya libre o una nueva. Al acabar, :meth:`give_back` o :meth:`discard`."""
+        context = client_context(self.location.get("tls_verify", True)) if self.location.get("tls") else None
+        while found := self.idle.take(context):
+            ftp, idle_seconds = found
+            if idle_seconds < SURE_SECONDS or self._alive(ftp):
+                return ftp
+            self.discard(ftp)
+        return self._connect(context)
+
+    def _connect(self, context):
+        loc, limits = self.location, self.limits
+        ftp = (self.tls_class(context=context, timeout=limits.timeout_seconds) if context is not None
+               else self.ftp_class(timeout=limits.timeout_seconds))
+        try:
+            ftp.connect(loc["host"], int(loc.get("port") or 21), timeout=limits.connect_seconds)
+            ftp.timeout = limits.timeout_seconds              # el de las conexiones de datos
+            ftp.sock.settimeout(limits.timeout_seconds)
+            ftp.login(loc.get("username") or "anonymous", loc.get("password") or "")
+            if context is not None:
+                ftp.prot_p()
+        except BaseException:
+            _hang_up(ftp)
+            raise
         ftp.set_pasv(True)
         return ftp
+
+    def _alive(self, ftp) -> bool:
+        try:
+            ftp.sock.settimeout(self.limits.connect_seconds)
+            ftp.voidcmd("NOOP")
+            ftp.sock.settimeout(self.limits.timeout_seconds)
+        except (OSError, EOFError, ftplib.Error):
+            return False
+        return True
+
+    def give_back(self, ftp) -> None:
+        """La sesión acabó bien: en su carpeta y sin respuestas pendientes."""
+        if ftp.sock is None:
+            return
+        self.idle.give(ftp, getattr(ftp, "context", None) if self.location.get("tls") else None)
+
+    def discard(self, ftp) -> None:
+        """La sesión falló: esa no vale, y las que estén libres seguramente tampoco."""
+        _hang_up(ftp)
+        self.idle.close()
+
+    def close(self) -> None:
+        self.idle.close()
 
     @contextmanager
     def session(self):
@@ -80,15 +118,36 @@ class FTPConnector:
             raise
         except (OSError, EOFError, ftplib.Error) as exc:
             raise _error(exc) from exc
+        clean = False
         try:
             yield ftp
+            clean = True
+        except (FileExistsError, FileNotFoundError):         # lo dice StorageWeb, entre una orden y otra
+            clean = True
+            raise
+        except ftplib.error_perm as exc:                     # el servidor ha dicho que no, y sigue ahí
+            clean = True
+            raise _error(exc) from exc
         except (EOFError, ftplib.Error, ConnectionError, TimeoutError, ssl.SSLError) as exc:
             raise _error(exc) from exc
         finally:
-            try:
-                ftp.quit()
-            except (OSError, EOFError, ftplib.Error):
-                ftp.close()
+            if clean:
+                self.give_back(ftp)
+            else:
+                self.discard(ftp)
+
+
+def _hang_up(ftp) -> None:
+    """Cierra la sesión despidiéndose, sin esperar la respuesta."""
+    try:
+        if ftp.sock is not None:
+            ftp.putcmd("QUIT")
+    except (OSError, EOFError, ftplib.Error):
+        pass
+    try:
+        ftp.close()
+    except OSError:
+        pass
 
 
 def _is_dir(ftp, path: str) -> bool:
@@ -98,26 +157,50 @@ def _is_dir(ftp, path: str) -> bool:
         ftp.cwd(path)
     except ftplib.error_perm:
         return False
-    ftp.cwd(here)
+    try:
+        ftp.cwd(here)
+    except ftplib.error_perm:       # se ha quedado en otra carpeta: con rutas relativas, no puede usarla nadie más
+        ftp.close()
+        raise
     return True
 
 
 class _Download:
-    """Lectura de un ``RETR`` (desde ``rest``) con su propia conexión, que se cierra al terminar."""
+    """Lectura de los ``left`` bytes de un ``RETR``. Su sesión queda libre si se leyó entero; a medias, se cierra."""
 
-    def __init__(self, ftp, sock):
-        self.ftp, self.sock = ftp, sock
+    def __init__(self, client: FTPConnector, ftp, sock, left: int):
+        self.client, self.ftp, self.sock, self.left = client, ftp, sock, left
         self.stream = sock.makefile("rb")
 
     def read(self, n: int = -1) -> bytes:
-        return self.stream.read(n)
+        data = self.stream.read(n)
+        self.left -= len(data)
+        return data
 
     def close(self) -> None:
-        for closer in (self.stream.close, self.sock.close, self.ftp.close):
+        clean = self.left == 0 and self._ended()
+        for closer in (self.stream.close, self.sock.close):
             try:
                 closer()
-            except (OSError, EOFError, ftplib.Error):
+            except OSError:
                 pass
+        if clean:
+            self.client.give_back(self.ftp)
+        else:
+            _hang_up(self.ftp)
+
+    def _ended(self) -> bool:
+        """Si el servidor también la da por acabada (``226``)."""
+        try:
+            self.sock.settimeout(FAREWELL_SECONDS)
+            self.ftp.sock.settimeout(FAREWELL_SECONDS)
+            if self.stream.read(1):
+                return False
+            self.ftp.voidresp()
+            self.ftp.sock.settimeout(self.client.limits.timeout_seconds)
+        except (OSError, EOFError, ftplib.Error):
+            return False
+        return True
 
 
 class FTPBackend(RemoteBackend):
@@ -268,13 +351,22 @@ class FTPBackend(RemoteBackend):
         path = self._p(rel)
 
         def fetch(pos: int):
-            try:
-                ftp = self.client.open()
+            with self._opening() as ftp:
                 ftp.voidcmd("TYPE I")
-                return _Download(ftp, ftp.transfercmd(f"RETR {path}", rest=pos or None))
-            except (OSError, EOFError, ftplib.Error) as exc:
-                raise _error(exc) from exc
+                return _Download(self.client, ftp, ftp.transfercmd(f"RETR {path}", rest=pos or None), entry.size - pos)
         return io.BufferedReader(RangedReader(fetch, entry.size), 256 * 1024), entry.size, entry.mtime
+
+    @contextmanager
+    def _opening(self):
+        """Una sesión que se queda la descarga; si no llega a empezar, se cierra."""
+        ftp = None
+        try:
+            ftp = self.client.open()
+            yield ftp
+        except (OSError, EOFError, ftplib.Error) as exc:
+            if ftp is not None:
+                self.client.discard(ftp)
+            raise _error(exc) from exc
 
     def mkdir(self, rel: str) -> None:
         with self.client.session() as ftp:
