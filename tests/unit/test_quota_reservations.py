@@ -5,24 +5,31 @@ from __future__ import annotations
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import nullcontext
 
 import pytest
 
-from storageweb.core import quota
+from storageweb.core import quota, quota_ledger
 from storageweb.core.backends import BackendError
 from storageweb.core.backends.local import LocalBackend
+
+from tests.servers import one_of_many
 
 CFG = {"quotas": {"enforce": True}}
 MB = quota.MB
 
 
-@pytest.fixture(autouse=True)
-def _clean():
+@pytest.fixture(autouse=True, params=["en memoria", "en el archivo común"])
+def _clean(request, tmp_path):
+    """Con un proceso y como si fuera uno de varios: la cuenta tiene que salir igual."""
     quota.clear_cache()
-    yield
-    assert not quota._held, "una reserva se quedó sin devolver"
-    assert not quota._measuring
-    quota.clear_cache()
+    several = request.param == "en el archivo común"
+    with one_of_many(str(tmp_path / "sw.db")) if several else nullcontext() as shared:
+        yield
+        quota.clear_cache()
+        left = [row for table in ("quota_reservations", "quota_measures", "folder_usage")
+                for row in shared.execute(f"SELECT * FROM {table}")] if several else []
+        assert not left and not quota_ledger._folders, "una reserva o una medida se quedó sin devolver"
     quota.configure(60)
 
 
@@ -86,7 +93,7 @@ def test_the_reservation_follows_the_real_size(root):
     """Sin ``Content-Length`` se sabe cuánto es al acabar: se ajusta, y si no cabe se devuelve lo de antes."""
     with quota.reserve(root, CFG, 0) as room:
         room.resize(400 * 1024, freed=100 * 1024)
-        assert quota._held[quota._key(root)] == 300 * 1024
+        assert list(quota_ledger.look(quota._key(root)).held.values()) == [300 * 1024]
     assert quota.usage(root)[0] == 300 * 1024
     with pytest.raises(quota.QuotaExceeded):
         with quota.reserve(root, CFG, 1024) as room:

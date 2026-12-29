@@ -358,6 +358,39 @@ TABLES: dict[str, Table] = {
         "id": "Crece con cada cambio: la versión de una página es el mayor de lo que mira.",
         "watch_id": "Lo que ha cambiado (una carpeta, la papelera…), como resumen: no dice cuál es.",
     }, "Un día."),
+    "place_claims": Table("processes", "Los sitios donde alguien está guardando, moviendo o borrando ahora mismo, para "
+                                       "que nadie más lo haga a la vez.", {
+        "place_key": "El sitio de verdad, el mismo desde cualquier carpeta que llegue a él; o la subida a la que se "
+                     "le añade una parte.",
+        "process_id": "El proceso que lo hace.",
+    }, "Lo que tarda en guardarse."),
+    "folder_usage": Table("processes", "Lo que ocupa cada carpeta con cuota: la última medida y lo apuntado desde "
+                                       "entonces.", {
+        "folder_key": "La ubicación y la ruta de la carpeta, o la que tenga en común con otras.",
+        "used_bytes": "Lo que ocupa.",
+        "size_complete": "`0` = no dio tiempo a contarla entera: ocupa al menos eso.",
+        "is_stale": "`1` = hay que volver a medirla.",
+        "is_unknown": "`1` = todavía no se ha podido medir.",
+        "measured_mono": "Cuándo se midió, en segundos desde que arrancó el equipo.",
+        "measured_at": "Cuándo se midió.",
+        "retry_mono": "Si no se pudo medir, hasta cuándo no se vuelve a probar, en segundos desde que arrancó el "
+                      "equipo.",
+    }, "Hasta volver a arrancar."),
+    "quota_reservations": Table("processes", "Lo que se está guardando ahora en cada carpeta con cuota: ya cuenta, "
+                                             "aunque no haya acabado.", {
+        "id": "Uno por cada cosa que se guarda.",
+        "folder_key": "En qué carpeta (`folder_usage`).",
+        "process_id": "El proceso que lo guarda. Si muere, se devuelve.",
+        "held_bytes": "Cuánto se ha apartado.",
+    }, "Lo que tarda en guardarse."),
+    "quota_measures": Table("processes", "Las medidas en marcha, con lo que se escribe y se borra mientras tanto.", {
+        "id": "Uno por medida.",
+        "folder_key": "De qué carpeta (`folder_usage`).",
+        "process_id": "El proceso que la hace.",
+        "added_bytes": "Lo que se ha escrito desde que empezó.",
+        "removed_bytes": "Lo que se ha borrado desde que empezó.",
+        "is_doubtful": "`1` = ha cambiado algo que no se sabe cuánto ocupa: al acabar, se mide otra vez.",
+    }, "Lo que dura la medida."),
 
     # ----------------------------------------------------------------------- enlaces
     "share_links": Table("links", "Los enlaces para compartir con gente sin cuenta.", {

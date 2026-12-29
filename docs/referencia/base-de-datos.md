@@ -15,7 +15,7 @@ Todas las tablas de `storageweb.db` (SQLite) y qué es cada columna. Es el esque
 | Bloqueos e intentos fallidos | [`ip_rules`](#ip_rules), [`ip_offenses`](#ip_offenses), [`login_failures`](#login_failures) |
 | Ajustes y estado | [`settings_profiles`](#settings_profiles), [`settings_values`](#settings_values), [`state`](#state) |
 | Carpetas y ubicaciones | [`shares`](#shares), [`share_access`](#share_access), [`locations`](#locations), [`location_options`](#location_options), [`uploads`](#uploads), [`file_locks`](#file_locks), [`file_properties`](#file_properties), [`pending_operations`](#pending_operations) |
-| Varios procesos (`storageweb-shared.db`) | [`processes`](#processes), [`background_work`](#background_work), [`search_results`](#search_results), [`change_marks`](#change_marks) |
+| Varios procesos (`storageweb-shared.db`) | [`processes`](#processes), [`background_work`](#background_work), [`search_results`](#search_results), [`change_marks`](#change_marks), [`place_claims`](#place_claims), [`folder_usage`](#folder_usage), [`quota_reservations`](#quota_reservations), [`quota_measures`](#quota_measures) |
 | Enlaces para compartir | [`share_links`](#share_links), [`share_link_events`](#share_link_events) |
 | Lo de cada persona | [`favorites`](#favorites), [`recent_items`](#recent_items), [`alert_snoozes`](#alert_snoozes) |
 | Papelera | [`trash_items`](#trash_items), [`trash_favorites`](#trash_favorites), [`trash_usage`](#trash_usage) |
@@ -33,6 +33,9 @@ erDiagram
     groups ||--o{ user_groups : ""
     locations ||--o{ location_options : ""
     processes ||--o{ background_work : ""
+    processes ||--o{ place_claims : ""
+    processes ||--o{ quota_measures : ""
+    processes ||--o{ quota_reservations : ""
     shares ||--o{ share_access : ""
     trash_items ||--o{ trash_favorites : ""
     users ||--o{ alert_snoozes : ""
@@ -623,6 +626,73 @@ Y las [comunes](#columnas-comunes): `created_at`, `updated_at`.
 
 - **Índices:** `idx_change_marks_created_at`.
 - **Cuánto dura:** un día.
+
+### `place_claims`
+
+Los sitios donde alguien está guardando, moviendo o borrando ahora mismo, para que nadie más lo haga a la vez.
+
+| Columna | Tipo | Qué es |
+|---|---|---|
+| `place_key` | texto, clave | El sitio de verdad, el mismo desde cualquier carpeta que llegue a él; o la subida a la que se le añade una parte. |
+| `process_id` | texto, obligatoria, [`processes`](#processes) | El proceso que lo hace. |
+
+Y las [comunes](#columnas-comunes): `created_at`, `updated_at`.
+
+- **Índices:** `idx_place_claims_process_id`.
+- **Cuánto dura:** lo que tarda en guardarse.
+
+### `folder_usage`
+
+Lo que ocupa cada carpeta con cuota: la última medida y lo apuntado desde entonces.
+
+| Columna | Tipo | Qué es |
+|---|---|---|
+| `folder_key` | texto, clave | La ubicación y la ruta de la carpeta, o la que tenga en común con otras. |
+| `used_bytes` | entero, obligatoria | Lo que ocupa. |
+| `size_complete` | entero, obligatoria | `0` = no dio tiempo a contarla entera: ocupa al menos eso. |
+| `is_stale` | entero, obligatoria, `0` si no se dice otro | `1` = hay que volver a medirla. |
+| `is_unknown` | entero, obligatoria, `0` si no se dice otro | `1` = todavía no se ha podido medir. |
+| `measured_mono` | decimal, obligatoria | Cuándo se midió, en segundos desde que arrancó el equipo. |
+| `measured_at` | texto, obligatoria | Cuándo se midió. |
+| `retry_mono` | decimal, obligatoria, `0` si no se dice otro | Si no se pudo medir, hasta cuándo no se vuelve a probar, en segundos desde que arrancó el equipo. |
+
+Y las [comunes](#columnas-comunes): `created_at`, `updated_at`.
+
+- **Cuánto dura:** hasta volver a arrancar.
+
+### `quota_reservations`
+
+Lo que se está guardando ahora en cada carpeta con cuota: ya cuenta, aunque no haya acabado.
+
+| Columna | Tipo | Qué es |
+|---|---|---|
+| `id` | texto, clave | Uno por cada cosa que se guarda. |
+| `folder_key` | texto, obligatoria | En qué carpeta (`folder_usage`). |
+| `process_id` | texto, obligatoria, [`processes`](#processes) | El proceso que lo guarda. Si muere, se devuelve. |
+| `held_bytes` | entero, obligatoria | Cuánto se ha apartado. |
+
+Y las [comunes](#columnas-comunes): `created_at`, `updated_at`.
+
+- **Índices:** `idx_quota_reservations_folder_key`, `idx_quota_reservations_process_id`.
+- **Cuánto dura:** lo que tarda en guardarse.
+
+### `quota_measures`
+
+Las medidas en marcha, con lo que se escribe y se borra mientras tanto.
+
+| Columna | Tipo | Qué es |
+|---|---|---|
+| `id` | texto, clave | Uno por medida. |
+| `folder_key` | texto, obligatoria | De qué carpeta (`folder_usage`). |
+| `process_id` | texto, obligatoria, [`processes`](#processes) | El proceso que la hace. |
+| `added_bytes` | entero, obligatoria, `0` si no se dice otro | Lo que se ha escrito desde que empezó. |
+| `removed_bytes` | entero, obligatoria, `0` si no se dice otro | Lo que se ha borrado desde que empezó. |
+| `is_doubtful` | entero, obligatoria, `0` si no se dice otro | `1` = ha cambiado algo que no se sabe cuánto ocupa: al acabar, se mide otra vez. |
+
+Y las [comunes](#columnas-comunes): `created_at`, `updated_at`.
+
+- **Índices:** `idx_quota_measures_folder_key`, `idx_quota_measures_process_id`.
+- **Cuánto dura:** lo que dura la medida.
 
 ## Enlaces para compartir
 

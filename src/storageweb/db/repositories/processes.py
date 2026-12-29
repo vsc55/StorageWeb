@@ -1,6 +1,6 @@
-"""Repositorio de lo que un proceso ve de los demás (``processes``, ``background_work``, ``search_results`` y
-``change_marks``): su única puerta es core/processes. Están en su propio archivo (``db/shared.py``), y ``conn`` es de
-él."""
+"""Repositorio de lo que un proceso ve de los demás (``processes``, ``background_work``, ``search_results``,
+``change_marks`` y ``place_claims``): su única puerta es core/processes. Están en su propio archivo (``db/shared.py``),
+y ``conn`` es de él."""
 from __future__ import annotations
 
 from sqlite3 import Connection
@@ -141,3 +141,26 @@ def latest_mark(conn: Connection, watch_ids: list[str]) -> int:
 def delete_marks(conn: Connection, before: str) -> None:
     conn.execute("DELETE FROM change_marks WHERE created_at < ?", (before,))
     conn.commit()
+
+
+# --- donde se está guardando
+
+def claim(conn: Connection, place_key: str, process_id: str) -> bool:
+    """Reserva un sitio. ``False`` si lo tiene alguien."""
+    if conn.execute("SELECT 1 FROM place_claims WHERE place_key = ?", (place_key,)).fetchone():
+        return False                 # lo normal al esperar: sin escribir nada
+    claimed = conn.execute("INSERT OR IGNORE INTO place_claims (place_key, process_id) VALUES (?, ?)",
+                           (place_key, process_id)).rowcount
+    conn.commit()
+    return bool(claimed)
+
+
+def release(conn: Connection, place_key: str) -> None:
+    conn.execute("DELETE FROM place_claims WHERE place_key = ?", (place_key,))
+    conn.commit()
+
+
+def is_claimed_inside(conn: Connection, place_key: str) -> bool:
+    """Si hay alguno reservado dentro: los que empiezan por él y ``/`` (``0`` es el carácter que va detrás)."""
+    return conn.execute("SELECT 1 FROM place_claims WHERE place_key > ? AND place_key < ? LIMIT 1",
+                        (f"{place_key}/", f"{place_key}0")).fetchone() is not None

@@ -7,6 +7,8 @@ la base de datos (``db/shared.py``):
 - **Los trabajos y las búsquedas** (:func:`share_work`): escribe cómo van los suyos y mira si alguien ha pedido parar
   alguno. Los sigue llevando en su memoria el que los hace.
 - **Lo que ha cambiado** (``changes.py``), para que se pongan al día las páginas que atienden los demás.
+- **Lo que se está guardando** (:func:`claim_place`), para que dos procesos no guarden en el mismo sitio. La cuenta de
+  las cuotas también va en ese archivo (``quota_ledger.py``).
 - **La restauración de una copia**: el que restaura lo dice y no empieza hasta que los demás han parado.
 
 Lo que se pregunta puede tener el retraso de una vuelta."""
@@ -18,6 +20,7 @@ import os
 import threading
 import time
 import uuid
+from collections import deque
 from collections.abc import Callable, Iterator
 from contextlib import AbstractContextManager, contextmanager
 from dataclasses import dataclass, field
@@ -34,11 +37,13 @@ ID = uuid.uuid4().hex                # este proceso
 TURN_SECONDS = 0.5
 MARKS_KEPT_SECONDS = 86400           # una página abierta de antes se pone al día una vez de más
 TIDY_SECONDS = 600
+CLAIM_AGAIN_SECONDS = 0.02           # mientras otro proceso guarda en el mismo sitio, cada cuánto se mira
 
 _count = 1
 _shared: SharedFile | None = None
 _service = ""                        # el arranque de todos: las versiones de antes no valen
 _tidied_mono = 0.0
+_later: deque[Callable[[], None]] = deque()      # lo que falta por devolver (:func:`surely`)
 
 
 def configure(count: int, service: str = "", db_path: str = "") -> None:
@@ -55,7 +60,8 @@ def alone() -> bool:
     return _count <= 1
 
 
-def _open() -> AbstractContextManager[Connection]:
+def open_shared() -> AbstractContextManager[Connection]:
+    """Una conexión con el archivo que comparten, para usarla dentro de ``with``."""
     if _shared is None:
         raise RuntimeError("Con un solo proceso no hay nada que compartir")
     return _shared.open()
@@ -63,13 +69,13 @@ def _open() -> AbstractContextManager[Connection]:
 
 def join() -> None:
     """Este proceso empieza a servir."""
-    with _open() as conn:
+    with open_shared() as conn:
         repo.join(conn, ID, os.getpid())
 
 
 def leave(process_id: str = ID) -> None:
     """Un proceso ha terminado: este, o uno que ha muerto. Lo que hacía desaparece con él."""
-    with _open() as conn:
+    with open_shared() as conn:
         repo.leave(conn, process_id)
 
 
@@ -104,14 +110,14 @@ def add_work(kind: str, one, most: int | None = None) -> bool:
     if alone():
         return True
     text = json.dumps(_kinds[kind].dump(one))
-    with _open() as conn:
+    with open_shared() as conn:
         return repo.add_work(conn, work_id=one.id, kind=kind, process_id=ID, user_id=one.user_id, value=text,
                              most=most)
 
 
 def drop_work(work_id: str) -> None:
     if not alone():
-        with _open() as conn:
+        with open_shared() as conn:
             repo.delete_work(conn, work_id)
 
 
@@ -119,27 +125,27 @@ def others_work(kind: str, user_id: int | None = None) -> list[dict]:
     """Los de los demás procesos, como los dejó ``dump``."""
     if alone():
         return []
-    with _open() as conn:
+    with open_shared() as conn:
         return [json.loads(row["value"]) for row in repo.works(conn, kind, but=ID, user_id=user_id)]
 
 
 def other_work(kind: str, work_id: str) -> dict | None:
     if alone():
         return None
-    with _open() as conn:
+    with open_shared() as conn:
         row = repo.work(conn, kind, work_id)
     return json.loads(row["value"]) if row is not None else None
 
 
 def cancel_work(work_id: str) -> None:
     """Pide que acabe a quien lo está haciendo, que lo verá en su próxima vuelta."""
-    with _open() as conn:
+    with open_shared() as conn:
         repo.request_cancel(conn, work_id)
 
 
 def results(work_id: str, after: int) -> list[dict]:
     """Lo que lleva encontrado una búsqueda de otro proceso."""
-    with _open() as conn:
+    with open_shared() as conn:
         return [json.loads(text) for text in repo.results(conn, work_id, after)]
 
 
@@ -147,7 +153,7 @@ def tell_work() -> None:
     """Escribe lo que ha cambiado en los de este proceso, y para o quita los que han pedido los demás."""
     if alone():
         return
-    with _telling, _open() as conn:
+    with _telling, open_shared() as conn:
         known = repo.state_of(conn, ID)
         for each in _kinds.values():
             _tell_kind(conn, each, known)
@@ -184,7 +190,7 @@ def version(ids: list[str]) -> str:
     """La versión de lo que mira una página (``changes.version``), la misma la conteste quien la conteste."""
     if alone() or not ids:
         return changes.version(ids)
-    with _open() as conn:
+    with open_shared() as conn:
         return f"{_service}-{repo.latest_mark(conn, ids)}"
 
 
@@ -204,8 +210,50 @@ def tell_changes() -> None:
     ids = [] if alone() else changes.untold()
     if ids:
         changes.told(ids)                # antes: si cambia otra vez mientras se apunta, se vuelve a contar
-        with _open() as conn:
+        with open_shared() as conn:
             repo.mark(conn, ids)
+
+
+# --- donde se está guardando
+
+def claim_place(place_key: str, deadline: float) -> bool:
+    """Reserva un sitio para este proceso (``backends.claim``). ``False`` si a esa hora (``time.monotonic()``) lo sigue
+    teniendo otro."""
+    if alone():
+        return True
+    while True:
+        with open_shared() as conn:
+            if repo.claim(conn, place_key, ID):
+                return True
+        if time.monotonic() >= deadline:
+            return False
+        time.sleep(CLAIM_AGAIN_SECONDS)
+
+
+def release_place(place_key: str) -> None:
+    def release() -> None:
+        with open_shared() as conn:
+            repo.release(conn, place_key)
+    if not alone():
+        surely(release)
+
+
+def claimed_inside(place_key: str) -> bool:
+    """Si algún proceso está guardando algo dentro."""
+    with open_shared() as conn:
+        return repo.is_claimed_inside(conn, place_key)
+
+
+def surely(action: Callable[[], None]) -> None:
+    """Hace ``action`` (devolver algo que se tenía apartado). Si el archivo común no contesta ahora, se repite en cada
+    vuelta hasta que se pueda: sin eso seguiría apartado hasta volver a arrancar."""
+    try:
+        action()
+    except Exception as exc:                 # lo que se guardó ya está bien
+        if alone():
+            raise
+        _log.warning("The shared file did not answer; it will be tried again: %s", exc)
+        _later.append(action)
 
 
 # --- restaurar una copia
@@ -224,7 +272,7 @@ def _follow_restore(on_restored: Callable[[], None]) -> bool:
     global _held, _said
     if _restoring_here:
         return True
-    with _open() as conn:
+    with open_shared() as conn:
         elsewhere = repo.is_restoring(conn)
         if elsewhere and not _held:
             _held, _said = True, False
@@ -249,13 +297,13 @@ def only_one_restores() -> Iterator[bool]:
     if alone():
         yield True
         return
-    with _open() as conn:
+    with open_shared() as conn:
         mine = _restoring_here = repo.start_restoring(conn, ID)
     try:
         yield mine
     finally:
         if mine:
-            with _open() as conn:
+            with open_shared() as conn:
                 repo.end_restoring(conn, ID)
             _restoring_here = False
 
@@ -266,7 +314,7 @@ def wait_for_others(seconds: float) -> None:
     if alone():
         return
     deadline = time.monotonic() + seconds
-    with _open() as conn:
+    with open_shared() as conn:
         while repo.writing_count(conn, ID):
             if time.monotonic() >= deadline:
                 raise workload.StillRunningError(["another process"])
@@ -280,11 +328,14 @@ def turn(on_restored: Callable[[], None]) -> None:
     global _tidied_mono
     if _follow_restore(on_restored):
         return
+    while _later:
+        _later[0]()
+        _later.popleft()
     tell_work()
     tell_changes()
     if time.monotonic() - _tidied_mono > TIDY_SECONDS:
         _tidied_mono = time.monotonic()
-        with _open() as conn:
+        with open_shared() as conn:
             repo.delete_marks(conn, iso_in(seconds=-MARKS_KEPT_SECONDS))
 
 
@@ -293,5 +344,6 @@ def clear_cache() -> None:
     global _held, _said
     configure(1)
     _held = _said = False
+    _later.clear()
     for each in _kinds.values():
         each.written.clear()

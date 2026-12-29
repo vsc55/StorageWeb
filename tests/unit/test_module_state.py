@@ -55,13 +55,16 @@ STATE = {
     },
     "lo que hace o tiene abierto este proceso": {
         "core/backends/__init__.py": "_clients _connecting _lock", "core/files/operations.py": "_beat _lock _running",
+        "core/quota.py": "_lock _queue _running _workers",
         "core/slots.py": "changed", "core/preview/thumbnails.py": "_SLOTS", "db/connection.py": "_FINDER_LOCK",
         "web/transfers.py": "_lock _watched _watcher", "workload.py": "_changed _closing _paused _running",
     },
     "lo que hacen los demás se ve por core/processes.py": {
         "changes.py": "_last _lock _scans _seq _shared _untold", "core/backups/__init__.py": "RESTORING _restoring",
+        "core/backends/base.py": "_claim_guard _claims", "core/quota_ledger.py": "_folders _lock",
         "core/finder/runs.py": "_LOCK _RUNS", "core/jobs/registry.py": "_JOBS _LOCK",
-        "core/processes.py": "_count _held _restoring_here _said _service _shared _telling _tidied_mono",
+        "core/processes.py": "_count _held _later _restoring_here _said _service _shared _telling "
+                             "_tidied_mono",
     },
     "de las pruebas y del panel de desarrollo, que solo tiene un proceso": {
         "clock.py": "_offset", "i18n.py": "_missing _pseudo", "providers/pam/__init__.py": "_simulated",
@@ -72,8 +75,6 @@ STATE = {
 # Lo que todavía no vale con varios procesos, por la tarea de docs/proyecto/plan-de-concurrencia.md que lo arregla. Al
 # acabar una, se vacía; sin nada aquí se puede ofrecer el ajuste
 PENDING = {
-    "5.3": {"core/backends/base.py": "_claim_guard _claims",
-            "core/quota.py": "_cache _held _lock _measuring _queue _running _workers"},
     "5.4": {"core/advisories/job.py": "_JOB _JOB_LOCK",
             "core/finder/index.py": "_CLEARING _DIRTY _DIRTY_LOCK _LISTING _WRITTEN",
             "core/finder/integrity.py": "_CHANGED", "core/maintenance.py": "_RUNNING _RUNNING_LOCK",

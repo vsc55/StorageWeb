@@ -8,7 +8,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
-from storageweb.core import quota
+from storageweb.core import quota, quota_ledger
 from storageweb.core.backends.local import LocalBackend
 
 from tests.helpers import S, add_user, api_token, basic_auth, signed_in
@@ -44,10 +44,14 @@ def _all(action) -> list:
         return list(pool.map(action, range(AT_ONCE)))
 
 
+def any_held() -> bool:
+    return any(folder.held for folder in quota_ledger._folders.values())
+
+
 def _check(folder) -> None:
     sizes = [p.stat().st_size for p in folder.rglob("*") if p.is_file()]
     assert sizes == [SIZE] * 3
-    assert [hit.used for hit in quota._cache.values()] == [3 * SIZE] and not quota._held
+    assert [hit.used for hit in quota_ledger.usages().values()] == [3 * SIZE] and not any_held()
 
 
 @pytest.mark.parametrize("path", ["/dav/equipo/{}.bin", "/api/v1/content/equipo/{}.bin"])

@@ -5,6 +5,7 @@ from __future__ import annotations
 import io
 import threading
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import nullcontext
 from pathlib import Path
 
 import pytest
@@ -15,6 +16,7 @@ from storageweb.core.backends.local import LocalBackend
 from storageweb.core.backends.smb import SMBBackend
 
 from tests.fakes import FakeSMB
+from tests.servers import one_of_many
 
 SRC = Path(__file__).resolve().parents[2] / "src" / "storageweb"
 
@@ -29,10 +31,14 @@ def backend(request, tmp_path):
     return LocalBackend(tmp_path / "files", staging)
 
 
-@pytest.fixture(autouse=True)
-def nothing_stays_claimed():
-    yield
-    assert base._claims == {}
+@pytest.fixture(autouse=True, params=["en memoria", "en el archivo común"])
+def nothing_stays_claimed(request, tmp_path):
+    """Con un proceso y como si fuera uno de varios."""
+    several = request.param == "en el archivo común"
+    with one_of_many(str(tmp_path / "sw.db")) if several else nullcontext() as shared:
+        yield
+        assert base._claims == {}
+        assert not several or not shared.execute("SELECT * FROM place_claims").fetchall()
 
 
 def _staged(backend, text: str) -> Path:

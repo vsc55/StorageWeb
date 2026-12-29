@@ -13,6 +13,7 @@ import re
 import secrets
 import shutil
 import threading
+import time
 from collections.abc import Callable, Iterable, Iterator
 from contextlib import ExitStack, contextmanager, nullcontext
 from dataclasses import dataclass
@@ -24,7 +25,7 @@ from ...i18n import _
 from ...settings.location_types import LocationSchema
 from . import waits
 from .answers import from_library, no_answer
-from .. import slots
+from .. import processes, slots
 from ..safe_paths import IS_WINDOWS, UPLOAD_TMP_PREFIX, PathError, check_short_names, check_windows_parts, is_internal_name
 from ...settings.defaults import DEFAULTS
 from ...settings.errors import UserError
@@ -54,7 +55,8 @@ def temp_name() -> str:
 
 # Dos escrituras a la vez en la misma ruta se pisarían: las dos verían el sitio libre (o la misma versión) y
 # guardarían. También al mover: en Windows, dos renombrados del mismo archivo dan los dos por buenos. Con la ruta
-# reservada, la segunda espera, vuelve a mirar y falla o elige otro nombre. Por ruta, no global: lo demás no espera
+# reservada, la segunda espera, vuelve a mirar y falla o elige otro nombre. Por ruta, no global: lo demás no espera.
+# Con varios procesos se reserva además entre todos (``core/processes.py``)
 CLAIM_SECONDS = 30.0                    # lo que se espera a quien está guardando en la misma ruta
 _claim_guard = threading.Lock()
 _claims: dict[str, list] = {}           # clave → [cerrojo, cuántos lo usan]
@@ -65,16 +67,22 @@ def claim(key: str, wait: float | None = None):
     """Reserva ``key`` mientras dura el bloque. ``wait``: cuánto se espera si la tiene otro (de serie,
     :data:`CLAIM_SECONDS`; 0, nada). :class:`BusyError` si no se consigue. No se puede pedir dos veces la misma."""
     wait = CLAIM_SECONDS if wait is None else wait
+    deadline = time.monotonic() + wait
     with _claim_guard:
         entry = _claims.setdefault(key, [threading.Lock(), 0])
         entry[1] += 1
     try:
-        if not entry[0].acquire(timeout=wait):
-            raise BusyError(_("Someone else is saving this file right now: try again in a moment."))
+        held = entry[0].acquire(timeout=wait)
         try:
-            yield
+            if not held or not processes.claim_place(key, deadline):
+                raise BusyError(_("Someone else is saving this file right now: try again in a moment."))
+            try:
+                yield
+            finally:
+                processes.release_place(key)
         finally:
-            entry[0].release()
+            if held:
+                entry[0].release()
     finally:
         with _claim_guard:
             entry[1] -= 1
@@ -84,6 +92,8 @@ def claim(key: str, wait: float | None = None):
 
 def claimed_inside(key: str) -> bool:
     """Si alguien está guardando ahora mismo algo dentro de ``key`` (:meth:`Backend.place_key`)."""
+    if not processes.alone():
+        return processes.claimed_inside(key)
     with _claim_guard:
         return any(other.startswith(key + "/") for other in _claims)
 

@@ -3,14 +3,9 @@ que se empieza en uno se sigue y se para desde el otro."""
 from __future__ import annotations
 
 import json
-import os
 import re
-import subprocess
-import sys
 import time
-import urllib.error
 import urllib.parse
-import urllib.request
 from pathlib import Path
 
 import pytest
@@ -21,108 +16,15 @@ from storageweb.db import shared
 from storageweb.db.repositories import processes as repo
 from storageweb.web.context import settings
 from tests.helpers import add_user, get_csrf, login, signed_in, update_settings
+from tests.servers import Answer, Server, one_of_many, serving, until
 
-ROOT = Path(__file__).resolve().parents[3]
 BACKUPS = "/admin/settings/backups"
 SLOW = 0.05                          # lo que tarda en borrar cada archivo, para poder pararlo a medias
 
-# Uno de los servidores. Acaba cuando se le cierra la entrada
-SERVER = """
-import sys, threading, time
-from storageweb import create_app
-from storageweb.cli.server import create_waitress
-from storageweb.core import processes, trash
-from storageweb.web.background import start_sharing
-delete_item = trash.delete_item
-trash.delete_item = lambda *args, **kwargs: (time.sleep(float(sys.argv[2])), delete_item(*args, **kwargs))[1]
-app = create_app(sys.argv[1])
-processes.configure(2, "prueba", app.config["SW"]["database"])
-stop = start_sharing(app)
-server = create_waitress(app, "127.0.0.1", 0)
-threading.Thread(target=server.run, daemon=True).start()
-print(server.effective_port, flush=True)
-sys.stdin.read()
-stop.set()
-time.sleep(1)
-"""
-
-
-class Answer:
-    def __init__(self, status: int, body: bytes, headers):
-        self.status, self.text, self.headers = status, body.decode("utf-8", "replace"), headers
-
-    @property
-    def json(self):
-        return json.loads(self.text)
-
-
-class _Stay(urllib.request.HTTPRedirectHandler):
-    def redirect_request(self, *_args, **_kwargs):
-        return None
-
-
-class Server:
-    """Un proceso que sirve, y cómo preguntarle con la sesión de alguien."""
-
-    def __init__(self, config: str):
-        environment = {**os.environ, "PYTHONPATH": str(ROOT / "src")}
-        self.process = subprocess.Popen([sys.executable, "-c", SERVER, config, str(SLOW)], cwd=ROOT, env=environment,
-                                        stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
-        self.port = 0
-
-    def ready(self) -> None:
-        self.port = int(self.process.stdout.readline())
-
-    def ask(self, client, path: str, *, data=None, token: str = "", form: dict | None = None,
-            html: bool = False) -> Answer:
-        """``client``: el cliente de pruebas con la sesión iniciada; su cookie vale en todos."""
-        cookies = "; ".join(f"{c.key}={c.value}" for c in client._cookies.values())
-        headers = {"Cookie": cookies, "X-CSRF-Token": token,
-                   "Accept": "text/html" if html or form else "application/json"}
-        body = None
-        if form is not None:
-            body = urllib.parse.urlencode(form).encode()
-        elif data is not None:
-            body, headers["Content-Type"] = json.dumps(data).encode(), "application/json"
-        request = urllib.request.Request(f"http://127.0.0.1:{self.port}{path}", body, headers)
-        try:
-            with urllib.request.build_opener(_Stay).open(request, timeout=60) as found:
-                return Answer(found.status, found.read(), found.headers)
-        except urllib.error.HTTPError as exc:
-            return Answer(exc.code, exc.read(), exc.headers)
-
-    def page(self, client, path: str, form: dict | None = None) -> Answer:
-        """Como un navegador."""
-        return self.ask(client, path, form=form, html=True)
-
-    def close(self) -> None:
-        self.process.stdin.close()
-        self.process.wait(20)
-        self.process.stdout.close()
-
-
-def until(check, seconds: float = 10.0):
-    """Lo que da ``check`` en cuanto vale."""
-    deadline = time.monotonic() + seconds
-    while not (found := check()):
-        assert time.monotonic() < deadline, "no ha pasado a tiempo"
-        time.sleep(0.05)
-    return found
-
-
 @pytest.fixture
 def two(app):
-    with app.app_context():
-        config = settings()["_config_path"]
-        shared.create(settings()["database"])
-    both = [Server(config), Server(config)]
-    try:
-        for each in both:
-            each.ready()
+    with serving(app, 2, delete=SLOW) as both:
         yield both
-    finally:
-        for each in both:
-            each.close()
 
 
 @pytest.fixture
@@ -243,13 +145,7 @@ def test_restoring_waits_for_the_other_process(app, two, ana, home):
 
 @pytest.fixture
 def sharing(app):
-    """Este proceso es uno de varios: puede hacer de los dos lados."""
-    with app.app_context():
-        database = settings()["database"]
-    shared.create(database)
-    processes.configure(2, "prueba", database)
-    processes.join()
-    with shared.SharedFile(database).open() as conn:
+    with one_of_many(app.config["SW"]["database"]) as conn:
         yield conn
 
 
