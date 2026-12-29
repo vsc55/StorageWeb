@@ -80,6 +80,13 @@ def update(conn: Connection, group_id: int, **fields) -> None:
     update_row(conn, "groups", group_id, fields, _UPDATABLE)
 
 
+def set_enabled(conn: Connection, group_id: int, enabled: bool) -> None:
+    """Lo activa o lo desactiva, sin confirmar: va con los grupos efectivos de la gente
+    (``membership.refresh_users``)."""
+    stamp, values = updated_sql()
+    conn.execute(f"UPDATE groups SET enabled = ?, {stamp} WHERE id = ?", (int(enabled), *values, group_id))
+
+
 def delete(conn: Connection, group_id: int) -> None:
     """Lo borra con sus pertenencias y su acceso a las carpetas compartidas guardadas desde la web (las de config.json
     no se tocan: nombran un uid que ya no tendrá nadie)."""
@@ -158,7 +165,8 @@ def remove_member(conn: Connection, user_id: int, group_id: int) -> None:
 
 
 def replace_sync(conn: Connection, user_id: int, source: str, group_ids: Iterable[int]) -> None:
-    """Deja como pertenencias 'sync' de ``source`` exactamente ``group_ids`` (las manuales no se tocan)."""
+    """Deja como pertenencias 'sync' de ``source`` exactamente ``group_ids`` (las manuales no se tocan), sin confirmar:
+    van con los grupos efectivos (``membership.sync_users``)."""
     ids = set(group_ids)
     conn.execute(
         """DELETE FROM user_groups WHERE user_id = ? AND origin = 'sync'
@@ -167,14 +175,6 @@ def replace_sync(conn: Connection, user_id: int, source: str, group_ids: Iterabl
     conn.executemany(
         "INSERT OR IGNORE INTO user_groups (user_id, group_id, origin, created_at, created_by, created_by_id) "
         "VALUES (?, ?, 'sync', ?, ?, ?)", [(user_id, group_id, now, *who) for group_id in sorted(ids)])
-    conn.commit()
-
-
-def group_uids_of(conn: Connection, user_id: int) -> set[str]:
-    """Los uid de los grupos activos de un usuario (los desactivados no dan nada)."""
-    return {r[0] for r in conn.execute(
-        "SELECT g.uid FROM user_groups ug JOIN groups g ON g.id = ug.group_id WHERE ug.user_id = ? AND g.enabled = 1",
-        (user_id,))}
 
 
 def disabled_refs(conn: Connection) -> set[str]:

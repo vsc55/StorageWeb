@@ -204,16 +204,15 @@ def pending(conn: Connection, cfg: dict) -> list[dict]:
     cuándo se descartará (``expires_at``, ISO, y ``expires_seconds``, los que le quedan)."""
     hours = int(cfg["uploads"]["keep_unused_hours"])
     now = utcnow()
-    names: dict = {}
+    found = uploads.list_all(conn)
+    owners = people.of_rows(conn, found, id_column="user_id").by_id
     out = []
-    for up in uploads.list_all(conn):
-        if up["user_id"] not in names:
-            names[up["user_id"]] = people.get_by_id(conn, up["user_id"])
-        user = names[up["user_id"]]
+    for up in found:
+        user = owners.get(up["user_id"])
         updated = parse_iso(up["updated_at"] or up["created_at"])
         expires = updated + timedelta(hours=hours)
         idle = max(0, int((now - updated).total_seconds()))
-        out.append({**up, "username": user["username"] if user else "", "user_uid": user["uid"] if user else None,
+        out.append({**up, "username": user.username if user else "", "user_uid": user.uid if user else None,
                     "where": where_of(cfg, storage.address_of(cfg, up["root_key"]), up["dir_rel"]), "idle": idle,
                     "moving": idle < 60,
                     "expires_at": iso(expires), "expires_seconds": max(0, int((expires - now).total_seconds()))})

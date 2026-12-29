@@ -187,6 +187,13 @@ def update(conn: Connection, user_id: int, **fields) -> None:
     update_row(conn, "users", user_id, fields, _UPDATABLE)
 
 
+def set_effective_groups(conn: Connection, groups: dict[int, Iterable[str]]) -> None:
+    """Los grupos efectivos de varias cuentas (id → sus grupos), sin confirmar: van con lo que los ha cambiado."""
+    stamp, values = updated_sql()
+    conn.executemany(f"UPDATE users SET effective_groups = ?, {stamp} WHERE id = ?",
+                     [(_join_groups(names), *values, user_id) for user_id, names in groups.items()])
+
+
 def blocked(conn: Connection) -> list:
     """Las cuentas bloqueadas (``disabled_reason = blocked``), la última primero."""
     return conn.execute("SELECT * FROM users WHERE enabled = 0 AND disabled_reason = ? ORDER BY blocked_at DESC",

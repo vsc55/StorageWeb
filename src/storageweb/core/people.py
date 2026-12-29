@@ -50,6 +50,7 @@ count_by_state = repo.count_by_state                # cuántas de cada origen y 
 count_admins = repo.count_admins                    # cuántos administradores (el último no se quita)
 blocked = repo.blocked                              # las bloqueadas un tiempo (Seguridad → Bloqueos)
 blocks_due = repo.blocks_due                        # las bloqueadas cuya hora de vuelta ya pasó
+set_effective_groups = repo.set_effective_groups    # los de varias cuentas a la vez (core/groups/membership)
 groups_of = repo.groups_of                          # los grupos efectivos de una cuenta (su columna ``groups``)
 
 

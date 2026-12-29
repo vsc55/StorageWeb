@@ -9,6 +9,7 @@ recuperación solo se guarda el hash. Las dos operaciones que deciden si un cód
 """
 from __future__ import annotations
 
+import json
 from sqlite3 import Connection
 
 from ..connection import created, now_iso, updated_sql
@@ -16,6 +17,13 @@ from ..connection import created, now_iso, updated_sql
 
 def factor(conn: Connection, user_id: int):
     return conn.execute("SELECT * FROM mfa_factors WHERE user_id = ?", (user_id,)).fetchone()
+
+
+def factors_of(conn: Connection, user_ids) -> list:
+    """Las apps de códigos de varias cuentas de una vez, sin la semilla. Los ids van como JSON: sin límite de
+    cuántos."""
+    return conn.execute("SELECT user_id, confirmed, updated_at FROM mfa_factors "
+                        "WHERE user_id IN (SELECT value FROM json_each(?))", (json.dumps(list(user_ids)),)).fetchall()
 
 
 def begin(conn: Connection, user_id: int, sealed_secret: str) -> None:
@@ -76,6 +84,12 @@ def _drop_recovery_if_alone(conn: Connection, user_id: int) -> None:
 
 def passkeys(conn: Connection, user_id: int) -> list:
     return conn.execute("SELECT * FROM mfa_passkeys WHERE user_id = ? ORDER BY created_at, id", (user_id,)).fetchall()
+
+
+def passkeys_of(conn: Connection, user_ids) -> list:
+    """Las passkeys de varias cuentas de una vez, cada fila con su ``user_id``."""
+    return conn.execute("SELECT * FROM mfa_passkeys WHERE user_id IN (SELECT value FROM json_each(?)) "
+                        "ORDER BY created_at, id", (json.dumps(list(user_ids)),)).fetchall()
 
 
 def count_passkeys(conn: Connection, user_id: int) -> int:
@@ -150,9 +164,11 @@ def recovery_unused(conn: Connection, user_id: int) -> list:
                         (user_id,)).fetchall()
 
 
-def count_recovery_left(conn: Connection, user_id: int) -> int:
-    return conn.execute("SELECT COUNT(*) FROM mfa_recovery_codes WHERE user_id = ? AND used_at IS NULL",
-                        (user_id,)).fetchone()[0]
+def recovery_left_of(conn: Connection, user_ids) -> dict[int, int]:
+    """Cuántos códigos sin usar le quedan a cada una de esas cuentas (a la que no sale, ninguno)."""
+    return dict(tuple(row) for row in conn.execute(
+        "SELECT user_id, COUNT(*) FROM mfa_recovery_codes WHERE user_id IN (SELECT value FROM json_each(?)) "
+        "AND used_at IS NULL GROUP BY user_id", (json.dumps(list(user_ids)),)))
 
 
 def consume_recovery(conn: Connection, code_id: int) -> bool:

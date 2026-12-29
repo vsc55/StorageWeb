@@ -14,7 +14,8 @@ from ....providers import local
 from ....settings import ConfigError, fields, get_path, mask_secrets, runtime_view
 from ....settings import store as settings_store
 from ... import nav
-from ...context import boot_config, external_url, get_db, invalidate_settings, maintenance_state, person_name, runtime, settings
+from ...context import (boot_config, external_url, get_db, invalidate_settings, known_people, maintenance_state,
+                        person_name, runtime, settings)
 from ...forms import next_url, page_of, per_page, query_arg, remembered
 from ...guards import admin_required, audit_event, wants_json
 from ..links import listing_context as link_listing
@@ -166,13 +167,12 @@ def _admin_links(every) -> tuple[list[dict], dict]:
     soon = iso(utcnow() + timedelta(days=7))
     q = fold(query)
     names = {}
-    owners: dict = {}            # el uid de cada dueño: la ventana de sus enlaces (links.at) y su carpeta personal
-    rows = []
-    for r in _share_rows(every):
-        if r["owner_id"] not in owners:
-            person = people.get_by_id(get_db(), r["owner_id"]) if r["owner_id"] else None
-            owners[r["owner_id"]] = person["uid"] if person else None
-        r["owner_uid"] = owners[r["owner_id"]]
+    all_rows, rows = _share_rows(every), []
+    # Los dueños, de una vez: su uid (la ventana de sus enlaces, links.at, y su carpeta personal) y el nombre que se
+    # pinta
+    owners = people.of_rows(get_db(), all_rows, id_column="owner_id", into=known_people()).by_id
+    for r in all_rows:
+        r["owner_uid"] = owners[r["owner_id"]].uid if r["owner_id"] in owners else None
         r["home_owner_uid"] = r["owner_uid"] if r["root_key"] == HOME else None
         if not _link_kind_ok(r, kind, soon):
             continue

@@ -3,6 +3,8 @@ huellas, lo que se fue y ``finder_moves``). Las reglas (qué se indexa, cuándo,
 duplicado), en ``core/finder/index.py`` y ``core/finder/duplicates.py``: su única puerta (``core/finder``)."""
 from __future__ import annotations
 
+from array import array
+
 from ..connection import StorageConnection as Connection
 from ..connection import inside, subtree
 
@@ -122,12 +124,15 @@ def mark_gone(conn: Connection, place: str, rel: str, at: str) -> None:
 # Un id de archivo solo vale con el mismo tamaño y fecha (mover o renombrar no los cambia): en un disco local el id es
 # el inodo, y Linux reutiliza enseguida el de un archivo borrado; sin esto, borrar uno y crear otro parecía moverlo
 _SAME_FILE = "(is_dir = 1 OR (size = ? AND mtime IS ?))"
+# El índice de los ids solo tiene los que no están vacíos: si no se dice también aquí, SQLite no lo usa y mira el
+# sitio entero
+_BY_ID = "storage_id = ? AND storage_id != ''"
 
 
 def gone_by_id(conn: Connection, place: str, storage_id: str, is_dir: bool, size: int = 0, mtime: float | None = None):
     """Lo que se fue de ``place`` con ese id (el más reciente); un archivo, además, con ese tamaño y fecha."""
     conn = conn.finder()
-    return conn.execute(f"SELECT {FILE_COLS} FROM finder_files WHERE place = ? AND storage_id = ? AND is_dir = ? "
+    return conn.execute(f"SELECT {FILE_COLS} FROM finder_files WHERE place = ? AND {_BY_ID} AND is_dir = ? "
                         f"AND {_SAME_FILE} AND gone_at IS NOT NULL ORDER BY gone_at DESC LIMIT 1",
                         (place, storage_id, int(is_dir), size, mtime)).fetchone()
 
@@ -147,7 +152,7 @@ def new_twin(conn: Connection, place: str, row) -> object:
     :func:`gone_like`."""
     conn = conn.finder()
     if row["storage_id"]:
-        return conn.execute(f"SELECT {FILE_COLS} FROM finder_files WHERE place = ? AND storage_id = ? AND is_dir = ? "
+        return conn.execute(f"SELECT {FILE_COLS} FROM finder_files WHERE place = ? AND {_BY_ID} AND is_dir = ? "
                             f"AND {_SAME_FILE} AND gone_at IS NULL AND rel != ? LIMIT 1",
                             (place, row["storage_id"], row["is_dir"], row["size"], row["mtime"], row["rel"])).fetchone()
     if row["is_dir"]:
@@ -384,14 +389,16 @@ def copies(conn: Connection, places: list[str], keys: list[tuple[str, str]]) -> 
     if not places or not keys:
         return []
     out = []
-    # (hash_kind, hash) IN (VALUES …): diez veces más rápido que «(hash_kind = ? AND hash = ?) OR …» (con mil grupos,
-    # 18 ms frente a 230); de mil en mil, 2000 marcadores por consulta (SQLite admite 32 766)
+    # Primero las huellas pedidas y, por cada una, su índice (CROSS JOIN fija ese orden). Con «(hash_kind, hash) IN …»
+    # SQLite recorre el sitio entero: con 100.000 archivos, 158 ms frente a 0,2. De mil en mil, 2000 marcadores por
+    # consulta (SQLite admite 32 766)
     for start in range(0, len(keys), 1000):
         part = keys[start:start + 1000]
         pairs = ", ".join("(?, ?)" for _ in part)
-        out += conn.execute(f"SELECT {FILE_COLS} FROM finder_files WHERE place IN ({_in(places)}) AND is_dir = 0 "
-                            f"AND gone_at IS NULL AND (hash_kind, hash) IN (VALUES {pairs})",
-                            (*places, *[v for k in part for v in k])).fetchall()
+        out += conn.execute(f"WITH wanted(kind, value) AS (VALUES {pairs}) SELECT {FILE_COLS} FROM wanted "
+                            "CROSS JOIN finder_files ON hash_kind = kind AND hash = value AND hash != '' "
+                            f"WHERE place IN ({_in(places)}) AND is_dir = 0 AND gone_at IS NULL",
+                            (*[v for k in part for v in k], *places)).fetchall()
     return out
 
 
@@ -476,10 +483,10 @@ def unskip_text(conn: Connection, places: list[str]) -> None:
 # --- buscar --------------------------------------------------------------------------------------------------------------
 
 
-def find(conn: Connection, place: str, start: str, conditions: list[str], args: list, with_text: bool, limit: int,
-         offset: int = 0) -> list:
-    """Un trozo de lo de ``place`` bajo ``start`` ("" = todo) que cumple ``conditions`` (condiciones SQL sobre ``f``, el
-    archivo, y ``t``, su texto), lo más reciente primero. Con ``with_text``, también ``body`` y ``raw``."""
+def find(conn: Connection, place: str, start: str, conditions: list[str], args: list) -> array:
+    """Los ``id`` de lo de ``place`` bajo ``start`` ("" = todo) que cumple ``conditions`` (condiciones SQL sobre ``f``,
+    el archivo), lo más reciente primero. Se ordena una vez; las filas, por trozos y a medida que hagan falta
+    (:func:`files_by_id`): con ``OFFSET`` se volvería a ordenar todo en cada trozo."""
     conn = conn.finder()
     conds, params = ["f.place = ?", "f.gone_at IS NULL"], [place]
     if start:
@@ -488,10 +495,20 @@ def find(conn: Connection, place: str, start: str, conditions: list[str], args: 
         params += [*sub, start]
     conds += conditions
     params += args
+    return array("q", (row[0] for row in conn.execute(
+        f"SELECT f.id FROM finder_files f WHERE {' AND '.join(conds)} ORDER BY f.mtime DESC, f.id", params)))
+
+
+def files_by_id(conn: Connection, ids: array, with_text: bool) -> list:
+    """Las filas de esos ``id`` (de :func:`find`), en su orden; las que ya no están, no. Con ``with_text``, también su
+    texto: ``body`` y ``raw``."""
+    conn = conn.finder()
     cols = "f.*, t.body AS body, t.raw AS raw" if with_text else "f.*"
     join = "LEFT JOIN finder_text t ON t.rowid = f.id" if with_text else ""
-    return conn.execute(f"SELECT {cols} FROM finder_files f {join} WHERE {' AND '.join(conds)} "
-                        "ORDER BY f.mtime DESC, f.id LIMIT ? OFFSET ?", (*params, limit, offset)).fetchall()
+    found = {row["id"]: row for row in conn.execute(
+        f"SELECT {cols} FROM finder_files f {join} WHERE f.id IN ({', '.join('?' for _ in ids)}) AND f.gone_at IS NULL",
+        ids.tolist())}
+    return [found[n] for n in ids if n in found]
 
 
 # --- todo el índice ------------------------------------------------------------------------------------------------------

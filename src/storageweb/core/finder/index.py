@@ -768,13 +768,9 @@ def matches(conn: Connection, cfg: dict, root: dict, start: str, parsed: Query, 
     where, args = _prefilter(parsed, with_text)
     now = utcnow()
     needles = parsed.words()
-    offset = 0
-    while True:
-        rows = repo.find(conn, place, start, where, args, with_text, FIND_BATCH, offset)
-        if not rows:
-            return
-        offset += len(rows)
-        for row in rows:
+    ids = repo.find(conn, place, start, where, args)
+    for first in range(0, len(ids), FIND_BATCH):
+        for row in repo.files_by_id(conn, ids[first:first + FIND_BATCH], with_text):
             if stopped and stopped():
                 return
             name, rel, is_dir = row["name"], row["rel"], bool(row["is_dir"])

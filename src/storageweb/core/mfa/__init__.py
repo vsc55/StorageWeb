@@ -36,6 +36,7 @@ from .policy import (  # noqa: F401
     needed,
     required,
     status,
+    status_of,
 )
 from .app import (  # noqa: F401
     enroll_begin,

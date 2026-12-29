@@ -31,6 +31,8 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 - **Nadie espera a que se llene el índice de *Buscar*.** Está en su propio archivo, `storageweb-finder.db`, junto a la base de datos: guardar, entrar o compartir ya no se ponen a la cola detrás de él. Al actualizar pasa allí solo, con sus huellas, y va también en las copias de seguridad.
 - **Cada petición empieza antes.** La conexión con la base de datos se reutiliza en vez de abrirse cada vez: unos 5 ms menos.
 - **La unidad de red lista las carpetas grandes en la mitad de tiempo.**
+- **El índice de *Buscar* se llena tres veces más deprisa**. Con muchos archivos, tampoco se frena al pasar por los últimos resultados ni al enseñar la columna *Copias* de una carpeta.
+- *Personas* y *Enlaces* ya no tardan más cuanta más gente haya con cuenta. Activar o desactivar un grupo cambia a todos sus miembros de una vez.
 
 ### Corregido
 

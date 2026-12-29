@@ -171,3 +171,62 @@ def test_what_was_in_the_database_moves_to_its_file(tmp_path, monkeypatch):
         assert _folders(conn) == [""]
     finally:
         conn.close()
+
+
+# --------------------------------------------------------------------------- las consultas no crecen con el índice
+
+def _file(conn, rel: str, mtime: float | None, storage_id: str = "") -> int:
+    finder_index.upsert_file(conn, PLACE, rel, "", rel, rel, "txt", False, 1, mtime, "none", "", storage_id)
+    return finder_index.file_at(conn, PLACE, rel)["id"]
+
+
+def test_what_was_found_is_sorted_once(conn):
+    """Los resultados, del más reciente al más antiguo (sin fecha, al final), en una consulta; las filas, por trozos, y
+    sin las que se hayan ido mientras tanto."""
+    ids = [_file(conn, f"f{n:02d}", None if n == 3 else float(n % 5)) for n in range(12)]
+    conn.commit()
+    found = finder_index.find(conn, PLACE, "", [], [])
+    order = sorted(range(12), key=lambda n: (n == 3, -(n % 5), n))
+    assert found.tolist() == [ids[n] for n in order]
+    finder_index.mark_gone(conn, PLACE, "f04", "2026-01-01")
+    rows = [row["name"] for first in range(0, 12, 5)
+            for row in finder_index.files_by_id(conn, found[first:first + 5], False)]
+    assert rows == [f"f{n:02d}" for n in order if n != 4]
+    assert finder_index.find(conn, PLACE, "", ["f.size > ?"], [1]).tolist() == []
+
+
+class _Explained:
+    """El índice, apuntando cómo busca SQLite en cada consulta (``plans``)."""
+
+    def __init__(self, conn):
+        self.conn, self.plans = conn.finder(), []
+
+    def finder(self, **_options):
+        return self
+
+    def execute(self, sql, args=()):
+        self.plans.append(" ".join(step["detail"] for step in self.conn.execute(f"EXPLAIN QUERY PLAN {sql}", args)))
+        return self.conn.execute(sql, args)
+
+
+def test_the_id_of_a_file_is_looked_up_by_its_index(conn):
+    """Cada archivo nuevo se busca por su id por si es uno que se movió: recorriendo el sitio entero, indexar costaría
+    más cuanto más hubiera."""
+    _file(conn, "a", 1.0, "id-1")
+    row, explained = finder_index.file_at(conn, PLACE, "a"), _Explained(conn)
+    finder_index.gone_by_id(explained, PLACE, "id-1", False, 1, 1.0)
+    finder_index.new_twin(explained, PLACE, row)
+    assert len(explained.plans) == 2, explained.plans
+    assert all("idx_finder_files_storage_id" in plan for plan in explained.plans), explained.plans
+
+
+def test_the_copies_of_a_file_are_looked_up_by_their_hash(conn):
+    """La columna *Copias* las pide en cada carpeta que se abre: recorriendo el sitio entero, tardaría lo que él."""
+    ids = [_file(conn, name, 1.0) for name in ("a", "b", "other", "gone")]
+    for file_id, value in zip(ids, ("h1", "h1", "h2", "h1"), strict=True):
+        finder_index.set_hash(conn, file_id, "", value, "2026-01-01")
+    finder_index.mark_gone(conn, PLACE, "gone", "2026-01-01")
+    explained = _Explained(conn)
+    found = finder_index.copies(explained, [PLACE], [("sha256", "h1"), ("sha256", "nobody")])
+    assert sorted(row["name"] for row in found) == ["a", "b"]
+    assert "idx_finder_files_hash" in explained.plans[0], explained.plans
