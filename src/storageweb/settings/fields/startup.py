@@ -15,6 +15,10 @@ FIELDS: dict[str, Field] = {
              "demás quedan para la web, aunque esas descargas vayan muy despacio. Sin sitio, se contesta 503 y se "
              "puede volver a intentar. `0` = la mitad de `server.threads`; como mucho, todos menos uno. Las "
              "descargas del disco del servidor no ocupan un hilo y no cuentan.")),
+    "server.listing_threads": Field(
+        doc=("Cuántos de esos hilos pueden estar a la vez listando por la unidad de red una carpeta de más de 5.000 "
+             "archivos, que es lo que más procesador gasta. Sin sitio, se contesta 503 y se puede volver a intentar. "
+             "`0` = uno de cada cuatro; como mucho, todos menos uno.")),
     "server.jobs_at_once": Field(
         doc=("Trabajos en segundo plano a la vez, entre todas las personas: copiar, mover o eliminar varios elementos, "
              "vaciar la papelera y «Ejecutar ahora» de Mantenimiento. Los demás esperan su turno, y pasa antes el de "

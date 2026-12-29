@@ -46,6 +46,7 @@ from .listing import (  # noqa: F401
     existing_entry,
     ext_of,
     folder_tree,
+    each_visible,
     list_directory,
     list_whole,
     ListingTooLarge,

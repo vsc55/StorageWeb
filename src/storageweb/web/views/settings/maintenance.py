@@ -457,6 +457,7 @@ def background_context() -> dict:
 IN_USE = {"connections": (_l("Open connections"), "globe"), "threads": (_l("Requests being answered"), "sync"),
           "downloads": (_l("Downloads from the server disk"), "download"),
           "slow_downloads": (_l("ZIP files and downloads from remote locations"), "download"),
+          "listings": (_l("Big folders listed by the network drive"), "folder"),
           "jobs": (_l("Background jobs"), "panels"), "searches": (_l("Searches"), "search")}
 
 

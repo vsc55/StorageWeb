@@ -60,6 +60,9 @@ class LocalBackend(Backend):
         (Windows)."""
         return [entry for entry, _is_link in self._scan(self._path(rel), rel, with_ids)]
 
+    def each(self, rel: str) -> Iterator[Entry]:
+        return (entry for entry, _is_link in self._scan(self._path(rel), rel))
+
     def walk(self, rel: str, keep: Callable[[str, Entry], bool]) -> Iterator[tuple[str, Entry]]:
         """``(ruta, Entry)`` de lo que hay en la carpeta y en las de dentro, siempre en el mismo orden; lo que ``keep``
         no quiere, fuera con todo lo suyo. Solo se resuelven la carpeta pedida y los enlaces: una subcarpeta que no es

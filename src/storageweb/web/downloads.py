@@ -35,8 +35,9 @@ RETRY_SECONDS = 10       # cuándo se le dice que vuelva a quien no encuentra si
 
 
 def init_downloads(app: Flask) -> None:
-    """Cuántas descargas lentas a la vez (``server.slow_threads``), y soltar el sitio de cada una al acabar."""
-    slots.SLOW.configure(slots.limit_for(app.config["SW"]["server"]))
+    """Cuántas descargas lentas y carpetas grandes a la vez (``server.slow_threads`` y ``server.listing_threads``), y
+    soltar el sitio de cada descarga al acabar."""
+    slots.configure(app.config["SW"]["server"])
     app.teardown_request(_leave_place)
 
 

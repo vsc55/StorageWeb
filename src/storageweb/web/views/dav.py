@@ -20,13 +20,11 @@ nadie puede bloquear, y macOS monta la unidad en solo lectura.
 from __future__ import annotations
 
 import hashlib
-import mimetypes
 import urllib.parse
 import xml.etree.ElementTree as ET
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
-from datetime import datetime, timezone
-from email.utils import format_datetime
+from itertools import chain, starmap
 from xml.sax.saxutils import escape
 
 from flask import Blueprint, Response, abort, current_app, g, request
@@ -39,6 +37,7 @@ from ...i18n import _
 from ..context import get_db, settings
 from .. import writing
 from ..downloads import SANDBOX, etag, send_entry
+from ..multistatus import BIG_ENTRIES, EntryXml, multistatus, props_of, response_xml
 from ..receiving import takes_files
 from ..guards import (REASON_HEADER, audit_path, deny, request_via, require_perms, require_preconditions,
                       require_unblocked, root_by_key_or_404, root_or_404, root_perms, stat_or_502, transfer_guard)
@@ -50,9 +49,7 @@ METHODS = ["OPTIONS", "PROPFIND", "PROPPATCH", "GET", "HEAD", "PUT", "DELETE", "
            "UNLOCK"]
 MAX_XML_BYTES = 1024 * 1024  # el cuerpo de PROPFIND, PROPPATCH y MKCOL: unas líneas de XML
 XML = "application/xml; charset=utf-8"
-SW_NAMESPACE = "urn:storageweb"
 ROOT_KEY_PROP = "sw:root-key"   # la clave de una carpeta de /dav/ (home o su uid): lo que guarda quien se vincula con ella
-_PREFIXES = {"DAV:": "", SW_NAMESPACE: "sw:"}     # espacio de nombres -> cómo empiezan sus claves en _props
 
 
 # --------------------------------------------------------------------------- utilidades
@@ -197,20 +194,6 @@ def _requested_props() -> list[tuple[str, str]] | None:
             else ("", child.tag) for child in prop]
 
 
-def _props(name: str, entry_is_dir: bool, size: int = 0, mtime: float = 0.0, entry=None) -> dict[str, str]:
-    modified = datetime.fromtimestamp(mtime or 0, timezone.utc)
-    props = {
-        "displayname": escape(name),
-        "resourcetype": "<d:collection/>" if entry_is_dir else "",
-        "getlastmodified": format_datetime(modified, usegmt=True),
-        "creationdate": modified.isoformat(timespec="seconds").replace("+00:00", "Z"),
-    }
-    if not entry_is_dir:
-        props.update(getcontentlength=str(size), getetag=f'"{etag(entry)}"' if entry else "",
-                     getcontenttype=mimetypes.guess_file_type(name)[0] or "application/octet-stream")
-    return props
-
-
 # Cuota de las carpetas (RFC 4331): el Explorador de Windows las pide para mostrar el espacio de la unidad. Solo
 # se calculan si se piden expresamente (no van en «allprop»: contar lo que ocupa una carpeta puede costar).
 QUOTA_PROPS = ("quota-available-bytes", "quota-used-bytes")
@@ -238,28 +221,6 @@ def _quota_props(root: dict) -> dict[str, str]:
     return props
 
 
-def _prop(key: str, value: str) -> str:
-    """Una propiedad en XML: las de WebDAV van sin prefijo (``displayname``) y las propias, con el suyo (``sw:root-key``)."""
-    name = key if ":" in key else f"d:{key}"
-    return f"<{name}>{value}</{name}>" if value else f"<{name}/>"
-
-
-def _response(href: str, props: dict[str, str], wanted: list[tuple[str, str]] | None) -> str:
-    if wanted is None:
-        found = "".join(_prop(k, v) for k, v in props.items())
-        missing = ""
-    else:
-        asked = [(ns, local, _PREFIXES[ns] + local if ns in _PREFIXES else None) for ns, local in wanted]
-        found = "".join(_prop(key, props[key]) for _ns, _local, key in asked if key in props)
-        missing = "".join(f'<x:{escape(local)} xmlns:x="{escape(ns)}"/>' if ns else f"<{escape(local)}/>"
-                          for ns, local, key in asked if key not in props)
-    out = f"<d:response><d:href>{escape(href)}</d:href>"
-    out += f"<d:propstat><d:prop>{found}</d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat>"
-    if missing:
-        out += f"<d:propstat><d:prop>{missing}</d:prop><d:status>HTTP/1.1 404 Not Found</d:status></d:propstat>"
-    return out + "</d:response>"
-
-
 # Una ruta oculta para todos (storage.hidden_patterns) responde como si no existiera (404; 403 al crearla) con esta marca,
 # para que un cliente que sincroniza no la borre de su equipo creyendo que se borró ni la reintente sin fin.
 # Solo se dice de la ruta que el cliente pide (ya la conoce): la lista de patrones no se envía nunca.
@@ -279,10 +240,6 @@ def _hidden_response(status: int) -> Response:
                     mimetype="text/plain", headers={HIDDEN_HEADER: "1"})
 
 
-def _multistatus(responses: list[str]) -> Response:
-    return _xml(f'<d:multistatus xmlns:d="DAV:" xmlns:sw="{SW_NAMESPACE}">' + "".join(responses) + "</d:multistatus>")
-
-
 def _depth() -> str:
     depth = request.headers.get("Depth", "infinity").strip().lower()
     return depth if depth in ("0", "1") else "infinity"
@@ -295,13 +252,12 @@ def _propfind_top() -> Response:
     quota_of = _quota_props if _wants_quota(wanted) else (lambda _root: {})
     # La raíz de la unidad muestra el espacio de la carpeta personal (sin ella, ninguno: no es de una sola carpeta)
     own = next((quota_of(r) for r in roots if r["key"] == storage.HOME), {})
-    responses = [_response(_href(), {**_props("StorageWeb", True), **own}, wanted)]
+    responses = [response_xml(_href(), {**props_of("StorageWeb", True), **own}, wanted)]
     if _depth() != "0":
         for root in roots:
-            responses.append(_response(_href(root, is_dir=True),
-                                       {**_props(str(root["label"]), True), ROOT_KEY_PROP: root["key"], **quota_of(root)},
-                                       wanted))
-    return _multistatus(responses)
+            responses.append(response_xml(_href(root, is_dir=True), {
+                **props_of(str(root["label"]), True), ROOT_KEY_PROP: root["key"], **quota_of(root)}, wanted))
+    return multistatus(responses)
 
 
 def _propfind(root: dict, rel: str) -> Response:
@@ -315,35 +271,27 @@ def _propfind(root: dict, rel: str) -> Response:
     name = backends.name_of(rel) or str(root["label"])
     folder_quota = _quota_props(root) if _wants_quota(wanted) else {}  # la de la carpeta, para cada subcarpeta
     lock_props = dav_locks.props(root, rel, wanted, whole=entry.is_dir and _depth() == "infinity")
-    responses = [_response(_href(root, rel, entry.is_dir),
-                           {**_props(name, entry.is_dir, entry.size, entry.mtime, entry),
-                            **({} if rel else {ROOT_KEY_PROP: root["key"]}),
-                            **(folder_quota if entry.is_dir else {}), **lock_props(rel)}, wanted)]
-    if entry.is_dir and _depth() == "infinity":
-        return _whole(root, rel, responses, wanted, folder_quota, lock_props)
-    if entry.is_dir and _depth() == "1":
-        try:
-            # Siempre con los que empiezan por punto: `storage.show_dotfiles` es una preferencia de la web, y
-            # ocultárselos a un cliente que sincroniza le hace creer que se borraron (y se pueden pedir igual)
-            children = storage.list_directory(root, rel, True, hidden=patterns.of(settings()))
-        except (backends.BackendError, PermissionError):
-            abort(502)
-        for child in children:
-            child_entry = backends.Entry(child["name"], child["is_dir"], child["size"], child["mtime"])
-            responses.append(_child_response(root, child["rel"], child_entry, wanted, folder_quota,
-                                             lock_props(child["rel"])))
-    return _multistatus(responses)
+    own = lock_props(rel)
+    itself = response_xml(_href(root, rel, entry.is_dir),
+                          {**props_of(name, entry.is_dir, entry.size, entry.mtime, entry),
+                           **({} if rel else {ROOT_KEY_PROP: root["key"]}),
+                           **(folder_quota if entry.is_dir else {}), **own}, wanted)
+    if not entry.is_dir or _depth() == "0":
+        return multistatus([itself])
+    entry_xml = EntryXml(_href(root, "", True), wanted, folder_quota, lock_props, own)
+    if _depth() == "infinity":
+        return _whole(root, rel, itself, entry_xml, (wanted, folder_quota), lock_props)
+    # Siempre con los que empiezan por punto: `storage.show_dotfiles` es una preferencia de la web, y ocultárselos a un
+    # cliente que sincroniza le hace creer que se borraron (y se pueden pedir igual)
+    children = storage.each_visible(root, rel, patterns.of(settings()))
+    try:
+        return multistatus(chain([itself], starmap(entry_xml, children)), folder=(root["backend"].describe(), rel))
+    except (backends.BackendError, PermissionError):
+        abort(502)
 
 
-def _child_response(root: dict, rel: str, entry, wanted: list[tuple[str, str]] | None,
-                    folder_quota: dict[str, str], lock_props: dict[str, str]) -> str:
-    props = _props(entry.name, entry.is_dir, entry.size, entry.mtime, entry)
-    return _response(_href(root, rel, entry.is_dir), {**props, **(folder_quota if entry.is_dir else {}), **lock_props},
-                     wanted)
-
-
-def _whole(root: dict, rel: str, responses: list[str], wanted: list[tuple[str, str]] | None,
-           folder_quota: dict[str, str], lock_props: Callable[[str], dict[str, str]]) -> Response:
+def _whole(root: dict, rel: str, itself: str, entry_xml: EntryXml, asked: tuple,
+           lock_props: Callable[[str], dict[str, str]]) -> Response:
     """Una carpeta con todo lo de dentro (``Depth: infinity``) en una respuesta, para quien sincroniza: pedirla carpeta
     a carpeta son cientos de peticiones. Lleva su versión (``ETag``): con ella en ``If-None-Match``, si nada ha
     cambiado, 412 sin cuerpo (RFC 9110: el 304 es solo de ``GET`` y ``HEAD``). Lo que no se lista
@@ -361,12 +309,10 @@ def _whole(root: dict, rel: str, responses: list[str], wanted: list[tuple[str, s
     # fecha de las carpetas: la cambia lo de dentro, que ya cuenta, y Windows la da con retraso al listar
     seen = [(child_rel, entry.size, 0 if entry.is_dir else entry.mtime, lock_props(child_rel))
             for child_rel, entry in found]
-    version = hashlib.sha256(repr((_href(root, rel), wanted, folder_quota, seen)).encode()).hexdigest()
+    version = hashlib.sha256(repr((_href(root, rel), *asked, seen)).encode()).hexdigest()
     if request.if_none_match.contains(version):
         return _empty(412, {"ETag": f'"{version}"'})
-    responses += [_child_response(root, child_rel, entry, wanted, folder_quota, lock_props(child_rel))
-                  for child_rel, entry in found]
-    resp = _multistatus(responses)
+    resp = multistatus(chain([itself], starmap(entry_xml, found)), big=len(found) > BIG_ENTRIES)
     resp.set_etag(version)
     return resp
 
@@ -384,7 +330,7 @@ def _proppatch(root: dict, rel: str) -> Response:
             names += [child.tag for child in prop]
     props = "".join(f'<x:{escape(t.partition("}")[2])} xmlns:x="{escape(t[1:].partition("}")[0])}"/>'
                     if t.startswith("{") else f"<{escape(t)}/>" for t in names)
-    return _multistatus([f"<d:response><d:href>{escape(_href(root, rel))}</d:href><d:propstat>"
+    return multistatus([f"<d:response><d:href>{escape(_href(root, rel))}</d:href><d:propstat>"
                          f"<d:prop>{props}</d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response>"])
 
 

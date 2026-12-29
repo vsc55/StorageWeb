@@ -306,6 +306,10 @@ class Backend:
     def listdir(self, rel: str) -> list[Entry]:
         raise NotImplementedError
 
+    def each(self, rel: str) -> Iterable[Entry]:
+        """Lo mismo que :meth:`listdir`, de uno en uno si el almacenamiento puede."""
+        return self.listdir(rel)
+
     def open(self, rel: str) -> tuple[BinaryIO, int, float]:
         """Fichero para leer (con ``seek``), su tamaño y su fecha de modificación."""
         raise NotImplementedError

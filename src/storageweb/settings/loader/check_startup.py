@@ -15,7 +15,8 @@ def _startup(cfg, base_dir) -> None:
     """El arranque: el servidor, la sesión, la clave, la carpeta de datos y la base de datos (rutas relativas al
     config.json)."""
     cfg["server"]["threads"] = _positive_int(cfg["server"]["threads"], "server.threads")
-    cfg["server"]["slow_threads"] = _int_range(cfg["server"]["slow_threads"], 0, 1000, "server.slow_threads")
+    for key in ("slow_threads", "listing_threads"):
+        cfg["server"][key] = _int_range(cfg["server"][key], 0, 1000, f"server.{key}")
     for key in ("jobs_at_once", "searches_at_once"):
         cfg["server"][key] = _int_range(cfg["server"][key], 1, 100, f"server.{key}")
     cfg["server"]["max_request_mb"] = _positive_int(cfg["server"]["max_request_mb"], "server.max_request_mb")

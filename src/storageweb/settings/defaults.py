@@ -138,6 +138,8 @@ DEFAULTS: dict = {
         "threads": 8,
         # Cuántos de esos hilos puede ocupar a la vez lo que tarda (los ZIP y las ubicaciones remotas); 0 = la mitad
         "slow_threads": 0,
+        # Y cuántos, listando una carpeta de miles de archivos por la unidad de red; 0 = uno de cada cuatro
+        "listing_threads": 0,
         # Los trabajos en segundo plano (copiar, mover, borrar, mantenimiento…) y las búsquedas que se hacen a la
         # vez; los demás esperan su turno
         "jobs_at_once": 4,

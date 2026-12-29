@@ -103,7 +103,7 @@ en los demás formatos.
 | `storageweb_upload_bytes_total{via}` | counter | Bytes subidos, por vía: la web, la unidad de red, la extensión de VS Code o la API (`web`, `webdav`, `vscode`, `api`). |
 | `storageweb_download_bytes_total{via}` | counter | Bytes descargados, por vía (las mismas). |
 | `storageweb_quota_rejections_total` | counter | Escrituras rechazadas porque no cabían en la cuota. |
-| `storageweb_in_use{kind}`, `storageweb_in_use_limit{kind}` | gauge | Lo ocupado ahora y su tope: conexiones abiertas (`connections`), peticiones que se atienden (`threads`), descargas del disco (`downloads`, sin tope), ZIP y descargas remotas (`slow_downloads`), trabajos en segundo plano (`jobs`) y búsquedas (`searches`). |
+| `storageweb_in_use{kind}`, `storageweb_in_use_limit{kind}` | gauge | Lo ocupado ahora y su tope: conexiones abiertas (`connections`), peticiones que se atienden (`threads`), descargas del disco (`downloads`, sin tope), ZIP y descargas remotas (`slow_downloads`), carpetas grandes que lista la unidad de red (`listings`), trabajos en segundo plano (`jobs`) y búsquedas (`searches`). |
 | `storageweb_waiting{kind}` | gauge | Lo que espera su turno: peticiones sin un hilo libre (`threads`), trabajos y búsquedas. |
 | `storageweb_receiving_bytes` | gauge | Sitio del disco apartado para lo que se está recibiendo. |
 | `storageweb_no_room_total{kind}` | counter | Peticiones contestadas con 503 porque ya había demasiado en marcha: `slow_downloads`, `receiving`, `jobs`, `searches`. |

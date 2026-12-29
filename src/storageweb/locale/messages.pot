@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-29 18:09+0100\n"
+"POT-Creation-Date: 2026-12-29 18:25+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -4114,6 +4114,10 @@ msgstr ""
 
 #: storageweb/core/slots.py
 msgid "There are too many slow downloads right now: try again in a moment."
+msgstr ""
+
+#: storageweb/core/slots.py
+msgid "Too many big folders are being listed right now: try again in a moment."
 msgstr ""
 
 #: storageweb/core/token_offers.py
@@ -42627,6 +42631,10 @@ msgstr ""
 
 #: storageweb/web/views/settings/maintenance.py
 msgid "ZIP files and downloads from remote locations"
+msgstr ""
+
+#: storageweb/web/views/settings/maintenance.py
+msgid "Big folders listed by the network drive"
 msgstr ""
 
 #: storageweb/web/views/settings/maintenance.py

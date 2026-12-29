@@ -74,7 +74,7 @@ def test_connections_threads_and_what_waits(make_app):
 
 
 def test_what_finds_no_room_is_counted(app):
-    slow, lane = slots.Slots(1), workers.Lane("jobs", 1)
+    slow, lane = slots.Slots("slow_downloads", 1, "no"), workers.Lane("jobs", 1)
     place = slow.take("ana")
     with pytest.raises(slots.NoSlotError):
         slow.take("luis")

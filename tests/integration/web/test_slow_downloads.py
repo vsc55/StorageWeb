@@ -144,11 +144,11 @@ def test_a_remote_file_is_never_read_in_the_network_thread(make_app, s3):
 
 @pytest.mark.parametrize("threads, asked, limit", [(8, 0, 4), (8, 2, 2), (8, 50, 7), (3, 0, 1), (1, 0, 1), (1, 5, 1)])
 def test_something_is_always_left_for_the_rest(threads, asked, limit):
-    assert slots.limit_for({"threads": threads, "slow_threads": asked}) == limit
+    assert slots.slow_limit({"threads": threads, "slow_threads": asked}) == limit
 
 
 def test_places_are_counted_by_person():
-    places = slots.Slots(4)
+    places = slots.Slots("slow_downloads", 4, "no")
     mine = [places.take("ana") for _ in range(3)]
     with pytest.raises(slots.NoSlotError):
         places.take("ana")

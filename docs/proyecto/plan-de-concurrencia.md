@@ -137,6 +137,21 @@ No se ha medido: Linux, uvloop, red real, proxy, HTTPS, Python sin GIL ni ningú
 
 Se acepta cuando, con 100.000 archivos: una petición gasta menos de 20 MB más; el primer byte sale en menos de un segundo, o se dice por qué no se puede; tarda la mitad que hoy, y con ocho a la vez una carpeta pequeña contesta en menos de un segundo.
 
+**Cómo quedó** (3.6). «Antes» es con la 2.4, que ya lo había dejado en la mitad de la tabla de arriba:
+
+| Archivos | Clientes | Tiempo, antes | Ahora | Memoria de más, antes | Ahora |
+|---|---|---|---|---|---|
+| 10.000 | 1 | 1,0 s | 0,4 s | 61 MB | 56 MB |
+| 10.000 | 8 | 7,4 s | 3,2 s | 71 MB | 3 MB |
+| 100.000 | 1 | 8,6 s | 4,3 s | 293 MB | 2 MB |
+| 100.000 | 8 | 74 s | 13 s | 759 MB | 3 MB |
+
+- La memoria de la primera fila es la de arrancar (la primera petición carga lo que faltaba), no la de la carpeta.
+- Una carpeta de 100 archivos, mientras ocho clientes piden la de 100.000: 0,17 s de mediana y 0,6 s en el p95 (antes, 48 s).
+- **El primer byte no sale en menos de un segundo, a propósito.** La respuesta se manda cuando está entera: si algo falla a mitad, tiene que ser un error, porque una lista a medias le parecería a quien sincroniza que se ha borrado el resto.
+- **No hay un máximo de entradas** con `Depth: 1`: la memoria no crece, y con un máximo la carpeta dejaría de poder usarse.
+- Las de más de 5.000 van con un tope (`server.listing_threads`, uno de cada cuatro hilos), que se espera hasta 5 segundos. Se pide antes de empezar si la última vez ya era grande. Contar antes lo que hay se probó y no vale: en Windows cuesta segundos si se está listando otra.
+
 ## Qué tecnologías
 
 | Propuesta | Decisión | Por qué |
@@ -302,7 +317,7 @@ No cambia la arquitectura. Va antes que nada porque más hilos o más procesos m
 | `[x]` | 3.3 Sitio reservado para la web: los ZIP y las ubicaciones remotas usan como mucho una parte de los hilos; sin sitio, 503 con `Retry-After`. Más hilos de serie, si la prueba de carga dice que ayudan | `web/downloads.py`, `settings/` | M | Con todas las transferencias ocupadas, `/login` contesta |
 | `[x]` | 3.4 Un tope para los trabajos, las búsquedas y las medidas de cuota, con cola limitada | `core/workers.py`, `core/jobs/`, `core/finder/runs.py`, `web/background.py` | M | 60 carpetas por medir no crean 60 hilos |
 | `[x]` | 3.5 Métricas: conexiones abiertas, hilos ocupados, peticiones en espera, transferencias, rechazos por falta de sitio y espera de la base de datos | `web/occupancy.py`, `metrics.py`, `db/connection.py`, *Mantenimiento* | M | Salen en `/metrics` y en la administración |
-| `[ ]` | 3.6 `PROPFIND` a trozos y con un límite propio | `web/views/dav.py`, `core/storage/listing.py`, `core/backends/`, `settings/` | L | *Carpetas grandes* |
+| `[x]` | 3.6 `PROPFIND` a trozos y con un límite propio | `web/views/dav.py`, `core/storage/listing.py`, `core/backends/`, `settings/` | L | *Carpetas grandes* |
 | `[ ]` | 3.7 Decidir si se admiten más de 100 conexiones, con la memoria, el disco temporal y los archivos abiertos medidos en el peor caso. Necesita 3.2 y una aprobación técnica | `cli/server.py` | S | Aprobado con sus medidas, o se queda en 100 |
 | `[ ]` | 3.8 Volver a mirar ASGI con las medidas de *Dónde y qué se mide* | — | M | Una prueba de WebDAV en ASGI nativo, comparada con la misma en Waitress |
 

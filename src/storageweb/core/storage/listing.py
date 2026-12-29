@@ -6,7 +6,7 @@ from __future__ import annotations
 import time
 from datetime import datetime, timezone
 from pathlib import PurePosixPath
-from typing import Callable
+from typing import Callable, Iterator
 
 from ...i18n import _, format_datetime, format_size
 from ...settings.errors import UserError
@@ -60,6 +60,19 @@ def _is_visible(rel: str, entry: backends.Entry, hidden: Callable[[str, bool], b
             and not (hidden and hidden(rel, entry.is_dir)))
 
 
+def each_visible(root: dict, rel: str, hidden: Callable[[str, bool], bool] | None = None,
+                 with_ids: bool = False) -> Iterator[tuple[str, backends.Entry]]:
+    """``(ruta, Entry)`` de lo que se enseña de una carpeta, según lo da el almacenamiento: sin ordenar y sin guardar la
+    lista, que puede ser muy larga. ``hidden`` y ``with_ids``, como en :func:`list_directory`."""
+    base_rel = backends.clean_rel(rel)
+    prefix = f"{base_rel}/" if base_rel else ""
+    backend = root["backend"]
+    for entry in (backend.listdir_ids(base_rel) if with_ids else backend.each(base_rel)):
+        entry_rel = prefix + entry.name
+        if _is_visible(entry_rel, entry, hidden):
+            yield entry_rel, entry
+
+
 def list_directory(root: dict, rel: str, show_dotfiles: bool, sort: str = "name",
                    descending: bool = False, hidden: Callable[[str, bool], bool] | None = None,
                    with_ids: bool = False) -> list[dict]:
@@ -67,12 +80,9 @@ def list_directory(root: dict, rel: str, show_dotfiles: bool, sort: str = "name"
     no se muestra a nadie (``patterns.of(cfg)``). Para enseñarlo faltan sus textos: :func:`with_texts`. Cada una lleva
     también lo que su almacenamiento dio gratis (``etag``, ``storage_id``, ``hash``, ``hash_kind``; ``with_ids``: el id
     aunque cueste algo más, el índice de Buscar)."""
-    base_rel = backends.clean_rel(rel)
     entries = []
-    backend = root["backend"]
-    for entry in (backend.listdir_ids(base_rel) if with_ids else backend.listdir(base_rel)):
-        entry_rel = f"{base_rel}/{entry.name}".lstrip("/")
-        if (not show_dotfiles and entry.name.startswith(".")) or not _is_visible(entry_rel, entry, hidden):
+    for entry_rel, entry in each_visible(root, rel, hidden, with_ids):
+        if not show_dotfiles and entry.name.startswith("."):
             continue
         entries.append({
             "name": entry.name,
