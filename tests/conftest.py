@@ -234,6 +234,8 @@ def make_app(write_config):
     made: list = []
     yield _make
     from tests import empty_texts
+    for app in made:
+        app.extensions["storageweb.db_pool"].clear()        # en Windows, un archivo abierto no se puede borrar
     for path in {app.config["SW"]["database"] for app in made}:
         empty_texts.check(path)         # un texto sin valor es NULL, nunca vacío
 

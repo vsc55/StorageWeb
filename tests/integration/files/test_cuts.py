@@ -119,6 +119,7 @@ def _contents(root: Path) -> set[str]:
 
 def _resume(app, root: Path, photo: Path) -> None:
     """Deja el disco y la base de datos como en ``photo`` y hace lo de un servidor que arranca minutos después."""
+    app.extensions["storageweb.db_pool"].clear()        # en Windows, un archivo abierto no se puede borrar
     shutil.rmtree(root)
     _copy(photo, root)
     conn = connect(app.config["SW"]["database"])
@@ -182,6 +183,7 @@ def test_a_cut_at_any_step_leaves_nothing_pointing_nowhere(world, tmp_path, monk
     auth = basic_auth("ana", api_token(app, "ana"))
     client = app.test_client()
     assert client.open("/dav/team/", method="PROPFIND", headers={**auth, "Depth": "0"}).status_code == 207
+    app.extensions["storageweb.db_pool"].clear()        # la que ya estaba abierta no avisa al confirmar
     with monkeypatch.context() as patch, _photos(root, tmp_path / "photos") as photos:
         patch.setattr(sqlite3, "connect", _watched(sqlite3.connect))
         done = client.open(path, method=method, headers={**auth, **headers}, data=b"nuevo" if method == "PUT" else None)

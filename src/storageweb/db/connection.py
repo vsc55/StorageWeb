@@ -225,11 +225,13 @@ def in_network(ip: str | None, network: str | None) -> int:
         return 0
 
 
-def connect(db_path: str, factory: type[sqlite3.Connection] = sqlite3.Connection) -> sqlite3.Connection:
+def connect(db_path: str, factory: type[sqlite3.Connection] = sqlite3.Connection, *,
+            any_thread: bool = False) -> sqlite3.Connection:
     """La conexión a la base de datos. ``factory``: otra clase de conexión (en desarrollo, la que cronometra cada
-    consulta: ``web/devtools.TimedConnection``)."""
+    consulta: ``web/devtools.TimedConnection``). ``any_thread``: puede pasar de un hilo a otro, nunca en dos a la vez
+    (``db/pool.py``); sin él, SQLite se niega."""
     Path(db_path).parent.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(db_path, timeout=10, factory=factory)
+    conn = sqlite3.connect(db_path, timeout=10, factory=factory, check_same_thread=not any_thread)
     conn.row_factory = sqlite3.Row
     # Comparar sin tildes ni mayúsculas en SQL (text.fold), donde no hay una columna ya plegada (la auditoría)
     conn.create_function("sw_fold", 1, lambda v: fold(v) if v is not None else None, deterministic=True)

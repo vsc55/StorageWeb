@@ -7,6 +7,7 @@ from datetime import timedelta
 
 from flask import Flask
 
+from .db.pool import Pool
 from .settings import ensure_secret_key, fields, read_config_file
 from .settings.runtime import open_runtime, prepare_database
 from .settings.unknown import unknown_settings
@@ -70,5 +71,7 @@ def create_app(config_path: str | None = None) -> Flask:
     finally:
         conn.close()
 
+    # Tantas como hilos atienden: con todos ocupados, ninguno abre la suya (db/pool.py)
+    app.extensions["storageweb.db_pool"] = Pool(cfg["database"], cfg["server"]["threads"])
     init_web(app)
     return app

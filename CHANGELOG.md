@@ -29,6 +29,8 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 - **Parar o actualizar StorageWeb ya no corta lo que está en marcha.** Deja de aceptar conexiones, cancela lo que hay en segundo plano y espera hasta 7 segundos a lo demás ([`server.stop_seconds`](https://vsc55.github.io/StorageWeb/referencia/configuracion/)). Antes, en Linux y en Docker, se cortaba al momento.
 - **Restaurar una copia espera a que nadie esté escribiendo.** Cancela las tareas en segundo plano y, si algo sigue en marcha a los 30 segundos, no toca nada y lo dice.
 
+- **Cada petición empieza antes.** La conexión con la base de datos se reutiliza en vez de abrirse cada vez: unos 5 ms menos.
+
 ### Corregido
 
 - **Un corte a mitad de mover, sustituir o borrar ya no deja enlaces ni favoritos que no llevan a nada.** Minutos después de volver, StorageWeb mira en qué quedó y lo termina. También borra los archivos a medio recibir.

@@ -92,6 +92,7 @@ def stop_server(server, app, seconds: float | None = None) -> bool:
         app.logger.warning("Stopped without waiting any longer for: %s", ", ".join(sorted(set(left))))
     siem.FORWARDER.flush(FLUSH_SECONDS)
     in_loop(server, lambda: close_all(server))
+    app.extensions["storageweb.db_pool"].clear()
     return not left
 
 

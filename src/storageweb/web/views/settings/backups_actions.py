@@ -18,7 +18,7 @@ from ....db import connect
 from ....core import people
 from ....core.audit.details import detail_of
 from ....i18n import _, _l, ngettext
-from ...context import boot_config, close_db, get_db, invalidate_settings, settings
+from ...context import boot_config, close_db, db_pool, get_db, invalidate_settings, settings
 from ...forms import uploaded
 from ...guards import admin_required, audit_event, clear_session, client_ip, start_session, to_login
 from ... import search
@@ -115,6 +115,7 @@ def backup_upload():
 def clear_caches() -> None:
     """Lo que el proceso guarda en memoria de la base de datos anterior (también el botón de vaciar las cachés del
     panel de desarrollo, web/devtools/)."""
+    db_pool().clear()
     invalidate_settings()
     quota.clear_cache()
     blocking.invalidate()
@@ -152,7 +153,8 @@ def backup_restore(filename: str):
         flash(_("Type %(word)s to confirm.", word=RESTORE_WORD), "error")
         return _restore_tab(filename)
     me = dict(g.user)
-    close_db()  # la conexión de esta petición no se queda abierta mientras se sustituye la base de datos
+    close_db()          # ninguna conexión se queda abierta mientras se sustituye la base de datos
+    db_pool().clear()
     try:
         result = backups.restore_backup(lambda: connect(boot["database"]), boot, filename,
                                             by=me["username"], ip=client_ip())

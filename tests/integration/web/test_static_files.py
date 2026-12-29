@@ -3,7 +3,7 @@ de ahora y sin pasar por la base de datos, los ajustes ni la sesión."""
 import os
 import re
 
-from storageweb.web import context, static_files
+from storageweb.web import static_files
 from storageweb.web.static_files import YEAR_SECONDS
 from tests.helpers import add_user, login
 
@@ -43,11 +43,13 @@ def test_static_never_opens_the_database(app, client, monkeypatch):
     add_user(app, "ana")
     login(client, "ana")
     opened = []
-    real = context.connect           # la única que abre la base de datos de una petición (context.get_db)
-    monkeypatch.setattr(context, "connect", lambda *a, **k: opened.append(1) or real(*a, **k))
+    pool = app.extensions["storageweb.db_pool"]            # de donde sale la conexión de cada petición (context.get_db)
+    real = pool.take
+    monkeypatch.setattr(pool, "take", lambda *a: opened.append(1) or real(*a))
     for name in ("css/base.css", "js/common.js", "js/ready.js"):
         assert client.get(f"/static/{name}").status_code == 200
     assert not opened
+    assert client.get("/home").status_code == 200 and opened          # una página, sí
 
 
 def test_compiled_templates_are_kept_on_disk(tmp_path, write_config):

@@ -14,7 +14,7 @@ from .. import vsix, workload
 from ..core import alerts, maintenance, network, people
 from ..core.throttle import LoginThrottle
 from ..i18n import _, ngettext
-from ..db import connect
+from ..db.pool import Pool
 from ..settings import RuntimeSettings
 
 
@@ -70,19 +70,22 @@ def static_request() -> bool:
 
 
 def get_db() -> Connection:
-    """La conexión de esta petición con la base de datos: se abre la primera vez que se pide y se cierra al acabar."""
+    """La conexión de esta petición con la base de datos: se coge la primera vez que se pide y se devuelve al acabar
+    (``db/pool.py``)."""
     if "db" not in g:
         # En desarrollo, una conexión que apunta cada consulta con su tiempo (web/devtools/, para debug.js)
-        factory = current_app.config.get("SW_DB_FACTORY")
-        g.db = connect(current_app.config["SW"]["database"], factory) if factory else \
-            connect(current_app.config["SW"]["database"])
+        g.db = db_pool().take(current_app.config.get("SW_DB_FACTORY"))
     return g.db
+
+
+def db_pool() -> Pool:
+    return current_app.extensions["storageweb.db_pool"]
 
 
 def close_db(_exc=None) -> None:
     db = g.pop("db", None)
     if db is not None:
-        db.close()
+        db_pool().give_back(db)
 
 
 def boot_config() -> dict:

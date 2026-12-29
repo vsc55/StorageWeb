@@ -63,9 +63,9 @@ Con esta separación, la lógica se prueba sin servidor (`tests/unit`) y la capa
    - `select_locale` fija el idioma (usuario → sesión → navegador → `default_locale`);
    - `check_body` decide si se recibe un cuerpo grande que no es una subida de archivos;
    - `check_csrf` valida el token en los métodos que modifican datos. Va el último para que su error salga traducido.
-3. La vista obtiene la configuración efectiva (`context.settings()`, cacheada por petición y por revisión de los ajustes web) y la conexión (`context.get_db()`, una por petición).
+3. La vista obtiene la configuración efectiva (`context.settings()`, cacheada por petición y por revisión de los ajustes web) y la conexión (`context.get_db()`, una por petición, que después se reutiliza: `db/pool.py`).
 4. La vista llama a `core`, por ejemplo `storage.root_at` → `safe_paths.resolve_inside` → `permissions.permissions_for`, y escribe en la auditoría.
-5. `after_request` añade las cabeceras de seguridad (CSP, `X-Frame-Options`…). `teardown` cierra la conexión.
+5. `after_request` añade las cabeceras de seguridad (CSP, `X-Frame-Options`…). `teardown` devuelve la conexión.
 
 ## Procesos y concurrencia
 

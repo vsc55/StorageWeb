@@ -626,6 +626,7 @@ def test_each_view_reads_only_what_it_shows(app, admin, monkeypatch):
         conn.set_trace_callback(queries.append)
         return conn
     monkeypatch.setattr(sqlite3, "connect", traced)
+    app.extensions["storageweb.db_pool"].clear()        # la que ya estaba abierta no se sigue
     numbers = set()
     for view in overview.VIEWS:
         queries.clear()
