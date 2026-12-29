@@ -117,6 +117,8 @@ en los demás formatos.
 | `storageweb_share_used_bytes{address}` | gauge | Lo que ocupa cada carpeta compartida. |
 | `storageweb_share_quota_bytes{address}` | gauge | Su cuota (`0` = sin cuota). |
 | `storageweb_share_free_bytes{address}` | gauge | Espacio libre donde está, si se sabe (disco del servidor). |
+| `storageweb_location_in_use{location}`, `storageweb_location_in_use_limit{location}` | gauge | Lo que se le está pidiendo ahora a cada ubicación y su tope. |
+| `storageweb_location_cut{location}` | gauge | 1 si se ha dejado de preguntar a esa ubicación porque [no responde](ubicaciones.md#si-una-no-responde). |
 | `storageweb_location_up{location,label,type}` | gauge | Si cada ubicación remota respondió en su última comprobación (1/0); `location` es su uid y `label`, su nombre. |
 | `storageweb_location_last_check_timestamp_seconds{location}` | gauge | Cuándo se comprobó. |
 | `storageweb_trash_items{address}`, `storageweb_trash_bytes{address}` | gauge | Lo que hay en la papelera de cada carpeta compartida; `home` = todas las carpetas personales juntas (nunca por persona). |

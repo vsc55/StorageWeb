@@ -359,8 +359,8 @@ Según el [ADR 0029](../arquitectura/decisiones/0029-limites-de-las-ubicaciones-
 | `[x]` | 4.3 Límite de operaciones a la vez por ubicación y para todas juntas, y corte que se recupera solo | `core/backends/` | L | Con **todas** las ubicaciones colgadas, la web y el disco local van igual; al volver una, se usa sin reiniciar |
 | `[x]` | 4.4 No conectar para lo que no lo necesita, y recordar unos segundos que una ubicación responde | `core/storage/roots.py`, `web/live.py` | S | Una pestaña abierta no conecta cada 5 s |
 | `[ ]` | 4.5 Reutilizar las conexiones de FTP y WebDAV | `core/backends/` | M | Se mide antes; si no se nota, no se hace |
-| `[ ]` | 4.6 Dos ubicaciones del mismo servidor, del todo separadas, en los seis tipos | `core/backends/`, `tests/` | M | Una prueba común a todos: usuarios distintos, permisos distintos, y ninguna usa la conexión de otra |
-| `[ ]` | 4.7 El estado de cada ubicación en la administración y en las métricas | *Ubicaciones*, `metrics.py` | S | Se ve cuál está cortada, desde cuándo y por qué |
+| `[x]` | 4.6 Dos ubicaciones del mismo servidor, del todo separadas, en los seis tipos | `core/backends/`, `tests/` | M | Una prueba común a todos: usuarios distintos, permisos distintos, y ninguna usa la conexión de otra |
+| `[x]` | 4.7 El estado de cada ubicación en la administración y en las métricas | *Ubicaciones*, `metrics.py` | S | Se ve cuál está cortada, desde cuándo y por qué |
 
 - **4.1:** `UnreachableError` es «no responde» y se contesta con un 503 y `Retry-After`; lo demás que falla en un almacenamiento (`BackendError`), con un 502. Qué es cada cosa lo decide `core/backends/answers.py`, y se aplica a los seis tipos sin que cada uno tenga que acordarse. **Una ubicación que no respondía se contestaba con un 404**, que para un programa que sincroniza es «se ha borrado»: ya no.
 - **4.2:** lo que tarda cada tipo en darse por vencido con un servidor que acepta la conexión y no contesta, medido con los tiempos de serie (10 s para conectar y 30 s de silencio):
@@ -381,6 +381,8 @@ Según el [ADR 0029](../arquitectura/decisiones/0029-limites-de-las-ubicaciones-
   - **Quien esperaba a que otro abriera la conexión se lleva su fallo:** en SFTP y SMB la conexión es común, y probar cada uno por su cuenta eran 30 segundos por persona, en fila.
   - La prueba (`test_hung_locations.py`) usa Waitress con ocho hilos, tres ubicaciones que no contestan y 30 peticiones a la vez. La web, la unidad de red y las descargas del disco siguen contestando en menos de un segundo.
 - **4.4:** que la carpeta de una ubicación está se recuerda diez segundos, y saber si algo ha cambiado (`/changes`, que cada pestaña pide cada cinco) ya no le pregunta nada.
+- **4.6:** ya lo estaban, salvo SMB, que se corrigió en la 1.1. Ahora lo vigila una prueba común (`test_location_isolation.py`): dos personas en el mismo servidor, a la vez y tras perder la conexión, con la biblioteca de verdad de cada tipo. Compartiendo el cliente a propósito, falla en los seis.
+- **4.7:** un corte cuenta como una prueba fallida mientras dura, así que lo enseñan los mismos sitios que ya decían que una ubicación fallaba (la lista, su *Resumen*, la banda y el aviso), sin esperar a la prueba siguiente. En las métricas, `storageweb_location_in_use`, `storageweb_location_in_use_limit`, `storageweb_location_cut` y `storageweb_location_cuts_total`.
 
 ### Fase 5. Varios procesos
 

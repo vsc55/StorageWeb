@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-29 19:32+0100\n"
+"POT-Creation-Date: 2026-12-29 19:40+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -8519,6 +8519,18 @@ msgstr ""
 
 #: storageweb/core/monitoring/catalog.py
 msgid "When each location was last tested"
+msgstr ""
+
+#: storageweb/core/monitoring/catalog.py
+msgid "What is being asked to each storage location now"
+msgstr ""
+
+#: storageweb/core/monitoring/catalog.py
+msgid "The most that is asked to each one at once"
+msgstr ""
+
+#: storageweb/core/monitoring/catalog.py
+msgid "Whether it is left alone for not answering"
 msgstr ""
 
 #: storageweb/core/monitoring/catalog.py
@@ -19867,6 +19879,19 @@ msgid "Reactivate"
 msgstr ""
 
 #: storageweb/web/templates/admin/locations/edit.html
+msgid "Right now"
+msgstr ""
+
+#: storageweb/web/templates/admin/locations/edit.html
+msgid "Does not answer"
+msgstr ""
+
+#: storageweb/web/templates/admin/locations/edit.html
+#, python-format
+msgid "for %(time)s: tried again by itself every %(num)s s"
+msgstr ""
+
+#: storageweb/web/templates/admin/locations/edit.html
 msgid "Last test"
 msgstr ""
 
@@ -19927,6 +19952,11 @@ msgstr ""
 
 #: storageweb/web/templates/admin/locations/edit.html
 msgid "Counts for the quota"
+msgstr ""
+
+#: storageweb/web/templates/admin/locations/edit.html
+#, python-format
+msgid "%(num)s of %(limit)s operations right now"
 msgstr ""
 
 #: storageweb/web/templates/admin/locations/edit.html

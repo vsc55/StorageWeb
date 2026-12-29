@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-29 19:32+0100\n"
+"POT-Creation-Date: 2026-12-29 19:40+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: es\n"
@@ -8660,6 +8660,18 @@ msgstr "Si cada ubicación respondió en su última prueba"
 #: storageweb/core/monitoring/catalog.py
 msgid "When each location was last tested"
 msgstr "Cuándo se probó cada ubicación por última vez"
+
+#: storageweb/core/monitoring/catalog.py
+msgid "What is being asked to each storage location now"
+msgstr "Lo que se le está pidiendo ahora a cada ubicación"
+
+#: storageweb/core/monitoring/catalog.py
+msgid "The most that is asked to each one at once"
+msgstr "El máximo que se le pide a la vez a cada una"
+
+#: storageweb/core/monitoring/catalog.py
+msgid "Whether it is left alone for not answering"
+msgstr "Si se ha dejado de preguntarle porque no responde"
 
 #: storageweb/core/monitoring/catalog.py
 msgid "Items in the trash of each folder (home: all personal folders)"
@@ -20288,6 +20300,19 @@ msgid "Reactivate"
 msgstr "Reactivar"
 
 #: storageweb/web/templates/admin/locations/edit.html
+msgid "Right now"
+msgstr "Ahora"
+
+#: storageweb/web/templates/admin/locations/edit.html
+msgid "Does not answer"
+msgstr "No responde"
+
+#: storageweb/web/templates/admin/locations/edit.html
+#, python-format
+msgid "for %(time)s: tried again by itself every %(num)s s"
+msgstr "desde hace %(time)s: se prueba sola cada %(num)s s"
+
+#: storageweb/web/templates/admin/locations/edit.html
 msgid "Last test"
 msgstr "Última prueba"
 
@@ -20349,6 +20374,11 @@ msgstr "No cuenta para la cuota"
 #: storageweb/web/templates/admin/locations/edit.html
 msgid "Counts for the quota"
 msgstr "Cuenta para la cuota"
+
+#: storageweb/web/templates/admin/locations/edit.html
+#, python-format
+msgid "%(num)s of %(limit)s operations right now"
+msgstr "%(num)s de %(limit)s operaciones ahora"
 
 #: storageweb/web/templates/admin/locations/edit.html
 msgid "backups"

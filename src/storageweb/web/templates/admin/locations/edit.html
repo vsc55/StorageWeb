@@ -116,10 +116,16 @@
           {{ form_button('loc-mode-form', url_for('locations.mode', uid=original_uid), _("Reactivate"), btn='btn btn-small', icon='power', name='mode', value='active') }}</div>
         {% endif %}
         <div class="record-figs is-three">
+          {% if test and test.cut %}
+          {% call record_fig(_("Right now"), _("Does not answer"), 'bad') -%}
+            {{ _("for %(time)s: tried again by itself every %(num)s s", time=test.ago, num=location.cut_seconds or general_limits.cut_seconds) }} · {{ test.error }}
+          {%- endcall %}
+          {% else %}
           {% call record_fig(_("Last test"), (_("Connects") if test.ok else _("Fails")) if test else _("Not tested"), ('ok' if test.ok else 'bad') if test else '') -%}
             {%- if test %}{{ _("%(time)s ago", time=test.ago) }}{% if test.ms %} · {{ _("%(ms)s ms", ms=test.ms) }}{% endif %}{% if mode and mode.mode == 'maintenance' and test.at < mode.set_at %} · {{ _("before the maintenance") }}{% endif %}{% if not test.ok %} · {{ test.error }}{% endif %}
             {%- else %}{{ _("«Test» tries it now") }}{% endif %}
           {%- endcall %}
+          {% endif %}
           {% call record_fig(_("Space"), _("%(size)s free", size=space.free|filesize) if space.state == 'ok' else ('—' if space.state != 'unlimited' else _("No limit")), 'warn' if space.state == 'ok' and space.tone != 'ok' else '') -%}
             {%- if space.state == 'ok' %}<span class="meter" aria-hidden="true"><span data-percent="{{ space.percent }}"></span></span>{{ _("of %(total)s · %(percent)s%% used", total=space.total|filesize, percent=space.percent) }}
             {%- elif space.state == 'unlimited' %}{{ _("the provider charges for what is kept") }}{% else %}{{ _("Not told or not measured") }}{% endif %}
@@ -141,6 +147,7 @@
             {% elif credential %}<span class="record-pill"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-user"></use></svg>{{ credential[0]|lower }} <code>{{ credential[1] }}</code></span>{% endif %}
             <span class="record-pill"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-search"></use></svg>{{ _("Search: %(what)s", what=search_text) }}{% if schema.own_hash == 'yes' %} · {{ _("fingerprints when listing") }}{% endif %}</span>
             <span class="record-pill"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-gauge"></use></svg>{{ _("Does not count for the quota") if location.quota_exempt else _("Counts for the quota") }}</span>
+            {% if in_use %}<span class="record-pill"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-sync"></use></svg>{{ _("%(num)s of %(limit)s operations right now", num=in_use.used, limit=in_use.limit) }}</span>{% endif %}
           </div>
           <div class="loc-uses-list">
             <span class="muted small">{{ _("Used by") }}</span>

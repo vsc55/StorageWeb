@@ -331,8 +331,16 @@ def _with_tests(current: dict, found: dict[str, dict]) -> dict:
 
 
 def last_tests(maint_state: dict) -> dict[str, dict]:
-    """La última prueba de cada ubicación, de lo que guarda ``state:maintenance``."""
-    return maint_state.get(TESTS_KEY) or {}
+    """La última prueba de cada ubicación, de lo que guarda ``state:maintenance``; o lo que se ha visto después al
+    usarla: que ahora no responde (``cut``: se ha dejado de preguntar, ``backends/gate.py``) o que ha vuelto."""
+    found = dict(maint_state.get(TESTS_KEY) or {})
+    for uid, gate in backends.gates().items():
+        before, cut_at, back_at = found.get(uid) or {}, gate.cut_at, gate.back_at
+        if cut_at:
+            found[uid] = {**before, "ok": False, "error": gate.reason, "at": cut_at, "ms": None, "cut": True}
+        elif back_at and before.get("ok") is False and str(before.get("at") or "") < back_at:
+            found[uid] = {**before, "ok": True, "error": None, "at": back_at, "ms": None}
+    return found
 
 
 @alerts.source("location_tests", order=61)

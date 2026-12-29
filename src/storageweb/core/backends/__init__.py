@@ -115,10 +115,10 @@ def _gate(location: dict) -> Gate:
         return _gates[uid][1]
 
 
-def gate_of(uid: str) -> Gate | None:
-    """La de la ubicación ``uid``, para decir cómo está; ``None`` si no se ha usado desde que arrancó el servidor."""
+def gates() -> dict[str, Gate]:
+    """La de cada ubicación (por su uid) que se ha usado desde que arrancó el servidor, para decir cómo está."""
     with _lock:
-        return _gates[uid][1] if uid in _gates else None
+        return {uid: gate for uid, (_how, gate) in _gates.items()}
 
 
 def _client(location: dict):

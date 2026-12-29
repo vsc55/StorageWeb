@@ -48,7 +48,8 @@ class Gate:
         self._cut_until = 0.0                       # 0: abierta
         self._trying: int | None = None             # el hilo que prueba si ha vuelto
         self._seen: dict[str, float] = {}
-        self.cut_at: str | None = None
+        self.cut_at: str | None = None              # desde cuándo está cortada
+        self.back_at: str | None = None             # y cuándo volvió la última vez
         self.reason = ""
 
     @property
@@ -158,7 +159,7 @@ class Gate:
                     isinstance(exc, BackendError) and not isinstance(exc, BusyError)):
                 self._failures = 0
                 if self._cut_until:
-                    self._cut_until, self.cut_at, self.reason = 0.0, None, ""
+                    self._cut_until, self.cut_at, self.reason, self.back_at = 0.0, None, "", now_iso()
                     _log.info("The storage location %s answers again", self.label)
 
     def _cut(self) -> None:

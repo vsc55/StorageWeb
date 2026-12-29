@@ -60,8 +60,10 @@ def _status(loc: dict) -> dict:
     state = maintenance_state()
     test = core.last_tests(state).get(loc["uid"])
     if test:
-        test = {**test, "ago": duration_since(test.get("at")) or format_duration(0)}
-    return {"test": test, "space": location_space.view(loc, location_space.last(state).get(loc["uid"])),
+        test = {"cut": False, **test, "ago": duration_since(test.get("at")) or format_duration(0)}
+    gate = backends.gates().get(loc["uid"])
+    return {"test": test, "in_use": {"used": gate.running, "limit": gate.at_once} if gate else None,
+            "space": location_space.view(loc, location_space.last(state).get(loc["uid"])),
             "mode": location_modes.views(settings()).get(loc["uid"])}
 
 

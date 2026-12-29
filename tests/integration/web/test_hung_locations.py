@@ -109,7 +109,7 @@ def test_with_every_location_hung_the_rest_goes_on(places):
         assert {each.result()[0] for each in hung} == {503}
     # Tras tres fallos seguidos se corta: se contesta al momento, sin preguntarle, y se dice cuándo volver
     for n in (1, 2):
-        while not backends.gate_of(L(f"nas{n}")).cut_at:
+        while not backends.gates()[L(f"nas{n}")].cut_at:
             assert _ask(port, f"/dav/n{n}/", people["ana"])[0] == 503
         asked = servers[n].asked
         status, seconds, retry = _ask(port, f"/dav/n{n}/", people["ana"])
@@ -140,13 +140,13 @@ def test_one_that_answers_again_is_used_without_restarting(places):
     with ThreadPoolExecutor(8) as pool:
         assert {status for status, *_rest in pool.map(
             lambda name: _ask(port, "/dav/n0/", people[name]), PEOPLE)} == {503}
-    assert backends.gate_of(L("nas0")).cut_at
+    assert backends.gates()[L("nas0")].cut_at
     servers[0].hung = False
     deadline = time.monotonic() + CUT_SECONDS[0] + 10
     while _ask(port, "/dav/n0/", people["ana"])[0] != 207:
         assert time.monotonic() < deadline
         time.sleep(0.2)
-    assert not backends.gate_of(L("nas0")).cut_at
+    assert not backends.gates()[L("nas0")].cut_at
     assert _ask(port, "/dav/n0/", people["eva"])[0] == 207
 
 
