@@ -354,13 +354,27 @@ Según el [ADR 0029](../arquitectura/decisiones/0029-limites-de-las-ubicaciones-
 
 | | Tarea | Archivos | Tamaño | Se acepta cuando |
 |---|---|---|---|---|
-| `[ ]` | 4.1 Todo fallo de red sale como error de ubicación, con uno propio para «no responde» | `core/backends/` | M | Ninguna ubicación caída da un 500 |
-| `[ ]` | 4.2 Tiempos máximos de conexión, de lectura y de escritura en todos los tipos, con su ajuste general y por ubicación | `core/backends/`, `settings/` | M | El peor caso, medido, baja de minutos a segundos, y una transferencia larga que avanza no se corta |
+| `[x]` | 4.1 Todo fallo de red sale como error de ubicación, con uno propio para «no responde» | `core/backends/` | M | Ninguna ubicación caída da un 500 |
+| `[x]` | 4.2 Tiempos máximos de conexión, de lectura y de escritura en todos los tipos, con su ajuste general y por ubicación | `core/backends/`, `settings/` | M | El peor caso, medido, baja de minutos a segundos, y una transferencia larga que avanza no se corta |
 | `[ ]` | 4.3 Límite de operaciones a la vez por ubicación y para todas juntas, y corte que se recupera solo | `core/backends/` | L | Con **todas** las ubicaciones colgadas, la web y el disco local van igual; al volver una, se usa sin reiniciar |
 | `[ ]` | 4.4 No conectar para lo que no lo necesita, y recordar unos segundos que una ubicación responde | `core/storage/roots.py`, `web/live.py` | S | Una pestaña abierta no conecta cada 5 s |
 | `[ ]` | 4.5 Reutilizar las conexiones de FTP y WebDAV | `core/backends/` | M | Se mide antes; si no se nota, no se hace |
 | `[ ]` | 4.6 Dos ubicaciones del mismo servidor, del todo separadas, en los seis tipos | `core/backends/`, `tests/` | M | Una prueba común a todos: usuarios distintos, permisos distintos, y ninguna usa la conexión de otra |
 | `[ ]` | 4.7 El estado de cada ubicación en la administración y en las métricas | *Ubicaciones*, `metrics.py` | S | Se ve cuál está cortada, desde cuándo y por qué |
+
+- **4.1:** `UnreachableError` es «no responde» y se contesta con un 503 y `Retry-After`; lo demás que falla en un almacenamiento (`BackendError`), con un 502. Qué es cada cosa lo decide `core/backends/answers.py`, y se aplica a los seis tipos sin que cada uno tenga que acordarse. **Una ubicación que no respondía se contestaba con un 404**, que para un programa que sincroniza es «se ha borrado»: ya no.
+- **4.2:** lo que tarda cada tipo en darse por vencido con un servidor que acepta la conexión y no contesta, medido con los tiempos de serie (10 s para conectar y 30 s de silencio):
+
+  | Tipo | Antes | Ahora |
+  |---|---|---|
+  | FTP | 30 s | 10 s |
+  | SFTP | 21 s; sin límite si la dirección no contesta | 31 s |
+  | WebDAV | 30 s | 30 s |
+  | SMB | 60 s; sin límite con la conexión ya abierta | 10 s; 30 s con la conexión ya abierta |
+  | S3 | 242 s | 62 s |
+  | Azure | 323 s | 65 s |
+
+  S3 y Azure lo intentan dos veces. El tiempo es del silencio, no del total: en las pruebas, un archivo que tarda más que el máximo pero no deja de avanzar llega entero, al subirlo y al bajarlo.
 
 ### Fase 5. Varios procesos
 

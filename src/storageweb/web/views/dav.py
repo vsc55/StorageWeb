@@ -34,13 +34,14 @@ from ...core import backends, files as files_core, quota, storage, trash
 from ...core.audit.details import detail_of, pair
 from ...core.safe_paths import NameNotAllowed, PathError, safe_filename
 from ...i18n import _
+from ..errors import storage_failed
 from ..context import get_db, settings
 from .. import writing
 from ..downloads import SANDBOX, etag, send_entry
 from ..multistatus import BIG_ENTRIES, EntryXml, multistatus, props_of, response_xml
 from ..receiving import takes_files
 from ..guards import (REASON_HEADER, audit_path, deny, request_via, require_perms, require_preconditions,
-                      require_unblocked, root_by_key_or_404, root_or_404, root_perms, stat_or_502, transfer_guard)
+                      require_unblocked, root_by_key_or_404, root_or_404, root_perms, stat_or_fail, transfer_guard)
 
 bp = Blueprint("dav", __name__, url_prefix="/dav")
 
@@ -96,7 +97,7 @@ def _root(root_ref: str) -> dict:
     return {**root, "requested_as": root_ref}
 
 
-_stat = stat_or_502
+_stat = stat_or_fail
 
 
 def _perms(root: dict) -> frozenset[str]:
@@ -286,8 +287,8 @@ def _propfind(root: dict, rel: str) -> Response:
     children = storage.each_visible(root, rel, patterns.of(settings()))
     try:
         return multistatus(chain([itself], starmap(entry_xml, children)), folder=(root["backend"].describe(), rel))
-    except (backends.BackendError, PermissionError):
-        abort(502)
+    except (backends.BackendError, PermissionError) as exc:
+        raise storage_failed(exc) from exc
 
 
 def _whole(root: dict, rel: str, itself: str, entry_xml: EntryXml, asked: tuple,
@@ -303,8 +304,8 @@ def _whole(root: dict, rel: str, itself: str, entry_xml: EntryXml, asked: tuple,
     except storage.ListingTooLarge:
         return _xml('<d:error xmlns:d="DAV:"><d:propfind-finite-depth/></d:error>', 403,
                     {REASON_HEADER: "finite_depth"})
-    except (backends.BackendError, OSError):
-        abort(502)
+    except (backends.BackendError, OSError) as exc:
+        raise storage_failed(exc) from exc
     # La versión sale de los archivos y de lo que se pide, no del XML: si nada ha cambiado, no se escribe. Sin la
     # fecha de las carpetas: la cambia lo de dentro, que ya cuenta, y Windows la da con retraso al listar
     seen = [(child_rel, entry.size, 0 if entry.is_dir else entry.mtime, lock_props(child_rel))
@@ -363,7 +364,7 @@ def _put(root: dict, rel: str) -> Response:
     except writing.NoSpace as exc:
         abort(507, description=exc.message)
     except backends.BackendError as exc:
-        abort(exc.status)
+        raise storage_failed(exc) from exc
     return _empty(204 if saved.before is not None else 201,
                   {"ETag": f'"{etag(saved.after)}"'} if saved.after else None)
 
@@ -383,8 +384,8 @@ def _mkcol(root: dict, rel: str) -> Response:
         files_core.make_folder(get_db(), root, rel)
     except FileExistsError:
         abort(405)
-    except backends.BackendError:
-        abort(502)
+    except backends.BackendError as exc:
+        raise storage_failed(exc) from exc
     _audit("mkdir", root, rel)
     return _empty(201)
 
@@ -409,8 +410,8 @@ def _delete(root: dict, rel: str) -> Response:
         to_trash = trash.discard(get_db(), settings(), root, rel, g.user, via=request_via())
     except (PathError, FileNotFoundError):
         abort(404)              # otro lo borró o lo movió entre mirarlo y borrarlo
-    except (backends.BackendError, OSError):
-        abort(502)
+    except (backends.BackendError, OSError) as exc:
+        raise storage_failed(exc) from exc
     _audit("delete", root, rel, detail_of(mode="trash" if to_trash else None))
     return _empty(204)
 
@@ -490,8 +491,8 @@ def _copy_move(root: dict, rel: str, move: bool) -> Response:
         freed, freed_known = quota.measure(dst_root["backend"], dst_rel) if existing is not None else (0, True)
         if retire is not None and trash.counts_quota(settings()):
             freed = 0                  # en la papelera sigue contando
-    except backends.BackendError:
-        abort(502)
+    except backends.BackendError as exc:
+        raise storage_failed(exc) from exc
     try:
         with _quota_errors(dst_root, dst_rel, size), quota.reserve(dst_root, settings(), size, freed) as room:
             if retire is not None:
@@ -509,8 +510,8 @@ def _copy_move(root: dict, rel: str, move: bool) -> Response:
         abort(412)
     except FileNotFoundError:
         abort(409)
-    except (backends.BackendError, OSError):
-        abort(502)
+    except (backends.BackendError, OSError) as exc:
+        raise storage_failed(exc) from exc
     if move and not same:
         quota.record(root, -size)
         if not size_known:

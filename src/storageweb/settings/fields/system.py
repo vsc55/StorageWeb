@@ -275,6 +275,13 @@ FIELDS: dict[str, Field] = {
         label=_l("Maximum size per file (MB)"),
         page="files",
         words="tamaño límite subida upload size limit"),
+    "storage.remote_connect_seconds": Field(
+        doc=("Segundos que se espera a que una ubicación acepte la conexión, si la suya no dice otra cosa (de 1 a "
+             "600).")),
+    "storage.remote_timeout_seconds": Field(
+        doc=("Segundos sin recibir nada de una ubicación tras los que se da por perdida la operación, si la suya no "
+             "dice otra cosa (de 1 a 600). Es del silencio, no del total: una transferencia larga que avanza no se "
+             "corta.")),
     "storage.locations": Field(
         doc="Almacenamientos remotos, que eligen las carpetas por su `uid` (ver *Tipos de ubicación*, abajo). Los "
             "de config.json o del entorno se ven en la web de solo lectura, junto a los creados desde la web (que "

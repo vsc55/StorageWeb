@@ -6,6 +6,7 @@ import pytest
 from storageweb.clock import utcnow, zone_of
 from storageweb.core import backends, storage
 from storageweb.core.locations import modes
+from storageweb.settings.defaults import DEFAULTS
 from tests.helpers import L
 
 LOC = {"uid": L("nas"), "label": "NAS", "type": "s3", "bucket": "b", "prefix": "", "access_key": "a", "secret_key": "s"}
@@ -13,7 +14,7 @@ LOC = {"uid": L("nas"), "label": "NAS", "type": "s3", "bucket": "b", "prefix": "
 
 def _cfg(tmp_path, **entry):
     return {"data_dir": str(tmp_path), "timezone": "UTC", "trash": {},
-            "storage": {"locations": [LOC], "allowed_folders": []},
+            "storage": {**DEFAULTS["storage"], "locations": [LOC], "allowed_folders": []},
             "location_modes": {L("nas"): entry} if entry else {}}
 
 

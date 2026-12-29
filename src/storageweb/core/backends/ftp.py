@@ -20,11 +20,10 @@ from pathlib import Path
 
 from ...i18n import _, _l
 from ...settings.location_types import LocationSchema, Option
-from .base import (BackendError, Entry, RangedReader, RemoteBackend, certificate_error, clean_rel, join_rel, name_of,
-                   remove_tree)
+from .base import (BackendError, Entry, RangedReader, RemoteBackend, certificate_error, clean_rel, join_rel, limits_of,
+                   name_of, remove_tree)
 from ...tls import client_context
 
-TIMEOUT = 30         # sin la opción «timeout» de la ubicación (la de serie)
 
 
 def _error(exc: Exception) -> BackendError:
@@ -58,13 +57,15 @@ class FTPConnector:
 
     def open(self):
         loc = self.location
-        timeout = int(loc.get("timeout_seconds") or TIMEOUT)
+        limits = limits_of(loc)
         if loc.get("tls"):
             context = client_context(loc.get("tls_verify", True))
-            ftp = self.tls_class(context=context, timeout=timeout)
+            ftp = self.tls_class(context=context, timeout=limits.timeout_seconds)
         else:
-            ftp = self.ftp_class(timeout=timeout)
-        ftp.connect(loc["host"], int(loc.get("port") or 21))
+            ftp = self.ftp_class(timeout=limits.timeout_seconds)
+        ftp.connect(loc["host"], int(loc.get("port") or 21), timeout=limits.connect_seconds)
+        ftp.timeout = limits.timeout_seconds              # el de las conexiones de datos
+        ftp.sock.settimeout(limits.timeout_seconds)
         ftp.login(loc.get("username") or "anonymous", loc.get("password") or "")
         if loc.get("tls"):
             ftp.prot_p()
@@ -142,9 +143,6 @@ class FTPBackend(RemoteBackend):
         options=(
             Option("host", _l("Server"), "Nombre o IP del servidor.", required=True, placeholder="ftp.example.com"),
             Option("port", _l("Port"), "Puerto (`21`).", kind="port", default=21),
-            Option("timeout_seconds", _l("Wait for the server (seconds)"),
-                   "Segundos que se espera al servidor (conectar y cada respuesta) antes de dar la operación por fallida (de 1 a 600). Súbelo para un servidor lento o lejano.", kind="seconds", default=30,
-                   help=_l("How long to wait for the server before giving up. Raise it for a slow or distant server.")),
             Option("path", _l("Folder"),
                    "Carpeta del servidor donde va todo: absoluta (`/datos`) o relativa a la del usuario.",
                    kind="server_path", placeholder="/storageweb",
@@ -189,6 +187,9 @@ class FTPBackend(RemoteBackend):
 
     def describe(self) -> str:
         return self.label
+
+    def _fail(self, exc: Exception) -> BackendError:
+        return _error(exc)
 
     def _p(self, rel: str) -> str:
         joined = join_rel(self.base, self._clean(rel))

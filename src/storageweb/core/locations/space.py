@@ -54,7 +54,7 @@ def measure(cfg: dict, loc: dict, checked: bool = False) -> dict:
             backend.check()
         space = backend.measure_space("") or {}
     except Exception as exc:  # noqa: BLE001 (red, credenciales…: se anota y se enseña)
-        return {"ok": False, "error": backends.error_text(exc)[:200], "at": at}
+        return {"ok": False, "error": (getattr(exc, "detail", None) or backends.error_text(exc))[:200], "at": at}
     if space.get("unlimited"):
         return {"ok": True, "unlimited": True, "at": at}
     if space.get("total"):

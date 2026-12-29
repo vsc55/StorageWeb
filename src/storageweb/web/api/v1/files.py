@@ -17,6 +17,7 @@ from ....core.audit.details import detail_of, pair
 from ....core.files import locks
 from ....core.safe_paths import NameNotAllowed, PathError, safe_filename
 from ....i18n import _
+from ...errors import storage_failed
 from ...context import get_db, settings
 from ...guards import (audit_path, client_ip, deny, request_via, require_dir, require_transfer_perms, require_unblocked,
                        root_perms)
@@ -52,7 +53,7 @@ def files(address, path):
     except PermissionError:
         abort(403, description=_("The service is not allowed to read this folder."))
     except backends.BackendError as exc:
-        abort(502, description=exc.message)
+        raise storage_failed(exc) from exc
     offset = _int_arg("offset", 0, len(children))
     limit = _int_arg("limit", MAX_LIMIT, MAX_LIMIT)
     audit_path("folder_listed", r, rel)
@@ -87,7 +88,7 @@ def _post_into(address: str, path: str):
     except FileExistsError:
         abort(409, description=_("An item with that name already exists."))
     except (OSError, backends.BackendError) as exc:
-        abort(502, description=_("Could not create the folder: %(error)s", error=backends.error_text(exc)))
+        raise storage_failed(exc, _("Could not create the folder: %(error)s", error=backends.error_text(exc))) from exc
     audit_path("mkdir", r, new_rel)
     return _created(_stored(r, new_rel))
 
@@ -143,7 +144,7 @@ def _patch(address: str, path: str):
         except FileExistsError:
             abort(409, description=_("An item with that name already exists."))
         except (OSError, backends.BackendError) as exc:
-            abort(502, description=_("Could not rename: %(error)s", error=backends.error_text(exc)))
+            raise storage_failed(exc, _("Could not rename: %(error)s", error=backends.error_text(exc))) from exc
         audit_path("rename", r, rel, pair("to", new_name))
         return _stored(r, new_rel)
     dst_root, dst_dir = _place(data["destination"], "destination")
@@ -171,6 +172,6 @@ def _delete(address: str, path: str):
     except (PathError, FileNotFoundError):
         abort(404)
     except (OSError, backends.BackendError) as exc:
-        abort(502, description=_("Could not delete: %(error)s", error=backends.error_text(exc)))
+        raise storage_failed(exc, _("Could not delete: %(error)s", error=backends.error_text(exc))) from exc
     audit_path("delete", r, rel, detail_of(mode="trash" if to_trash else ("forever" if forever else None)))
     return {"address": r["address"], "path": rel, "trashed": to_trash}

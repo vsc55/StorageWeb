@@ -19,6 +19,7 @@ from ....core import backends, jobs, storage, trash
 from ....core.audit.details import detail_of
 from ....core.permissions import PERMISSION_LABELS
 from ....i18n import _
+from ...errors import storage_failed
 from ...context import get_db, settings
 from ...downloads import send_entry, zip_response
 from ...guards import audit_event, client_ip, deny, root_perms
@@ -147,7 +148,7 @@ def trash_purge(uid: str):
     try:
         trash.purge(get_db(), settings(), row, g.user["username"], ip=client_ip(), sub=request.args.get("path", ""))
     except trash.TrashError as exc:
-        abort(502, description=exc.message)
+        raise storage_failed(exc) from exc
     return "", 204
 
 

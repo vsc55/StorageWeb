@@ -47,6 +47,8 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 
 ### Corregido
 
+- **Una ubicación que no responde ya no parece una carpeta borrada.** La unidad de red y la API contestaban 404, y un programa que sincroniza podía entender que se había eliminado. Ahora es un 503 que dice cuándo volver a intentarlo.
+- **Se deja de esperar enseguida a una ubicación que no responde.** Con S3 y Azure eran cuatro o cinco minutos, y SMB y SFTP podían no acabar nunca. De serie son 10 segundos para conectar y 30 sin recibir nada, en los seis tipos, y [se puede cambiar](https://vsc55.github.io/StorageWeb/administracion/sistema/ubicaciones/#si-una-no-responde) en general o en cada una.
 - **Un corte a mitad de mover, sustituir o borrar ya no deja enlaces ni favoritos que no llevan a nada.** Minutos después de volver, StorageWeb mira en qué quedó y lo termina. También borra los archivos a medio recibir.
 - **Dos que guardan a la vez ya no se pisan.** Subir dos archivos con el mismo nombre en el mismo momento conserva los dos, y de dos cambios sobre la misma versión de un archivo solo entra uno: el otro recibe el aviso de que cambió. Vale para la web, la API, la unidad de red, los enlaces y el editor. Una parte de una subida que se manda dos veces se añade una.
 - **Un corte al guardar ya no estropea el archivo que había.** En SMB, SFTP, FTP y WebDAV se escribe con otro nombre y se pone en su sitio cuando está entero. Al copiar o mover algo encima de otro, lo de antes no se quita hasta que lo nuevo está completo. La cuenta de la ubicación tiene que poder renombrar y borrar.

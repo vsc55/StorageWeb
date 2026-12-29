@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-29 18:25+0100\n"
+"POT-Creation-Date: 2026-12-29 18:46+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: es\n"
@@ -6198,6 +6198,11 @@ msgstr "Otra persona está guardando este archivo ahora mismo: vuelve a intentar
 
 #: storageweb/core/backends/base.py
 #, python-format
+msgid "The storage location %(name)s is not responding: try again in a few minutes."
+msgstr "La ubicación %(name)s no responde: prueba de nuevo en unos minutos."
+
+#: storageweb/core/backends/base.py
+#, python-format
 msgid ""
 "The certificate of the server could not be verified (%(error)s). If the server uses its own "
 "certificate, turn off «Check the certificate»."
@@ -6279,14 +6284,6 @@ msgstr "Usuario vacío = acceso anónimo."
 #: storageweb/web/views/settings/notifications.py
 msgid "Port"
 msgstr "Puerto"
-
-#: storageweb/core/backends/ftp.py storageweb/core/backends/sftp.py storageweb/core/backends/webdav.py
-msgid "Wait for the server (seconds)"
-msgstr "Esperar al servidor (segundos)"
-
-#: storageweb/core/backends/ftp.py storageweb/core/backends/sftp.py storageweb/core/backends/webdav.py
-msgid "How long to wait for the server before giving up. Raise it for a slow or distant server."
-msgstr "Cuánto se espera al servidor antes de darlo por fallido. Súbelo para un servidor lento o lejano."
 
 #: storageweb/core/backends/ftp.py storageweb/core/backends/sftp.py storageweb/core/backends/smb.py
 #: storageweb/core/backends/webdav.py storageweb/web/js_messages.py
@@ -12088,8 +12085,8 @@ msgstr "%(field)s tiene que ser un número de puerto (1-65535)"
 
 #: storageweb/settings/location_types.py
 #, python-format
-msgid "%(field)s must be a number of seconds (1-%(max)s)"
-msgstr "%(field)s tiene que ser un número de segundos (1-%(max)s)"
+msgid "%(field)s must be a number from 1 to %(max)s, or empty"
+msgstr "%(field)s tiene que ser un número del 1 al %(max)s, o quedar vacío"
 
 #: storageweb/settings/location_types.py
 #, python-format
@@ -12105,6 +12102,22 @@ msgstr "%(field)s no puede contener «..»"
 #, python-format
 msgid "%(field)s must start with https://"
 msgstr "%(field)s tiene que empezar por https://"
+
+#: storageweb/settings/location_types.py
+msgid "Wait to connect (seconds)"
+msgstr "Espera para conectar (segundos)"
+
+#: storageweb/settings/location_types.py
+msgid "Raise it for a distant server, or one that wakes up slowly."
+msgstr "Súbela para un servidor lejano o que tarda en despertar."
+
+#: storageweb/settings/location_types.py
+msgid "Wait for an answer (seconds)"
+msgstr "Espera de una respuesta (segundos)"
+
+#: storageweb/settings/location_types.py
+msgid "Seconds without receiving anything. A long transfer that moves on is not cut."
+msgstr "Segundos sin recibir nada. Una transferencia larga que avanza no se corta."
 
 #: storageweb/settings/loader/check_storage.py storageweb/settings/location_types.py
 #, python-format
@@ -13828,6 +13841,14 @@ msgid "For Excel or a spreadsheet"
 msgstr "Para Excel o una hoja de cálculo"
 
 #: storageweb/web/errors.py
+msgid "The server is busy"
+msgstr "El servidor está ocupado"
+
+#: storageweb/web/errors.py
+msgid "This folder is not available right now"
+msgstr "Esta carpeta no está disponible ahora"
+
+#: storageweb/web/errors.py
 msgid "Bad request"
 msgstr "Petición no válida"
 
@@ -13966,10 +13987,6 @@ msgid "If it keeps happening, tell the administrator when it happened: the serve
 msgstr ""
 "Si sigue pasando, dile al administrador cuándo ha ocurrido: el registro del servidor tiene los "
 "detalles."
-
-#: storageweb/web/errors.py
-msgid "The server is busy"
-msgstr "El servidor está ocupado"
 
 #: storageweb/web/errors.py storageweb/web/templates/admin/access/folder.html
 #: storageweb/web/templates/admin/locations/disk.html
@@ -20195,6 +20212,11 @@ msgstr ""
 "no se abren."
 
 #: storageweb/web/templates/admin/locations/edit.html
+#, python-format
+msgid "%(value)s, the general one"
+msgstr "%(value)s, lo general"
+
+#: storageweb/web/templates/admin/locations/edit.html
 msgid "no folder uses it yet"
 msgstr "todavía no la usa ninguna carpeta"
 
@@ -20796,6 +20818,14 @@ msgstr "Asistente"
 #: storageweb/web/templates/admin/locations/edit.html
 msgid "The account StorageWeb enters with; better one only for it."
 msgstr "La cuenta con la que entra StorageWeb; mejor una solo para él."
+
+#: storageweb/web/templates/admin/locations/edit.html
+msgid "If it does not answer"
+msgstr "Si no responde"
+
+#: storageweb/web/templates/admin/locations/edit.html
+msgid "How long it is waited for, so that it does not hold back the rest."
+msgstr "Cuánto se la espera, para que no frene lo demás."
 
 #: storageweb/web/templates/admin/locations/edit.html
 msgid "Where it is: the server and, inside it, where everything goes."

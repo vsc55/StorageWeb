@@ -76,7 +76,7 @@ from .file_access import (  # noqa: F401
     root_by_key_or_404,
     root_or_404,
     root_perms,
-    stat_or_502,
+    stat_or_fail,
     transfer_guard,
     TransferGuard,
 )

@@ -4,8 +4,9 @@ from __future__ import annotations
 from urllib.parse import urlsplit
 
 from flask import Flask, Response, g, jsonify, render_template, request
-from werkzeug.exceptions import HTTPException, ServiceUnavailable
+from werkzeug.exceptions import BadGateway, HTTPException, ServiceUnavailable
 
+from ..core.backends import BackendError, UnreachableError
 from ..core.files import LockedError
 from ..core.safe_paths import PathError
 from ..core.storage import RootNotFound
@@ -23,6 +24,28 @@ class InsufficientStorage(HTTPException):
 
 class ServerBusy(ServiceUnavailable):
     """503 porque ahora mismo no hay sitio para más (con ``Retry-After``), y no por estar en mantenimiento."""
+    title = _l("The server is busy")
+
+
+class StorageDown(ServerBusy):
+    """503 porque la ubicación de esa carpeta no responde: el resto de StorageWeb sigue igual."""
+    title = _l("This folder is not available right now")
+
+
+BUSY_RETRY_SECONDS = 5
+
+
+def storage_failed(exc: Exception, description: str | None = None) -> HTTPException:
+    """Con qué se contesta a un fallo del almacenamiento (para lanzarlo): 503 con ``Retry-After`` si no responde o está
+    ocupado; 502 si es otra cosa. Nunca 404: a quien sincroniza le parecería que se ha borrado. ``description``: el
+    texto, en vez del suyo."""
+    text = description or getattr(exc, "message", None)
+    if isinstance(exc, UnreachableError):
+        g.deny_reason = "location_unreachable"
+        return StorageDown(text, retry_after=exc.retry_after)
+    if getattr(exc, "status", 502) == 503:
+        return ServerBusy(text, retry_after=BUSY_RETRY_SECONDS)
+    return BadGateway(text)
 
 
 ERROR_NAMES = {
@@ -148,9 +171,13 @@ def register_error_handlers(app: Flask) -> None:
             headers = {k: v for k, v in exc.get_headers() if k.lower() != "content-type"}  # Retry-After, Allow…
             return jsonify(error=str(description)), exc.code, headers
         if isinstance(exc, ServerBusy):
-            page = error_page(exc.code, _("The server is busy"), description, busy=True)
+            page = error_page(exc.code, exc.title, description, busy=True)
             return page, exc.code, {"Retry-After": str(exc.retry_after)}
         return _render_error(exc.code, ERROR_NAMES.get(exc.code, exc.name), description)
+
+    @app.errorhandler(BackendError)
+    def handle_storage_error(exc: BackendError):
+        return handle_http_error(storage_failed(exc))
 
     @app.errorhandler(LockedError)
     def handle_locked(exc: LockedError):

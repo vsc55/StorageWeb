@@ -644,7 +644,7 @@ def test_a_folder_that_cannot_be_opened_is_logged(make_app, tmp_path, monkeypatc
         raise backends.BackendError("sin permiso")
     monkeypatch.setattr(backends.LocalBackend, "root_exists", refused)
     code, lines = opened("ventas")
-    assert code == 404 and len(lines) == 1 and lines[0].endswith("cannot be opened: sin permiso")
+    assert code == 502 and len(lines) == 1 and lines[0].endswith("cannot be opened: sin permiso")
 
 
 # --------------------------------------------------------------------------- las filas del explorador

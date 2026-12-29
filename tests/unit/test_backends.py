@@ -193,8 +193,7 @@ def test_s3_reads_only_from_the_requested_offset(tmp_path):
 
 def test_unavailable_backend(tmp_path):
     backend = UnavailableBackend("sin conexión", tmp_path)
-    assert not backend.root_exists()
-    for call in (lambda: backend.listdir(""), lambda: backend.stat("a"), backend.check):
+    for call in (backend.root_exists, lambda: backend.listdir(""), lambda: backend.stat("a"), backend.check):
         with pytest.raises(BackendError, match="sin conexión"):
             call()
 

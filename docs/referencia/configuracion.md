@@ -116,6 +116,8 @@ Cada valor sale de la capa con más prioridad que lo fije, campo a campo: **pred
 | `storage.locations[].windows_server` | | | Sí | | El servidor es Windows (SFTP, FTP, WebDAV): se rechazan los nombres que Windows no acepta tal cual. Predeterminado: `false`. |
 | `storage.locations[].low_space_percent` | | | Sí | | Con menos de este % libre, el *Resumen* (y las notificaciones) avisan de que queda poco espacio, si el tipo lo dice (SMB, SFTP, WebDAV). De `0` (nunca) a `99`; predeterminado: `10`. |
 | `storage.locations[].credential` | | | Sí | | El `uid` de una credencial guardada (`security.credentials`) con la que entrar, en vez de escribir aquí el usuario y la contraseña o la clave: de uno de los tipos que admite el de la ubicación. |
+| `storage.remote_connect_seconds` | entero | `10` | Sí | `STORAGEWEB_STORAGE__REMOTE_CONNECT_SECONDS` | Segundos que se espera a que una ubicación acepte la conexión, si la suya no dice otra cosa (de 1 a 600). |
+| `storage.remote_timeout_seconds` | entero | `30` | Sí | `STORAGEWEB_STORAGE__REMOTE_TIMEOUT_SECONDS` | Segundos sin recibir nada de una ubicación tras los que se da por perdida la operación, si la suya no dice otra cosa (de 1 a 600). Es del silencio, no del total: una transferencia larga que avanza no se corta. |
 | `storage.home_location` | texto | `""` | Sí | `STORAGEWEB_STORAGE__HOME_LOCATION` | Ubicación de `storage.locations` (su `uid`) donde están las carpetas personales. Vacía = el disco del servidor (con `home_template`); con una ubicación, la ruta dentro de ella es `home_location_template`. |
 | `storage.home_location_template` | texto | `"homes/{username}"` | Sí | `STORAGEWEB_STORAGE__HOME_LOCATION_TEMPLATE` | Ruta de la carpeta personal dentro de la ubicación de `storage.home_location` (relativa a ella). Tiene que contener `{username}`. Solo se usa con una ubicación; en el disco del servidor manda `home_template`. |
 
@@ -438,6 +440,8 @@ Contenedor de Azure Blob Storage. Requiere `pip install 'storageweb[azure]'`.
 | `endpoint_url` | URL |  |  | Dirección del servicio si no es la pública de Azure (Azurite, nubes soberanas). |
 | `account_key` | texto (secreto) |  |  | Clave de la cuenta (secreto). |
 | `sas_token` | texto (secreto) |  |  | Token SAS del contenedor, en lugar de la clave (secreto). |
+| `connect_seconds` | entero |  |  | Segundos que se espera a que el servidor acepte la conexión. Vacío (`0`) = `storage.remote_connect_seconds`. |
+| `timeout_seconds` | entero |  |  | Segundos sin recibir nada tras los que se da por perdida la operación. Es del silencio, no del total: una transferencia larga que avanza no se corta. Vacío (`0`) = `storage.remote_timeout_seconds`. |
 
 ### `ftp`: FTP
 
@@ -447,12 +451,13 @@ Servidor FTP o FTPS (FTP con TLS). Sin dependencias.
 |---|---|---|---|---|
 | `host` | texto |  | Sí | Nombre o IP del servidor. |
 | `port` | puerto | `21` |  | Puerto (`21`). |
-| `timeout_seconds` | segundos (1-600) | `30` |  | Segundos que se espera al servidor (conectar y cada respuesta) antes de dar la operación por fallida (de 1 a 600). Súbelo para un servidor lento o lejano. |
 | `path` | ruta en el servidor |  |  | Carpeta del servidor donde va todo: absoluta (`/datos`) o relativa a la del usuario. |
 | `tls` | booleano | `true` |  | Usar FTPS explícito (`AUTH TLS`): sesión y datos cifrados. |
 | `tls_verify` | booleano | `true` |  | Comprobar el certificado TLS del servidor. Desactívalo solo con certificados propios. |
 | `username` | texto |  |  | Usuario (vacío = anónimo). |
 | `password` | texto (secreto) |  |  | Contraseña (secreto). |
+| `connect_seconds` | entero |  |  | Segundos que se espera a que el servidor acepte la conexión. Vacío (`0`) = `storage.remote_connect_seconds`. |
+| `timeout_seconds` | entero |  |  | Segundos sin recibir nada tras los que se da por perdida la operación. Es del silencio, no del total: una transferencia larga que avanza no se corta. Vacío (`0`) = `storage.remote_timeout_seconds`. |
 
 ### `s3`: S3
 
@@ -467,6 +472,8 @@ Amazon S3 o compatible (MinIO, Wasabi, Backblaze B2, Cloudflare R2…). Requiere
 | `path_style` | booleano |  |  | Direcciones `https://servidor/bucket` en vez de `https://bucket.servidor` (MinIO). |
 | `access_key` | texto |  |  | Access Key ID. Vacía = credenciales del entorno. |
 | `secret_key` | texto (secreto) |  |  | Secret Access Key (secreto: nunca se muestra en la web). |
+| `connect_seconds` | entero |  |  | Segundos que se espera a que el servidor acepte la conexión. Vacío (`0`) = `storage.remote_connect_seconds`. |
+| `timeout_seconds` | entero |  |  | Segundos sin recibir nada tras los que se da por perdida la operación. Es del silencio, no del total: una transferencia larga que avanza no se corta. Vacío (`0`) = `storage.remote_timeout_seconds`. |
 
 ### `sftp`: SFTP
 
@@ -476,12 +483,13 @@ Servidor SFTP (SSH): Linux, NAS, hostings. Requiere `pip install 'storageweb[sft
 |---|---|---|---|---|
 | `host` | texto |  | Sí | Nombre o IP del servidor. |
 | `port` | puerto | `22` |  | Puerto SSH (`22`). |
-| `timeout_seconds` | segundos (1-600) | `20` |  | Segundos que se espera al servidor (conectar y cada respuesta) antes de dar la operación por fallida (de 1 a 600). Súbelo para un servidor lento o lejano. |
 | `path` | ruta en el servidor |  |  | Carpeta del servidor donde va todo: absoluta (`/srv/datos`) o relativa a la del usuario. |
 | `host_key` | texto |  |  | Clave pública del servidor (línea de `ssh-keyscan`) o su huella `SHA256:…`. Vacía = se acepta cualquiera (no recomendado). |
 | `username` | texto |  | Sí | Usuario. |
 | `password` | texto (secreto) |  |  | Contraseña, o la frase de la clave privada (secreto). |
 | `private_key` | texto de varias líneas (secreto) |  |  | Clave privada (OpenSSH o PEM). Secreta. |
+| `connect_seconds` | entero |  |  | Segundos que se espera a que el servidor acepte la conexión. Vacío (`0`) = `storage.remote_connect_seconds`. |
+| `timeout_seconds` | entero |  |  | Segundos sin recibir nada tras los que se da por perdida la operación. Es del silencio, no del total: una transferencia larga que avanza no se corta. Vacío (`0`) = `storage.remote_timeout_seconds`. |
 
 ### `smb`: SMB
 
@@ -496,6 +504,8 @@ Recurso compartido de Windows, Samba o un NAS, sin montarlo en el sistema. Requi
 | `encrypt` | booleano | `true` |  | Exigir cifrado SMB 3. |
 | `username` | texto |  |  | Usuario (`DOMINIO\usuario` o `usuario@dominio`). |
 | `password` | texto (secreto) |  |  | Contraseña (secreto: nunca se muestra en la web). |
+| `connect_seconds` | entero |  |  | Segundos que se espera a que el servidor acepte la conexión. Vacío (`0`) = `storage.remote_connect_seconds`. |
+| `timeout_seconds` | entero |  |  | Segundos sin recibir nada tras los que se da por perdida la operación. Es del silencio, no del total: una transferencia larga que avanza no se corta. Vacío (`0`) = `storage.remote_timeout_seconds`. |
 
 ### `webdav`: WebDAV
 
@@ -506,9 +516,10 @@ Servidor WebDAV (Nextcloud, ownCloud, SharePoint, NAS). Sin dependencias.
 | `url` | URL |  | Sí | Dirección WebDAV. Nextcloud: `https://servidor/remote.php/dav/files/<usuario>/`. |
 | `path` | ruta relativa |  |  | Carpeta dentro de esa dirección donde va todo (vacía = su raíz). |
 | `tls_verify` | booleano | `true` |  | Comprobar el certificado TLS del servidor. Desactívalo solo con certificados propios. |
-| `timeout_seconds` | segundos (1-600) | `30` |  | Segundos que se espera al servidor (conectar y cada respuesta) antes de dar la operación por fallida (de 1 a 600). Súbelo para un servidor lento o lejano. |
 | `username` | texto |  |  | Usuario. |
 | `password` | texto (secreto) |  |  | Contraseña o contraseña de aplicación (secreto). |
+| `connect_seconds` | entero |  |  | Segundos que se espera a que el servidor acepte la conexión. Vacío (`0`) = `storage.remote_connect_seconds`. |
+| `timeout_seconds` | entero |  |  | Segundos sin recibir nada tras los que se da por perdida la operación. Es del silencio, no del total: una transferencia larga que avanza no se corta. Vacío (`0`) = `storage.remote_timeout_seconds`. |
 
 ## Ejemplo
 

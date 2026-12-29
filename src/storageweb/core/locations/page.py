@@ -69,7 +69,7 @@ def diagram_parts(schema) -> dict:
             elif out["user"] is None:
                 out["user"] = o.name
             continue
-        if o.secret or o.kind == "seconds":
+        if o.secret or o.section == "limits":
             continue
         if o.kind == "port":
             out["port"] = o.name

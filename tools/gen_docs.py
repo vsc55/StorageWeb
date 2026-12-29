@@ -63,7 +63,7 @@ LOCATION_KEYS = [f"storage.locations[].{f}" for f in ("uid", "label", "descripti
                                                        "low_space_percent", "credential")]
 OPTION_KIND_NAMES = {"text": "texto", "path": "ruta relativa", "server_path": "ruta en el servidor", "url": "URL",
                      "secret": "texto (secreto)", "multiline": "texto de varias líneas (secreto)", "bool": "booleano",
-                     "port": "puerto", "seconds": "segundos (1-600)"}
+                     "port": "puerto", "limit": "entero"}
 
 
 def location_keys() -> list[str]:

@@ -25,6 +25,7 @@ from ...core.finder import duplicates as finder_dups
 from ...core.permissions import PERMISSION_LABELS
 from ...core.safe_paths import NameNotAllowed, PathError, safe_filename
 from ...i18n import _, format_size, format_time, ngettext
+from ..errors import storage_failed
 from ..context import boot_config, get_db, people_for, person, person_name, settings, vscode_link
 from ...settings.errors import UserError
 from .. import live
@@ -32,7 +33,7 @@ from ..downloads import send_entry, zip_response
 from ..forms import choice, flash_outcome, page_of
 from ..guards import (audit_event, audit_path, client_ip, login_required, rel_or_404, request_via, require_dir, require_perms, require_transfer_perms, require_unblocked,
                       release_locks, require_write,
-                      root_or_404, root_perms, safe_next, stat_or_502, transfer_guard, wants_json)
+                      root_or_404, root_perms, safe_next, stat_or_fail, transfer_guard, wants_json)
 from ..receiving import before_body, takes_files
 from ...clock import iso_from_ts
 
@@ -53,7 +54,7 @@ def _read_tokens_only_read():
 # trabajos (guards)
 _root = root_or_404
 _rel = rel_or_404
-_stat = stat_or_502
+_stat = stat_or_fail
 _require = require_perms
 
 
@@ -212,7 +213,7 @@ def browse(address, path):
     except PermissionError:
         abort(403, description=_("The service is not allowed to read this folder."))
     except backends.BackendError as exc:
-        abort(502, description=exc.message)
+        raise storage_failed(exc) from exc
     if wants_json() or g.get("api_token") is not None:
         _audit("folder_listed", r, rel)
         space = storage.space_of(r, rel)
@@ -452,7 +453,7 @@ def mkdir(address, path):
     except FileExistsError:
         answer = _failed(_("An item with that name already exists."), 409)
     except (OSError, backends.BackendError) as exc:
-        answer = _failed(_("Could not create the folder: %(error)s", error=_reason(exc)), 502)
+        answer = _failed(_("Could not create the folder: %(error)s", error=_reason(exc)), getattr(exc, "status", 502))
     else:
         answer = None
     return answer or _back(r, rel)
@@ -486,7 +487,7 @@ def rename(address, path):
     except FileExistsError:
         answer = _failed(_("An item with that name already exists."), 409)
     except (OSError, backends.BackendError) as exc:
-        answer = _failed(_("Could not rename: %(error)s", error=_reason(exc)), 502)
+        answer = _failed(_("Could not rename: %(error)s", error=_reason(exc)), getattr(exc, "status", 502))
     else:
         answer = None
     return answer or _back(r, parent)
@@ -534,7 +535,8 @@ def delete(address, path):
               else _("«%(name)s» deleted for good.", name=backends.name_of(rel)) if forever
               else _("«%(name)s» deleted.", name=backends.name_of(rel)), "ok")
     except (OSError, backends.BackendError, PathError) as exc:
-        return _failed(_("Could not delete: %(error)s", error=_reason(exc)), 502) or _back(r, parent)
+        return (_failed(_("Could not delete: %(error)s", error=_reason(exc)), getattr(exc, "status", 502))
+                or _back(r, parent))
     return _back(r, parent)
 
 

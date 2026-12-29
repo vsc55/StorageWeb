@@ -9,6 +9,7 @@ Dirección de ejemplo en Nextcloud: ``https://nube.empresa.es/remote.php/dav/fil
 from __future__ import annotations
 
 import base64
+import http.client
 import io
 import posixpath
 import secrets
@@ -25,10 +26,9 @@ from ...i18n import _, _l
 from ...settings.location_types import LocationSchema, Option
 from ..safe_paths import UPLOAD_TMP_PREFIX
 from .base import (BackendError, Entry, RangedReader, RemoteBackend, certificate_error, clean_rel, join_rel,
-                   name_of)
+                   limits_of, name_of)
 from ...tls import NoRedirect, client_context
 
-TIMEOUT = 30         # sin la opción «timeout» de la ubicación (la de serie)
 DAV = "{DAV:}"
 # getetag: la marca de cambio; oc:fileid y oc:checksums (Nextcloud, ownCloud): el id que sobrevive a mover y la huella
 # que envió el cliente. Un servidor que no las tiene las contesta con 404 en su propstat (se ignoran)
@@ -77,6 +77,29 @@ class Response:
             self.body.close()
 
 
+def _handlers(context, timeout_seconds: int) -> tuple:
+    """Los que abren las conexiones: ``urllib`` tiene un solo tiempo máximo, que aquí es el de conectar; una vez
+    conectado vale ``timeout_seconds``."""
+    def connected(conn):
+        connect = conn.connect
+
+        def connect_and_wait():
+            connect()
+            conn.sock.settimeout(timeout_seconds)
+        conn.connect = connect_and_wait
+        return conn
+
+    class Http(urllib.request.HTTPHandler):
+        def http_open(self, req):
+            return self.do_open(lambda *args, **kwargs: connected(http.client.HTTPConnection(*args, **kwargs)), req)
+
+    class Https(urllib.request.HTTPSHandler):
+        def https_open(self, req):
+            return self.do_open(lambda *args, **kwargs: connected(http.client.HTTPSConnection(*args, **kwargs)), req,
+                                context=context)
+    return Http(), Https(context=context)
+
+
 class WebDAVClient:
     """Peticiones HTTP a un servidor WebDAV. Los tests sustituyen :meth:`send`.
 
@@ -86,7 +109,7 @@ class WebDAVClient:
     def __init__(self, location: dict):
         self.base_url = location["url"].rstrip("/") + "/"
         self.saves_whole = "/remote.php/" in self.base_url      # ya guarda sin dejar nada a medias (store)
-        self.timeout = int(location.get("timeout_seconds") or TIMEOUT)
+        self.limits = limits_of(location)
         self.headers = {"User-Agent": "StorageWeb"}
         if location.get("username"):
             token = f"{location['username']}:{location.get('password') or ''}".encode()
@@ -110,9 +133,9 @@ class WebDAVClient:
         que cierra quien lo pide."""
         req = urllib.request.Request(  # noqa: S310 (la URL configurada)
             url, data=body, method=method, headers={**self.headers, **headers})
-        opener = urllib.request.build_opener(NoRedirect, urllib.request.HTTPSHandler(context=self.context))
+        opener = urllib.request.build_opener(NoRedirect, *_handlers(self.context, self.limits.timeout_seconds))
         try:
-            resp = opener.open(req, timeout=self.timeout)
+            resp = opener.open(req, timeout=self.limits.connect_seconds)
         except urllib.error.HTTPError as exc:
             data = exc.read()
             exc.close()
@@ -236,9 +259,6 @@ class WebDAVBackend(RemoteBackend):
                    "Comprobar el certificado TLS del servidor. Desactívalo solo con certificados propios.",
                    kind="bool", default=True,
                    help=_l("Turn it off only for servers with their own certificate (many NAS).")),
-            Option("timeout_seconds", _l("Wait for the server (seconds)"),
-                   "Segundos que se espera al servidor (conectar y cada respuesta) antes de dar la operación por fallida (de 1 a 600). Súbelo para un servidor lento o lejano.", kind="seconds", default=30,
-                   help=_l("How long to wait for the server before giving up. Raise it for a slow or distant server.")),
             Option("username", _l("User"), "Usuario.", section="credentials"),
             Option("password", _l("Password"), "Contraseña o contraseña de aplicación (secreto).", kind="secret",
                    section="credentials"),
@@ -264,6 +284,9 @@ class WebDAVBackend(RemoteBackend):
 
     def describe(self) -> str:
         return self.client.url(self.base)
+
+    def _fail(self, exc: Exception) -> BackendError:
+        return _error(exc)
 
     def _p(self, rel: str) -> str:
         return join_rel(self.base, self._clean(rel))

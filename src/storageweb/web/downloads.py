@@ -28,7 +28,7 @@ from ..core import files as files_core
 from ..i18n import _l
 from ..text import csv_text
 from . import transfers
-from .errors import ServerBusy
+from .errors import ServerBusy, storage_failed
 
 SANDBOX = "sandbox"
 RETRY_SECONDS = 10       # cuándo se le dice que vuelva a quien no encuentra sitio
@@ -122,7 +122,7 @@ def send_entry(root: dict, rel: str, entry, *, headers_only: bool = False, mimet
     except FileNotFoundError:
         abort(404)
     except backends.BackendError as exc:
-        abort(502, description=exc.message)
+        raise storage_failed(exc) from exc
     rv = send_file(fh, as_attachment=mimetype is None, download_name=entry.name, conditional=False, max_age=0,
                    mimetype=mimetype or mimetypes.guess_file_type(entry.name)[0] or "application/octet-stream")
     rv.content_length = size  # send_file no sabe el tamaño de un archivo ya abierto

@@ -214,6 +214,9 @@ DEFAULTS: dict = {
         # [{"uid", "label", "type", <opciones del tipo>}]: cada tipo (S3, SMB…) declara sus opciones
         # en su backend (core/backends/<tipo>.py, settings/location_types.py)
         "locations": [],
+        # Cuánto se espera a una ubicación (cada una puede tener lo suyo): a que acepte la conexión y sin recibir nada
+        "remote_connect_seconds": 10,
+        "remote_timeout_seconds": 30,
         # Ubicación de las carpetas personales: "" = disco local (con home_template); si no, el uid de una ubicación
         # y home_location_template, la ruta dentro de ella
         "home_location": "",

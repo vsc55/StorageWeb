@@ -20,6 +20,7 @@ from ....core import backends, blocking, links, preview, storage
 from ....core import files as files_core
 from ....core.audit.details import detail_of
 from ....i18n import _, duration_until, format_datetime, format_size, ngettext
+from ...errors import storage_failed
 from ...context import boot_config, get_db, login_limiter, settings, start_attempt
 from ...downloads import send_entry, take_place, take_place_for, zip_response
 from ...forms import flash_outcome
@@ -98,7 +99,7 @@ def _target(link, root, path: str) -> tuple[str, object]:
     try:
         entry = root["backend"].stat(rel)
     except backends.BackendError as exc:
-        abort(502, description=exc.message)
+        raise storage_failed(exc) from exc
     if entry is None:
         abort(404)
     return rel, entry
@@ -148,8 +149,8 @@ def public(token: str):
         return render_template("links/public.html", **context)
     try:
         listing = storage.list_directory(root, rel, cfg["storage"]["show_dotfiles"], hidden=patterns.of(cfg))
-    except (PermissionError, backends.BackendError):
-        abort(502)
+    except (PermissionError, backends.BackendError) as exc:
+        raise storage_failed(exc) from exc
     size = cfg["tables"]["folder_page_size"]
     here = path.strip("/")
     crumbs = [("", link["rel"].split("/")[-1] if link["rel"] else root["label"])]

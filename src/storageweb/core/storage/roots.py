@@ -30,8 +30,8 @@ _WARNED: dict[str, float] = {}   # la última vez de cada una (su quota_key: la 
 
 
 class RootNotFound(UserError):
-    """No se puede entrar en esa carpeta. Con texto, si falta en el servidor, su almacenamiento falla o las personales
-    están apagadas; sin él, si no existe o esa persona no la tiene (no se dice cuál de las dos)."""
+    """No se puede entrar en esa carpeta. Con texto, si falta en el servidor o las personales están apagadas; sin
+    él, si no existe o esa persona no la tiene (no se dice cuál de las dos)."""
 
 
 def home_owner(user, *roots: str) -> int | None:
@@ -317,7 +317,8 @@ def _warn(root: dict, reason: str) -> None:
 
 def _ready(cfg: dict, root: dict | None) -> dict:
     """``root`` lista para usar: existe en su almacenamiento (o se crea, si se puede); :class:`RootNotFound` si no, y se
-    apunta en el registro (:func:`_warn`) salvo que esa persona no la tenga."""
+    apunta en el registro (:func:`_warn`) salvo que esa persona no la tenga. Si su almacenamiento falla, su
+    :class:`~.backends.BackendError`: decir que no existe haría creer a quien sincroniza que se ha borrado."""
     if root is not None:
         name = root["key"]
         backend = root["backend"]
@@ -326,8 +327,8 @@ def _ready(cfg: dict, root: dict | None) -> dict:
         try:
             exists = backend.root_exists()
         except backends.BackendError as exc:
-            _warn(root, exc.message)
-            raise RootNotFound(exc.message) from exc
+            _warn(root, getattr(exc, "detail", exc.message))
+            raise
         if not exists:
             storage = cfg["storage"]
             create = storage["create_home"] if name == "home" else storage["create_shares"]
@@ -337,7 +338,7 @@ def _ready(cfg: dict, root: dict | None) -> dict:
             try:
                 backend.ensure_root(is_home=name == "home")
             except backends.BackendError as exc:
-                _warn(root, exc.message)
-                raise RootNotFound(exc.message) from exc
+                _warn(root, getattr(exc, "detail", exc.message))
+                raise
         return root
     raise RootNotFound("")

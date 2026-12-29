@@ -138,6 +138,7 @@ def _render(loc: dict, original_uid: str | None, status: int = 200, error: str |
                            search_cost={**cost, "size_text": format_size(cost["size"])} if cost else None,
                            where=core.describe(loc) if original_uid else "", finder_engine=cfg["finder"].get("engine"),
                            has_secret=has_secret, diagram=location_page.diagram_parts(schema),
+                           general_limits=backends.general_limits(cfg),
                            **ctx, **_shell(), **_lock_context(stored)), status
 
 

@@ -1,5 +1,5 @@
 """Las peticiones de archivos (la web, la API, la unidad de red, las tareas): la carpeta, la ruta, el elemento y los
-permisos (``root_or_404``, ``rel_or_404``, ``stat_or_502``, ``require_perms``), la ubicación en mantenimiento, lo
+permisos (``root_or_404``, ``rel_or_404``, ``stat_or_fail``, ``require_perms``), la ubicación en mantenimiento, lo
 bloqueado por Integridad y el corte de las descargas largas (``TransferGuard``).
 """
 from __future__ import annotations
@@ -12,6 +12,7 @@ from ...core.files import locks
 from ...core.permissions import PERMISSION_LABELS, effective_for_root, permissions_for
 from ...core.safe_paths import PathError
 from ...i18n import _
+from ..errors import storage_failed
 from ..context import get_db, settings
 from ..downloads import etag
 from .auditing import audit_event, audit_path
@@ -58,12 +59,13 @@ def rel_or_404(path) -> str:
     return rel
 
 
-def stat_or_502(root: dict, rel: str):
-    """``backend.stat`` (``None`` si no existe), o 502 con el motivo si no se llega a su ubicación."""
+def stat_or_fail(root: dict, rel: str):
+    """``backend.stat`` (``None`` si no existe), o el fallo de su ubicación
+    (:func:`~storageweb.web.errors.storage_failed`)."""
     try:
         return root["backend"].stat(rel)
     except backends.BackendError as exc:
-        abort(502, description=exc.message)
+        raise storage_failed(exc) from exc
 
 
 def require_perms(root: dict, *perms: str, explain: bool = True) -> None:
@@ -83,7 +85,7 @@ def require_perms(root: dict, *perms: str, explain: bool = True) -> None:
 
 def require_dir(root: dict, rel: str) -> None:
     """404 si ``rel`` no es una carpeta que exista (el destino de una subida, un mover o un copiar)."""
-    entry = stat_or_502(root, rel)
+    entry = stat_or_fail(root, rel)
     if entry is None or not entry.is_dir:
         abort(404, description=_("The destination folder does not exist."))
 

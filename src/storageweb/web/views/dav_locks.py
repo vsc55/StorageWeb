@@ -18,6 +18,7 @@ from ...core.audit.details import detail_of
 from ...core.files import locks
 from ...core.safe_paths import PathError
 from .. import if_header
+from ..errors import storage_failed
 from ..context import get_db, settings
 from ..downloads import etag
 from ..guards import deny, require_unblocked
@@ -107,7 +108,7 @@ def lock(root: dict, rel: str) -> Response:
     except locks.TooManyLocks as exc:
         abort(507, description=exc.message)
     except backends.BackendError as exc:
-        abort(exc.status, description=exc.message)
+        raise storage_failed(exc) from exc
     return _granted(root, rel, [row], 200 if entry is not None else 201,
                     {"Lock-Token": f"<{if_header.TOKEN_PREFIX}{row['uid']}>"})
 
@@ -132,7 +133,7 @@ def _create_empty(root: dict, rel: str) -> None:
     except quota.QuotaExceeded as exc:
         abort(507, description=exc.message)
     except backends.BackendError as exc:
-        abort(exc.status, description=exc.message)
+        raise storage_failed(exc) from exc
     finally:
         tmp.unlink(missing_ok=True)
     _audit("upload", root, rel, detail_of(size=0))

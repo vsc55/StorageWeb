@@ -13,8 +13,11 @@ from pathlib import Path
 
 from ...i18n import _, _l
 from ...settings.location_types import LocationSchema, Option
-from .base import BackendError, Entry, IterStream, clean_rel, join_rel, name_of
+from .base import BackendError, Entry, IterStream, clean_rel, join_rel, limits_of, name_of
 from .objects import ObjectStoreBackend
+
+
+BLOCK_BYTES = 1024 * 1024
 
 
 def _status(exc: Exception) -> int | None:
@@ -91,7 +94,12 @@ class AzureBlobBackend(ObjectStoreBackend):
             credential = {"account_name": location["account"], "account_key": location["account_key"]}
         elif location.get("sas_token"):
             credential = location["sas_token"].lstrip("?")
-        return ContainerClient(url, location["container"], credential=credential)
+        limits = limits_of(location)
+        # Al enviar, el tiempo de conectar es también el de mandar cada bloque entero: por eso son pequeños
+        return ContainerClient(url, location["container"], credential=credential,
+                               connection_timeout=limits.connect_seconds, read_timeout=limits.timeout_seconds,
+                               retry_total=1, initial_backoff=1, random_jitter_range=0,
+                               max_single_put_size=BLOCK_BYTES, max_block_size=BLOCK_BYTES)
 
     @classmethod
     def create(cls, client, location: dict, base: str, staging: Path) -> AzureBlobBackend:

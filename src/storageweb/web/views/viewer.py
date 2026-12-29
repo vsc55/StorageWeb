@@ -16,6 +16,7 @@ from ...core import backends, preview, storage
 from ...core.audit.details import detail_of
 from ...core.preview import markdown
 from ...i18n import _, format_size
+from ..errors import storage_failed
 from ..context import settings
 from ..downloads import SANDBOX, send_entry
 from ..guards import login_required, safe_next, transfer_guard
@@ -32,7 +33,7 @@ def _read_text(r: dict, rel: str, entry, limit: int) -> preview.Content:
     except FileNotFoundError:
         abort(404)
     except backends.BackendError as exc:
-        abort(502, description=exc.message)
+        raise storage_failed(exc) from exc
 
 
 def _lang_label(name: str) -> str:
@@ -185,7 +186,7 @@ def view(address, path):
             window = preview.read_window(r["backend"], rel, entry.size, start, limit=limit)
             first_line = preview.line_at(r["backend"], rel, window.start)
         except (backends.BackendError, OSError) as exc:
-            abort(502, description=getattr(exc, "message", None) or _reason(exc))
+            raise storage_failed(exc, _reason(exc)) from exc
         if request.args.get("fragment") == "text":
             return _part(window, name, first_line)
         content = preview.Content(text=window.text, encoding=window.encoding, reason=window.reason)

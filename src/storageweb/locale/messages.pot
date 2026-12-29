@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-29 18:25+0100\n"
+"POT-Creation-Date: 2026-12-29 18:46+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -6098,6 +6098,11 @@ msgstr ""
 
 #: storageweb/core/backends/base.py
 #, python-format
+msgid "The storage location %(name)s is not responding: try again in a few minutes."
+msgstr ""
+
+#: storageweb/core/backends/base.py
+#, python-format
 msgid ""
 "The certificate of the server could not be verified (%(error)s). If the server uses its own "
 "certificate, turn off «Check the certificate»."
@@ -6174,14 +6179,6 @@ msgstr ""
 #: storageweb/web/templates/admin/settings/notifications/_email.html
 #: storageweb/web/views/settings/notifications.py
 msgid "Port"
-msgstr ""
-
-#: storageweb/core/backends/ftp.py storageweb/core/backends/sftp.py storageweb/core/backends/webdav.py
-msgid "Wait for the server (seconds)"
-msgstr ""
-
-#: storageweb/core/backends/ftp.py storageweb/core/backends/sftp.py storageweb/core/backends/webdav.py
-msgid "How long to wait for the server before giving up. Raise it for a slow or distant server."
 msgstr ""
 
 #: storageweb/core/backends/ftp.py storageweb/core/backends/sftp.py storageweb/core/backends/smb.py
@@ -11803,7 +11800,7 @@ msgstr ""
 
 #: storageweb/settings/location_types.py
 #, python-format
-msgid "%(field)s must be a number of seconds (1-%(max)s)"
+msgid "%(field)s must be a number from 1 to %(max)s, or empty"
 msgstr ""
 
 #: storageweb/settings/location_types.py
@@ -11819,6 +11816,22 @@ msgstr ""
 #: storageweb/settings/location_types.py
 #, python-format
 msgid "%(field)s must start with https://"
+msgstr ""
+
+#: storageweb/settings/location_types.py
+msgid "Wait to connect (seconds)"
+msgstr ""
+
+#: storageweb/settings/location_types.py
+msgid "Raise it for a distant server, or one that wakes up slowly."
+msgstr ""
+
+#: storageweb/settings/location_types.py
+msgid "Wait for an answer (seconds)"
+msgstr ""
+
+#: storageweb/settings/location_types.py
+msgid "Seconds without receiving anything. A long transfer that moves on is not cut."
 msgstr ""
 
 #: storageweb/settings/loader/check_storage.py storageweb/settings/location_types.py
@@ -13507,6 +13520,14 @@ msgid "For Excel or a spreadsheet"
 msgstr ""
 
 #: storageweb/web/errors.py
+msgid "The server is busy"
+msgstr ""
+
+#: storageweb/web/errors.py
+msgid "This folder is not available right now"
+msgstr ""
+
+#: storageweb/web/errors.py
 msgid "Bad request"
 msgstr ""
 
@@ -13642,10 +13663,6 @@ msgstr ""
 
 #: storageweb/web/errors.py
 msgid "If it keeps happening, tell the administrator when it happened: the server log has the details."
-msgstr ""
-
-#: storageweb/web/errors.py
-msgid "The server is busy"
 msgstr ""
 
 #: storageweb/web/errors.py storageweb/web/templates/admin/access/folder.html
@@ -19774,6 +19791,11 @@ msgid ""
 msgstr ""
 
 #: storageweb/web/templates/admin/locations/edit.html
+#, python-format
+msgid "%(value)s, the general one"
+msgstr ""
+
+#: storageweb/web/templates/admin/locations/edit.html
 msgid "no folder uses it yet"
 msgstr ""
 
@@ -20364,6 +20386,14 @@ msgstr ""
 
 #: storageweb/web/templates/admin/locations/edit.html
 msgid "The account StorageWeb enters with; better one only for it."
+msgstr ""
+
+#: storageweb/web/templates/admin/locations/edit.html
+msgid "If it does not answer"
+msgstr ""
+
+#: storageweb/web/templates/admin/locations/edit.html
+msgid "How long it is waited for, so that it does not hold back the rest."
 msgstr ""
 
 #: storageweb/web/templates/admin/locations/edit.html

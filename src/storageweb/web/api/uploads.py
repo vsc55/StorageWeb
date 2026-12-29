@@ -25,6 +25,7 @@ from ...core import quota
 from ...core.audit.details import detail_of
 from ...core.safe_paths import NameNotAllowed, PathError, safe_filename
 from ...i18n import _
+from ..errors import storage_failed
 from ..context import boot_config, get_db, settings
 from ..guards import audit_event, audit_path, request_via, require_available, require_write, root_perms
 from ..receiving import before_body, takes_files
@@ -117,7 +118,7 @@ def _writable_dir(root_ref: str, rel: str, *, by_key: bool = False) -> tuple[dic
     except (storage.RootNotFound, PathError):
         abort(404, description=_("Folder not found"))
     except backends.BackendError as exc:
-        abort(502, description=exc.message)
+        raise storage_failed(exc) from exc
     if not is_dir:
         abort(404, description=_("Folder not found"))
     if "upload" not in root_perms(root):
@@ -155,7 +156,7 @@ def _make_folders(root: dict, dir_rel: str, subpath: str) -> str:
                     raise
             audit_path("mkdir", root, current, detail_of(mode="upload"))
         except backends.BackendError as exc:
-            abort(502, description=exc.message)
+            raise storage_failed(exc) from exc
         except FileExistsError:
             abort(409, description=_("«%(name)s» already exists and is not a folder.", name=part))
     return current

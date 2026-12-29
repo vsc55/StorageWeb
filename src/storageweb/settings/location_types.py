@@ -11,13 +11,13 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from ..i18n import _
+from ..i18n import _, _l
 from .errors import ConfigError
 
 # Clases de opción: cómo se valida y qué control muestra la web
 # server_path: ruta en un servidor (SFTP, FTP): absoluta (/srv/datos) o relativa a la carpeta del usuario
-# seconds: un tiempo de espera, de 1 a MAX_SECONDS segundos
-OPTION_KINDS = ("text", "path", "server_path", "url", "secret", "bool", "port", "multiline", "seconds")
+# limit: un número de 1 a ``most``, o nada (0): lo que diga el ajuste general
+OPTION_KINDS = ("text", "path", "server_path", "url", "secret", "bool", "port", "multiline", "limit")
 MAX_SECONDS = 600
 
 
@@ -34,7 +34,8 @@ class Option:
     default: object = None        # None = vacío ("" o False según la clase)
     help: object = ""             # ayuda bajo el campo en la web
     placeholder: str = ""
-    section: str = "place"        # place (dónde) | credentials
+    section: str = "place"        # place (dónde) | credentials | limits (lo común a todos: LIMITS)
+    most: int = MAX_SECONDS       # limit: el mayor número que vale
 
     def __post_init__(self):
         if self.kind not in OPTION_KINDS:
@@ -44,7 +45,7 @@ class Option:
     def empty(self):
         if self.default is not None:
             return self.default
-        return False if self.kind == "bool" else ""
+        return {"bool": False, "limit": 0}.get(self.kind, "")
 
     @property
     def secret(self) -> bool:
@@ -69,15 +70,15 @@ class Option:
             if not 1 <= port <= 65535:
                 raise wrong(lambda name: _("%(field)s must be a port number (1-65535)", field=name))
             return port
-        if self.kind == "seconds":
+        if self.kind == "limit":
             try:
-                seconds = int(value)
+                number = int(value)
             except (TypeError, ValueError):
-                seconds = 0
-            if not 1 <= seconds <= MAX_SECONDS:
-                raise wrong(lambda name: _("%(field)s must be a number of seconds (1-%(max)s)", field=name,
-                                           max=MAX_SECONDS))
-            return seconds
+                number = -1
+            if not 0 <= number <= self.most:
+                raise wrong(lambda name: _("%(field)s must be a number from 1 to %(max)s, or empty", field=name,
+                                           max=self.most))
+            return number
         text = str(value).strip()
         if self.kind in ("path", "server_path"):
             parts = [p for p in text.replace("\\", "/").split("/") if p not in ("", ".")]
@@ -91,6 +92,20 @@ class Option:
         if self.required and not text:
             raise wrong(lambda name: _("%(field)s is required", field=name))
         return text
+
+
+# Lo que lleva cualquier ubicación: cuánto se la espera. Vacío (0), lo general (``storage.remote_…``)
+LIMITS = (
+    Option("connect_seconds", _l("Wait to connect (seconds)"),
+           "Segundos que se espera a que el servidor acepte la conexión. Vacío (`0`) = "
+           "`storage.remote_connect_seconds`.",
+           kind="limit", section="limits", help=_l("Raise it for a distant server, or one that wakes up slowly.")),
+    Option("timeout_seconds", _l("Wait for an answer (seconds)"),
+           "Segundos sin recibir nada tras los que se da por perdida la operación. Es del silencio, no del total: una "
+           "transferencia larga que avanza no se corta. Vacío (`0`) = `storage.remote_timeout_seconds`.",
+           kind="limit", section="limits",
+           help=_l("Seconds without receiving anything. A long transfer that moves on is not cut.")),
+)
 
 
 @dataclass(frozen=True)
@@ -132,6 +147,7 @@ class LocationSchema:
     _by_name: dict = field(init=False, repr=False, compare=False)
 
     def __post_init__(self):
+        object.__setattr__(self, "options", (*self.options, *LIMITS))
         object.__setattr__(self, "_by_name", {o.name: o for o in self.options})
 
     @property

@@ -11,6 +11,7 @@ from flask import abort, request, url_for
 from ....core import backends, storage
 from ....core.safe_paths import NameNotAllowed, safe_filename
 from ....i18n import _
+from ...errors import storage_failed
 from ...context import settings
 from ...downloads import send_entry
 from ...guards import audit_path, deny, require_preconditions, require_unblocked, transfer_guard
@@ -65,7 +66,7 @@ def _put(address: str, path: str):
     except writing.NoSpace as exc:
         abort(507, description=exc.message or _("There is not enough space."))
     except backends.BackendError as exc:
-        abort(exc.status, description=exc.message)
+        raise storage_failed(exc) from exc
     body = _of_entry(r, rel, saved.after) if saved.after is not None else _stored(r, rel)
     headers = {"ETag": f'"{body["etag"]}"'} if body.get("etag") else {}
     if saved.before is not None:

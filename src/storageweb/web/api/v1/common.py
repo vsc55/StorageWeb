@@ -15,7 +15,7 @@ from ....i18n import _
 from ...context import get_db
 from ...downloads import etag
 from ...guards import (rel_or_404, require_perms, require_write, root_or_404,  # noqa: F401 (require_write: los módulos)
-                       stat_or_502)
+                       stat_or_fail)
 from .. import json_api, uploads
 
 bp = Blueprint("api_v1", __name__, url_prefix="/api/v1")
@@ -49,7 +49,7 @@ def _root(address: str) -> dict:
 
 
 _rel = rel_or_404           # (guards: los mismos que la web, la unidad de red y los trabajos)
-_stat = stat_or_502
+_stat = stat_or_fail
 _require = require_perms
 
 

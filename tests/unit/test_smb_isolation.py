@@ -101,24 +101,27 @@ def test_a_server_that_requires_encryption_is_not_told_otherwise(network, tmp_pa
 
 def test_operations_at_once_open_a_single_connection(network, tmp_path):
     backend = backends.backend_for(ONE, "", tmp_path)
+    backend.stat("a.txt")
     network.connections[0].disconnect()
     threads = [threading.Thread(target=backend.stat, args=("a.txt",)) for _ in range(8)]
     for thread in threads:
         thread.start()
     for thread in threads:
         thread.join()
-    assert len(network.operations) == 8 and len(network.connections) == 2
+    assert len(network.operations) == 9 and len(network.connections) == 2
 
 
 def test_a_draft_is_closed_without_touching_the_saved_one(network, tmp_path):
     ask(ONE, tmp_path)
     draft = backends.new_client(dict(ONE))
+    draft.connect()
     backends.close_client(draft)
     assert [c.transport.connected for c in network.connections] == [True, False]
 
 
 def test_a_failure_to_reconnect_is_a_storage_error(network, tmp_path, monkeypatch):
     backend = backends.backend_for(ONE, "", tmp_path)
+    backend.stat("a.txt")
     network.connections[0].disconnect()
 
     def refuse(self, timeout=None):

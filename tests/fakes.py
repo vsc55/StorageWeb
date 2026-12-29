@@ -11,6 +11,7 @@ import os
 import shutil
 from datetime import datetime, timezone
 from pathlib import Path
+from types import SimpleNamespace
 
 
 class ClientError(Exception):
@@ -145,7 +146,6 @@ class FakeSMB:
     volume: tuple[int, int] | None = None
 
     def stat_volume(self, unc):
-        from types import SimpleNamespace
         if self.volume:
             total, free = self.volume
         else:
@@ -235,8 +235,8 @@ class FakeFTP:
             raise ftplib.error_perm(f"550 {path}: no existe")
         return p
 
-    def connect(self, host, port):
-        pass
+    def connect(self, host, port, timeout=None):
+        self.sock = SimpleNamespace(settimeout=lambda _seconds: None)
 
     def login(self, user, passwd):
         if user == "malo":

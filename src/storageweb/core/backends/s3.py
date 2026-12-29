@@ -9,14 +9,14 @@ from pathlib import Path
 
 from ...i18n import _, _l
 from ...settings.location_types import LocationSchema, Option
-from .base import BackendError, Entry, clean_rel, join_rel, name_of
+from .base import BackendError, Entry, clean_rel, join_rel, limits_of, name_of
 from .objects import ObjectStoreBackend
 
 NOT_FOUND = {"404", "NoSuchKey", "NotFound"}
 
 
 def _code(exc: Exception) -> str:
-    return str(getattr(exc, "response", {}).get("Error", {}).get("Code", ""))
+    return str((getattr(exc, "response", None) or {}).get("Error", {}).get("Code", ""))
 
 
 def _error(exc: Exception) -> BackendError:
@@ -92,11 +92,14 @@ class S3Backend(ObjectStoreBackend):
         except ImportError as exc:
             raise cls.missing_library("boto3") from exc
         style = "path" if location.get("path_style") else "auto"
+        limits = limits_of(location)
         return boto3.client("s3", endpoint_url=location.get("endpoint_url") or None,
                             region_name=location.get("region") or None,
                             aws_access_key_id=location.get("access_key") or None,
                             aws_secret_access_key=location.get("secret_key") or None,
-                            config=Config(s3={"addressing_style": style}, retries={"max_attempts": 3}))
+                            config=Config(s3={"addressing_style": style}, connect_timeout=limits.connect_seconds,
+                                          read_timeout=limits.timeout_seconds,
+                                          retries={"mode": "standard", "total_max_attempts": 2}))
 
     @classmethod
     def create(cls, client, location: dict, base: str, staging: Path) -> S3Backend:

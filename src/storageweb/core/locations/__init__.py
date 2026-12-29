@@ -360,5 +360,5 @@ def connection_error(cfg: dict, loc: dict, client=None) -> str | None:
     try:
         backends.backend_for(backends.connectable(cfg, loc), "", backends.staging_dir(cfg), client).check()
     except Exception as exc:  # noqa: BLE001 (red, DNS, certificados…: se muestra tal cual)
-        return backends.error_text(exc)
+        return getattr(exc, "detail", None) or backends.error_text(exc)
     return None

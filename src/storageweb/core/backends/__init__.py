@@ -29,9 +29,9 @@ from pathlib import Path
 from ...i18n import _
 from ...settings import location_types
 from .base import (  # noqa: F401 (lo que usan los demás de este paquete)
-    Backend, BackendError, BusyError, Entry, PausedBackend, RemoteBackend, Saved, UnavailableBackend, claim,
-    claimed_inside, clean_rel, copy_between, copy_over, download_to, error_text, is_safe_name, join_rel, must_be_free,
-    name_of, parent_rel, read_at, temp_name,
+    Backend, BackendError, BusyError, Entry, PausedBackend, RemoteBackend, Saved, UnavailableBackend, UnreachableError,
+    claim, claimed_inside, clean_rel, copy_between, copy_over, download_to, error_text, is_safe_name, join_rel,
+    limits_of, must_be_free, name_of, parent_rel, read_at, temp_name,
 )
 from .local import LocalBackend
 from .. import named
@@ -72,18 +72,26 @@ READY = "_credential_ready"
 
 
 def connectable(cfg: dict, location: dict | None, values: dict | None = None) -> dict | None:
-    """``location`` lista para conectar: con los campos de su credencial guardada (``values``: otros, sin guardar,
-    para probarlos). Sin credencial, tal cual."""
-    if not location or not location.get("credential") or location.get(READY):
+    """``location`` lista para conectar: con cuánto se la espera y con los campos de su credencial guardada, si la
+    tiene (``values``: otros, sin guardar, para probarlos)."""
+    if not location or location.get(READY):
+        return location
+    location = {**location, **{name: location.get(name) or value for name, value in general_limits(cfg).items()}}
+    if not location.get("credential"):
         return location
     from ...settings import credentials  # noqa: PLC0415
     found = values or credentials.find((cfg.get("security") or {}).get("credentials"), location["credential"])
-    out = dict(location)
+    out = location
     spec = credentials.kind((found or {}).get("kind", ""))
     if spec is not None:
         out.update({name: found.get(name, "") for name in spec.names})
     out[READY] = True
     return out
+
+
+def general_limits(cfg: dict) -> dict:
+    """Cuánto se espera a una ubicación que no dice otra cosa (``storage.remote_…``)."""
+    return {o.name: cfg["storage"][f"remote_{o.name}"] for o in location_types.LIMITS}
 
 
 def _unready(location: dict) -> None:
@@ -155,6 +163,7 @@ def backend_for(location: dict | None, base: str, staging: Path, client=None) ->
         cls = type_of(location)
         backend = cls.create(client if client is not None else _client(location), location, base, staging)
         backend.windows_names = bool(location.get("windows_server"))
+        backend.location_label = location.get("label") or location["uid"]
         return backend
     except BackendError as exc:
         return UnavailableBackend(exc.message, staging)
@@ -171,6 +180,7 @@ def staging_dir(cfg: dict) -> Path:
 discover()
 
 __all__ = ["CLIENT_FACTORIES", "TYPES", "Backend", "BackendError", "Entry", "LocalBackend", "RemoteBackend",
-           "UnavailableBackend", "PausedBackend", "READY", "address", "backend_for", "connectable", "clean_rel", "clear_cache", "copy_between", "discover", "download_to", "error_text",
-           "find_location",
-           "is_safe_name", "join_rel", "name_of", "parent_rel", "read_at", "register", "staging_dir", "temp_name", "type_of"]
+           "UnavailableBackend", "UnreachableError", "PausedBackend", "READY", "address", "backend_for", "connectable",
+           "clean_rel", "clear_cache", "copy_between", "discover", "download_to", "error_text", "find_location",
+           "is_safe_name", "join_rel", "name_of", "parent_rel", "read_at", "register", "staging_dir", "temp_name",
+           "type_of"]

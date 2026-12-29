@@ -29,8 +29,8 @@
             placeholder="{{ _('(saved; empty = it stays)') if has_secret[o.name] else o.placeholder }}"></textarea>
   {% elif o.kind == 'port' %}
   <input type="number" name="{{ o.name }}" value="{{ value }}" min="1" max="65535" data-sum-glue=":"{% if o.required %} required{% endif %}>
-  {% elif o.kind == 'seconds' %}
-  <input type="number" name="{{ o.name }}" value="{{ value }}" min="1" max="600" step="1" data-sum-skip{% if o.required %} required{% endif %}>
+  {% elif o.kind == 'limit' %}
+  <input type="number" name="{{ o.name }}" value="{{ value or '' }}" min="1" max="{{ o.most }}" step="1" data-sum-skip placeholder="{{ _('%(value)s, the general one', value=general_limits[o.name]) }}">
   {% else %}
   <input type="{{ 'url' if o.kind == 'url' else 'text' }}" name="{{ o.name }}" value="{{ value }}" class="mono"
          {% if o.section == 'credentials' %}autocomplete="off" {% endif %}placeholder="{{ o.placeholder }}"{% if o.required %} required{% endif %}>
@@ -418,9 +418,12 @@
       <div class="loc-conn" data-view="form">
         <div class="stack loc-conn-form">
           {% for section, options in schema.sections() %}
-          <section class="card loc-section" aria-labelledby="sec-{{ section }}" data-loc-conn data-cred-scope data-conn-part="{{ section }}" data-conn-title="{{ _('What it enters with') if section == 'credentials' else _('Where it is') }}">
-            <h3 class="card-title" id="sec-{{ section }}"><span class="loc-conn-ico" aria-hidden="true"><svg class="icon"><use href="#i-{{ 'key' if section == 'credentials' else schema.icon }}"></use></svg></span>{{ _("Credentials") if section == 'credentials' else schema.place_title }}</h3>
-            <p class="muted small loc-conn-hint">{{ _("The account StorageWeb enters with; better one only for it.") if section == 'credentials' else _("Where it is: the server and, inside it, where everything goes.") }}</p>
+          {% set about = {'credentials': (_("Credentials"), _("What it enters with"), 'key', _("The account StorageWeb enters with; better one only for it.")),
+                          'limits': (_("If it does not answer"), _("If it does not answer"), 'clock', _("How long it is waited for, so that it does not hold back the rest."))}.get(section)
+                         or (schema.place_title, _("Where it is"), schema.icon, _("Where it is: the server and, inside it, where everything goes.")) %}
+          <section class="card loc-section" aria-labelledby="sec-{{ section }}" data-loc-conn data-cred-scope data-conn-part="{{ section }}" data-conn-title="{{ about[1] }}">
+            <h3 class="card-title" id="sec-{{ section }}"><span class="loc-conn-ico" aria-hidden="true"><svg class="icon"><use href="#i-{{ about[2] }}"></use></svg></span>{{ about[0] }}</h3>
+            <p class="muted small loc-conn-hint">{{ about[3] }}</p>
             {% if section == 'credentials' and schema.credential_kinds %}
             {# Con qué entra: una credencial guardada (Seguridad → Credenciales: cambiarla allí la cambia aquí y en los
                demás sitios que la usan) o lo escrito aquí. La parte que no se usa va en un fieldset desactivado (ni se

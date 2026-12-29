@@ -29,5 +29,6 @@ Cuando StorageWeb deniega algo a un programa (la [unidad de red](../uso/unidad-d
 | `maintenance` | 503 | Se está restaurando una copia de seguridad: reintentar en un momento (`Retry-After`) |
 | `service_closed` | 503 | Un administrador cerró ese servicio para todos (la unidad de red, la API o los enlaces para compartir; *Seguridad → Bloqueos*): el texto dice por qué y hasta cuándo; reintentar más tarde |
 | `location_maintenance` | 503 | La ubicación donde está esa carpeta está en mantenimiento (*Sistema → Almacenamiento*): el texto dice por qué y hasta cuándo; reintentar más tarde |
+| `location_unreachable` | 503 | La ubicación donde está esa carpeta [no responde](../administracion/sistema/ubicaciones.md#si-una-no-responde): las demás siguen igual. Reintentar pasados los segundos de `Retry-After` |
 
 Una ruta a la que no se tiene acceso, o que no existe, es un 404 sin motivo (no se dice cuál de las dos). Una descarga larga que se corta a mitad (ver [Desactivar en lugar de eliminar](../administracion/personas/usuarios.md#desactivar-en-lugar-de-eliminar)) cierra la conexión antes de enviar todo el `Content-Length`.

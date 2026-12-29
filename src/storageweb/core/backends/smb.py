@@ -16,7 +16,7 @@ from ...fsutil import COPY_BLOCK
 from ...i18n import _, _l
 from ...settings.location_types import LocationSchema, Option
 from ..safe_paths import check_short_names, check_windows_parts
-from .base import BackendError, Entry, RemoteBackend, clean_rel, join_rel, name_of, remove_tree
+from .base import BackendError, Entry, RemoteBackend, clean_rel, join_rel, limits_of, name_of, remove_tree
 
 
 def _error(exc: Exception) -> BackendError:
@@ -25,6 +25,28 @@ def _error(exc: Exception) -> BackendError:
     if isinstance(exc, PermissionError):
         return BackendError(_("The SMB server denied the access: check the user, the password and the share permissions."))
     return BackendError(_("SMB error: %(error)s", error=exc))
+
+
+def _timed_out(exc: Exception) -> bool:
+    """La biblioteca no tiene un error propio para una espera agotada: solo se sabe por el texto."""
+    return type(exc).__name__ == "SMBException" and "timeout" in str(exc).lower()
+
+
+def _answer_within(connection, seconds: int) -> None:
+    """Que ``connection`` no espere una respuesta más de ``seconds``: la biblioteca, sin decírselo, no se cansa."""
+    receive = getattr(connection, "receive", None)
+    if receive is None or getattr(receive, "seconds", None) is not None:
+        return
+
+    def receive_within(request, wait=True, timeout=None, resolve_symlinks=True):
+        try:
+            return receive(request, wait=wait, timeout=timeout or seconds, resolve_symlinks=resolve_symlinks)
+        except Exception as exc:
+            if _timed_out(exc):
+                raise TimeoutError(f"no answer in {timeout or seconds} s") from exc
+            raise
+    receive_within.seconds = seconds
+    connection.receive = receive_within
 
 
 class SMBClient:
@@ -44,12 +66,20 @@ class SMBClient:
         self._options = {"username": location.get("username") or None, "password": location.get("password") or None,
                          "port": int(location.get("port") or 445), "encrypt": bool(location.get("encrypt")) or None,
                          "connection_cache": {}}
-        self.connect()
+        self._limits = limits_of(location)
 
     def connect(self) -> None:
         """Abre la conexión y la sesión, si no lo están ya. De una en una: varias operaciones a la vez abren una."""
         with self._lock:
-            self._module.register_session(self._host, **self._options)
+            try:
+                self._module.register_session(self._host, **self._options,
+                                              connection_timeout=self._limits.connect_seconds)
+            except Exception as exc:
+                if _timed_out(exc):
+                    raise TimeoutError(f"no answer in {self._limits.connect_seconds} s") from exc
+                raise
+            for connection in self._options["connection_cache"].values():
+                _answer_within(connection, self._limits.timeout_seconds)
 
     def __getattr__(self, name: str):
         if name not in self._OPERATIONS:
@@ -61,7 +91,21 @@ class SMBClient:
             self.connect()
         except Exception as exc:
             raise _error(exc) from exc
-        return operation(*args, **kwargs, **self._options)
+        try:
+            return operation(*args, **kwargs, **self._options)
+        except TimeoutError:
+            self._hang_up()
+            raise
+
+    def _hang_up(self) -> None:
+        """Deja una conexión que no contesta, para abrir otra la próxima vez. Sin despedirse: sería esperarla más."""
+        with self._lock:
+            lost, self._options["connection_cache"] = self._options["connection_cache"], {}
+        for connection in lost.values():
+            try:
+                connection.transport.close()
+            except (OSError, AttributeError):
+                pass
 
     def close(self) -> None:
         self._module.reset_connection_cache(fail_on_error=False, connection_cache=self._options["connection_cache"])
@@ -127,6 +171,9 @@ class SMBBackend(RemoteBackend):
 
     def describe(self) -> str:
         return f"\\\\{self.host}\\{self.share}\\{self.base.replace('/', chr(92))}".rstrip("\\")
+
+    def _fail(self, exc: Exception) -> BackendError:
+        return _error(exc)
 
     def _unc(self, rel: str) -> str:
         own = [p for p in clean_rel(rel).split("/") if p]

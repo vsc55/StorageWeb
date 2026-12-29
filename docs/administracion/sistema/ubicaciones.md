@@ -355,11 +355,25 @@ Las descargas piden por rangos (`Range`); si el servidor no los admite, funciona
 
 Como en S3, las carpetas son prefijos (una carpeta vacía es un blob `carpeta/`) y **renombrar copia y borra** blob a blob, pasando por el servidor de StorageWeb.
 
+### Si una no responde
+
+Un NAS apagado, un corte de red o un servicio caído no paran StorageWeb:
+
+- **Solo fallan sus carpetas**, y lo dicen: «no responde: prueba de nuevo en unos minutos». La unidad de red, la API y la extensión de VS Code reciben 503 [`location_unreachable`](../../referencia/codigos-de-error.md) y lo reintentan más tarde, sin borrar ni subir nada. La causa (no conecta, no contesta…) está en el registro del servidor y en *Probar*.
+- **Se la espera poco.** En *Conexión → Si no responde* se dice cuánto; vacío, lo general:
+
+| En la ficha | Qué es | Lo general |
+|---|---|---|
+| **Espera para conectar** | Segundos que se espera a que acepte la conexión | [`storage.remote_connect_seconds`](../../referencia/configuracion.md): 10 |
+| **Espera de una respuesta** | Segundos sin recibir nada. Una transferencia larga que avanza no se corta | [`storage.remote_timeout_seconds`](../../referencia/configuracion.md): 30 |
+
+En S3 y Azure, una petición que falla se repite una vez.
+
 ### Cómo funcionan las subidas y descargas
 
 - **Subidas por partes:** las partes se reciben en `<data_dir>/uploads/` y, al completarse, el archivo se envía a la ubicación. Esa carpeta necesita espacio para los archivos que se estén subiendo a la vez; el límite de espacio se comprueba ahí.
 - **Descargas:** se leen de la ubicación mientras se envían, con soporte de `Range` (reanudar descargas, vídeo).
-- **Fallos:** si la ubicación no responde o rechaza las credenciales, solo fallan sus carpetas, con el motivo. *Sistema → Almacenamiento → Probar* da el detalle.
+- **Fallos:** si la ubicación rechaza las credenciales o [no responde](#si-una-no-responde), solo fallan sus carpetas, con el motivo. *Sistema → Almacenamiento → Probar* da el detalle.
 
 ### El servidor es Windows
 

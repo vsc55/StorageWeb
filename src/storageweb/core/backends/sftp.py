@@ -12,14 +12,19 @@ from __future__ import annotations
 import base64
 import hashlib
 import io
+import logging
+import socket
 import stat as statmod
 import threading
 from pathlib import Path
 
 from ...i18n import _, _l
 from ...settings.location_types import LocationSchema, Option
-from .base import BackendError, Entry, RemoteBackend, clean_rel, join_rel, name_of, remove_tree
-TIMEOUT = 20         # sin la opción «timeout» de la ubicación (la de serie)
+from .base import BackendError, Entry, RemoteBackend, clean_rel, join_rel, limits_of, name_of, remove_tree
+
+KEEPALIVE_SECONDS = 30       # así se nota que el servidor se ha ido aunque no se le esté pidiendo nada
+# Cada fallo sale ya como el de su ubicación: sin esto, además, su traza en el registro cada vez que no contesta
+logging.getLogger("paramiko.transport").setLevel(logging.CRITICAL)
 
 
 def _error(exc: Exception) -> BackendError:
@@ -72,14 +77,25 @@ class SFTPSession:
         mira antes de mandar nada: si no es la de ``host_key``, :class:`BackendError`. Sin ``host_key`` se acepta la
         que dé."""
         loc, pk = self.location, self.paramiko
-        transport = pk.Transport((loc["host"], int(loc.get("port") or 22)))
-        timeout = int(loc.get("timeout_seconds") or TIMEOUT)
-        transport.banner_timeout = timeout
+        limits = limits_of(loc)
+        # Dándole la dirección, paramiko conecta sin tiempo máximo
+        transport = pk.Transport(socket.create_connection((loc["host"], int(loc.get("port") or 22)),
+                                                          limits.connect_seconds))
+        try:
+            return self._log_in(transport, limits.timeout_seconds)
+        except BaseException:
+            transport.close()
+            raise
+
+    def _log_in(self, transport, timeout: int):
+        loc = self.location
+        transport.banner_timeout = transport.handshake_timeout = transport.auth_timeout = timeout
+        transport.channel_timeout = timeout
         transport.start_client(timeout=timeout)
+        transport.set_keepalive(KEEPALIVE_SECONDS)
         server_key = transport.get_remote_server_key()
         expected = loc.get("host_key") or ""
         if expected and not host_key_matches(expected, server_key.get_name(), server_key.asbytes()):
-            transport.close()
             raise BackendError(_("The key of the SFTP server does not match the configured one: it may be another "
                                  "server pretending to be it."))
         key = self._private_key()
@@ -105,6 +121,7 @@ class SFTPSession:
         client = getattr(self._local, "client", None)
         if client is None or client.sock.closed:
             client = self.paramiko.SFTPClient.from_transport(transport)
+            client.get_channel().settimeout(limits_of(self.location).timeout_seconds)
             self._local.client = client
         return client
 
@@ -133,9 +150,6 @@ class SFTPBackend(RemoteBackend):
         options=(
             Option("host", _l("Server"), "Nombre o IP del servidor.", required=True, placeholder="files.example.com"),
             Option("port", _l("Port"), "Puerto SSH (`22`).", kind="port", default=22),
-            Option("timeout_seconds", _l("Wait for the server (seconds)"),
-                   "Segundos que se espera al servidor (conectar y cada respuesta) antes de dar la operación por fallida (de 1 a 600). Súbelo para un servidor lento o lejano.", kind="seconds", default=20,
-                   help=_l("How long to wait for the server before giving up. Raise it for a slow or distant server.")),
             Option("path", _l("Folder"),
                    "Carpeta del servidor donde va todo: absoluta (`/srv/datos`) o relativa a la del usuario.",
                    kind="server_path", placeholder="/srv/storageweb",
@@ -186,6 +200,9 @@ class SFTPBackend(RemoteBackend):
 
     def describe(self) -> str:
         return self.label
+
+    def _fail(self, exc: Exception) -> BackendError:
+        return _error(exc)
 
     def _p(self, rel: str) -> str:
         joined = join_rel(self.base, self._clean(rel))

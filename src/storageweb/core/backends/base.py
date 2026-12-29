@@ -22,12 +22,15 @@ from typing import BinaryIO, NamedTuple
 from ... import changes
 from ...i18n import _
 from ...settings.location_types import LocationSchema
+from .answers import from_library, no_answer
 from ..safe_paths import IS_WINDOWS, UPLOAD_TMP_PREFIX, PathError, check_short_names, check_windows_parts, is_internal_name
+from ...settings.defaults import DEFAULTS
 from ...settings.errors import UserError
 from ...text import CONTROL_CHARS
 
 # El disco de Windows no distingue mayúsculas (de serie): «A.txt» abre «a.txt»
 CASELESS_DISK = IS_WINDOWS
+READ_BYTES = 256 * 1024          # lo que se pide de una vez de un archivo remoto
 
 
 def error_text(exc: Exception) -> str:
@@ -93,6 +96,17 @@ class Entry:
     hash_kind: str = ""
 
 
+class Limits(NamedTuple):
+    """Cuánto se espera a una ubicación (``settings.location_types.LIMITS``)."""
+    connect_seconds: int
+    timeout_seconds: int
+
+
+def limits_of(location: dict) -> Limits:
+    """Los de ``location``, que ``backends.connectable`` completa con los generales; sin pasar por ahí, los de serie."""
+    return Limits(*(int(location.get(name) or DEFAULTS["storage"][f"remote_{name}"]) for name in Limits._fields))
+
+
 class Saved(NamedTuple):
     """Lo que había antes de guardar (``None`` si nada) y lo que ha quedado."""
     before: Entry | None
@@ -104,6 +118,17 @@ class BackendError(UserError):
     contesta la web."""
 
     status = 502
+
+
+class UnreachableError(BackendError):
+    """La ubicación no responde: no se puede conectar, o se corta. Pasa solo: 503 con ``Retry-After``. ``message`` es
+    para quien usa la carpeta; ``detail``, lo que ha pasado, para quien administra."""
+
+    status = 503
+
+    def __init__(self, label: str, detail: str, retry_after: int = 30):
+        super().__init__(_("The storage location %(name)s is not responding: try again in a few minutes.", name=label))
+        self.detail, self.retry_after = detail, retry_after
 
 
 class BusyError(BackendError):
@@ -542,10 +567,7 @@ class UnavailableBackend(Backend):
     def _fail(self, *_args, **_kwargs):
         raise BackendError(self.message)
 
-    stat = listdir = open = mkdir = rename = replace = delete = store = ensure_root = check = _fail
-
-    def root_exists(self) -> bool:
-        return False
+    stat = listdir = open = mkdir = rename = replace = delete = store = root_exists = ensure_root = check = _fail
 
 
 class PausedBackend(UnavailableBackend):
@@ -555,15 +577,92 @@ class PausedBackend(UnavailableBackend):
     paused = True
 
 
+# Lo que un almacenamiento externo hace por la red
+_REMOTE = ("stat", "listdir", "listdir_ids", "each", "open", "mkdir", "_move", "_replace", "delete", "store",
+           "root_exists", "ensure_root", "measure_space", "check")
+
+
+def _over_the_network(method):
+    @functools.wraps(method)
+    def ask(self, *args, **kwargs):
+        with self.asking():
+            return method(self, *args, **kwargs)
+    ask.over_the_network = True
+    return ask
+
+
+class _RemoteFile(io.RawIOBase):
+    """Un archivo abierto en una ubicación: leerlo es seguir preguntándole (:meth:`RemoteBackend.asking`)."""
+
+    def __init__(self, backend: RemoteBackend, inner):
+        super().__init__()
+        self._backend, self._inner = backend, inner
+
+    def readable(self) -> bool:
+        return True
+
+    def seekable(self) -> bool:
+        return True
+
+    def tell(self) -> int:
+        return self._inner.tell()
+
+    def seek(self, offset: int, whence: int = io.SEEK_SET) -> int:
+        self._inner.seek(offset, whence)
+        return self._inner.tell()
+
+    def readinto(self, buffer) -> int:
+        with self._backend.asking():
+            data = self._inner.read(len(buffer))
+        buffer[:len(data)] = data
+        return len(data)
+
+    def close(self) -> None:
+        if not self.closed:
+            try:
+                self._inner.close()
+            except Exception:  # noqa: BLE001 (sin conexión, ni cerrarlo se puede: ya se ha leído lo que hacía falta)
+                pass
+        super().close()
+
+
 class RemoteBackend(Backend):
     """Backend de un tipo de ubicación externa (S3, SMB…).
 
     Cada subclase declara su :attr:`schema` (opciones, etiquetas, documentación) e implementa
     :meth:`connect`, :meth:`create` y :meth:`address`. ``core.backends.discover()`` la encuentra sola
     en ``core/backends/``: un tipo nuevo no toca código general.
+
+    Todo lo que hace por la red (:data:`_REMOTE`) pasa por :meth:`asking`, también lo de una subclase.
     """
 
     schema: LocationSchema | None = None
+    location_label = ""         # el nombre de su ubicación (backend_for lo pone)
+
+    def __init_subclass__(cls, **kwargs):
+        super().__init_subclass__(**kwargs)
+        _through_asking(cls)
+
+    @contextmanager
+    def asking(self):
+        """Mientras se le pregunta algo a la ubicación. Si no contesta, siempre es :class:`UnreachableError`; un error
+        de su biblioteca que nadie esperaba sale como :class:`BackendError` (:meth:`_fail`)."""
+        try:
+            yield
+        except UnreachableError:
+            raise
+        except Exception as exc:
+            if isinstance(exc, (PathError, BusyError)):
+                raise
+            if no_answer(exc):
+                raise UnreachableError(self.location_label, self._fail(exc).message) from exc
+            if from_library(exc):
+                raise self._fail(exc) from exc
+            raise
+
+    def _fail(self, exc: Exception) -> BackendError:
+        """El error de la biblioteca, como :class:`BackendError` con un mensaje para quien administra."""
+        raise NotImplementedError
 
     def root_exists(self) -> bool:
         return self.stat("") is not None
@@ -638,6 +737,27 @@ class RemoteBackend(Backend):
     def missing_library(cls, library: str) -> BackendError:
         return BackendError(_("%(type)s needs the %(library)s library: pip install 'storageweb[%(extra)s]'.",
                               type=cls.schema.short_label, library=library, extra=cls.schema.extra))
+
+
+def _through_asking(cls: type[RemoteBackend]) -> None:
+    for name in _REMOTE:
+        method = cls.__dict__.get(name)
+        if method is not None and not getattr(method, "over_the_network", False):
+            setattr(cls, name, _opened(method) if name == "open" else _over_the_network(method))
+
+
+def _opened(method):
+    ask = _over_the_network(method)
+
+    @functools.wraps(method)
+    def open_file(self, rel: str):
+        fh, size, mtime = ask(self, rel)
+        return io.BufferedReader(_RemoteFile(self, fh), READ_BYTES), size, mtime
+    open_file.over_the_network = True
+    return open_file
+
+
+_through_asking(RemoteBackend)
 
 
 def _check_transfer(src_backend: Backend, src_rel: str, dst_backend: Backend, dst_rel: str) -> tuple[str, str, Entry]:

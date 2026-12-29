@@ -5,8 +5,7 @@ import pytest
 
 from storageweb.core import backends
 from storageweb.db.repositories import audit
-from storageweb.settings import ConfigError
-from storageweb.settings.location_types import Option
+from storageweb.settings import ConfigError, location_types
 from storageweb.web.context import get_db, settings
 from tests.fakes import FakeSMB
 from tests.helpers import S, L, audit_actions, get_csrf, signed_in, visible
@@ -100,7 +99,7 @@ def test_unreachable_location_only_breaks_its_folder(make_app, s3, nas):
     client, _ = signed_in(app, "ana", csrf_url=None)
     s3.fail = "AccessDenied"
     r = client.get("/f/docs/")
-    assert r.status_code == 404 and "S3 ha denegado el acceso" in r.get_data(as_text=True)
+    assert r.status_code == 502 and "S3 ha denegado el acceso" in r.get_data(as_text=True)
     assert client.get("/f/home/").status_code == 200
 
 
@@ -638,15 +637,18 @@ def test_description_and_the_identifier_to_copy(make_app, nas):
 
 
 
-def test_location_timeout_option():
-    opt = Option("timeout", "x", "doc", kind="seconds", default=30)
-    assert opt.normalize("", "U") == 30 and opt.normalize("120", "U") == 120
-    for bad in ("0", "601", "rápido"):
+def test_how_long_a_location_is_waited_for():
+    """Cada una lo suyo; lo que no dice, lo general."""
+    opt = next(o for o in location_types.LIMITS if o.name == "timeout_seconds")
+    assert opt.normalize("", "U") == 0 and opt.normalize("120", "U") == 120
+    for bad in ("-1", "601", "rápido"):
         with pytest.raises(ConfigError):
             opt.normalize(bad, "U")
-    from storageweb.core.backends.webdav import WebDAVClient
-    assert WebDAVClient({"url": "https://x/", "timeout_seconds": 90}).timeout == 90
-    assert WebDAVClient({"url": "https://x/"}).timeout == 30
+    assert all(schema.options[-len(location_types.LIMITS):] == location_types.LIMITS
+               for schema in location_types.all_schemas())
+    cfg = {"storage": {"remote_connect_seconds": 5, "remote_timeout_seconds": 60}}
+    assert backends.limits_of(backends.connectable(cfg, {"uid": "x", "timeout_seconds": 90})) == (5, 90)
+    assert backends.limits_of({"uid": "x"}) == (10, 30)
 
 
 def test_index_one_location_now(make_app, s3, nas):

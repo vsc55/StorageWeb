@@ -219,6 +219,8 @@ def _finder(cfg) -> None:
 def _storage(cfg, base_dir) -> None:
     """Las carpetas: ubicaciones, carpetas personales, permitidas y compartidas."""
     storage = cfg["storage"]
+    for key in ("remote_connect_seconds", "remote_timeout_seconds"):
+        storage[key] = _int_range(storage[key], 1, location_types.MAX_SECONDS, f"storage.{key}")
     storage["locations"] = _locations(storage.get("locations", []), cfg["security"].get("credentials") or [])
     location_names = {loc["uid"] for loc in storage["locations"]}       # las referencias van por su uid
     storage["home_location"] = str(storage.get("home_location") or "").strip().lower()
