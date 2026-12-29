@@ -244,7 +244,7 @@ No cambia la arquitectura. Va antes que nada porque más hilos o más procesos m
 | `[x]` | 1.5 El estado de las tareas se cambia sin pisarse | — | `core/maintenance.py`, `db/repositories/state.py` | S | De 200 cambios a la vez quedan 200 |
 | `[x]` | 1.6 Ninguna lectura de archivo con la base de datos bloqueada, y las carpetas se comparan distinguiendo mayúsculas | — | `core/finder/`, `db/connection.py` | S | Otro proceso escribe mientras se comprueba un archivo grande |
 | `[x]` | 1.7 Los límites de intentos y de tokens, comprobados y apuntados en un solo paso | — | `core/throttle.py`, `core/tokens.py`, `core/blocking/` | M | El resultado es el mismo con cualquier número de hilos |
-| `[~]` | 1.8 Parar bien: atender la señal de parada, dar un plazo a lo que está en marcha y vaciar las colas. Restaurar una copia para antes todo lo demás | — | `workload.py`, `cli/server.py`, `cli/service_host.py`, `web/background.py`, `core/backups/` | M | Al parar no se corta una petición corta, en Linux y en Windows |
+| `[x]` | 1.8 Parar bien: atender la señal de parada, dar un plazo a lo que está en marcha y vaciar las colas. Restaurar una copia para antes todo lo demás | — | `workload.py`, `cli/server.py`, `cli/service_host.py`, `web/background.py`, `core/backups/` | M | Al parar no se corta una petición corta, en Linux y en Windows |
 | `[x]` | 1.9 WebDAV anuncia solo lo que cumple: clase 1 y sin `LOCK`, hasta la 1.10 | — | `web/views/dav.py` | S | `OPTIONS` no anuncia bloqueos y `LOCK` no confirma ninguno |
 | `[~]` | 1.10 **Bloqueos de WebDAV de verdad**: exclusivos y compartidos, de archivo y de carpeta, con renovación, caducidad y token, guardados en la base de datos y respetados al escribir por cualquier vía | 1.2, 1.9 | `core/files/locks.py`, `db/`, `web/views/dav_locks.py`, la web y la API | L | *Cómo se comprueban los bloqueos* |
 | `[x]` | 1.11 Lo confirmado aguanta un corte: archivos asegurados en el disco y movimientos que se terminan al arrancar | 1.2, 1.3 | `fsutil.py`, `core/backends/local.py`, `core/files/` | M | Matar el proceso en cada paso de guardar, mover, copiar y borrar no deja un apunte sin archivo ni un enlace sin destino |
@@ -271,7 +271,7 @@ No cambia la arquitectura. Va antes que nada porque más hilos o más procesos m
 
 - lo siguen al moverlo, al copiarlo y en la papelera; las que no se pueden cambiar reciben un 403, y entonces no se guarda ninguna;
 - la fecha que apunta Windows vale mientras el archivo no cambie. Si no, un programa que sincroniza no vería el cambio;
-- **falta por comprobar** el grupo `props` de litmus, en Linux, y copiar desde el Explorador de Windows.
+- el grupo `props` de litmus pasa entero, en Debian. **Falta por comprobar** copiar desde el Explorador de Windows.
 
 **Cómo se comprueban los bloqueos** (1.10):
 
@@ -288,15 +288,15 @@ No cambia la arquitectura. Va antes que nada porque más hilos o más procesos m
 - al mover o borrar algo, sus bloqueos se acaban, como pide el RFC;
 - soltar el de otro es cosa de un administrador, y queda en la auditoría;
 - cuesta unos 3 ms por escritura en Windows (resolver la ruta de verdad) y 0,14 s en un listado de 10.000 archivos con 1.000 en uso;
-- **falta por comprobar** litmus en Linux, y Office y el Explorador de Windows desde dos equipos. Las pruebas de ahora hablan el protocolo a mano (`tests/integration/files/test_webdav_locks.py`).
+- litmus pasa entero en Debian: 104 de 104. **Falta por comprobar** Office y el Explorador de Windows desde dos equipos. Las demás pruebas hablan el protocolo a mano (`tests/integration/files/test_webdav_locks.py`).
 
 **Cómo quedó la 1.8.** Un módulo, `workload.py`, lleva la cuenta de lo que este proceso tiene en marcha: peticiones, tareas y programador.
 
 - **Parar** (`stop_server`, en `cli/server.py`): no se aceptan más conexiones, no empieza nada, se cancela lo que está en segundo plano y se espera a lo demás hasta `server.stop_seconds` (7 segundos, menos de los 10 de Docker). Con una segunda señal se corta ya. Sirve igual para `serve` y para el servicio de Windows.
 - **Restaurar una copia** espera a que acabe todo lo que escribe, 30 segundos como mucho, y si no acaba no toca nada. Las descargas no cuentan: solo leen.
 - **Waitress no sabe parar esperando**: se usan su mapa de conexiones y tres datos de cada una. Es otra dependencia de su interior, como la de la 3.2.
-- **Es de un proceso.** En la fase 5, restaurar tendrá que esperar también a los demás.
-- **Falta por comprobar** la señal en Linux y en un contenedor. Aquí se ha probado con un proceso de verdad en Windows; la misma prueba manda `SIGTERM` en el CI (`tests/integration/system/test_stopping.py`).
+- **Es de un proceso.** Desde la 5.2, restaurar espera también a los demás.
+- **Comprobado** con un proceso de verdad en Windows y en Debian (`tests/integration/system/test_stopping.py`), y con el servicio de systemd y el contenedor (`tools/linux/check.py systemd docker`): acaba la subida que estaba llegando y para en menos de 10 segundos.
 
 **Riesgo:** 1.2 toca todas las formas de guardar. Se reduce haciendo primero las pruebas, que hoy fallan, y pasando cada vía a la función nueva en su propio commit.
 
@@ -440,8 +440,9 @@ Según el [ADR 0030](../arquitectura/decisiones/0030-varios-procesos.md). De ser
 | `[x]` | 5.4 Un solo proceso hace las tareas y envía las notificaciones, con un turno que caduca si se para | M | Ninguna de las 24 tareas se repite; si ese proceso cae, otro sigue |
 | `[x]` | 5.5 Migraciones con el bloqueo puesto antes de leer la versión | S | Cuatro procesos arrancan a la vez con una base nueva |
 | `[x]` | 5.6 Los límites de concurrencia, para el conjunto: los trabajos y las búsquedas, los de las ubicaciones y los intentos de inicio de sesión | M | Con cuatro procesos, el límite total es el mismo que con uno |
-| `[ ]` | 5.7 Arrancar, vigilar y parar los procesos en Linux, Docker y el servicio de Windows, y sumar sus métricas | L | La prueba de carga con 1, 2 y 4; parar no deja ninguno suelto |
-| `[ ]` | 5.8 Si un proceso muere: se arranca otro, y sus trabajos, reservas y turnos se liberan | M | Se mata uno en mitad de una subida, de un trabajo y de una tarea, y todo sigue |
+| `[~]` | 5.7 Arrancar, vigilar y parar los procesos en Linux, Docker y el servicio de Windows, y sumar sus métricas | L | La prueba de carga con 1, 2 y 4; parar no deja ninguno suelto |
+| `[~]` | 5.8 Si un proceso muere: se arranca otro, y sus trabajos, reservas y turnos se liberan | M | Se mata uno en mitad de una subida, de un trabajo y de una tarea, y todo sigue |
+| `[~]` | 5.9 Esperar menos para escribir: el turno de la base de datos, repartido; lo que se apunta en la auditoría, junto; y ninguna escritura en cada petición que no haga falta | M | Con 50 clientes, guardar y descargar no van peor con cuatro procesos que con uno, y nadie espera segundos |
 
 - **5.1, cómo tiene que ser** (aprobado): sin atar a nadie a un proceso. Lo que solo se compara se guarda como hash; lo que hay que recuperar, cifrado y autenticado con la clave que ya usa StorageWeb, que está fuera de la base de datos. Cada dato se gasta en un solo paso, caduca aunque la limpieza no se haga, no sale en registros ni métricas y no revive al restaurar una copia. Se prueba con varios procesos a la vez.
 - **5.1, hecho** (`core/one_time.py`, tabla `one_time_values`): usa el cifrado que ya había (AES-256-GCM, de `cryptography`), ahora atado a la fila, para que un valor movido a otra o con otra caducidad no se abra.
@@ -449,7 +450,6 @@ Según el [ADR 0030](../arquitectura/decisiones/0030-varios-procesos.md). De ser
     - Los códigos de recuperación recién creados se borran al enseñarlos, también de las páginas libres del archivo. Los definitivos siguen guardándose solo como hash.
     - Las copias de seguridad llevan la clave de cifrado, así que no se llevan estas filas. Al restaurar una, tampoco vale lo que se empezó antes.
     - De paso, un inicio con Microsoft por código a medias ya no se pierde al reiniciar.
-    - Falta probarlo con el servidor en varios procesos, que llega con la 5.7.
 - **5.2, hecho** (`core/processes.py`): probado con dos servidores de verdad. Un trabajo empezado en uno se ve, se cancela y se quita de la lista desde el otro; el máximo por persona cuenta los de todos; una búsqueda da lo mismo en los dos; una página se entera de lo que cambia por el otro, y al restaurar una copia, el otro para antes y vuelve con lo restaurado.
     - Lo que se pregunta a otro proceso puede tener medio segundo de retraso.
     - Con un solo proceso, todo sigue en la memoria y no se escribe nada más.
@@ -468,6 +468,32 @@ Según el [ADR 0030](../arquitectura/decisiones/0030-varios-procesos.md). De ser
     - **Las peticiones lentas a la vez siguen siendo por proceso.** Ese límite guarda hilos libres para lo demás, y cada proceso tiene los suyos: con uno común, un proceso podría quedarse sin hilos mientras a otro le sobran.
     - Cada operación con una ubicación y cada intento de inicio de sesión cuestan unos 0,4 ms más cuando hay varios procesos. Con uno, nada.
 - **5.5:** con cuatro procesos a la vez y una base nueva, fallaban 18 de cada 24 arranques; ahora, ninguno de 120, tampoco con una base de la 0.12.0. Además de leer la versión sin bloquear, SQLite no espera cuando dos ponen el diario WAL a la vez, y hay que volver a intentarlo. Quien llega tarde espera hasta cinco minutos, porque una migración puede mover muchos datos. Sirve también hoy: un comando de la consola mientras arranca el servidor.
+
+- **5.7, cómo quedó** (`cli/supervisor.py`, ajuste `server.processes`): uno abre el puerto, arranca a los demás y los vigila, sin atender peticiones. Todos aceptan en el mismo puerto, en Linux y en Windows. El primero arranca solo, para que las migraciones y los fallos de configuración se vean una vez.
+    - Probarlo sacó un fallo de Windows: un proceso se quedaba parado al aceptar una conexión que ya se había llevado otro, y no contestaba por las que tenía abiertas. Ahora aceptan por turno (`cli/shared_socket.py`).
+    - Las métricas son la suma de todos, las diga quien las diga; la memoria y el procesador, los de cada uno.
+    - `server.threads`, las 100 conexiones y las peticiones lentas son de cada proceso. Con cuatro caben, por tanto, 400 conexiones.
+- **5.8, cómo quedó:** se mata un proceso a mitad de una subida, de un trabajo y con el turno de las tareas: entra otro en su sitio, lo que tenía apartado se devuelve y la subida se puede repetir. El trabajo hay que pedirlo otra vez. Si muere quien los vigila, los demás se dan cuenta y paran (`tests/integration/system/test_supervisor.py`).
+- **5.9, por qué y cómo quedó:** al medir la 5.7, cuatro procesos apenas mejoraban a uno, y guardar iba tres veces peor.
+    - SQLite espera durmiendo cada vez más, y en Windows 15 ms como poco: con muchos a la vez, a alguno no le llegaba el turno en 10 segundos y acababa en un error. Ahora los hilos de cada proceso van en orden y solo compite el primero (`db/connection.Writer`). Sin turno en 10 segundos, 503 con `Retry-After`.
+    - La unidad de red apuntaba un intento de inicio de sesión en cada petición, aunque trajera un token bueno, y cada uso de un token se escribía. Ahora solo es un intento lo que hay que probar, y el último uso se apunta una vez por minuto.
+    - Ver una carpeta, usar la API o descargar escribe una fila en la auditoría, y cada confirmación espera al disco. Las filas que llegan a la vez se guardan juntas; nadie contesta antes de que la suya esté en el disco.
+
+#### Varios procesos, medidos
+
+50 clientes a la vez, operaciones por segundo y p95. En Windows, 24 procesadores y disco local; en Debian, una máquina virtual con 4 procesadores y un disco lento (unos 35 ms por confirmación). Las del principio son las de antes de la 5.9, con un proceso.
+
+| Operación | Windows, antes | 1 proceso | 4 procesos | Debian, antes | 1 proceso | 2 procesos | 4 procesos |
+|---|---|---|---|---|---|---|---|
+| `PROPFIND` | 114 | 118 (0,5 s) | 364 (0,2 s) | 174 | 186 (0,3 s) | 468 (0,2 s) | 550 (0,3 s) |
+| Página de una carpeta | 27 | 22 (3,0 s) | 62 (1,2 s) | 22 | 44 (1,4 s) | 55 (1,8 s) | 66 (2,3 s) |
+| API | 102 | 117 (0,5 s) | 353 (0,2 s) | 20 | 80 (1,1 s) | 90 (1,0 s) | 80 (1,2 s) |
+| Descargar | 108 | 191 (0,3 s) | 436 (0,2 s) | 28 | 90 (0,8 s) | 111 (0,6 s) | 103 (1,0 s) |
+| Guardar | 99 | 111 (0,5 s) | 165 (0,5 s) | 25 | 52 (1,2 s) | 55 (1,8 s) | 61 (1,8 s) |
+
+- **Con ocho procesos**, en Windows, `PROPFIND` llega a 495 y las carpetas a 90. Lo que escribe ya no mejora: en la base de datos escribe uno solo cada vez.
+- **Memoria:** unos 120 MB por proceso con carga.
+- **En un disco lento** ayuda más guardar las filas juntas que añadir procesos.
 
 **Riesgo:** un estado en memoria que se quede sin ver. Una prueba recorre el código y falla con cualquier estado de módulo que cambie y no esté en una lista revisada.
 
@@ -525,12 +551,12 @@ Son tres cosas distintas, y se cuentan aparte: las **conexiones abiertas** (los 
 | Dónde | Estado | Qué hace falta |
 |---|---|---|
 | Windows, disco local, sin HTTPS | En marcha | — |
-| Linux: Debian 13 | Pendiente | Una máquina virtual, que se prepara aparte |
-| Docker | Pendiente | Docker, dentro de esa máquina |
-| HTTPS y proxy inverso (Caddy y nginx) | Pendiente | La misma máquina |
+| Linux: Debian 13 | Hecho: la batería, litmus y la carga con 1, 2 y 4 procesos | [Cómo se repite](../desarrollo/pruebas-en-linux.md) |
+| Docker | Hecho, con tres procesos: arrancar, matar uno y parar. La carga no se ha medido aparte | Docker, dentro de esa máquina |
+| HTTPS y proxy inverso (Caddy y nginx) | Hecho, con archivos de 100 MB y 20 descargas lentas | La misma máquina |
 | Red real, con otro equipo de cliente | Pendiente | Dos equipos |
-| NFS y SMB | Pendiente | La misma máquina |
-| S3 compatible (SeaweedFS) | Pendiente | Su binario, en la misma máquina |
+| NFS y SMB | Hecho: los archivos, y el aviso si está ahí la base de datos. Sin medir la carga | La misma máquina |
+| S3 compatible (SeaweedFS) | Hecho: los archivos, colgado, caído y de vuelta. Sin medir la carga | Su binario, en la misma máquina |
 | PostgreSQL, MySQL y MariaDB | Pendiente, fase 6 | Un servidor de cada uno |
 
 Para lo pendiente, la herramienta ya trabaja contra un servidor instalado, con lo que tenga delante y detrás:
@@ -564,3 +590,4 @@ LOAD_TOKEN=… python tools/load.py --url https://files.example.com --user ana -
 | 29-12-2026 | 1.8, 1.10 y 2.6 vuelven a `[~]` | Están hechas, pero les faltan pruebas en Linux |
 | 29-12-2026 | Las pruebas de Linux, en una máquina virtual con Debian 13, sin Docker Desktop | En el equipo de desarrollo no funciona |
 | 29-12-2026 | En la 5.6, el límite de peticiones lentas (3.3) queda por proceso | Protege los hilos de cada proceso, y uno común dejaría de hacerlo |
+| 30-12-2026 | Tarea nueva 5.9 | Con cuatro procesos, guardar iba peor que con uno: esperaban a la base de datos |

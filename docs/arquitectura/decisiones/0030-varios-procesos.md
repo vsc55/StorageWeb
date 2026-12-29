@@ -5,7 +5,7 @@
 
 ## Contexto
 
-Python ejecuta un solo hilo a la vez en cada proceso: para servir más páginas en el mismo equipo hacen falta más procesos. Con cuatro, en lo medido, se sirven 2,6 veces más. Pero hay cosas que hoy viven en la memoria del proceso, y con dos cada uno tendría las suyas.
+Python ejecuta un solo hilo a la vez en cada proceso: para servir más páginas en el mismo equipo hacen falta más procesos. Con cuatro, en la primera medida, se servían 2,6 veces más. Pero hay cosas que hoy viven en la memoria del proceso, y con dos cada uno tendría las suyas.
 
 ## Decisión
 
@@ -38,6 +38,7 @@ Python ejecuta un solo hilo a la vez en cada proceso: para servir más páginas 
 
 ## Consecuencias
 
-- Cada proceso gasta su memoria: unos 90 MB en reposo en lo medido.
+- Cada proceso gasta su memoria: unos 100 MB, y 120 con carga.
+- Con cuatro, en lo medido, se abren el triple de carpetas por segundo y la unidad de red contesta el triple. Guardar sube un 50 %: en la base de datos escribe uno solo cada vez ([medidas](../../proyecto/plan-de-concurrencia.md#varios-procesos-medidos)).
 - Algunas consultas van a un archivo en vez de a la memoria.
 - Con SQLite, los procesos tienen que estar en el mismo equipo que el archivo. Varios equipos necesitan otro motor ([0026](0026-otros-motores-de-base-de-datos.md)).
