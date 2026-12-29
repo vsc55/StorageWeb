@@ -31,6 +31,8 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 - **Un corte al guardar ya no estropea el archivo que había.** En SMB, SFTP, FTP y WebDAV se escribe con otro nombre y se pone en su sitio cuando está entero. Al copiar o mover algo encima de otro, lo de antes no se quita hasta que lo nuevo está completo. La cuenta de la ubicación tiene que poder renombrar y borrar.
 - **La cuota se respeta también con muchas subidas a la vez**, por cualquier vía: el sitio se reserva mientras se guarda. Una ubicación que no responde ya no cuenta como vacía, y copiar o mover por la unidad de red suma al momento. Con la carpeta por encima de su cuota se puede mover dentro de ella y guardar algo más pequeño encima.
 - **Las tareas que acaban a la vez ya no se borran entre sí lo que apuntan** (cuándo se hicieron, lo que encontraron, las pruebas y el espacio de cada ubicación).
+- **Comprobar la integridad ya no deja esperando a los demás**: los archivos se leen con la base de datos libre, también al buscar lo que cambió por fuera.
+- **Dos carpetas que solo se distinguen por las mayúsculas** (`Docs` y `docs`, en Linux o en S3) ya no comparten favoritos, enlaces, papelera ni índice: borrar o mover una no toca lo de la otra.
 - **Cada ubicación SMB mantiene su propia conexión**, con sus datos y su puerto, también al volver a conectar. Una ubicación que tarda en conectar ya no hace esperar a las demás.
 - El `.rpm` y el `.deb` no llevaban todas las dependencias para Python 3.9 y 3.10, y al instalarse las descargaban de PyPI. Ahora, si falta alguna, el paquete no llega a construirse.
 

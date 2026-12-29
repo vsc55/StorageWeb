@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from sqlite3 import Connection
 
-from ..connection import escape_like, subtree
+from ..connection import inside, subtree
 
 # --- carpetas por listar ---------------------------------------------------------------------------------------------
 
@@ -157,10 +157,11 @@ def move_row(conn: Connection, place: str, rel: str, new_rel: str, parent: str, 
     conn.execute("UPDATE finder_files SET rel = ?, parent = ?, name = ?, name_fold = ?, ext = ?, gone_at = NULL, updated_at = strftime('%Y-%m-%dT%H:%M:%S+00:00', 'now') "
                  "WHERE place = ? AND rel = ?", (new_rel, parent, name, name_fold, ext, place, rel))
     rest = len(rel) + 2                         # substr (desde 1): lo que va detrás de «rel/»
+    within, bounds = inside("rel", rel)
     conn.execute("UPDATE finder_files SET rel = ? || substr(rel, ?), "
                  "parent = CASE WHEN parent = ? THEN ? ELSE ? || substr(parent, ?) END, gone_at = NULL, updated_at = strftime('%Y-%m-%dT%H:%M:%S+00:00', 'now') "
-                 "WHERE place = ? AND rel LIKE ? ESCAPE '\\'",
-                 (new_rel + "/", rest, rel, new_rel, new_rel + "/", rest, place, escape_like(rel) + "/%"))
+                 f"WHERE place = ? AND {within}",
+                 (new_rel + "/", rest, rel, new_rel, new_rel + "/", rest, place, *bounds))
     cond, args = subtree("rel", new_rel)
     for row in conn.execute(f"SELECT rel FROM finder_files WHERE place = ? AND is_dir = 1 AND {cond}",
                             (place, *args)).fetchall():

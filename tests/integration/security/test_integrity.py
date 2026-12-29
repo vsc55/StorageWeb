@@ -350,7 +350,7 @@ def test_check_now_releases_what_was_already_restored(setup, monkeypatch):
     _change_outside(doc, b"cifrado")
     _run(app, "finder_index")
     _change_outside(doc, DOC)
-    monkeypatch.setattr(finder_integrity, "_now_hash", lambda *a: "")   # al listarlo, sin calcular su huella
+    monkeypatch.setattr(finder_integrity, "_take_digest", lambda *a: "")   # al listarlo, sin quedarse con su huella
     monkeypatch.setattr(index, "_ON_HASHED", [])          # la huella nueva, sin avisar a Integridad
     monkeypatch.setattr(index, "_AFTER_RUN", [])          # ni el repaso del final de la vuelta
     _run(app, "finder_index")
@@ -768,3 +768,43 @@ def test_being_an_admin_does_not_give_the_quarantine_permission_a_group_role_doe
     assert "download_quarantined" not in permissions_for(admin, cfg) and not integrity.can_analyze(cfg, admin)
     assert "download_quarantined" in permissions_for(analyst, cfg) and integrity.can_analyze(cfg, analyst)
     assert not integrity.can_analyze(cfg, user)
+
+
+def test_nobody_waits_while_a_file_is_read(setup, monkeypatch):
+    """Al leer un archivo para su huella, la base de datos está libre: otro proceso puede escribir. También en lo que se
+    deja para otra vuelta (cambió, está excluido…) y al listar una carpeta con varios cambiados."""
+    import sqlite3
+
+    from storageweb.core.finder import index
+    from storageweb.web.context import get_db, settings
+    app, shared, _ana, _t, _admin, _admin_token = setup
+    for n in range(4):
+        (shared / "informes" / f"{n}.txt").write_bytes(DOC + str(n).encode())
+    _run(app, "finder_index")
+    with app.app_context():
+        database = settings()["database"]
+    read, digest = [], index._digest
+
+    def digest_and_write(*args):
+        other = sqlite3.connect(database, timeout=0.2)
+        try:
+            other.execute("UPDATE state SET updated_at = updated_at")      # «database is locked» si no
+            other.commit()
+        finally:
+            other.close()
+        read.append(args[1])
+        return digest(*args)
+    monkeypatch.setattr(index, "_digest", digest_and_write)
+    for n in range(4):
+        _change_outside(shared / "informes" / f"{n}.txt", DOC + b"cambiado %d" % n)
+    _run(app, "finder_index")
+    assert sorted(read) == [f"informes/{n}.txt" for n in range(4)]       # una vez cada uno
+    assert len(_events(app)) == 4
+    read.clear()
+    with app.app_context():
+        get_db().execute("UPDATE finder_files SET verified_at = NULL")
+        get_db().commit()
+    _change_outside(shared / "informes" / "0.txt", b"otra vez")
+    monkeypatch.setattr(index, "list_round", lambda *_a: (0, 0, 0, 0))   # que lo encuentre cambiado al comprobar
+    _run(app, "integrity_check")
+    assert {"informes/doc.txt", "otro.txt"} <= set(read)

@@ -122,9 +122,17 @@ def folded_like(expr: str) -> str:
 
 def subtree(column: str, rel: str) -> tuple[str, tuple]:
     """``(condición, argumentos)`` SQL de «``rel`` y lo que tiene dentro» en la columna ``column`` (rutas
-    relativas: ``informes`` casa con ``informes`` e ``informes/2026/a.pdf``, no con ``informes-viejos``)."""
-    like = escape_like(rel) + "/%"
-    return f"({column} = ? OR {column} LIKE ? ESCAPE '\\')", (rel, like)
+    relativas: ``informes`` casa con ``informes`` e ``informes/2026/a.pdf``, no con ``informes-viejos`` ni con
+    ``Informes/a.pdf``)."""
+    cond, args = inside(column, rel)
+    return f"({column} = ? OR {cond})", (rel, *args)
+
+
+def inside(column: str, rel: str) -> tuple[str, tuple]:
+    """``(condición, argumentos)`` SQL de «lo que hay dentro de ``rel``» (sin ella). Por orden, no con ``LIKE``:
+    distingue mayúsculas de minúsculas (``Informes`` e ``informes`` son dos carpetas en Linux o en S3) y usa el índice.
+    Lo que empieza por ``rel/`` va entre ``rel/`` y ``rel0``: el ``0`` es el carácter que sigue a la barra."""
+    return f"({column} >= ? AND {column} < ?)", (rel + "/", rel + "0")
 
 
 def owner_filter(user_id: int | None, column: str = "user_id") -> tuple[str, tuple]:

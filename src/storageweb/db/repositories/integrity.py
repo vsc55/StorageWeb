@@ -6,7 +6,7 @@ from __future__ import annotations
 from sqlite3 import Connection
 
 from ... import changes
-from ..connection import created, escape_like, now_iso, subtree, updated_sql
+from ..connection import created, inside, now_iso, subtree, updated_sql
 from . import users
 
 BLOCKING_KINDS = ("modified", "created", "mismatch", "review")   # los casos que bloquean su archivo mientras siguen abiertos
@@ -107,8 +107,9 @@ def in_folder(conn: Connection, place: str, rel: str, *, state: str = "open", ki
     conds.append("place = ?")
     args.append(place)
     if rel:
-        conds.append("rel LIKE ? ESCAPE '\\' AND instr(substr(rel, ?), '/') = 0")
-        args += [escape_like(rel) + "/%", len(rel) + 2]
+        within, bounds = inside("rel", rel)
+        conds.append(f"{within} AND instr(substr(rel, ?), '/') = 0")
+        args += [*bounds, len(rel) + 2]
     else:
         conds.append("instr(rel, '/') = 0")
     return conn.execute(f"SELECT * FROM integrity_events WHERE {' AND '.join(conds)} ORDER BY rel LIMIT ?",
@@ -195,11 +196,11 @@ def blocked_at(conn: Connection, place: str, rels: list[str]) -> set[str]:
 
 def blocked_under(conn: Connection, place: str, rel: str) -> bool:
     """Si dentro de la carpeta ``rel`` hay algo bloqueado (mover o copiar una carpeta lo arrastraría)."""
-    like = rel.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "/%"
+    within, args = subtree("rel", rel)
     kinds = ", ".join("?" for _ in BLOCKING_KINDS)
     return conn.execute(f"SELECT 1 FROM integrity_events WHERE place = ? AND state = 'open' AND kind IN ({kinds}) "
-                        f"AND (rel = ? OR rel LIKE ? ESCAPE '\\') LIMIT 1",
-                        (place, *BLOCKING_KINDS, rel, like)).fetchone() is not None
+                        f"AND {within} LIMIT 1",
+                        (place, *BLOCKING_KINDS, *args)).fetchone() is not None
 
 
 GONE = "gone"       # ``closed_reason`` de un caso cerrado porque su archivo ya no estaba (:func:`close_gone`)

@@ -61,7 +61,7 @@ def _listed(conn: Connection, cfg: dict, root: dict, place: str, dir_rel: str, l
             # Su huella de ahora, ya (solo este archivo, si se puede al momento): para la auditoría (la de antes y la
             # de ahora) y para ver si lo recuperaron con otra fecha (sin esperar a que el índice la calcule)
             had = integrity.has_restorable(conn, place, rel)
-            digest = _now_hash(conn, cfg, root, place, rel)
+            digest = _take_digest(conn, cfg, place, rel, item["digest"])
             if had and not integrity.has_restorable(conn, place, rel):
                 continue                                              # su huella es la de antes: caso cerrado
         before = {"size": old["size"], "mtime": old["mtime"], "hash": old["hash"] if old["hash_kind"] == "sha256" else "",
@@ -71,6 +71,22 @@ def _listed(conn: Connection, cfg: dict, root: dict, place: str, dir_rel: str, l
         integrity.record_outside(conn, cfg, place, root, rel, item["kind"], before, after, changed)
         _CHANGED.setdefault(place, []).append({"kind": item["kind"], "rel": rel,
                                                "ext": preview.extension(rel.rsplit("/", 1)[-1])})
+
+
+def _wants_digest(conn: Connection, cfg: dict, root: dict, place: str, rel: str, listed_at: str | None) -> bool:
+    """Si :func:`_listed` va a querer la huella de ahora de un archivo cambiado."""
+    return integrity.watching(cfg) and not integrity.excluded(cfg, root, rel) and \
+        not _by_storageweb(conn, root, place, rel, listed_at)
+
+
+def _take_digest(conn: Connection, cfg: dict, place: str, rel: str, got: tuple[str, str] | None) -> str:
+    """Guarda la huella que se leyó al listar (al hacerlo, :func:`_hashed` cierra su caso si es la de antes) y la
+    devuelve; ``""`` si no se pudo leer al momento."""
+    row = repo.file_at(conn, place, rel) if got else None
+    if row is None:
+        return ""
+    index.set_digest(conn, cfg, row, got)
+    return got[1]
 
 
 def _now_hash(conn: Connection, cfg: dict, root: dict, place: str, rel: str) -> str:
@@ -155,6 +171,7 @@ def _after_run(conn: Connection, cfg: dict, roots: dict[str, dict]) -> None:
 
 
 index.on_listed(_listed)
+index.wants_digest(_wants_digest)
 index.on_moved(_moved)
 index.on_hashed(_hashed)
 index.after_run(_after_run)
@@ -229,18 +246,21 @@ def _verify_task(conn: Connection, cfg: dict, run: maintenance.Run) -> None:
             now = now_iso()
             if integrity.excluded(cfg, root, row["rel"]):
                 repo.set_verified(conn, row["id"], now)          # no se vigila: no vuelve a salir en esta vuelta
+                conn.commit()                                    # siempre antes de leer el siguiente
                 continue
             try:
                 entry = root["backend"].stat(row["rel"])
                 if entry is None or entry.size != row["size"] or (row["mtime"] and abs(entry.mtime - row["mtime"]) > 1):
                     repo.dirty(conn, row["place"], row["parent"])    # cambió por otro lado: lo ve el índice
                     repo.set_verified(conn, row["id"], now)
+                    conn.commit()
                     skipped += 1
                     continue
                 got = index._digest(root["backend"], row["rel"], row["size"], True, lambda: run.cancel)
             except (backends.BackendError, PathError, OSError):
                 skipped += 1
                 repo.set_verified(conn, row["id"], now)          # no se pudo leer: en la vuelta siguiente
+                conn.commit()
                 continue
             if got is None:                                       # se paró a medias
                 break

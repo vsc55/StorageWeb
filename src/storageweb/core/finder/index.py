@@ -141,10 +141,12 @@ def written(place: str, rel: str) -> bool:
 
 
 # Quien quiere saber qué cambió al listar (core/finder/integrity): fn(conn, cfg, root, place, rel, listed_at,
-# cambios), con cada cambio ``{kind: modified|created|removed, rel, old (fila o None), new (lo listado o None)}``; lo
-# movido, fn(conn, place, rel, new_rel); la huella calculada de un archivo, fn(conn, place, rel, sha256); y al acabar cada
-# vuelta de la tarea, fn(conn, cfg, roots)
+# cambios), con cada cambio ``{kind: modified|created|removed, rel, old (fila o None), new (lo listado o None), digest
+# (las huellas de ahora de uno modificado, si se leyeron)}``; si quiere esas huellas, fn(conn, cfg, root, place, rel,
+# listed_at) → bool; lo movido, fn(conn, place, rel, new_rel); la huella calculada de un archivo, fn(conn, place, rel,
+# sha256); y al acabar cada vuelta de la tarea, fn(conn, cfg, roots)
 _ON_LISTED: list = []
+_WANTS_DIGEST: list = []
 _ON_MOVED: list = []
 _ON_HASHED: list = []
 _AFTER_RUN: list = []
@@ -153,6 +155,11 @@ _AFTER_RUN: list = []
 def on_listed(fn) -> None:
     if fn not in _ON_LISTED:
         _ON_LISTED.append(fn)
+
+
+def wants_digest(fn) -> None:
+    if fn not in _WANTS_DIGEST:
+        _WANTS_DIGEST.append(fn)
 
 
 def on_moved(fn) -> None:
@@ -289,6 +296,8 @@ def _list_folder(conn: Connection, cfg: dict, root: dict, place: str, rel: str, 
         conn.commit()
         return 0, 0, 0
     known = repo.children(conn, place, rel)
+    # Lo que haga falta leer, antes de escribir nada: con la base de datos bloqueada, los demás esperarían a que acabe
+    digests = _read_changed(conn, cfg, root, place, listed_at, children, known) if known_folder else {}
     service = bool(cfg["finder"].get("service_hashes", True))
     changed = removed = moved = 0
     seen = set()
@@ -318,15 +327,15 @@ def _list_folder(conn: Connection, cfg: dict, root: dict, place: str, rel: str, 
                     repo.fresh(conn, place, child["rel"])
             else:
                 found.append({"kind": "created", "rel": child["rel"], "old": None, "new": child})
-        if old is not None and bool(old["is_dir"]) == is_dir and old["size"] == size and (
-                old["mtime"] == mtime or (etag and old["etag"] == etag)):
+        if old is not None and _unchanged(old, child):
             if (old["etag"], old["storage_id"], old["mtime"]) != (etag, storage_id, mtime):
                 repo.set_facts(conn, old["id"], etag, storage_id, mtime)
             if own[0] and old["hash_kind"] != "sha256" and (old["hash"], old["hash_kind"]) != own:
                 repo.set_service_hash(conn, old["id"], *own)
             continue
         if old is not None and not is_dir and not old["is_dir"]:
-            found.append({"kind": "modified", "rel": child["rel"], "old": old, "new": child})
+            found.append({"kind": "modified", "rel": child["rel"], "old": old, "new": child,
+                          "digest": digests.get(child["rel"])})
         if old is not None and old["text_state"] == "done":
             repo.drop_text(conn, old["id"])
         if old is not None and bool(old["is_dir"]) != is_dir:
@@ -348,6 +357,35 @@ def _list_folder(conn: Connection, cfg: dict, root: dict, place: str, rel: str, 
             fn(conn, cfg, root, place, rel, listed_at, found)
     conn.commit()
     return changed, removed, moved
+
+
+def _unchanged(old, child: dict) -> bool:
+    """Si ``child`` (lo listado) sigue siendo ``old`` (lo que se sabía)."""
+    etag = child["etag"] or ""
+    return bool(old["is_dir"]) == bool(child["is_dir"]) and old["size"] == int(child["size"] or 0) and bool(
+        old["mtime"] == child["mtime"] or (etag and old["etag"] == etag))
+
+
+def _read_changed(conn: Connection, cfg: dict, root: dict, place: str, listed_at: str | None, children: list[dict],
+                  known: dict) -> dict[str, tuple[str, str]]:
+    """Las huellas (:func:`_digest`) de los archivos que han cambiado y que alguien pide (:func:`wants_digest`), si se
+    pueden leer al momento: en el disco del servidor y hasta :data:`MAX_NOW_BYTES`."""
+    out: dict[str, tuple[str, str]] = {}
+    if not enabled(cfg) or root.get("location_uid"):
+        return out
+    for child in children:
+        old, rel, size = known.get(child["rel"]), child["rel"], int(child["size"] or 0)
+        if old is None or old["is_dir"] or child["is_dir"] or size > MAX_NOW_BYTES or _unchanged(old, child):
+            continue
+        if not any(fn(conn, cfg, root, place, rel, listed_at) for fn in _WANTS_DIGEST):
+            continue
+        try:
+            got = _digest(root["backend"], rel, size, True, lambda: False)
+        except (backends.BackendError, PathError, OSError):
+            continue
+        if got and got[1]:
+            out[rel] = got
+    return out
 
 
 def _came_back(conn: Connection, place: str, child: dict, parent: str):
@@ -442,8 +480,7 @@ def _hash_files(conn: Connection, cfg: dict, roots: dict[str, dict], deadline: f
                     break
                 head, full = got
                 if full:
-                    repo.set_hash(conn, row["id"], head, full, now_iso())
-                    _hashed(conn, cfg, row["place"], row["rel"], full)
+                    set_digest(conn, cfg, row, got)
                 elif whole:
                     repo.set_head_hash(conn, row["id"], "!")    # no se pudo leer entero
                 else:
@@ -469,16 +506,22 @@ def fingerprint_now(conn: Connection, cfg: dict, root: dict, rel: str, force: bo
         return True
     if not force and (root.get("location_uid") or row["size"] > MAX_NOW_BYTES):
         return False
+    conn.commit()                    # lo que estuviera a medias, antes de leer: nadie espera a que acabe
     try:
         got = _digest(root["backend"], rel, row["size"], True, lambda: False)
     except (backends.BackendError, PathError, OSError):
         return False
     if not got or not got[1]:
         return False
-    repo.set_hash(conn, row["id"], got[0], got[1], now_iso())
-    _hashed(conn, cfg, row["place"], rel, got[1])
+    set_digest(conn, cfg, row, got)
     conn.commit()
     return True
+
+
+def set_digest(conn: Connection, cfg: dict, row, got: tuple[str, str]) -> None:
+    """Guarda las huellas recién leídas (:func:`_digest`) del archivo ``row`` y avisa a quien las espera."""
+    repo.set_hash(conn, row["id"], got[0], got[1], now_iso())
+    _hashed(conn, cfg, row["place"], row["rel"], got[1])
 
 
 def _read_texts(conn: Connection, cfg: dict, roots: dict[str, dict], deadline: float, run) -> int:
