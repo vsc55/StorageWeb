@@ -33,6 +33,7 @@ MIGRATIONS_DIR = Path(__file__).with_name("migrations")
 FINDER_MIGRATIONS_DIR = MIGRATIONS_DIR / "finder"      # las del índice de Buscar, que va en su archivo
 MIGRATING_SECONDS = 300          # lo que se espera a que otro proceso acabe una migración: puede mover muchos datos
 WAIT_SECONDS = 10                # lo que se espera a que otro acabe de escribir
+FIRST_PAUSE_SECONDS, LAST_PAUSE_SECONDS = 0.0002, 0.001      # entre un intento de escribir y el siguiente
 _MIGRATION_RE = re.compile(r"^(\d{3})_[a-z0-9_]+\.sql$")
 FK_OFF_MARKER = "-- foreign_keys: off"
 
@@ -252,21 +253,64 @@ def finder_path(db_path: str) -> str:
     return str(path.with_name(f"{path.stem}-finder{path.suffix}"))
 
 
+class BusyDatabaseError(sqlite3.OperationalError):
+    """Se ha esperado :data:`WAIT_SECONDS` para escribir y no ha llegado el turno: hay demasiado que escribir."""
+
+    sqlite_errorcode = sqlite3.SQLITE_BUSY
+
+
+_queues: dict[str, threading.Lock] = {}  # de cada archivo, los hilos de este proceso que esperan para escribir
+
+
 class Writer(sqlite3.Connection):
-    """Una conexión que mide lo que espera para escribir. SQLite deja escribir a uno solo cada vez, y ``sqlite3``
-    empieza la transacción con la primera escritura: aquí se empieza justo antes, aparte, y lo que tarda es la
-    espera."""
+    """Una conexión que espera su turno para escribir, y lo mide. SQLite deja escribir a uno solo cada vez, y
+    ``sqlite3`` empieza la transacción con la primera escritura: aquí se empieza justo antes, aparte, y lo que tarda es
+    la espera.
+
+    No se espera como lo hace SQLite, que duerme cada vez más (y en Windows, 15 ms como poco): con muchos a la vez, a
+    unos pocos no les llegaba el turno en segundos. Los hilos de este proceso van en orden y compite solo el primero."""
 
     file = ""                             # de qué archivo es, en las métricas
+    wait_seconds: float | None = None     # lo que espera; sin él, WAIT_SECONDS
+
+    def __init__(self, database: str, *args, **options):
+        super().__init__(database, *args, **options)
+        self._queue = _queues.setdefault(str(database), threading.Lock())
 
     def begin_to_write(self) -> None:
-        """Empieza a escribir (``BEGIN IMMEDIATE``): nadie más escribe hasta el ``commit``."""
+        """Empieza a escribir (``BEGIN IMMEDIATE``): nadie más escribe hasta el ``commit``. :class:`BusyDatabaseError`
+        si no llega el turno."""
         started = time.perf_counter()
         try:
-            sqlite3.Connection.execute(self, "BEGIN IMMEDIATE")
+            self._wait_turn(self.wait_seconds or WAIT_SECONDS)
         finally:
             metrics.inc("storageweb_db_wait_seconds_sum", time.perf_counter() - started, file=self.file)
             metrics.inc("storageweb_db_wait_seconds_count", file=self.file)
+
+    def _wait_turn(self, seconds: float) -> None:
+        limit = time.monotonic() + seconds
+        if not self._queue.acquire(timeout=seconds):
+            raise BusyDatabaseError("database is locked")
+        pause = FIRST_PAUSE_SECONDS
+        execute = super().execute
+        try:
+            execute("PRAGMA busy_timeout=0")
+            while True:
+                try:
+                    execute("BEGIN IMMEDIATE")
+                    return
+                except sqlite3.OperationalError as exc:
+                    # Con una consulta suya a medias que ya se ha quedado atrás (SNAPSHOT), esperar no sirve
+                    if exc.sqlite_errorcode & 0xFF != sqlite3.SQLITE_BUSY \
+                            or exc.sqlite_errorcode == sqlite3.SQLITE_BUSY_SNAPSHOT:
+                        raise
+                    if time.monotonic() >= limit:
+                        raise BusyDatabaseError(str(exc)) from exc
+                time.sleep(pause)
+                pause = min(pause * 2, LAST_PAUSE_SECONDS)
+        finally:
+            execute(f"PRAGMA busy_timeout={WAIT_SECONDS * 1000:.0f}")
+            self._queue.release()
 
     def begin_if_writes(self, sql: str) -> None:
         """Lo que hace ``sqlite3`` por su cuenta con las mismas cuatro órdenes, si no hay ya una transacción."""
@@ -637,13 +681,13 @@ def check_schema(conn: sqlite3.Connection) -> None:
 
 
 @contextmanager
-def _patient(conn: sqlite3.Connection):
+def _patient(conn: Writer):
     """Dentro se espera a otro proceso lo que dure su migración."""
-    conn.execute(f"PRAGMA busy_timeout={MIGRATING_SECONDS * 1000}")
+    conn.wait_seconds = MIGRATING_SECONDS
     try:
         yield
     finally:
-        conn.execute(f"PRAGMA busy_timeout={WAIT_SECONDS * 1000}")
+        conn.wait_seconds = None
 
 
 def _statements(sql: str):

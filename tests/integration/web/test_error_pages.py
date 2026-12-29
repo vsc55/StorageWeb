@@ -3,10 +3,12 @@ dibujo de cada código, los consejos, «Atrás» solo hacia una página de este 
 from __future__ import annotations
 
 import re
+from contextlib import closing
 
 from flask import abort
 
-from tests.helpers import add_user, login
+from storageweb.db import connection
+from tests.helpers import add_user, api_token, basic_auth, login, signed_in
 
 
 def _boom_app(make_app):
@@ -74,3 +76,21 @@ def test_without_a_session_in_the_sign_in_frame(make_app):
     html = app.test_client().get("/__boom/404").get_data(as_text=True)
     assert 'class="error-page"' not in html and "error-page-panel" in html and "error-page-hero" in html
     assert "Iniciar sesión" in html and "Volver al inicio" not in html
+
+
+def test_a_database_that_gives_no_turn_is_a_503(make_app, monkeypatch, home):
+    """Otro lleva demasiado escribiendo: no es un fallo, y a un programa se le dice cuándo volver."""
+    monkeypatch.setattr(connection, "WAIT_SECONDS", 0.05)
+    app = make_app()
+    client, token = signed_in(app, "ana")
+    (home / "nota.txt").write_text("hola")
+    api, drive = api_token(app), api_token(app, name="unidad")
+    with closing(connection.connect(app.config["SW"]["database"])) as other, connection.write_lock(other):
+        page = client.post("/delete/home/nota.txt", data={"_csrf": token}, headers={"Accept": "text/html"})
+        program = client.delete("/api/v1/files/home/nota.txt", headers={"Authorization": f"Bearer {api}"})
+        dav = app.test_client().delete("/dav/home/nota.txt", headers=basic_auth("ana", drive))
+    for answer in (page, program, dav):
+        assert answer.status_code == 503 and answer.headers["Retry-After"] == "5", answer.get_data(as_text=True)[:300]
+    assert "Demasiado que guardar a la vez" in page.get_data(as_text=True)
+    assert "Demasiado que guardar a la vez" in program.json["error"]
+    assert dav.mimetype == "text/plain" and (home / "nota.txt").exists()

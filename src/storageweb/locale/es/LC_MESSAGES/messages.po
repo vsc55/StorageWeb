@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-29 23:35+0100\n"
+"POT-Creation-Date: 2026-12-30 00:58+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: es\n"
@@ -14095,6 +14095,10 @@ msgid "If it keeps happening, tell the administrator when it happened: the serve
 msgstr ""
 "Si sigue pasando, dile al administrador cuándo ha ocurrido: el registro del servidor tiene los "
 "detalles."
+
+#: storageweb/web/errors.py
+msgid "Too much is being saved at once. Try again in a few seconds."
+msgstr "Demasiado que guardar a la vez. Vuelve a intentarlo en unos segundos."
 
 #: storageweb/web/errors.py storageweb/web/templates/admin/access/folder.html
 #: storageweb/web/templates/admin/locations/disk.html

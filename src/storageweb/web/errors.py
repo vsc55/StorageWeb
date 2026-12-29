@@ -6,10 +6,12 @@ from urllib.parse import urlsplit
 from flask import Flask, Response, g, jsonify, render_template, request
 from werkzeug.exceptions import BadGateway, HTTPException, ServiceUnavailable
 
+from .. import metrics
 from ..core.backends import BackendError, UnreachableError
 from ..core.files import LockedError
 from ..core.safe_paths import PathError
 from ..core.storage import RootNotFound
+from ..db.connection import BusyDatabaseError
 from ..i18n import _, _l
 from ..core.audit.details import detail_of
 
@@ -178,6 +180,13 @@ def register_error_handlers(app: Flask) -> None:
     @app.errorhandler(BackendError)
     def handle_storage_error(exc: BackendError):
         return handle_http_error(storage_failed(exc))
+
+    @app.errorhandler(BusyDatabaseError)
+    def handle_busy_database(exc: BusyDatabaseError):
+        app.logger.warning("The database was busy for too long: %s %s", request.method, request.endpoint)
+        metrics.inc("storageweb_no_room_total", kind="database")
+        return app.handle_http_exception(ServerBusy(
+            _("Too much is being saved at once. Try again in a few seconds."), retry_after=BUSY_RETRY_SECONDS))
 
     @app.errorhandler(LockedError)
     def handle_locked(exc: LockedError):

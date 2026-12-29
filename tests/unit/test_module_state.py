@@ -60,7 +60,7 @@ STATE = {
         "core/quota.py": "_lock _queue _running _workers",
         "core/throttle.py": "_ended", "core/workers.py": "JOBS SEARCHES",
         "core/slots.py": "LISTINGS SLOW _most_threads changed",
-        "core/preview/thumbnails.py": "_SLOTS", "db/connection.py": "_FINDER_LOCK",
+        "core/preview/thumbnails.py": "_SLOTS", "db/connection.py": "_FINDER_LOCK _queues",
         "web/transfers.py": "_lock _watched _watcher", "workload.py": "_changed _closing _paused _running",
     },
     "lo que hacen los demás se ve por core/processes.py": {
