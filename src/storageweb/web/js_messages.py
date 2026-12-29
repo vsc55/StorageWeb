@@ -6,7 +6,12 @@ al navegador el diccionario ``{texto_fuente: traducción}`` como JSON (``<script
 """
 from __future__ import annotations
 
-from ..i18n import N_, gettext
+import functools
+
+from jinja2.utils import htmlsafe_json_dumps
+from markupsafe import Markup
+
+from ..i18n import LOCALES, N_, get_locale, gettext, is_steady
 
 JS_MESSAGES = [
     # Almacenamiento externo → Conexión, las vistas por pasos, plegada y asistente (admin/location-conn.js)
@@ -515,3 +520,13 @@ JS_MESSAGES = [
 
 def catalog() -> dict[str, str]:
     return {message: gettext(message) for message in JS_MESSAGES}
+
+
+@functools.lru_cache(maxsize=len(LOCALES))
+def _written(_locale: str) -> Markup:
+    return htmlsafe_json_dumps(catalog())
+
+
+def catalog_json() -> Markup:
+    """El catálogo en JSON, listo para la página. Va en todas y es siempre el mismo: se escribe una vez por idioma."""
+    return _written(get_locale()) if is_steady() else htmlsafe_json_dumps(catalog())

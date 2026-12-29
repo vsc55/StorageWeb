@@ -279,7 +279,7 @@ No cambia la arquitectura. Va antes que nada porque más hilos o más procesos m
 | `[x]` | 2.4 `PROPFIND` no prepara textos que no usa | `core/storage/listing.py` | S | Un tercio menos con 10.000 archivos |
 | `[x]` | 2.5 Buscar ordena una sola vez lo que encuentra, desactivar un grupo es un solo paso y se quitan las consultas repetidas por fila | `db/repositories/finder_index.py`, `core/groups/`, `core/accounts/` | M | El número de consultas no crece con las filas |
 | `[x]` | 2.6 Avisar si los datos están en un disco de red, donde el modo WAL de SQLite no funciona | `core/diagnostics.py` | S | El aviso sale en el Resumen |
-| `[ ]` | 2.7 La página de una carpeta: con 100 archivos se sirven 13 por segundo, y la API, con los mismos datos, 67 | `web/views/files.py`, plantillas | M | Se sabe en qué se va el tiempo y se baja a la mitad |
+| `[x]` | 2.7 La página de una carpeta: con 100 archivos se sirven 13 por segundo, y la API, con los mismos datos, 67 | `web/views/files.py`, `web/templating.py`, plantillas | M | Se sabe en qué se va el tiempo y se baja a la mitad |
 
 **Cómo va quedando la fase 2** (medido en Windows, sin nada más en marcha):
 
@@ -291,6 +291,7 @@ No cambia la arquitectura. Va antes que nada porque más hilos o más procesos m
 - **2.5, los índices parciales:** SQLite solo usa un índice con `WHERE storage_id != ''` si la consulta repite esa condición. Sin ella, cada archivo nuevo recorría su sitio entero: en 12 segundos la tarea indexa ahora 21.260 archivos en vez de 6.460. Las copias de un archivo, que se piden al abrir cada carpeta, se buscan por su huella: de 158 a 0,2 ms con 100.000 archivos. Lo que queda al indexar es, casi la mitad, pedir a Windows el id de cada archivo, que hace falta para reconocer los que se mueven.
 - **2.5, por persona:** *Personas*, *Enlaces* y las subidas a medias hacen las mismas consultas haya la gente que haya, y lo vigila `test_queries_per_row.py`. Activar o desactivar un grupo se confirma una vez, entero o nada. Se deja la última actividad de cada carpeta compartida: es una consulta por carpeta, por su índice.
 - **2.6:** en Linux lo dice `/proc/self/mountinfo` (NFS, SMB, SSHFS, las carpetas de Windows dentro de WSL o Docker Desktop…) y en Windows, el tipo de unidad. Se avisa y se arranca igual: no se cambia de modo por su cuenta.
+- **2.7:** dos tercios del tiempo se iban en pintar las filas: 15 textos y 5 direcciones por archivo, casi todos iguales. Lo que no cambia se prepara antes del bucle, cada dirección se pide una vez (`files._row_urls`) y traducir un texto en una plantilla ya no pasa por cuatro funciones de Jinja. También se guardan los textos del JavaScript y las direcciones de `static/`, que van en todas las páginas. Con 100 archivos, de 108 a 54 ms; a un administrador, de 122 a 67. El HTML es el mismo: se comparó en 640 combinaciones de permisos, cuarentena, papelera y columnas. La API sigue siendo más rápida (11 ms), porque no pinta nada.
 
 ### Fase 3. Transferencias e hilos
 

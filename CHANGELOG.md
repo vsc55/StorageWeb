@@ -33,6 +33,7 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 - **Parar o actualizar StorageWeb ya no corta lo que está en marcha.** Deja de aceptar conexiones, cancela lo que hay en segundo plano y espera hasta 7 segundos a lo demás ([`server.stop_seconds`](https://vsc55.github.io/StorageWeb/referencia/configuracion/)). Antes, en Linux y en Docker, se cortaba al momento.
 - **Restaurar una copia espera a que nadie esté escribiendo.** Cancela las tareas en segundo plano y, si algo sigue en marcha a los 30 segundos, no toca nada y lo dice.
 - **Nadie espera a que se llene el índice de *Buscar*.** Está en su propio archivo, `storageweb-finder.db`, junto a la base de datos: guardar, entrar o compartir ya no se ponen a la cola detrás de él. Al actualizar pasa allí solo, con sus huellas, y va también en las copias de seguridad.
+- **Las páginas se preparan antes**, sobre todo la de una carpeta: con 100 archivos, en la mitad de tiempo.
 - **Cada petición empieza antes.** La conexión con la base de datos se reutiliza en vez de abrirse cada vez: unos 5 ms menos.
 - **La unidad de red lista las carpetas grandes en la mitad de tiempo.**
 - **El índice de *Buscar* se llena tres veces más deprisa**. Con muchos archivos, tampoco se frena al pasar por los últimos resultados ni al enseñar la columna *Copias* de una carpeta.

@@ -81,6 +81,32 @@ def _thumbable(name: str) -> bool:
     return thumbnails.can_thumb(name, settings()["preview"])
 
 
+# Lo que se puede hacer con una fila del explorador y su ruta de este blueprint
+_ROW_ENDPOINTS = {"browse": "browse", "download": "download", "view": "view", "thumbnail": "thumbnail",
+                  "zip": "zip_folder", "rename": "rename", "release": "release", "delete": "delete"}
+
+
+def _row_urls(root: dict, entries: list[dict], perms: frozenset[str], blocked, can_analyze: bool) -> dict[str, dict]:
+    """Las direcciones de cada fila del explorador, por su ruta: ``""`` si no se puede (sin permiso, no se ve o está
+    en cuarentena; un administrador que puede analizarla sí la descarga). En una carpeta solo cambia el final, así que
+    cada dirección se pide una vez y no una por fila."""
+    base = {key: url_for(f"files.{endpoint}", address=root["address"], path="-")[:-1]
+            for key, endpoint in _ROW_ENDPOINTS.items()}
+    write = current_app.url_map.converters["path"](current_app.url_map).to_url          # como escribe url_for una ruta
+    can_download, out = "download" in perms, {}
+    for e in entries:
+        rel, name, is_dir, is_blocked = e["rel"], e["name"], e["is_dir"], e["rel"] in (blocked or ())
+        tail = write(rel)
+        can = {"browse": is_dir, "download": not is_dir and can_download and (not is_blocked or can_analyze),
+               "view": can_download and not is_blocked and _viewable(name),
+               "thumbnail": not is_dir and can_download and not is_blocked and _thumbable(name),
+               "zip": can_download and not is_blocked}
+        out[rel] = {key: start + tail if can.get(key, True) else "" for key, start in base.items()}
+        if out[rel]["thumbnail"]:
+            out[rel]["thumbnail"] += f"?v={int(e['mtime'] or 0)}"
+    return out
+
+
 def _back(root: dict, rel: str):
     return redirect(url_for("files.browse", address=root["address"], path=rel))
 
@@ -216,12 +242,13 @@ def browse(address, path):
         _with_copies(r, facts)
     from ...core import integrity  # noqa: PLC0415
     locks_of = locks.in_folder(get_db(), r, rel)
-    rows = {"root": r, "rows": shown, "perms": _perms(r), "viewable": _viewable, "facts": facts,
-            "blocked": integrity.blocked(get_db(), settings(), r, [e["rel"] for e in shown if not e["is_dir"]]),
-            "can_analyze": integrity.can_analyze(settings(), g.user),
+    perms, can_analyze = _perms(r), integrity.can_analyze(settings(), g.user)
+    blocked = integrity.blocked(get_db(), settings(), r, [e["rel"] for e in shown if not e["is_dir"]])
+    rows = {"root": r, "rows": shown, "perms": perms, "facts": facts, "blocked": blocked, "can_analyze": can_analyze,
+            "urls": _row_urls(r, shown, perms, blocked, can_analyze),
             "in_use": {e["rel"]: _in_use(held) for e in shown if (held := locks_of(e["rel"]))},
             "columns": layout["visible_columns"],
-            "thumbable": _thumbable, "favorite_keys": favorite_keys,
+            "favorite_keys": favorite_keys,
             "focus": request.args.get("focus", ""),
             "recent_after": time.time() - settings()["storage"]["recent_hours"] * 3600
                             if settings()["storage"]["recent_hours"] else None,
@@ -241,7 +268,7 @@ def browse(address, path):
     vscode_sync = vscode_link("sync", root_key=r["key"], path=rel) if settings()["security"].get("webdav_enabled", True) else ""
     about_url = url_for("files.search_about", address=r["address"]) if finder_dups.available(settings()) else ""
     return render_template("files/browse.html", roots=storage.available_roots(g.user, settings()), vscode_sync=vscode_sync,
-                           about_url=about_url,
+                           about_url=about_url, viewable=_viewable,
                            rel=rel, crumbs=storage.breadcrumbs(rel), entries=entries,
                            listing=listing, **rows,
                            tree=storage.folder_tree(r, rel, settings()["storage"]["show_dotfiles"], hidden, entries),
