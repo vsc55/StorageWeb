@@ -115,6 +115,8 @@ class S3Backend(ObjectStoreBackend):
                               # algo, y ahí se ve si no conecta
                               connect_timeout=silence if kind == waits.WRITE else limits.connect_seconds,
                               retries={"mode": "standard", "total_max_attempts": limits.attempts}))
+            if waits.UNSENT_OPTION:             # botocore no tiene un ajuste para esto; es la lista que da a urllib3
+                client._endpoint.http_session._socket_options.append(waits.UNSENT_OPTION)
             client.meta.events.register("before-send.s3", waits.go_on)
             if kind != waits.WRITE:
                 client.meta.events.register_first("needs-retry.s3", _not_after_silence)

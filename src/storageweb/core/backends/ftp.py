@@ -404,7 +404,13 @@ class FTPBackend(RemoteBackend):
 
     def _send(self, local: Path, rel: str) -> None:
         with self.client.session() as ftp, open(local, "rb") as src:
-            ftp.storbinary(f"STOR {self._p(rel)}", src, blocksize=256 * 1024)
+            ftp.voidcmd("TYPE I")               # lo de ``storbinary``, que no deja tocar la conexión de datos
+            with waits.tell_when_sent(ftp.transfercmd(f"STOR {self._p(rel)}")) as data:
+                while chunk := src.read(256 * 1024):
+                    data.sendall(chunk)
+                if isinstance(data, ssl.SSLSocket):
+                    data.unwrap()
+            ftp.voidresp()
 
     def ensure_root(self, is_home: bool = False) -> None:
         with self.client.session() as ftp:

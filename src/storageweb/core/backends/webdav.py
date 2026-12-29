@@ -138,7 +138,7 @@ class _Connection:
         except BaseException:
             conn.close()
             raise
-        conn.sock.settimeout(self.seconds)
+        waits.tell_when_sent(conn.sock).settimeout(self.seconds)
         return conn
 
     def getresponse(self) -> http.client.HTTPResponse:

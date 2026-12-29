@@ -13,6 +13,8 @@ escribir un archivo, que tardan lo que tarden, ni en segundo plano: una carpeta 
 """
 from __future__ import annotations
 
+import socket
+import sys
 import threading
 import time
 from collections.abc import Callable, Iterator
@@ -23,6 +25,10 @@ if TYPE_CHECKING:
     from .base import Limits
 
 QUERY, READ, WRITE = "query", "read", "write"
+# Lo que el sistema puede tener escrito y sin mandar todavía. Linux guarda varios megas: por una línea lenta, StorageWeb
+# creería que ya ha mandado el archivo y contaría como silencio lo que aún está saliendo. Es ``TCP_NOTSENT_LOWAT``, que
+# no todos los Python traen con su nombre. Windows no lo tiene, y guarda poco
+UNSENT_OPTION = (socket.IPPROTO_TCP, 25, 128 * 1024) if sys.platform == "linux" else None
 
 
 class _Now(threading.local):
@@ -76,6 +82,13 @@ def seconds(limits: Limits) -> float:
     go_on()
     wait = silence(limits, _now.kind)
     return wait if _now.until is None else min(wait, max(_now.until - time.monotonic(), 0.1))
+
+
+def tell_when_sent(sock: socket.socket) -> socket.socket:
+    """Que escribir en ``sock`` espere a que salga lo de antes (:data:`UNSENT_OPTION`). No lo hace más lento."""
+    if UNSENT_OPTION:
+        sock.setsockopt(*UNSENT_OPTION)
+    return sock
 
 
 class ByKind:

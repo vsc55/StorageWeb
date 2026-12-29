@@ -71,6 +71,7 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 - **Con la base de datos en una carpeta de red que no sabe bloquear archivos** (SMB, en Linux) StorageWeb no arranca y [dice por qué](https://vsc55.github.io/StorageWeb/referencia/rutas/#la-base-de-datos-en-un-disco-del-servidor). Antes acababa en un error de SQLite.
 - **En un S3 como SeaweedFS ya se pueden mover y borrar carpetas** sin que se queden a medias en el sitio de antes.
 - En Linux, una ubicación SMB que corta la conexión se dice como tal y se vuelve a conectar, en vez de dar un error sin explicar.
+- **Guardar un archivo grande por una línea lenta ya no se corta en Linux** en ubicaciones WebDAV, S3, FTP y SFTP: el sistema se quedaba con varios megas sin mandar y parecía que la ubicación no contestaba.
 - Los avisos de *Buscar* y de *Integridad* vuelven a verse como tales, y no como un texto más.
 - El `.rpm` y el `.deb` no llevaban todas las dependencias para Python 3.9 y 3.10, y al instalarse las descargaban de PyPI. Ahora, si falta alguna, el paquete no llega a construirse.
 

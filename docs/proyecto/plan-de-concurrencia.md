@@ -392,6 +392,7 @@ Según el [ADR 0029](../arquitectura/decisiones/0029-limites-de-las-ubicaciones-
   | Azure | 323 s | 65 s |
 
   S3 y Azure lo intentaban dos veces (lo cambia la 4.8). El tiempo es del silencio, no del total: en las pruebas, un archivo que tarda más que el máximo pero no deja de avanzar llega entero, al subirlo y al bajarlo.
+- **4.8, en Linux:** el sistema se queda con hasta 4 MB escritos y sin mandar. Por una línea lenta, StorageWeb creía haber terminado y contaba como silencio lo que aún salía. Con `TCP_NOTSENT_LOWAT` escribir espera a que salga lo anterior: en la prueba, la espera del final baja de 3,3 a 0,3 s, y guardar no tarda más. Azure no lo necesita: manda trozos de 1 MB.
 - **4.8:** cuánto se espera depende de lo que se pide (`core/backends/waits.py`), con un ajuste para cada cosa, en general y por ubicación:
 
   | Tiempo | De serie | Para qué |

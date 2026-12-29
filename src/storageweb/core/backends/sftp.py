@@ -95,8 +95,8 @@ class SFTPSession:
         loc, pk = self.location, self.paramiko
         limits = limits_of(loc)
         # Dándole la dirección, paramiko conecta sin tiempo máximo
-        transport = pk.Transport(socket.create_connection((loc["host"], int(loc.get("port") or 22)),
-                                                          limits.connect_seconds))
+        transport = pk.Transport(waits.tell_when_sent(
+            socket.create_connection((loc["host"], int(loc.get("port") or 22)), limits.connect_seconds)))
         try:
             return self._log_in(transport, waits.seconds(limits))
         except BaseException:

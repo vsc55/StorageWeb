@@ -310,10 +310,9 @@ class FakeFTP:
             raise ftplib.error_perm("550 Cannot create a file when that file already exists.")
         os.replace(source, self._p(dst))
 
-    def storbinary(self, cmd, fp, blocksize=8192):
-        self._p(cmd[5:]).write_bytes(fp.read())
-
     def transfercmd(self, cmd, rest=None):
+        if cmd.startswith("STOR "):
+            return FakeUpload(self._p(cmd[5:]), "wb")
         fh = open(self._need(cmd[5:]), "rb")
         fh.seek(rest or 0)
         sock = type("Sock", (), {})()
@@ -327,6 +326,14 @@ class FakeFTP:
             self.sock.close()
             self.other_end.close()
             self.sock = None
+
+
+class FakeUpload(io.FileIO):
+    """La conexión de datos por la que se guarda un archivo."""
+    sendall = io.FileIO.write
+
+    def setsockopt(self, *_option):
+        pass
 
 
 # --------------------------------------------------------------------------- WebDAV
