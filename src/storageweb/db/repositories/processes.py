@@ -1,5 +1,5 @@
 """Repositorio de lo que un proceso ve de los demás (``processes``, ``background_work``, ``search_results``,
-``change_marks``, ``process_turns`` y ``shown_values``): su única puerta es core/processes.
+``change_marks``, ``process_turns``, ``shown_values`` y ``process_counters``): su única puerta es core/processes.
 Están en su propio archivo (``db/shared.py``), y ``conn`` es de él."""
 from __future__ import annotations
 
@@ -20,9 +20,17 @@ def join(conn: Connection, process_id: str, os_pid: int) -> None:
 
 
 def leave(conn: Connection, process_id: str) -> None:
-    """Un proceso que ya no está, con lo que hacía."""
-    conn.execute("DELETE FROM processes WHERE id = ?", (process_id,))
-    conn.commit()
+    """Un proceso que ya no está, con lo que hacía. Lo que llevaba contado se queda: un contador nunca baja."""
+    stamp, values = touched_sql()
+    with write_lock(conn):
+        conn.execute(f"""INSERT INTO process_counters (name, labels, process_id, value)
+                         SELECT name, labels, '', value FROM process_counters WHERE process_id = ?
+                         ON CONFLICT (name, labels, process_id)
+                         DO UPDATE SET value = value + excluded.value, {stamp}""",
+                     (process_id, *values))
+        conn.execute("DELETE FROM process_counters WHERE process_id = ?", (process_id,))
+        conn.execute("DELETE FROM processes WHERE id = ?", (process_id,))
+        conn.commit()
 
 
 def pause(conn: Connection, process_id: str, on: bool) -> None:
@@ -141,6 +149,35 @@ def latest_mark(conn: Connection, watch_ids: list[str]) -> int:
 def delete_marks(conn: Connection, before: str) -> None:
     conn.execute("DELETE FROM change_marks WHERE created_at < ?", (before,))
     conn.commit()
+
+
+# --- lo que se cuenta y lo que hay ocupado, para las métricas
+
+def save_counters(conn: Connection, process_id: str, rows: list[tuple[str, str, float]]) -> None:
+    """``rows``: ``(métrica, etiquetas, lo que lleva este proceso)``."""
+    stamp, values = touched_sql()
+    conn.executemany(f"""INSERT INTO process_counters (name, labels, process_id, value) VALUES (?, ?, ?, ?)
+                         ON CONFLICT (name, labels, process_id) DO UPDATE SET value = excluded.value, {stamp}""",
+                     [(name, labels, process_id, value, *values) for name, labels, value in rows])
+    conn.commit()
+
+
+def counters(conn: Connection) -> list:
+    """Cada uno, con lo que suman todos."""
+    return conn.execute("""SELECT name, labels, SUM(value) AS value FROM process_counters
+                           GROUP BY name, labels""").fetchall()
+
+
+def save_in_use(conn: Connection, process_id: str, value: str) -> None:
+    stamp, values = touched_sql()
+    conn.execute(f"UPDATE processes SET in_use = ?, {stamp} WHERE id = ?", (value, *values, process_id))
+    conn.commit()
+
+
+def in_use(conn: Connection, but: str) -> list[str]:
+    """Lo de los demás procesos."""
+    return [row["in_use"] for row in conn.execute("SELECT in_use FROM processes WHERE id <> ? ORDER BY created_at, id",
+                                                  (but,))]
 
 
 # --- los turnos y lo que se enseña

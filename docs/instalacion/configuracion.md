@@ -99,6 +99,26 @@ y en `config.json`, lo mismo: un proveedor con su `uid` y solo los campos que se
 
 `settings_profile` (o `STORAGEWEB_SETTINGS_PROFILE`) elige el **perfil** de ajustes web que usa la instancia. De forma predeterminada es `default`. Varias instancias pueden compartir base de datos con ajustes distintos, igual que si cada una tuviera su `config.json`: por ejemplo, una de pruebas y otra de producción. Lo demás de la base de datos (usuarios, grupos, sesiones, auditoría) es común. `settings-reset` solo descarta el perfil de la instancia. *Sistema → Información* muestra el perfil activo, los demás perfiles de la base de datos y quién y cuándo cambió cada ajuste. Si las instancias comparten base de datos, que compartan también la [clave de cifrado](../administracion/seguridad/secretos.md) (`STORAGEWEB_ENCRYPTION_KEY` o el mismo `encryption.key`): al restaurar una copia se vuelven a cifrar los secretos de todos los perfiles con la clave de quien restaura.
 
+## Varios procesos
+
+De serie, StorageWeb atiende todas las peticiones en un proceso, que aprovecha poco más de un procesador. Si la usa mucha gente a la vez y el servidor tiene procesadores libres, pon más:
+
+```json
+{"server": {"processes": 4}}
+```
+
+o `STORAGEWEB_SERVER__PROCESSES=4`, y reinicia StorageWeb. Vale igual en Linux, en Docker y en el servicio de Windows.
+
+- **Cuántos:** como mucho, tantos como procesadores. Empieza por la mitad.
+- **Memoria:** unos 120 MB por cada uno.
+- **Qué mejora:** abrir carpetas, la unidad de red, la API y la extensión de VS Code con muchas personas a la vez. Con cuatro, en lo medido, el triple por segundo. Lo que depende del disco o de la red mejora menos, sobre todo si el disco es lento, y una persona sola no lo nota.
+- **`server.threads` y las 100 conexiones** son de cada proceso. Los demás límites (trabajos, búsquedas, intentos de inicio de sesión, lo que se le pide a cada ubicación, las cuotas) son de todos juntos.
+- **Si uno se cae**, los demás siguen y se arranca otro en su sitio. Lo que estaba atendiendo se corta: una subida o una descarga se reanuda, y un trabajo hay que pedirlo otra vez.
+- **Hace falta un disco del servidor** para la [base de datos](../referencia/rutas.md#la-base-de-datos-en-un-disco-del-servidor).
+- **Una sola instalación con varios procesos por base de datos.** Si dos servicios la comparten (con [perfiles](#varias-configuraciones-en-una-base-de-datos) distintos), pon más de uno en uno solo de ellos.
+
+*Sistema → Información* dice cuántos hay, y las [métricas](../administracion/sistema/monitorizacion.md), lo que gasta cada uno.
+
 ## Dónde se busca `config.json`
 
 Por este orden:

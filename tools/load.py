@@ -20,6 +20,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import base64
+import contextlib
 import dataclasses
 import json
 import multiprocessing
@@ -249,12 +250,12 @@ def process_usage(pid: int) -> tuple[int, float] | None:
         kernel.CloseHandle(wintypes.HANDLE(handle))
 
 
-def temp_usage(folder: Path, pid: int) -> int:
+def temp_usage(folder: Path, pids: list[int]) -> int:
     """Los bytes que hay en la carpeta temporal del servidor. En Linux los suyos no tienen nombre: se miran por sus
     descriptores."""
     if sys.platform.startswith("linux"):
         total = 0
-        for item in Path(f"/proc/{pid}/fd").iterdir():
+        for item in (each for pid in pids for each in Path(f"/proc/{pid}/fd").iterdir()):
             try:
                 if "(deleted)" in os.readlink(item):
                     total += item.stat().st_size
@@ -281,19 +282,24 @@ class Sampler:
     def __enter__(self):
         self.started = time.perf_counter()
         if self.server is not None:
-            now = process_usage(self.server.pid)
+            now = self._usage()
             self.memory_before, self.cpu_before = now if now else (0, 0.0)
             self.thread = threading.Thread(target=self._loop, daemon=True)
             self.thread.start()
         return self
 
+    def _usage(self) -> tuple[int, float] | None:
+        """Lo de todos los procesos del servidor juntos."""
+        found = [used for pid in self.server.pids if (used := process_usage(pid))]
+        return (sum(memory for memory, _cpu in found), sum(cpu for _memory, cpu in found)) if found else None
+
     def _loop(self):
         while not self.stop.wait(.05):
-            now = process_usage(self.server.pid)
+            now = self._usage()
             if now:
                 self.memory_peak = max(self.memory_peak, now[0])
                 self.cpu = now[1] - self.cpu_before
-            self.temp_peak = max(self.temp_peak, temp_usage(self.server.temp, self.server.pid))
+            self.temp_peak = max(self.temp_peak, temp_usage(self.server.temp, self.server.pids))
 
     def __exit__(self, *_exc):
         self.seconds = time.perf_counter() - self.started
@@ -305,9 +311,10 @@ class Sampler:
 # --------------------------------------------------------------------------- el servidor de prueba y los datos
 
 class Server:
-    """Un StorageWeb aparte, con su carpeta temporal y una persona (``load``) que administra."""
+    """Un StorageWeb aparte, con su carpeta temporal y una persona (``load``) que administra. ``settings``: lo que
+    cambia de su ``config.json`` (también lo usa ``tools/linux/check.py``)."""
 
-    def __init__(self, args):
+    def __init__(self, args, settings: dict | None = None):
         self.base = Path(tempfile.mkdtemp(prefix="storageweb-load-"))
         self.temp = self.base / "temp"
         self.home = self.base / "homes" / "load"
@@ -318,10 +325,13 @@ class Server:
             port = probe.getsockname()[1]
         self.url = f"http://127.0.0.1:{port}"
         config = self.base / "config.json"
-        config.write_text(json.dumps({
-            "server": {"host": "127.0.0.1", "port": port, "behind_proxy": False, "threads": args.threads},
-            "data_dir": str(self.base / "data"), "session": {"cookie_secure": False},
-            "storage": {"home_template": (self.base / "homes").as_posix() + "/{username}"}}), encoding="utf-8")
+        own = {"server": {"host": "127.0.0.1", "port": port, "behind_proxy": False, "threads": args.threads,
+                          "processes": args.processes},
+               "data_dir": str(self.base / "data"), "session": {"cookie_secure": False},
+               "storage": {"home_template": (self.base / "homes").as_posix() + "/{username}"}}
+        for key, value in (settings or {}).items():
+            own[key] = {**own.get(key, {}), **value} if isinstance(value, dict) else value
+        config.write_text(json.dumps(own), encoding="utf-8")
         source = Path(args.source).resolve() / "src"
         env = {**os.environ, "PYTHONPATH": str(source), "TMP": str(self.temp), "TEMP": str(self.temp),
                "TMPDIR": str(self.temp)}
@@ -354,11 +364,33 @@ class Server:
                 break
             except OSError:
                 time.sleep(.1)
-        self.pid = int((self.base / "pid").read_text(encoding="ascii"))
+        self.pids = [int((self.base / "pid").read_text(encoding="ascii"))]
+        if args.processes > 1:
+            self._wait_for_all(args.processes)
+
+    def _wait_for_all(self, count: int) -> None:
+        """Con varios procesos, espera a que atiendan todos y apunta cuáles son."""
+        import sqlite3
+        own = []
+        for _i in range(600):
+            try:
+                with contextlib.closing(sqlite3.connect(self.base / "data" / "storageweb-shared.db")) as conn:
+                    own = [pid for (pid,) in conn.execute("SELECT os_pid FROM processes")]
+            except sqlite3.Error:
+                pass
+            if len(own) == count:
+                self.pids += own
+                return
+            time.sleep(.1)
+        raise SystemExit(f"Solo han arrancado {len(own)} de {count} procesos.")
 
     def close(self) -> None:
         self.process.terminate()
         self.process.wait(20)
+        for _i in range(200):                    # en Windows los demás se dan cuenta después
+            if not any(process_usage(pid) for pid in self.pids[1:]):
+                break
+            time.sleep(.1)
         self.log.close()
         errors = (self.base / "server.log").read_text(encoding="utf-8", errors="replace").count("Traceback")
         if errors:
@@ -501,6 +533,7 @@ def environment(args) -> dict:
     return {"system": platform.platform(), "processor": platform.processor(), "cores": os.cpu_count(),
             "python": platform.python_version(), "commit": commit.stdout.strip() if not args.url else "",
             "server": "propio" if not args.url else "ya instalado", "threads": args.threads if not args.url else None,
+            "processes": args.processes if not args.url else None,
             "entries": args.entries, "large_mb": args.large_mb, "seconds": args.seconds, "slow": args.slow}
 
 
@@ -514,6 +547,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--slow", type=int, default=20, help="descargas lentas de fondo (escenario slow)")
     parser.add_argument("--timeout", type=float, default=30, help="segundos que espera cada cliente")
     parser.add_argument("--threads", type=int, default=8, help="hilos del servidor propio (server.threads)")
+    parser.add_argument("--processes", type=int, default=1, help="procesos del servidor propio (server.processes)")
     parser.add_argument("--source", default=str(ROOT), help="árbol del que se arranca el servidor propio")
     parser.add_argument("--url", help="un servidor ya instalado, en vez de uno propio")
     parser.add_argument("--user", help="con --url, la persona (su token, en LOAD_TOKEN)")

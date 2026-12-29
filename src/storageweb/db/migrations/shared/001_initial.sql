@@ -5,6 +5,7 @@ CREATE TABLE processes (
     os_pid       INTEGER NOT NULL,
     is_restoring INTEGER NOT NULL DEFAULT 0,
     is_paused    INTEGER NOT NULL DEFAULT 0,
+    in_use       TEXT NOT NULL DEFAULT '{}',
     created_at   TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%S+00:00', 'now')),
     updated_at   TEXT
 );
@@ -35,6 +36,15 @@ CREATE TABLE search_results (
 ) WITHOUT ROWID;
 
 -- change_marks: lo que ha cambiado, para las páginas que se ponen al día solas. Cada cambio da un id nuevo y mayor.
+CREATE TABLE process_counters (
+    name       TEXT NOT NULL,
+    labels     TEXT NOT NULL,
+    process_id TEXT NOT NULL,
+    value      REAL NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%S+00:00', 'now')),
+    updated_at TEXT,
+    PRIMARY KEY (name, labels, process_id)
+) WITHOUT ROWID;
 CREATE TABLE change_marks (
     id         INTEGER PRIMARY KEY AUTOINCREMENT,
     watch_id   TEXT NOT NULL UNIQUE,

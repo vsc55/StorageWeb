@@ -24,6 +24,7 @@ Dentro de `data_dir`, igual en todas las instalaciones:
 |---|---|---|
 | `storageweb.db` | La base de datos (se puede mover con `database`) | Sí |
 | `storageweb-finder.db` | El [índice de *Buscar*](../administracion/sistema/buscador.md) y las huellas de *Integridad*. Siempre junto a la base de datos y con su nombre: si `database` es `/datos/web.db`, `/datos/web-finder.db` | Sí |
+| `storageweb-shared.db` | Solo con [varios procesos](../instalacion/configuracion.md#varios-procesos): lo que se cuentan entre ellos. Se hace de nuevo en cada arranque | No |
 | `secret_key` | La clave que firma las sesiones, si no se fija en `config.json` | Sí |
 | `encryption.key` | La [clave que cifra los secretos](../administracion/seguridad/secretos.md), si no se fija en `STORAGEWEB_ENCRYPTION_KEY` | Sí |
 | `backups/` | Las copias. Cada una lleva al lado su `<copia>.tar.gz.json`, con sus metadatos | — |

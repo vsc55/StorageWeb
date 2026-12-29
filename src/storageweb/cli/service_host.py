@@ -6,7 +6,8 @@ proceso, y solo el proceso que arrancó el Administrador puede hablar con él) c
 añade las rutas del venv y llama a :func:`run`.
 
 :class:`Runner` (Waitress que se para desde otro hilo) no depende de Windows y se prueba en cualquier
-sistema; lo de ``ctypes`` solo se carga dentro de :func:`run`.
+sistema; lo de ``ctypes`` solo se carga dentro de :func:`run`. Con ``server.processes`` mayor que 1 hace lo mismo
+``supervisor.Supervisor``, que tiene la misma forma (:func:`make_runner`).
 """
 from __future__ import annotations
 
@@ -47,7 +48,7 @@ class Runner:
     def start(self) -> bool:
         """Crea la aplicación y el servidor (escuchando ya). False si antes se pidió parar."""
         from .. import create_app
-        from .server import close_all, create_waitress
+        from .server import close_all, create_waitress, port_of
 
         from ..web.background import start_scheduler
 
@@ -60,7 +61,7 @@ class Runner:
             self.server, self.app = server, app
         start_scheduler(app)                 # las tareas de mantenimiento, a su hora (web/background.py)
         srv = app.config["SW"]["server"]
-        log.info("StorageWeb service listening on http://%s:%s (config: %s)", srv["host"], server.effective_port,
+        log.info("StorageWeb service listening on http://%s:%s (config: %s)", srv["host"], port_of(server),
                  app.config["SW"]["_config_path"])
         return True
 
@@ -85,6 +86,18 @@ class Runner:
     def stop_seconds(self) -> float:
         """Lo que puede tardar en parar."""
         return self.app.config["SW"]["server"]["stop_seconds"] if self.app is not None else 0
+
+
+def make_runner(config_path: str | None):
+    """Lo que sirve: un solo proceso, o quien arranca varios. Lo que escriban va al registro del servicio."""
+    from ..settings import load_config
+    from .supervisor import Supervisor
+
+    try:
+        count = load_config(config_path)["server"]["processes"]
+    except Exception:  # noqa: BLE001 — lo dirá al arrancar, que es cuando se puede contar
+        count = 1
+    return Supervisor(config_path, count, records=logging.getLogger().handlers) if count > 1 else Runner(config_path)
 
 
 def log_path(config_path: str | None) -> Path:
@@ -138,7 +151,7 @@ def run(name: str, config_path: str | None) -> int:
     advapi32.SetServiceStatus.restype = wintypes.BOOL
 
     path = _setup_logging(config_path)
-    runner = Runner(config_path)
+    runner = make_runner(config_path)
     state = {"handle": None, "checkpoint": 0}
 
     def report(current: int, *, wait_hint: int = 0, exit_code: int = NO_ERROR, specific: int = 0) -> None:

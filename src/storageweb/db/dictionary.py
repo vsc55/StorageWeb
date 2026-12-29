@@ -338,6 +338,7 @@ TABLES: dict[str, Table] = {
         "os_pid": "Su número en el sistema operativo.",
         "is_restoring": "`1` = está restaurando una copia.",
         "is_paused": "`1` = ha parado mientras otro restaura una copia.",
+        "in_use": "Lo que tiene ocupado y lo que gasta, en JSON, para las métricas.",
     }, "Mientras sirve."),
     "background_work": Table("processes", "Los trabajos en segundo plano y las búsquedas de cada proceso, para "
                                           "seguirlos y cancelarlos desde otro.", {
@@ -354,6 +355,12 @@ TABLES: dict[str, Table] = {
         "position": "En qué orden se encontró, desde 0.",
         "value": "El archivo o la carpeta, en JSON.",
     }, "Lo que dura su búsqueda."),
+    "process_counters": Table("processes", "Los contadores de las métricas de cada proceso, para sumarlos.", {
+        "name": "La métrica.",
+        "labels": "Sus etiquetas, en JSON.",
+        "process_id": "De qué proceso es. Vacío = lo que sumaron los que ya no están.",
+        "value": "Lo que lleva contado.",
+    }, "Hasta volver a arrancar."),
     "change_marks": Table("processes", "Lo que ha cambiado, para las páginas que se ponen al día solas.", {
         "id": "Crece con cada cambio: la versión de una página es el mayor de lo que mira.",
         "watch_id": "Lo que ha cambiado (una carpeta, la papelera…), como resumen: no dice cuál es.",

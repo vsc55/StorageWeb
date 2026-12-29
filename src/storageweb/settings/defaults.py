@@ -135,6 +135,8 @@ DEFAULTS: dict = {
     "server": {
         "host": "127.0.0.1",
         "port": 8080,
+        # Los procesos que atienden peticiones; con más de uno, cada uno con sus hilos (cli/supervisor.py)
+        "processes": 1,
         "threads": 8,
         # Cuántos de esos hilos puede ocupar a la vez lo que tarda (los ZIP y las ubicaciones remotas); 0 = la mitad
         "slow_threads": 0,

@@ -10,7 +10,10 @@ la base de datos (``db/shared.py``):
 - **Lo que solo puede hacer uno a la vez** (``claims.py``): guardar en un sitio, cada tarea de mantenimiento.
 - **Quién hace las tareas y envía las notificaciones** (:func:`has_turn`): uno, con un turno que caduca.
 - La cuenta de las cuotas (``quota_ledger.py``) y lo que se escribe, para el índice (``finder/index.py``).
+- **Las métricas**: lo que ha contado cada uno, que se suma, y lo que tiene ocupado (:func:`report_in_use`).
 - **La restauración de una copia**: el que restaura lo dice y no empieza hasta que los demás han parado.
+
+Quien los arranca, los vigila y los para es ``cli/supervisor.py``.
 
 Lo que se pregunta puede tener el retraso de una vuelta."""
 from __future__ import annotations
@@ -27,7 +30,7 @@ from contextlib import AbstractContextManager, contextmanager
 from dataclasses import dataclass, field
 from sqlite3 import Connection
 
-from .. import changes, workload
+from .. import changes, metrics, workload
 from ..clock import iso_in
 from ..db.repositories import processes as repo
 from ..db.shared import SharedFile
@@ -40,21 +43,27 @@ MARKS_KEPT_SECONDS = 86400           # una página abierta de antes se pone al d
 TIDY_SECONDS = 600
 TURN_LASTS_SECONDS = 15.0            # sin renovarlo en este tiempo, el turno pasa a otro
 
-_count = 1
+_count = _number = 1
 _shared: SharedFile | None = None
 _service = ""                        # el arranque de todos: las versiones de antes no valen
 _tidied_mono = 0.0
 _turns: dict[str, float] = {}         # los turnos de este proceso, y cuándo se renovaron
 _later: deque[Callable[[], None]] = deque()      # lo que falta por devolver (:func:`surely`)
+_counted: metrics.Counted = {}       # lo último que se escribió de los contadores de este proceso
+_in_use: Callable[[], dict] | None = None
+_told_in_use = ""
 
 
-def configure(count: int, service: str = "", db_path: str = "") -> None:
-    """Cuántos procesos sirven, un nombre de este arranque que sea el mismo en todos y su base de datos."""
-    global _count, _service, _shared
+def configure(count: int, service: str = "", db_path: str = "", started: float | None = None, number: int = 1) -> None:
+    """Cuántos procesos sirven, un nombre de este arranque que sea el mismo en todos, su base de datos, cuándo arrancó
+    el servicio y qué número tiene este (de 1 a ``count``; el que sustituye a uno que ha muerto lleva el suyo)."""
+    global _count, _service, _shared, _number
     if _shared is not None:
         _shared.close()
     _count, _service, _shared = max(int(count), 1), service, SharedFile(db_path) if count > 1 else None
+    _number = number
     changes.share(not alone())
+    metrics.share(None if alone() else _counted_by_all, started)
 
 
 def alone() -> bool:
@@ -64,6 +73,11 @@ def alone() -> bool:
 
 def count() -> int:
     return _count
+
+
+def number() -> int:
+    """El de este proceso."""
+    return _number
 
 
 def open_shared() -> AbstractContextManager[Connection]:
@@ -220,6 +234,50 @@ def tell_changes() -> None:
             repo.mark(conn, ids)
 
 
+# --- las métricas
+
+def report_in_use(read: Callable[[], dict]) -> None:
+    """``read``: lo que este proceso tiene ocupado y lo que gasta (se guarda como JSON), que cuenta en cada vuelta."""
+    global _in_use
+    _in_use = read
+
+
+def others_in_use() -> list[dict]:
+    """Lo que tienen los demás procesos, como lo dejó :func:`report_in_use`."""
+    if alone():
+        return []
+    with open_shared() as conn:
+        return [json.loads(text) for text in repo.in_use(conn, ID)]
+
+
+def tell_counters() -> None:
+    """Escribe lo que ha cambiado en los contadores de este proceso."""
+    now = {key: value for key, value in metrics.counted_here().items() if _counted.get(key) != value}
+    if now:
+        with open_shared() as conn:
+            repo.save_counters(conn, ID, [(name, json.dumps(labels), value) for (name, labels), value in now.items()])
+        _counted.update(now)
+
+
+def _counted_by_all() -> metrics.Counted:
+    """Primero se escriben los de aquí: así, lo que se lee ahora nunca es menos que lo que se leyó antes desde otro
+    proceso, y Prometheus no lo toma por un reinicio."""
+    tell_counters()
+    with open_shared() as conn:
+        return {(row["name"], tuple(map(tuple, json.loads(row["labels"])))): row["value"]
+                for row in repo.counters(conn)}
+
+
+def tell_in_use() -> None:
+    """Cuenta a los demás lo que tiene ocupado este, sin esperar a la vuelta."""
+    global _told_in_use
+    text = json.dumps(_in_use()) if _in_use is not None and not alone() else ""
+    if text and text != _told_in_use:
+        with open_shared() as conn:
+            repo.save_in_use(conn, ID, text)
+        _told_in_use = text
+
+
 # --- los turnos y lo que se enseña
 
 def has_turn(name: str) -> bool:
@@ -348,6 +406,8 @@ def turn(on_restored: Callable[[], None]) -> None:
     _keep_turns()
     tell_work()
     tell_changes()
+    tell_counters()
+    tell_in_use()
     if time.monotonic() - _tidied_mono > TIDY_SECONDS:
         _tidied_mono = time.monotonic()
         with open_shared() as conn:
@@ -356,9 +416,11 @@ def turn(on_restored: Callable[[], None]) -> None:
 
 def clear_cache() -> None:
     """Como recién arrancado (los tests)."""
-    global _held, _said
+    global _held, _said, _told_in_use
     configure(1)
     _held = _said = False
+    _told_in_use = ""
+    _counted.clear()
     _later.clear()
     _turns.clear()
     for each in _kinds.values():

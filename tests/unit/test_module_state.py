@@ -70,8 +70,9 @@ STATE = {
         "core/finder/index.py": "_DIRTY _DIRTY_LOCK _WRITTEN", "core/quota_ledger.py": "_folders _lock",
         "core/seats.py": "_all _lock",
         "core/finder/runs.py": "_LOCK _RUNS", "core/jobs/registry.py": "_JOBS _LOCK",
-        "core/processes.py": "_count _held _later _restoring_here _said _service _shared _telling "
-                             "_tidied_mono _turns",
+        "core/processes.py": "_count _counted _held _in_use _later _number _restoring_here _said _service _shared "
+                             "_telling _tidied_mono _told_in_use _turns",
+        "metrics.py": "_everyone _lock _service_start _values",
     },
     "de las pruebas y del panel de desarrollo, que solo tiene un proceso": {
         "clock.py": "_offset", "i18n.py": "_missing _pseudo", "providers/pam/__init__.py": "_simulated",
@@ -80,10 +81,8 @@ STATE = {
     },
 }
 # Lo que todavía no vale con varios procesos, por la tarea de docs/proyecto/plan-de-concurrencia.md que lo arregla. Al
-# acabar una, se vacía; sin nada aquí se puede ofrecer el ajuste
-PENDING = {
-    "5.7": {"metrics.py": "_lock _values"},
-}
+# acabar una, se vacía
+PENDING: dict[str, dict[str, str]] = {}
 
 CHANGES = {"append", "add", "pop", "popitem", "clear", "update", "setdefault", "remove", "discard", "extend", "insert",
            "popleft", "appendleft", "move_to_end", "set", "put"}

@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-30 00:58+0100\n"
+"POT-Creation-Date: 2026-12-30 00:53+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -8644,7 +8644,7 @@ msgid "The StorageWeb version"
 msgstr ""
 
 #: storageweb/core/monitoring/catalog.py
-msgid "When this process started"
+msgid "When StorageWeb started"
 msgstr ""
 
 #: storageweb/core/monitoring/catalog.py
@@ -24946,6 +24946,11 @@ msgstr ""
 #: storageweb/web/templates/admin/settings/about/_installation.html
 #: storageweb/web/views/settings/audit.py
 msgid "Process"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/about/_installation.html
+#, python-format
+msgid "%(number)s of %(count)s"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/about/_installation.html

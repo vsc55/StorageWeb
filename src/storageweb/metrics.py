@@ -5,7 +5,8 @@ otras herramientas, en OpenMetrics, JSON, XML, YAML, filas, CSV o el line protoc
 
 Cualquier capa puede contar algo con :func:`inc` (peticiones, eventos de la auditoría, bytes subidos y
 descargados…); los valores que se calculan al leer (usuarios, espacio, ubicaciones…) los añade
-``core.monitoring``. Los contadores son del proceso: empiezan en 0 al arrancar, como espera Prometheus.
+``core.monitoring``. Los contadores empiezan en 0 al arrancar, como espera Prometheus. Cada proceso lleva los suyos
+y, si son varios, se publica la suma (:func:`share`).
 """
 from __future__ import annotations
 
@@ -38,9 +39,13 @@ COUNTERS = {
     "storageweb_audit_forward_dropped_total": "Audit events not forwarded because the queue was full.",
 }
 
+type Counted = dict[tuple[str, tuple[tuple[str, str], ...]], float]          # (métrica, etiquetas) → lo contado
+
 _lock = threading.Lock()
-_values: dict[tuple[str, tuple[tuple[str, str], ...]], float] = {}
+_values: Counted = {}
 _sources: dict[str, Callable[[], list[Family]]] = {}
+_everyone: Callable[[], Counted] | None = None       # con varios procesos, los de todos
+_service_start: float | None = None                  # con varios procesos, cuándo arrancó el primero
 
 
 def inc(name: str, value: float = 1, **labels) -> None:
@@ -52,10 +57,31 @@ def inc(name: str, value: float = 1, **labels) -> None:
         _values[key] = _values.get(key, 0) + value
 
 
+def share(everyone: Callable[[], Counted] | None, started: float | None = None) -> None:
+    """Con varios procesos: ``everyone`` da lo contado por todos y ``started`` es cuándo arrancó el servicio. ``None``:
+    vuelve a ser uno solo."""
+    global _everyone, _service_start
+    _everyone, _service_start = everyone, started
+
+
+def service_start() -> float:
+    """Cuándo arrancó StorageWeb, en segundos desde 1970. Si sirven varios, un proceso puede ser más nuevo."""
+    return _service_start or START_TIME
+
+
+def counted_here() -> Counted:
+    """Lo que ha contado este proceso."""
+    with _lock:
+        return dict(_values)
+
+
+def _counted() -> Counted:
+    return counted_here() if _everyone is None else _everyone()
+
+
 def total(name: str) -> float:
     """Lo que lleva sumado el contador ``name``, con todas sus etiquetas."""
-    with _lock:
-        return sum(value for (each, _labels), value in _values.items() if each == name)
+    return sum(value for (each, _labels), value in _counted().items() if each == name)
 
 
 def add_source(name: str, read: Callable[[], list[Family]]) -> None:
@@ -101,10 +127,8 @@ def _line(name: str, labels, value: float) -> str:
 
 def counters() -> list[Family]:
     """Los contadores sumados hasta ahora, como familias (los ``_sum``/``_count`` van con su resumen)."""
-    with _lock:
-        snapshot = dict(_values)
     families: dict[str, Family] = {}
-    for (name, labels), value in sorted(snapshot.items()):
+    for (name, labels), value in sorted(_counted().items()):
         family = families.setdefault(name, Family(name, "counter", COUNTERS.get(name, name)))
         family.samples.append((dict(labels), value))
     return list(families.values())

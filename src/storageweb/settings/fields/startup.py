@@ -9,7 +9,11 @@ from .model import Field
 FIELDS: dict[str, Field] = {
     "server.host": Field(doc="Dirección en la que escucha el servidor. Con un proxy inverso delante, `127.0.0.1`."),
     "server.port": Field(doc="Puerto TCP de escucha."),
-    "server.threads": Field(doc="Hilos de Waitress para atender peticiones en paralelo."),
+    "server.processes": Field(
+        doc=("Procesos que atienden peticiones (1–64). Con uno solo se aprovecha poco más de un procesador; con más, "
+             "caben más personas a la vez, y si uno se cae los demás siguen mientras se arranca otro. Cada uno tiene "
+             "sus `server.threads`, sus conexiones y su memoria. No más que los procesadores del equipo.")),
+    "server.threads": Field(doc="Hilos de Waitress para atender peticiones en paralelo, en cada proceso."),
     "server.slow_threads": Field(
         doc=("Cuántos de esos hilos pueden estar a la vez enviando un ZIP o haciendo algo en una ubicación remota. Los "
              "demás quedan para la web, aunque esas vayan muy despacio o no respondan. Sin sitio, se contesta 503 y se "

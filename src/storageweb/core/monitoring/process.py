@@ -2,7 +2,8 @@
 (``process_*``): la CPU que lleva gastada, la memoria que ocupa ahora, cuándo arrancó y los archivos que tiene
 abiertos; y cuántos hilos tiene StorageWeb (los de Python). Sin dependencias: lo que da el sistema en cada uno —
 Linux, ``/proc/self``; Windows, ``GetProcessMemoryInfo``—. Lo que un
-sistema no sabe decir no se publica (nunca un 0 inventado)."""
+sistema no sabe decir no se publica (nunca un 0 inventado). Si sirven varios procesos, sale cada uno, con su número en
+la etiqueta ``process``."""
 from __future__ import annotations
 
 import os
@@ -11,6 +12,7 @@ import threading
 import time
 
 from ... import metrics
+from .. import processes
 
 
 def resident_bytes() -> int | None:
@@ -57,19 +59,26 @@ def _windows_working_set() -> int | None:
     return int(counters.WorkingSetSize)
 
 
+_FAMILIES = (("process_cpu_seconds_total", "counter", "Total user and system CPU time spent in seconds."),
+             ("process_start_time_seconds", "gauge", "Start time of the process since unix epoch in seconds."),
+             ("storageweb_threads", "gauge", "Python threads of the StorageWeb process."),
+             ("process_resident_memory_bytes", "gauge", "Resident memory size in bytes."),
+             ("process_open_fds", "gauge", "Number of open file descriptors."))
+
+
+def read() -> dict:
+    """Las de este proceso que este sistema sabe decir, por su nombre, y su número (``number``)."""
+    values = {"process_cpu_seconds_total": round(time.process_time(), 3),
+              "process_start_time_seconds": metrics.START_TIME,
+              "storageweb_threads": threading.active_count(), "process_resident_memory_bytes": resident_bytes(),
+              "process_open_fds": open_fds()}
+    return {"number": processes.number(), **{name: value for name, value in values.items() if value is not None}}
+
+
 def families() -> list[metrics.Family]:
-    """Las del proceso que este sistema sabe decir."""
-    F = metrics.Family
-    out = [F("process_cpu_seconds_total", "counter", "Total user and system CPU time spent in seconds.",
-             [({}, round(time.process_time(), 3))]),
-           F("process_start_time_seconds", "gauge", "Start time of the process since unix epoch in seconds.",
-             [({}, metrics.START_TIME)]),
-           F("storageweb_threads", "gauge", "Python threads of the StorageWeb process.",
-             [({}, threading.active_count())])]
-    rss = resident_bytes()
-    if rss is not None:
-        out.append(F("process_resident_memory_bytes", "gauge", "Resident memory size in bytes.", [({}, rss)]))
-    fds = open_fds()
-    if fds is not None:
-        out.append(F("process_open_fds", "gauge", "Number of open file descriptors.", [({}, fds)]))
-    return out
+    """Las de todos los procesos que sirven."""
+    everyone = sorted([read(), *(each["process"] for each in processes.others_in_use() if "process" in each)],
+                      key=lambda one: one["number"])
+    found = [metrics.Family(name, kind, text, [({} if processes.alone() else {"process": str(one["number"])}, one[name])
+                                               for one in everyone if name in one]) for name, kind, text in _FAMILIES]
+    return [family for family in found if family.samples]

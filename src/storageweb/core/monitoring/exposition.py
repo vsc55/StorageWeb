@@ -32,8 +32,8 @@ def snapshot(conn: Connection, cfg: dict, boot: dict) -> list[metrics.Family]:
     """Las métricas calculadas al leer (sin recorrer carpetas ni conectar a nada)."""
     F = metrics.Family
     out = [F("storageweb_info", "gauge", "StorageWeb version.", [({"version": __version__}, 1)]),
-           F("storageweb_start_time_seconds", "gauge", "When this process started (Unix time).",
-             [({}, metrics.START_TIME)])]
+           F("storageweb_start_time_seconds", "gauge", "When StorageWeb started (Unix time).",
+             [({}, metrics.service_start())])]
 
     users = F("storageweb_users", "gauge", "Accounts by source and state.")
     for row in people.count_by_state(conn):

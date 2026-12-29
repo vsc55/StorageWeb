@@ -19,7 +19,7 @@ from flask import Flask, Request, Response, abort, current_app, g, request
 from werkzeug.exceptions import HTTPException
 
 from .. import metrics
-from ..core import backends
+from ..core import backends, claims, processes
 from ..core.uploads import DISK_MARGIN, UploadError
 from ..i18n import _
 from .errors import ServerBusy
@@ -29,6 +29,7 @@ UNCHECKED_BYTES = 1024 * 1024               # hasta aquí se recibe sin pregunta
 MAX_FORM_BYTES = 64 * 1024 * 1024           # lo que no es subir archivos: el editor de texto, con 20 MB, no llega
 MEMORY_BYTES = 512 * 1024                   # un archivo de un formulario, en la memoria hasta aquí
 RETRY_SECONDS = 30
+CLAIM, CLAIM_SECONDS = "receiving", 5
 
 
 class BodyCheck:
@@ -47,7 +48,8 @@ class BodyCheck:
 
 
 class Receiving:
-    """Los cuerpos que se están recibiendo: en qué carpeta y cuánto sitio tienen apartado entre todos."""
+    """Los cuerpos que se están recibiendo: en qué carpeta y cuánto sitio tienen apartado entre todos. Si sirven varios
+    procesos, el disco es el mismo: cuenta también lo que han apartado los demás."""
 
     def __init__(self, folder: Path, max_bytes: int):
         self.folder, self.max_bytes = folder, max_bytes
@@ -60,9 +62,14 @@ class Receiving:
     def accept(self, check: BodyCheck, size: int | None, copies: int = 1) -> None:
         """Aparta sitio para un cuerpo de ``size`` bytes (``None``: no lo dice) que ocupará ``copies`` veces eso.
         ``UploadError`` si no cabe en el disco (507) o si ahora mismo lo ocupan otros (503)."""
+        with claims.hold(CLAIM, CLAIM_SECONDS):          # de uno en uno: mirar si cabe y apartarlo es un solo paso
+            self._accept(check, size, copies, processes.others_in_use())
+            processes.tell_in_use()
+
+    def _accept(self, check: BodyCheck, size: int | None, copies: int, others: list[dict]) -> None:
         with self._lock:
             free = shutil.disk_usage(self.folder).free - DISK_MARGIN
-            room = free - sum(max(0, other.held - other.received) for other in self._checks)
+            room = free - self._pending() - sum(other.get("receiving_pending", 0) for other in others)
             if size is None:       # sin decir cuánto: hasta la mitad de lo que queda, para no dejar sin sitio a los demás
                 size = min(self.max_bytes, max(0, room) // 2 // copies)
             if size * copies > free or free <= 0:
@@ -77,8 +84,16 @@ class Receiving:
         with self._lock:
             self._checks.discard(check)
 
+    def _pending(self) -> int:
+        return sum(max(0, check.held - check.received) for check in self._checks)
+
+    def pending(self) -> int:
+        """Lo apartado que aún no ha llegado: ese disco todavía sale como libre."""
+        with self._lock:
+            return self._pending()
+
     def held(self) -> int:
-        """Lo apartado entre todos, en bytes."""
+        """Lo apartado en este proceso, en bytes."""
         with self._lock:
             return sum(check.held for check in self._checks)
 

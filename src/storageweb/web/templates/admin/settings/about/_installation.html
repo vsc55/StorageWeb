@@ -24,7 +24,7 @@
       <small class="muted">{{ _("It is the same even if the address or the port change: the VS Code extension uses it to know it is the same server.") }}</small></dd>
     <dt>{{ _("Runs as") }}</dt><dd>{{ run_modes.get(system.run_mode, system.run_mode) }}{% if system.container %} <span class="badge">{{ system.container }}</span>{% endif %}</dd>
     <dt>{{ _("Started") }}</dt><dd>{{ system.started_at|datetime }}</dd>
-    <dt>{{ _("Process") }}</dt><dd>PID {{ system.pid }}{% if system.threads %} · {{ ngettext("%(num)s thread (Waitress)", "%(num)s threads (Waitress)", system.threads) }}{% endif %}</dd>
+    <dt>{{ _("Process") }}</dt><dd>PID {{ system.pid }}{% if system.processes > 1 %} · {{ _("%(number)s of %(count)s", number=system.process, count=system.processes) }}{% endif %}{% if system.threads %} · {{ ngettext("%(num)s thread (Waitress)", "%(num)s threads (Waitress)", system.threads) }}{% endif %}</dd>
     <dt>Python</dt><dd>{{ system.python_impl or unknown }} {{ system.python or '' }} <code class="muted small">{{ system.python_exe }}</code></dd>
   </dl>
 </div>

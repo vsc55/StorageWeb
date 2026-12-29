@@ -15,7 +15,7 @@ Todas las tablas de `storageweb.db` (SQLite) y qué es cada columna. Es el esque
 | Bloqueos e intentos fallidos | [`ip_rules`](#ip_rules), [`ip_offenses`](#ip_offenses), [`login_failures`](#login_failures) |
 | Ajustes y estado | [`settings_profiles`](#settings_profiles), [`settings_values`](#settings_values), [`state`](#state) |
 | Carpetas y ubicaciones | [`shares`](#shares), [`share_access`](#share_access), [`locations`](#locations), [`location_options`](#location_options), [`uploads`](#uploads), [`file_locks`](#file_locks), [`file_properties`](#file_properties), [`pending_operations`](#pending_operations) |
-| Varios procesos (`storageweb-shared.db`) | [`processes`](#processes), [`background_work`](#background_work), [`search_results`](#search_results), [`change_marks`](#change_marks), [`claims`](#claims), [`process_turns`](#process_turns), [`shown_values`](#shown_values), [`written_paths`](#written_paths), [`seats`](#seats), [`folder_usage`](#folder_usage), [`quota_reservations`](#quota_reservations), [`quota_measures`](#quota_measures) |
+| Varios procesos (`storageweb-shared.db`) | [`processes`](#processes), [`background_work`](#background_work), [`search_results`](#search_results), [`process_counters`](#process_counters), [`change_marks`](#change_marks), [`claims`](#claims), [`process_turns`](#process_turns), [`shown_values`](#shown_values), [`written_paths`](#written_paths), [`seats`](#seats), [`folder_usage`](#folder_usage), [`quota_reservations`](#quota_reservations), [`quota_measures`](#quota_measures) |
 | Enlaces para compartir | [`share_links`](#share_links), [`share_link_events`](#share_link_events) |
 | Lo de cada persona | [`favorites`](#favorites), [`recent_items`](#recent_items), [`alert_snoozes`](#alert_snoozes) |
 | Papelera | [`trash_items`](#trash_items), [`trash_favorites`](#trash_favorites), [`trash_usage`](#trash_usage) |
@@ -577,6 +577,7 @@ Los procesos que están sirviendo, si son varios. Con uno solo, el archivo no ex
 | `os_pid` | entero, obligatoria | Su número en el sistema operativo. |
 | `is_restoring` | entero, obligatoria, `0` si no se dice otro | `1` = está restaurando una copia. |
 | `is_paused` | entero, obligatoria, `0` si no se dice otro | `1` = ha parado mientras otro restaura una copia. |
+| `in_use` | texto, obligatoria, `'{}'` si no se dice otro | Lo que tiene ocupado y lo que gasta, en JSON, para las métricas. |
 
 Y las [comunes](#columnas-comunes): `created_at`, `updated_at`.
 
@@ -614,6 +615,21 @@ Lo que lleva encontrado cada búsqueda.
 Y las [comunes](#columnas-comunes): `created_at`, `updated_at`.
 
 - **Cuánto dura:** lo que dura su búsqueda.
+
+### `process_counters`
+
+Los contadores de las métricas de cada proceso, para sumarlos.
+
+| Columna | Tipo | Qué es |
+|---|---|---|
+| `name` | texto, clave | La métrica. |
+| `labels` | texto, clave | Sus etiquetas, en JSON. |
+| `process_id` | texto, clave | De qué proceso es. Vacío = lo que sumaron los que ya no están. |
+| `value` | decimal, obligatoria | Lo que lleva contado. |
+
+Y las [comunes](#columnas-comunes): `created_at`, `updated_at`.
+
+- **Cuánto dura:** hasta volver a arrancar.
 
 ### `change_marks`
 

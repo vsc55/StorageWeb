@@ -4,6 +4,7 @@ from __future__ import annotations
 import logging
 import os
 import signal
+import socket
 import threading
 import time
 from collections.abc import Callable
@@ -12,7 +13,7 @@ from pathlib import Path
 from .. import i18n, siem, workload
 from ..i18n import _, _l
 from .common import command, config_error
-from ..settings import ConfigError, default_config_path
+from ..settings import ConfigError, default_config_path, load_config
 
 
 def _serve_args(p):
@@ -41,16 +42,41 @@ def waitress_options(srv: dict) -> dict:
             "clear_untrusted_proxy_headers": not srv["behind_proxy"]}
 
 
-def create_waitress(app, host: str | None = None, port: int | None = None):
+def listen(srv: dict, host: str | None = None, port: int | None = None) -> list[socket.socket]:
+    """Los puertos de ``srv`` (la sección ``server``), ya abiertos, para repartirlos entre varios procesos. Las mismas
+    direcciones que abriría Waitress."""
+    from waitress.adjustments import Adjustments
+
+    wanted = Adjustments(host=host or srv["host"], port=srv["port"] if port is None else port)
+    found: list[socket.socket] = []
+    try:
+        for family, kind, proto, address in wanted.listen:
+            each = socket.socket(family, kind, proto)
+            found.append(each)
+            each.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            if family == socket.AF_INET6:
+                each.setsockopt(socket.IPPROTO_IPV6, socket.IPV6_V6ONLY, 1)
+            each.bind(address)
+            each.listen(wanted.backlog)
+    except OSError:
+        for each in found:
+            each.close()
+        raise
+    return found
+
+
+def create_waitress(app, host: str | None = None, port: int | None = None, sockets: list | None = None):
     """El servidor Waitress de ``app`` sin arrancarlo (``.run()``), que comprueba lo que se sube antes de recibirlo
-    (``web/body_check.py``). El servicio de Windows lo para desde otro hilo (``cli/service_host.py``)."""
+    (``web/body_check.py``). El servicio de Windows lo para desde otro hilo (``cli/service_host.py``). ``sockets``: los
+    de :func:`listen`, en vez de abrir los suyos."""
     from waitress.server import create_server
 
     from ..web.occupancy import watch_server
 
     srv = app.config["SW"]["server"]
-    server = create_server(app, host=host or srv["host"], port=srv["port"] if port is None else port,
-                           **waitress_options(srv))
+    where = {"sockets": sockets} if sockets else {"host": host or srv["host"],
+                                                  "port": srv["port"] if port is None else port}
+    server = create_server(app, **where, **waitress_options(srv))
     check_bodies(server, app)
     watch_server(app, lambda: len(_channels(server)), MAX_CONNECTIONS, server.task_dispatcher)
     return server
@@ -160,10 +186,20 @@ def run_until_stopped(server, app) -> None:
         stopping.set()
         threading.Thread(target=stop_server, args=(server, app), name="storageweb-stop").start()
 
-    for name in ("SIGTERM", "SIGINT", "SIGBREAK"):       # SIGBREAK, solo en Windows
-        if hasattr(signal, name):
-            signal.signal(getattr(signal, name), ask)
+    on_stop_signals(ask)
     run_server(server)
+
+
+def on_stop_signals(act) -> None:
+    """Qué hacer con las señales de parada: ``SIGTERM`` (systemd, Docker), Ctrl+C y, en Windows, ``SIGBREAK``."""
+    for name in ("SIGTERM", "SIGINT", "SIGBREAK"):
+        if hasattr(signal, name):
+            signal.signal(getattr(signal, name), act)
+
+
+def port_of(server) -> int:
+    """El puerto en el que escucha. Con varias direcciones, Waitress usa otra clase, que lo dice de otra forma."""
+    return server.effective_port if hasattr(server, "effective_port") else server.effective_listen[0][1]
 
 
 def run_server(server) -> None:
@@ -174,13 +210,42 @@ def run_server(server) -> None:
         server.task_dispatcher.shutdown(timeout=1)
 
 
+class Served:
+    """La aplicación en uno de varios procesos (``supervisor.py``), en los ``sockets`` que comparten. ``share`` recibe
+    la base de datos y dice cuál es este (``core/processes.configure``)."""
+
+    def __init__(self, config_path: str | None, sockets: list, share: Callable[[str], None]):
+        from .. import create_app
+        from ..web.background import start_scheduler, start_sharing
+
+        self.app = create_app(config_path)
+        share(self.app.config["SW"]["database"])
+        self._sharing = start_sharing(self.app)
+        self.server = create_waitress(self.app, sockets=sockets)
+        start_scheduler(self.app)
+
+    def run(self) -> None:
+        """Atiende hasta que se para."""
+        run_server(self.server)
+        self._sharing.set()
+
+    def stop(self, seconds: float | None) -> None:
+        stop_server(self.server, self.app, seconds)
+
+    def cut(self) -> None:
+        in_loop(self.server, lambda: close_all(self.server))
+
+
 @command("serve", _l("Start the web server"), _serve_args, needs_db=False, order=10)
 def cmd_serve(args) -> int:
     """``serve``: atiende peticiones hasta que se para, con Waitress o, con ``--dev``, con el servidor de Flask y su
-    recargador. ``--host`` y ``--port`` van por delante de la configuración. También arranca las tareas programadas."""
+    recargador. ``--host`` y ``--port`` van por delante de la configuración. También arranca las tareas programadas. Con
+    ``server.processes`` mayor que 1 lo hace ``supervisor.py``, salvo en desarrollo."""
     from .. import create_app
 
     try:
+        if not args.dev and (count := load_config(args.config)["server"]["processes"]) > 1:
+            return _serve_with(count, args)
         app = create_app(args.config)
     except ConfigError as exc:
         return config_error(exc)
@@ -211,4 +276,12 @@ def cmd_serve(args) -> int:
                     app.config["SW"]["_config_path"])
     start_scheduler(app)
     run_until_stopped(create_waitress(app, host, port), app)
+    return 0
+
+
+def _serve_with(count: int, args) -> int:
+    from .supervisor import Supervisor, run_until_stopped as run_until_all_stopped
+
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+    run_until_all_stopped(Supervisor(args.config, count, args.host, args.port))
     return 0

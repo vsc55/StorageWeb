@@ -96,7 +96,7 @@ en los demás formatos.
 | Métrica | Tipo | Qué es |
 |---|---|---|
 | `storageweb_info{version}` | gauge | Versión de StorageWeb (siempre 1). |
-| `storageweb_start_time_seconds` | gauge | Cuándo arrancó el proceso. |
+| `storageweb_start_time_seconds` | gauge | Cuándo arrancó StorageWeb. |
 | `storageweb_http_requests_total{endpoint,method,code}` | counter | Peticiones por ruta, método y código de respuesta (los errores son los `code` 4xx y 5xx). |
 | `storageweb_http_request_duration_seconds{endpoint}` | summary | Tiempo de respuesta por ruta (`_sum` / `_count` = media). |
 | `storageweb_events_total{action}` | counter | Sucesos de la [auditoría](../../referencia/auditoria.md): `login`, `login_failed`, `upload`, `download`, `delete`… |
@@ -136,10 +136,12 @@ en los demás formatos.
 | `storageweb_vulnerabilities{severity}` | gauge | Vulnerabilidades distintas de la última [comprobación](../seguridad/vulnerabilidades.md), por gravedad (solo tras la primera). |
 | `storageweb_dependencies_behind`, `storageweb_vulnerabilities_last_check_timestamp_seconds` | gauge | Bibliotecas con una versión más nueva que instalar, y cuándo respondió por última vez la base de vulnerabilidades. |
 | `process_cpu_seconds_total` | counter | CPU gastada por el proceso. |
-| `process_resident_memory_bytes` | gauge | Memoria que ocupa ahora . |
+| `process_resident_memory_bytes` | gauge | Memoria que ocupa ahora. |
 | `process_start_time_seconds` | gauge | Cuándo arrancó (el nombre de siempre de Prometheus). |
 | `process_open_fds` | gauge | Archivos y conexiones abiertos (solo Linux). |
 | `storageweb_threads` | gauge | Hilos del proceso. |
+
+Con [varios procesos](../../instalacion/configuracion.md#varios-procesos), las cinco últimas salen una vez por cada uno, con su número (`process="1"`…). Las demás son de todos juntos, conteste el que conteste.
 
 Leer `/metrics` nunca recorre carpetas ni se conecta a nada, para responder al momento. Lo caro lo hace una tarea de mantenimiento cada 10 minutos mientras las métricas estén activas: mide lo que ocupa cada carpeta compartida y prueba cada ubicación remota. Por eso esas métricas aparecen unos minutos después de activarlas.
 

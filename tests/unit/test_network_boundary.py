@@ -25,6 +25,8 @@ ALLOWED = {
     "providers/entraid/msal.py": "MSAL, la biblioteca opcional de Microsoft para iniciar sesión (habla por su cuenta)",
     "providers/smtp/": "el correo por SMTP (smtplib): un protocolo propio, no HTTP",
     "providers/ldap/client.py": "los directorios LDAP y Active Directory (ldap3): un protocolo propio, no HTTP",
+    "cli/server.py": "abre el puerto en el que escucha StorageWeb: no llama a nadie",
+    "cli/shared_socket.py": "ese puerto, entre varios procesos",
 }
 
 # Lo que aún no está en un proveedor (plan de estandarización): al pasarlo, fuera de aquí

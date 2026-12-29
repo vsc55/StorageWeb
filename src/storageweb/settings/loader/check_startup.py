@@ -14,6 +14,7 @@ from .values import _int_range, _positive_int, _resolve
 def _startup(cfg, base_dir) -> None:
     """El arranque: el servidor, la sesión, la clave, la carpeta de datos y la base de datos (rutas relativas al
     config.json)."""
+    cfg["server"]["processes"] = _int_range(cfg["server"]["processes"], 1, 64, "server.processes")
     cfg["server"]["threads"] = _positive_int(cfg["server"]["threads"], "server.threads")
     for key in ("slow_threads", "listing_threads"):
         cfg["server"][key] = _int_range(cfg["server"][key], 0, 1000, f"server.{key}")

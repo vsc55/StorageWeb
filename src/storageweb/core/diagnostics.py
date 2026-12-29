@@ -25,7 +25,7 @@ import sys
 import time
 
 from .. import __version__, metrics, versions
-from . import alerts
+from . import alerts, processes
 from ..clock import iso_from_ts
 from ..db.connection import available_migrations, db_size, finder_path, journal_mode, schema_version
 from ..i18n import _, _l, ngettext
@@ -135,9 +135,11 @@ def system(debug: bool = False, threads: int = 0) -> dict:
         "run_mode": run_mode(debug),
         "container": container(),
         "pid": os.getpid(),
-        "started_at": iso_from_ts(metrics.START_TIME),
-        "uptime_seconds": int(now - metrics.START_TIME),
+        "started_at": iso_from_ts(metrics.service_start()),
+        "uptime_seconds": int(now - metrics.service_start()),
         "threads": int(threads or 0),
+        "process": processes.number(),
+        "processes": processes.count(),
         "python": _safe(platform.python_version),
         "python_impl": _safe(platform.python_implementation),
         "python_exe": sys.executable or "",

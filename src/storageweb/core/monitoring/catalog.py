@@ -67,7 +67,7 @@ METRICS = {
     "storageweb_audit_forward_errors_total": ("alerts", _l("Audit events that could not be forwarded"), "count"),
     "storageweb_audit_forward_dropped_total": ("alerts", _l("Audit events dropped: the queue was full"), "count"),
     "storageweb_info": ("server", _l("The StorageWeb version"), "info"),
-    "storageweb_start_time_seconds": ("server", _l("When this process started"), "time"),
+    "storageweb_start_time_seconds": ("server", _l("When StorageWeb started"), "time"),
     "process_start_time_seconds": ("server", _l("When this process started (the usual name)"), "time"),
     "process_cpu_seconds_total": ("server", _l("CPU spent by the process"), "seconds"),
     "process_resident_memory_bytes": ("server", _l("Memory the process takes now"), "bytes"),
@@ -157,7 +157,7 @@ def glance(families: list[metrics.Family]) -> list[dict]:
     alerts = {labels.get("tone"): v for labels, v in by_name.get("storageweb_alerts", ())}
     return [
         {"key": "requests", "page": "", "value": int(requests), "errors": int(errors),
-         "since": iso_from_ts(metrics.START_TIME), "tone": "warn" if errors else ""},
+         "since": iso_from_ts(metrics.service_start()), "tone": "warn" if errors else ""},
         {"key": "sessions", "page": "sessions", "value": int(total("storageweb_sessions")),
          "tokens": int(total("storageweb_api_tokens")), "tone": ""},
         {"key": "locations", "page": "locations", "value": up, "of": len(places),
