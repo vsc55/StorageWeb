@@ -59,6 +59,7 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 - **Comprobar la integridad ya no deja esperando a los demás**: los archivos se leen con la base de datos libre, también al buscar lo que cambió por fuera.
 - **Dos carpetas que solo se distinguen por las mayúsculas** (`Docs` y `docs`, en Linux o en S3) ya no comparten favoritos, enlaces, papelera ni índice: borrar o mover una no toca lo de la otra.
 - **El límite de intentos es el mismo aunque lleguen muchos a la vez**, en la web, la verificación en dos pasos, la unidad de red y los enlaces. También el máximo de tokens por persona. Varias personas que entran a la vez desde la misma oficina no se estorban.
+- Reanudar una descarga de una ubicación WebDAV que no sabe empezar por la mitad ya no carga en memoria todo lo anterior.
 - Una regla de dirección recién puesta se aplica al momento.
 - **Cada ubicación SMB mantiene su propia conexión**, con sus datos y su puerto, también al volver a conectar. Una ubicación que tarda en conectar ya no hace esperar a las demás.
 - **La web de un administrador ya no se vuelve lenta al añadir carpetas compartidas.** Con 30 en el disco del servidor, cada página tardaba más de medio segundo; ahora, una décima.

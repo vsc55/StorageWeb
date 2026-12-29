@@ -8,7 +8,7 @@ import time
 import pytest
 
 from storageweb.core import backends
-from storageweb.core.backends import BackendError, ftp, idle
+from storageweb.core.backends import BackendError, ftp, idle, webdav
 
 from tests.remote_servers import Seen, ftp_handler, http_handler, location_of, serve
 
@@ -103,6 +103,22 @@ def test_what_changes_something_is_not_repeated(tmp_path):
     with pytest.raises((BackendError, ConnectionError)):
         client.send("MOVE", client.url("a.txt"), {"Destination": client.url("b.txt")})
     assert len(seen.asked) == 2 and seen.opened == 2          # en una nueva, y una sola vez
+    server.shutdown()
+    server.server_close()
+
+
+def test_a_server_without_range_does_not_fill_the_memory(tmp_path, monkeypatch):
+    """Lo de antes se descarta por trozos. El servidor de mentira no hace caso de ``Range``."""
+    seen, asked = Seen(), []
+    seen.content = CONTENT
+    server = serve(http_handler(seen), seen)
+    backend = backends.backend_for(location_of("webdav", server.server_address[1], "ana"), "", tmp_path)
+    read = webdav.Response.read
+    monkeypatch.setattr(webdav.Response, "read", lambda self, n=-1: (asked.append(n), read(self, n))[1])
+    with backend.open("ana-1/a.txt")[0] as fh:
+        fh.seek(900_003)
+        assert fh.read(5) == b"34567"
+    assert max(asked) <= webdav.SKIP_BYTES
     server.shutdown()
     server.server_close()
 

@@ -41,6 +41,7 @@ CHECKSUM_KINDS = ("SHA256", "SHA1", "MD5")       # la mejor que dé, en este ord
 # Lo que se puede pedir otra vez si la conexión que había libre se cierra sin contestar: solo leer. Un MOVE o un DELETE
 # puede haberse hecho, así que va en una conexión nueva
 REPEATABLE = {"GET", "HEAD", "PROPFIND"}
+SKIP_BYTES = 256 * 1024
 QUOTA_BODY = (b'<?xml version="1.0" encoding="utf-8"?><d:propfind xmlns:d="DAV:"><d:prop>'
               b"<d:quota-available-bytes/><d:quota-used-bytes/></d:prop></d:propfind>")
 
@@ -418,8 +419,10 @@ class WebDAVBackend(RemoteBackend):
                                            ok=(200, 206))
             except WebDAVError as exc:
                 raise _error(exc) from exc
-            if pos and resp.status == 200:  # el servidor no admite Range: se descarta lo anterior
-                resp.read(pos)
+            if pos and resp.status == 200:  # el servidor no admite Range: se descarta lo anterior, por trozos
+                left = pos
+                while left and (data := resp.read(min(left, SKIP_BYTES))):
+                    left -= len(data)
             return resp
         return io.BufferedReader(RangedReader(fetch, entry.size), 256 * 1024), entry.size, entry.mtime
 
