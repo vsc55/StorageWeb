@@ -250,7 +250,7 @@ No cambia la arquitectura. Va antes que nada porque más hilos o más procesos m
 | `[x]` | 1.11 Lo confirmado aguanta un corte: archivos asegurados en el disco y movimientos que se terminan al arrancar | 1.2, 1.3 | `fsutil.py`, `core/backends/local.py`, `core/files/` | M | Matar el proceso en cada paso de guardar, mover, copiar y borrar no deja un apunte sin archivo ni un enlace sin destino |
 | `[x]` | 1.12 **Restaurar encima de algo sin poder perderlo** (crítica) | 1.3, 1.11 | `core/trash/`, `core/files/operations.py` | M | Si falla la cuota, el permiso, el espacio o la propia restauración, lo que había sigue en su sitio y lo borrado, en la papelera |
 | `[ ]` | 1.13 Las propiedades que un cliente guarda por WebDAV (`PROPPATCH`) se guardan de verdad, o se contesta que no (alta) | 1.10 | `web/views/dav.py`, `core/files/`, `db/` | M | Nunca se confirma un cambio que no se ha hecho |
-| `[ ]` | 1.14 Los avisos con `notice is-warn` no tienen estilo: usar la pieza común (baja) | — | plantillas de *Integridad* y *Buscar* | S | Se ven como los demás avisos |
+| `[x]` | 1.14 Los avisos con `notice is-warn` no tienen estilo: usar la pieza común (baja) | — | plantillas de *Integridad* y *Buscar* | S | Se ven como los demás avisos |
 
 **Cómo quedó la 1.11.** Lo que mueve, sustituye o borra se apunta en `pending_operations` antes de empezar y se quita al acabar. Lo que queda apuntado de un servidor que se cortó se termina según lo que haya en el almacenamiento (`core/files/operations.py`):
 

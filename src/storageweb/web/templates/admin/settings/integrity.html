@@ -57,7 +57,7 @@
 {% set live_parts = '#integrity-mass, #integrity-task, #integrity-review, #integrity-evolution' %}
 {% include "_live.html" %}
 {% if not integrity_page.active %}
-<p class="notice is-warn" role="status">{{ _("Integrity needs the search index (System → Finder, engine «With an index»): it is what lists the folders and keeps the fingerprints.") }}
+<p class="quota-notice is-warn integrity-off" role="status">{{ _("Integrity needs the search index (System → Finder, engine «With an index»): it is what lists the folders and keeps the fingerprints.") }}
   <a href="{{ url_for('settings.page', page_key='finder') }}">{{ _("Go to Finder") }}</a></p>
 {% endif %}
 

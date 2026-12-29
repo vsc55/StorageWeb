@@ -120,8 +120,8 @@
     {% if ctx.chips and not duplicates %}<a class="btn btn-ghost btn-small" href="{{ url_for('files.search') }}">{{ _("Remove filters") }}</a>{% endif %}
   </div>
 
-  {% for text in parsed.problems %}<p class="notice is-warn small" role="status">{{ text }}</p>{% endfor %}
-  {% for place in missing %}<p class="notice is-warn small" role="status">{{ _("There is no folder «%(name)s» among yours: nothing is searched there.", name=place) }}</p>{% endfor %}
+  {% for text in parsed.problems %}<p class="quota-notice is-warn small" role="status">{{ text }}</p>{% endfor %}
+  {% for place in missing %}<p class="quota-notice is-warn small" role="status">{{ _("There is no folder «%(name)s» among yours: nothing is searched there.", name=place) }}</p>{% endfor %}
 
   {# Búsqueda avanzada (S5): una condición por fila; al buscar, escribe la consulta entera #}
   <form class="finder-advanced card" id="finder-advanced" method="get" action="{{ url_for('files.search') }}"{% if parsed.match != 'any' %} hidden{% endif %}>
@@ -153,7 +153,7 @@
   {% if duplicates %}
   {# «duplicados:» (H1): los grupos de copias idénticas que cumplen el resto de la consulta #}
   {% if not duplicates.available %}
-  <p class="notice is-warn small" role="status">{{ _("Duplicates need the search index: an administrator can turn it on in System → Finder.") }}</p>
+  <p class="quota-notice is-warn small" role="status">{{ _("Duplicates need the search index: an administrator can turn it on in System → Finder.") }}</p>
   {% elif not duplicates.groups %}
   {{ empty_state('search', _("No duplicates."), _("No file of yours that meets this search has an identical copy in another place."), compact=True) }}
   {% else %}
@@ -199,7 +199,7 @@
   <div class="finder-status" data-finder-status aria-live="polite">
     {% if result %}{{ ngettext("%(num)d result", "%(num)d results", result.items|length) }}{% if result.truncated %} · <strong>{{ _("The search stopped early: refine it or search in one folder.") }}</strong>{% endif %}{% endif %}
   </div>
-  <noscript><p class="notice small">{{ _("Without JavaScript the search is done at once:") }} <a href="{{ url_for('files.search', q=b.q, match=b.match if b.match == 'any' else None, search_content=b.search_content or None, now=1) }}">{{ _("Search now") }}</a></p></noscript>
+  <noscript><p class="quota-notice is-warn small">{{ _("Without JavaScript the search is done at once:") }} <a href="{{ url_for('files.search', q=b.q, match=b.match if b.match == 'any' else None, search_content=b.search_content or None, now=1) }}">{{ _("Search now") }}</a></p></noscript>
   <div class="finder-layout" data-finder-layout>
     <aside class="finder-facets card" data-finder-facets-panel hidden aria-label="{{ _('Filters') }}"></aside>
     <div class="finder-results">
