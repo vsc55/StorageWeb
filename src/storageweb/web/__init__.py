@@ -30,6 +30,7 @@ def init_web(app: Flask) -> None:
     from .guards import (check_csrf, ip_gate, load_current_user, maintenance_gate, reset_request_locale,
                          select_locale, service_gate, set_security_headers)
     from .templating import init_templating
+    from .receiving import check_body, init_receiving
     from .static_files import init_static
     from .views.metrics import note_request, start_timer
     from ..db.connection import set_actor_source
@@ -44,6 +45,7 @@ def init_web(app: Flask) -> None:
     app.before_request(service_gate)        # antes de autenticar: un servicio cerrado no comprueba contraseñas
     app.before_request(load_current_user)
     app.before_request(select_locale)
+    app.before_request(check_body)          # antes de recibir un cuerpo grande, y del CSRF, que puede ir dentro
     app.before_request(check_csrf)
     app.after_request(set_security_headers)
     app.after_request(note_request)
@@ -52,6 +54,7 @@ def init_web(app: Flask) -> None:
     app.teardown_appcontext(close_db)
     init_templating(app)
     init_static(app)          # ?v= en las direcciones de static/ y guardarlos en el navegador
+    init_receiving(app)       # lo que se sube, a una carpeta de StorageWeb y comprobado antes de recibirlo
     register_error_handlers(app)
     register_blueprints(app)
 

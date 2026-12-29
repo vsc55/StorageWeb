@@ -502,6 +502,10 @@ Cuerpo (`multipart/form-data`):
 | `409` | Ya hay algo con ese nombre, o falta la carpeta donde iría — `error`, `field`, `name` |
 | `413` | La petición supera `server.max_request_mb` |
 | `502` | El almacenamiento (disco, S3, SMB…) falló — `error`, `field`, `name` |
+| `503` | El servidor está recibiendo demasiado a la vez y no le queda sitio para esto. `Retry-After` dice cuántos
+segundos esperar.
+ — `error`, `field`, `name` |
+| `507` | No cabe en la cuota de la carpeta o en el almacenamiento — `error`, `field`, `name` |
 
 ??? example "Ejemplo de respuesta (`201`)"
 
@@ -863,6 +867,10 @@ Cuerpo (`application/octet-stream`): datos binarios.
 | `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
 | `409` | El offset no coincide con lo recibido — `error`, `received` |
 | `413` | La parte supera `server.max_request_mb` — `error`, `field`, `name` |
+| `503` | El servidor está recibiendo demasiado a la vez y no le queda sitio para esto. `Retry-After` dice cuántos
+segundos esperar.
+ — `error`, `field`, `name` |
+| `507` | No cabe en la cuota de la carpeta o en el almacenamiento — `error`, `field`, `name` |
 
 ??? example "Ejemplo de respuesta (`200`)"
 

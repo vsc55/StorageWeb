@@ -31,6 +31,7 @@ from ..downloads import send_entry, zip_response
 from ..forms import choice, flash_outcome, page_of
 from ..guards import (audit_event, audit_path, client_ip, login_required, rel_or_404, request_via, require_dir, require_perms, require_transfer_perms, require_unblocked,
                       require_write, root_or_404, root_perms, safe_next, stat_or_502, transfer_guard, wants_json)
+from ..receiving import before_body, takes_files
 from ...clock import iso_from_ts
 
 bp = Blueprint("files", __name__)
@@ -346,6 +347,7 @@ def download(address, path):
 @bp.route("/upload/<address>/", defaults={"path": ""}, methods=["POST"])
 @bp.route("/upload/<address>/<path:path>", methods=["POST"])
 @login_required
+@takes_files("POST")
 def upload(address, path):
     """Guarda los archivos del formulario, cada uno por su lado: los que no se pueden se dicen con su motivo y los
     demás se suben. Es la vía sin JavaScript; con él, el explorador sube por partes (``/api/uploads``)."""
@@ -353,6 +355,7 @@ def upload(address, path):
     _require(r, "upload")
     rel = _rel(path)
     require_dir(r, rel)
+    before_body()
 
     saved, errors = [], []
     cfg = settings()

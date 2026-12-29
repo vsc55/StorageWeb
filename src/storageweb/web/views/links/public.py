@@ -24,6 +24,7 @@ from ...context import boot_config, get_db, login_limiter, settings, start_attem
 from ...downloads import send_entry, zip_response
 from ...forms import flash_outcome
 from ...guards import TransferGuard, audit_event, client_ip
+from ...receiving import before_body, takes_files
 from . import _record, bp
 
 
@@ -300,6 +301,7 @@ def public_zip(token: str):
 
 
 @bp.route("/s/<token>/upload", methods=["POST"])
+@takes_files("POST")
 def public_upload(token: str):
     """Guarda lo que se envía a un buzón. A quien sube no se le cuenta por qué falló al escribir, porque eso habla
     del servidor; el dueño ve en la actividad lo que se rechazó."""
@@ -312,6 +314,7 @@ def public_upload(token: str):
     rel, entry = _target(link, root, "")
     if not entry.is_dir:
         abort(404)
+    before_body()
     cfg = settings()
     saved, errors = [], []
     for item in request.files.getlist("files"):

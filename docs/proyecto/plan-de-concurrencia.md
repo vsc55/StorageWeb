@@ -263,7 +263,7 @@ No cambia la arquitectura. Va antes que nada porque más hilos o más procesos m
 | | Tarea | Archivos | Tamaño | Se acepta cuando |
 |---|---|---|---|---|
 | `[x]` | 3.1 Las descargas del disco no ocupan un hilo, y el árbol entero se pide de una vez. Unido a esta rama, con 100 conexiones como hasta ahora | `web/transfers.py`, `web/downloads.py`, `web/views/dav.py` | L | Con 64 descargas lentas, `/login` contesta en 25 ms |
-| `[ ]` | 3.2 Comprobar con las cabeceras quién sube, cuánto y si cabe, antes de recibir el cuerpo. Lo recibido, en una carpeta de StorageWeb y con un tope | `cli/server.py`, `web/guards/` | L | *Cómo se hace la 3.2* |
+| `[x]` | 3.2 Comprobar con las cabeceras quién sube, cuánto y si cabe, antes de recibir el cuerpo. Lo recibido, en una carpeta de StorageWeb y con un tope | `web/body_check.py`, `web/receiving.py`, `cli/server.py` | L | *Cómo se hace la 3.2* |
 | `[ ]` | 3.3 Sitio reservado para la web: los ZIP y las ubicaciones remotas usan como mucho una parte de los hilos; sin sitio, 503 con `Retry-After`. Más hilos de serie, si la prueba de carga dice que ayudan | `web/downloads.py`, `settings/` | M | Con todas las transferencias ocupadas, `/login` contesta |
 | `[ ]` | 3.4 Un tope para los trabajos, las búsquedas y las medidas de cuota, con cola limitada | `core/jobs/`, `core/finder/runs.py`, `core/quota.py` | M | 60 carpetas por medir no crean 60 hilos |
 | `[ ]` | 3.5 Métricas: conexiones abiertas, hilos ocupados, peticiones en espera, transferencias, rechazos por falta de sitio y espera de la base de datos | `metrics.py`, `web/views/metrics.py`, *Mantenimiento* | M | Salen en `/metrics` y en la administración |
@@ -280,6 +280,16 @@ No cambia la arquitectura. Va antes que nada porque más hilos o más procesos m
     - lo que se comprueba antes **se vuelve a comprobar después**: identidad, permisos, cuota y tamaño siguen donde están;
     - funciona sin `Content-Length`, con `Transfer-Encoding: chunked`, con `Expect: 100-continue` y con varias peticiones por conexión;
     - si las clases internas cambian, StorageWeb arranca igual, sin esa comprobación, y lo avisa. Así una actualización de seguridad de Waitress nunca queda parada.
+
+**Cómo quedó.** No hay vía pública: las opciones de Waitress solo ponen un tope igual para todos, un proxy no sabe quién puede subir, y WebDAV no sube por partes. La prueba aparte cumplió las cuatro condiciones y se llevó a StorageWeb:
+
+- con un cuerpo de más de 1 MB (o a trozos, en cuanto lo pasa) la conexión se para tras las cabeceras y un hilo de trabajo pasa por la aplicación la misma petición sin el cuerpo. La comprobación es la de la propia vista, que se para justo antes de leer, así que no hay reglas repetidas;
+- lo que se rechaza se contesta en milisegundos, y la conexión sigue abierta hasta 10 segundos para que el cliente llegue a leer la respuesta aunque siga mandando;
+- el sitio en el disco se aparta entre todos: 507 si no cabe, 503 con `Retry-After` si lo ocupan otros. Un formulario cuenta el doble, porque Flask copia sus archivos aparte;
+- en un formulario con varios archivos la cuota se mira al llegar, uno a uno, para poder guardar los que sí caben;
+- cuesta unos 15 a 20 ms por cada cuerpo grande: una parte de 8 MB pasa de 139 a 157 ms, y 100 MB, de 1,35 a 1,41 s.
+
+Depende de estas partes internas de Waitress 3.0.2, en `NEEDED` (`web/body_check.py`): `HTTPChannel`, `HTTPRequestParser`, `WSGITask`, los búferes de lo recibido y `trigger.pull_trigger`. Al actualizar Waitress, `tests/integration/files/test_body_check.py` dice si sigue valiendo.
 
 ### Fase 4. Aislar las ubicaciones remotas
 

@@ -77,7 +77,7 @@ def test_flask_stays_in_web():
 
 
 # Los únicos que conocen el servidor web (ADR 0025): lo demás no se ata a él
-WAITRESS_FILES = {"cli/server.py", "cli/service_host.py", "web/transfers.py"}
+WAITRESS_FILES = {"cli/server.py", "cli/service_host.py", "web/body_check.py", "web/transfers.py"}
 # Los de fuera de db/ que usan SQLite más allá de anotar «Connection» o «Row» (ADR 0026): la lista solo puede bajar
 SQLITE_OUTSIDE_DB = {
     "core/accounts/auth_methods.py", "core/backups/archive.py", "core/blocking/page.py", "core/diagnostics.py",

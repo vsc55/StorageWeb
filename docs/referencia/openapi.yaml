@@ -530,6 +530,11 @@ components:
     StorageError:
       description: El almacenamiento (disco, S3, SMB…) falló
       content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
+    Busy:
+      description: |
+        El servidor está recibiendo demasiado a la vez y no le queda sitio para esto. `Retry-After` dice cuántos
+        segundos esperar.
+      content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
     NoSpace:
       description: No cabe en la cuota de la carpeta o en el almacenamiento
       content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
@@ -712,6 +717,8 @@ paths:
         "409": {$ref: "#/components/responses/Conflict"}
         "413": {description: "La petición supera `server.max_request_mb`"}
         "502": {$ref: "#/components/responses/StorageError"}
+        "503": {$ref: "#/components/responses/Busy"}
+        "507": {$ref: "#/components/responses/NoSpace"}
     patch:
       operationId: updateItem
       tags: [Cambiar]
@@ -1062,6 +1069,8 @@ paths:
         "413":
           description: La parte supera `server.max_request_mb`
           content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
+        "503": {$ref: "#/components/responses/Busy"}
+        "507": {$ref: "#/components/responses/NoSpace"}
     delete:
       operationId: uploadCancel
       tags: [Subidas por partes]

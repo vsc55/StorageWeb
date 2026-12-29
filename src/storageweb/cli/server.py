@@ -38,13 +38,27 @@ def waitress_options(srv: dict) -> dict:
 
 
 def create_waitress(app, host: str | None = None, port: int | None = None):
-    """El servidor Waitress de ``app`` sin arrancarlo (``.run()``): lo usa el servicio de Windows, que lo
-    para desde otro hilo (``cli/service_host.py``)."""
+    """El servidor Waitress de ``app`` sin arrancarlo (``.run()``), que comprueba lo que se sube antes de recibirlo
+    (``web/body_check.py``). El servicio de Windows lo para desde otro hilo (``cli/service_host.py``)."""
     from waitress.server import create_server
 
     srv = app.config["SW"]["server"]
-    return create_server(app, host=host or srv["host"], port=srv["port"] if port is None else port,
-                         **waitress_options(srv))
+    server = create_server(app, host=host or srv["host"], port=srv["port"] if port is None else port,
+                           **waitress_options(srv))
+    check_bodies(server, app)
+    return server
+
+
+def check_bodies(server, app) -> bool:
+    """Pone en ``server`` la comprobación de lo que se sube. Si esta versión de Waitress no deja, lo avisa y sigue sin
+    ella: se comprueba después de recibirlo."""
+    try:
+        from ..web.body_check import install
+    except (ImportError, AttributeError) as exc:       # una versión que ha cambiado por dentro
+        app.logger.warning("Uploads are checked only after receiving them: this version of Waitress is not supported "
+                           "(%s)", exc)
+        return False
+    return install(server, app)
 
 
 @command("serve", _l("Start the web server"), _serve_args, needs_db=False, order=10)
@@ -79,11 +93,9 @@ def cmd_serve(args) -> int:
                 extra_files=[str(cfg_file), *map(str, templates.rglob("*.html")), *map(str, catalogs)])
         return 0
 
-    from waitress import serve
-
     logging.getLogger("waitress").setLevel(logging.INFO)
     app.logger.info("StorageWeb listening on http://%s:%s (config: %s)", host, port,
                     app.config["SW"]["_config_path"])
     start_scheduler(app)
-    serve(app, host=host, port=port, **waitress_options(srv))
+    create_waitress(app, host, port).run()
     return 0

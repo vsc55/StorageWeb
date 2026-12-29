@@ -315,7 +315,11 @@ def serve_in_thread(app, threads: int = 4, **options):
     """Sirve ``app`` con Waitress en un hilo, en un puerto libre de 127.0.0.1. Devuelve el puerto. ``options``: las
     de Waitress (p. ej. ``cli.server.waitress_options``, que ya lleva ``threads``)."""
     from waitress.server import create_server
+
+    from storageweb.cli.server import check_bodies
     server = create_server(app, host="127.0.0.1", port=0, **{"threads": threads, **options})
+    if "storageweb.receiving" in getattr(app, "extensions", ()):
+        check_bodies(server, app)
     closing = threading.Event()
 
     def run():

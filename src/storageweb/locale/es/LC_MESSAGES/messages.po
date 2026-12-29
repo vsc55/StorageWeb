@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-29 14:28+0100\n"
+"POT-Creation-Date: 2026-12-29 14:50+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: es\n"
@@ -4372,7 +4372,7 @@ msgstr "Tamaño de archivo no válido"
 msgid "The file exceeds the maximum allowed (%(max)s MB)"
 msgstr "El archivo supera el máximo permitido (%(max)s MB)"
 
-#: storageweb/core/uploads.py
+#: storageweb/core/uploads.py storageweb/web/receiving.py
 msgid "Not enough space on the server for this file"
 msgstr "No hay espacio suficiente en el servidor para este archivo"
 
@@ -13873,6 +13873,10 @@ msgstr ""
 "detalles."
 
 #: storageweb/web/errors.py
+msgid "The server is busy"
+msgstr "El servidor está ocupado"
+
+#: storageweb/web/errors.py
 msgid "The requested path does not exist."
 msgstr "La ruta solicitada no existe."
 
@@ -16256,6 +16260,10 @@ msgstr "Copias"
 #: storageweb/web/nav.py storageweb/web/views/settings/integrity.py
 msgid "Info"
 msgstr "Info"
+
+#: storageweb/web/receiving.py
+msgid "The server is receiving too many files right now. Try again in a while."
+msgstr "El servidor está recibiendo demasiados archivos ahora mismo. Vuelve a intentarlo dentro de un rato."
 
 #: storageweb/web/search.py storageweb/web/templates/admin/groups/_import_results.html
 #: storageweb/web/templates/admin/groups/_macros.html storageweb/web/templates/admin/groups/list.html

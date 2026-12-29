@@ -25,6 +25,8 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 - La web de la documentación ya no pide nada a servidores de otros: ni las letras a Google Fonts, ni Mermaid a unpkg.com, ni Scalar a jsDelivr. Usa las letras de cada sistema y las bibliotecas de StorageWeb.
 - **La unidad de red ya no dice que bloquea los archivos.** Contestaba que sí a quien lo pedía, pero otra persona podía cambiar el mismo archivo. Hasta que haya bloqueos de verdad, Office puede abrir los documentos en solo lectura, y macOS, montar así la unidad.
 
+- **Lo que se sube se comprueba antes de recibirlo.** Quien no puede subir, o sube algo que no cabe, recibe la respuesta enseguida, sin mandar el archivo. Lo que se está recibiendo se guarda en la carpeta de datos de StorageWeb y no en la temporal del sistema. Si entre todos no queda sitio, contesta `503` y cuándo volver a intentarlo.
+
 ### Corregido
 
 - **Dos que guardan a la vez ya no se pisan.** Subir dos archivos con el mismo nombre en el mismo momento conserva los dos, y de dos cambios sobre la misma versión de un archivo solo entra uno: el otro recibe el aviso de que cambió. Vale para la web, la API, la unidad de red, los enlaces y el editor. Una parte de una subida que se manda dos veces se añade una.

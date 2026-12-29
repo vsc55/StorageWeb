@@ -19,6 +19,7 @@ from ....i18n import _
 from ...context import get_db, settings
 from ...guards import (audit_path, client_ip, deny, request_via, require_dir, require_transfer_perms, require_unblocked,
                        root_perms)
+from ...receiving import before_body, takes_files
 from .common import (MAX_LIMIT, _created, _existing, _int_arg, _json, _of_child, _of_entry, _place, _require,
                      _stored, bp)
 
@@ -28,6 +29,7 @@ FILE_SORTS = {"name": "name", "size": "size", "modified_at": "mtime"}
 
 @bp.route("/files/<address>/", defaults={"path": ""}, methods=["GET", "POST", "PATCH", "DELETE"])
 @bp.route("/files/<address>/<path:path>", methods=["GET", "POST", "PATCH", "DELETE"])
+@takes_files("POST")
 def files(address, path):
     """``GET``: los datos de un archivo o, de una carpeta, lo que hay dentro (``sort``, ``order``, ``limit`` y
     ``offset``). Los demás métodos, en su función."""
@@ -92,6 +94,7 @@ def _upload_files(r: dict, rel: str):
     """Guarda los archivos del campo ``files``, cada uno por su lado: lo que no se puede va en ``errors`` y los demás
     se suben. ``201`` si se guardó alguno; si no, ``400``."""
     _require(r, "upload")
+    before_body()
     cfg = settings()
     saved, errors = [], []
     for item in request.files.getlist("files"):

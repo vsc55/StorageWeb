@@ -27,6 +27,7 @@ from ...core.safe_paths import NameNotAllowed, PathError, safe_filename
 from ...i18n import _
 from ..context import boot_config, get_db, settings
 from ..guards import audit_event, audit_path, request_via, require_available, require_write, root_perms
+from ..receiving import before_body, takes_files
 from . import json_api
 
 bp = Blueprint("uploads", __name__, url_prefix="/api/uploads")
@@ -216,12 +217,15 @@ def status(upload_id: str):
 
 
 @bp.route("/<upload_id>", methods=["PUT"])
+@takes_files("PUT")
 def put_chunk(upload_id: str):
     row, _root, _dir, part = _load(upload_id)
     try:
         offset = int(request.args.get("offset", ""))
     except ValueError:
         abort(400, description=_("The offset parameter is missing"))
+    core.expect(part, offset, request.content_length or 0, row["size"])
+    before_body()
     new_size = core.append(part, request.stream, offset, row["size"])
     core.touch(get_db(), upload_id)
     return {"received": new_size}

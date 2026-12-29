@@ -17,7 +17,8 @@ def json_api(bp: Blueprint) -> Blueprint:
     """
     @bp.errorhandler(HTTPException)
     def _http_error(exc: HTTPException):
-        return {"error": exc.description or exc.name}, exc.code
+        headers = {k: v for k, v in exc.get_headers() if k == "Retry-After"}
+        return {"error": exc.description or exc.name}, exc.code, headers
 
     @bp.errorhandler(PathError)
     @bp.errorhandler(RootNotFound)

@@ -101,10 +101,19 @@ def append(part: Path, stream: BinaryIO, offset: int, total: int) -> int:
         return _append(part, stream, offset, total)
 
 
-def _append(part: Path, stream: BinaryIO, offset: int, total: int) -> int:
+def expect(part: Path, offset: int, size: int, total: int) -> int:
+    """Lo que ya hay en el .part, si le toca una parte de ``size`` bytes en ``offset``. ``UploadError`` si va en otro
+    sitio (409) o si trae más de lo que falta (400)."""
     current = received(part)
     if offset != current:
         raise UploadError(_("Wrong offset"), 409, received=current)
+    if current + size > total:
+        raise UploadError(_("More data received than declared"), 400, received=current)
+    return current
+
+
+def _append(part: Path, stream: BinaryIO, offset: int, total: int) -> int:
+    current = expect(part, offset, 0, total)
     written = 0
     with open(part, "ab") as fh:
         while True:

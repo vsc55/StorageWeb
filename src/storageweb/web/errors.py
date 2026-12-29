@@ -4,7 +4,7 @@ from __future__ import annotations
 from urllib.parse import urlsplit
 
 from flask import Flask, Response, g, jsonify, render_template, request
-from werkzeug.exceptions import HTTPException
+from werkzeug.exceptions import HTTPException, ServiceUnavailable
 
 from ..core.safe_paths import PathError
 from ..core.storage import RootNotFound
@@ -18,6 +18,10 @@ class InsufficientStorage(HTTPException):
     code = 507
     name = "Insufficient Storage"
     description = "Not enough space for this request."
+
+
+class ServerBusy(ServiceUnavailable):
+    """503 porque ahora mismo no hay sitio para más (con ``Retry-After``), y no por estar en mantenimiento."""
 
 
 ERROR_NAMES = {
@@ -77,12 +81,13 @@ def _tips(code: int, signed_in: bool) -> list[tuple[str, str]]:
                           "details."))]
 
 
-def error_page(code: int, name, description: str | None) -> str:
+def error_page(code: int, name, description: str | None, *, busy: bool = False) -> str:
     """La página de un error con la tarjeta de estado (templates/_status_frame.html): sin sesión, con el marco del
     inicio de sesión; con sesión, dentro de la aplicación."""
     signed_in = g.get("user") is not None
     return render_template("error.html", code=code, name=name, description=description,
-                           title=ERROR_TITLES.get(code, name), art_kind=ERROR_ART.get(code, "server"),
+                           title=name if busy else ERROR_TITLES.get(code, name),
+                           art_kind="wait" if busy else ERROR_ART.get(code, "server"),
                            tips=_tips(code, signed_in), back=_back_url())
 
 
@@ -139,6 +144,9 @@ def register_error_handlers(app: Flask) -> None:
         if _from_program():  # un programa con su token (bueno o no): el error en JSON, no la página
             headers = {k: v for k, v in exc.get_headers() if k.lower() != "content-type"}  # Retry-After, Allow…
             return jsonify(error=str(description)), exc.code, headers
+        if isinstance(exc, ServerBusy):
+            page = error_page(exc.code, _("The server is busy"), description, busy=True)
+            return page, exc.code, {"Retry-After": str(exc.retry_after)}
         return _render_error(exc.code, ERROR_NAMES.get(exc.code, exc.name), description)
 
     @app.errorhandler(PathError)

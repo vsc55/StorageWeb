@@ -53,7 +53,7 @@ Con esta separación, la lógica se prueba sin servidor (`tests/unit`) y la capa
 
 ## Una petición de principio a fin
 
-1. Waitress recibe la petición. Si `behind_proxy` está activo **y quien conecta está en `network.trusted_proxies`**, `TrustedProxyFix` (`web/proxy.py`) toma la IP, el esquema y el host de `X-Forwarded-*`. De cualquier otro, esas cabeceras se ignoran.
+1. Waitress recibe la petición. Si el cuerpo pasa de 1 MB, antes de recibirlo se comprueba con las cabeceras (abajo, *Lo que se sube se comprueba antes*). Si `behind_proxy` está activo **y quien conecta está en `network.trusted_proxies`**, `TrustedProxyFix` (`web/proxy.py`) toma la IP, el esquema y el host de `X-Forwarded-*`. De cualquier otro, esas cabeceras se ignoran.
 2. `before_request`, en este orden (`web/__init__.py`):
    - `start_timer` apunta cuándo empezó, para las métricas;
    - `maintenance_gate` contesta 503 mientras se restaura una copia;
@@ -61,6 +61,7 @@ Con esta separación, la lógica se prueba sin servidor (`tests/unit`) y la capa
    - `ip_gate` rechaza las direcciones bloqueadas y `service_gate`, los servicios cerrados: antes de mirar ninguna contraseña;
    - `load_current_user` carga a la persona por la sesión, por un token (`Authorization: Bearer`) o, en `/dav/`, por sus credenciales, y cierra la sesión si la cuenta está desactivada;
    - `select_locale` fija el idioma (usuario → sesión → navegador → `default_locale`);
+   - `check_body` decide si se recibe un cuerpo grande que no es una subida de archivos;
    - `check_csrf` valida el token en los métodos que modifican datos. Va el último para que su error salga traducido.
 3. La vista obtiene la configuración efectiva (`context.settings()`, cacheada por petición y por revisión de los ajustes web) y la conexión (`context.get_db()`, una por petición).
 4. La vista llama a `core`, por ejemplo `storage.root_at` → `safe_paths.resolve_inside` → `permissions.permissions_for`, y escribe en la auditoría.
@@ -70,6 +71,7 @@ Con esta separación, la lógica se prueba sin servidor (`tests/unit`) y la capa
 
 - **Un proceso, varios hilos** (`server.threads`). SQLite en modo WAL admite lecturas concurrentes y una escritura a la vez, más que suficiente para el uso previsto. Las escrituras son breves: auditoría, sesiones de subida y ajustes.
 - **Una descarga no ocupa un hilo.** La aplicación comprueba el permiso y Waitress manda el archivo por su cuenta (`web/transfers.py`), así que muchas descargas lentas no dejan sin contestar a los demás. Sí ocupan uno mientras duran los ZIP y los archivos de una ubicación remota. El tope son 100 conexiones a la vez (`MAX_CONNECTIONS`, en `cli/server.py`).
+- **Lo que se sube se comprueba antes.** Waitress recibe el cuerpo entero y después llama a la aplicación. Para no guardar gigas de quien no puede subirlos, con un cuerpo de más de 1 MB la conexión se para tras las cabeceras y un hilo pasa por la aplicación la misma petición sin el cuerpo (`web/body_check.py`, `web/receiving.py`). Corre por la misma vista, que se para justo antes de leer (`before_body`): si contesta que no (sin identificar, sin permiso, sin sitio), esa es la respuesta y no se recibe nada. Cuando llega el cuerpo se comprueba todo otra vez. Lo que se está recibiendo va a `<data_dir>/uploads`, con su sitio apartado en el disco. Usa clases internas de Waitress: si una versión nueva las cambia, StorageWeb lo avisa en el registro y sigue sin esta comprobación.
 - **Hilos de fondo:** el programador de tareas y el que envía las notificaciones (`web/background.py`), el que reenvía la auditoría a un SIEM (`siem.py`), el que comprueba que las descargas en marcha pueden seguir (`web/transfers.py`) y uno por cada trabajo en segundo plano, búsqueda o medida de cuota en marcha.
 - **Estado en memoria:** los trabajos en marcha, las búsquedas a medias, los códigos de `/connect` y los retos de las passkeys (duran minutos), el uso medido de las cuotas, el contador de cambios de las páginas que se ponen al día solas, las métricas y la caché de ajustes, que se invalida por número de revisión guardado en la base de datos. Los intentos fallidos y las sesiones están en la base de datos: reiniciar no los pierde.
 - **No está pensado para varias réplicas.** Lo que está en memoria no se compartiría y SQLite no es una base de datos en red. Para alta disponibilidad, usa una sola instancia con reinicio automático (systemd o Docker) y copias de seguridad.

@@ -19,6 +19,7 @@ from ..core.uploads import UploadError, check_space
 from ..fsutil import COPY_BLOCK
 from .context import settings
 from .guards import audit_path, request_via
+from .receiving import before_body
 
 
 class FileTooLarge(Exception):
@@ -57,6 +58,7 @@ def write_body(root: dict, rel: str, entry: backends.Entry | None,
                     check_space(backend, parent, length)
             except UploadError as exc:
                 raise NoSpace() from exc
+            before_body()
             tmp = backend.staging_file(parent)
             try:
                 with open(tmp, "wb") as out:

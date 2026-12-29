@@ -38,6 +38,7 @@ from ...i18n import _
 from ..context import get_db, settings
 from .. import writing
 from ..downloads import SANDBOX, etag, send_entry
+from ..receiving import takes_files
 from ..guards import (REASON_HEADER, audit_path, deny, request_via, require_perms, require_preconditions,
                       require_unblocked, root_by_key_or_404, root_or_404, root_perms, stat_or_502, transfer_guard)
 
@@ -570,6 +571,7 @@ def _folder_page() -> Response:
 WRITE_METHODS = frozenset({"PUT", "MKCOL", "DELETE", "COPY", "MOVE", "PROPPATCH"})
 
 
+@takes_files("PUT")
 def dav(path: str = ""):
     """Todas las peticiones de la unidad de red: comprueba lo común (que la ruta no esté oculta, el modo de solo
     lectura) y reparte según el método. En la raíz, ``/dav/``, solo se puede mirar."""
