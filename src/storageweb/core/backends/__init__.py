@@ -36,6 +36,7 @@ from .. import named
 TYPES: dict[str, type[RemoteBackend]] = {}
 CLIENT_FACTORIES: dict[str, object] = {}  # tipo → función que crea el cliente (los tests la sustituyen)
 _clients: dict[str, object] = {}
+_connecting: dict[str, threading.Lock] = {}   # uno por ubicación: la que tarda en conectar no hace esperar a las demás
 _lock = threading.Lock()
 
 
@@ -92,14 +93,20 @@ def _client(location: dict):
     _unready(location)
     key = json.dumps(location, sort_keys=True)  # si cambian las credenciales, cliente nuevo
     with _lock:
-        if key not in _clients:
-            _clients[key] = CLIENT_FACTORIES[location["type"]](location)
-        return _clients[key]
+        if key in _clients:
+            return _clients[key]
+        connecting = _connecting.setdefault(key, threading.Lock())
+    with connecting:
+        client = _clients.get(key)     # quien esperaba se encuentra el del anterior
+        if client is None:
+            client = _clients[key] = CLIENT_FACTORIES[location["type"]](location)
+        return client
 
 
 def clear_cache() -> None:
     with _lock:
         _clients.clear()
+        _connecting.clear()
 
 
 def new_client(location: dict):
@@ -110,10 +117,9 @@ def new_client(location: dict):
 
 
 def close_client(client) -> None:
-    """Cierra un cliente de :func:`new_client`, si se puede. SMB no: su cliente es el módulo ``smbclient``, que
-    comparte la sesión de cada servidor con las ubicaciones guardadas (cerrarla las cortaría)."""
+    """Cierra un cliente de :func:`new_client`, si se puede."""
     close = getattr(client, "close", None)
-    if callable(close) and not inspect.ismodule(client):
+    if callable(close):
         try:
             close()
         except Exception:  # noqa: BLE001 (cerrar lo que ya no se usa: un fallo no importa)

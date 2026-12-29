@@ -1,12 +1,15 @@
 """Almacenamiento en un recurso compartido SMB (Windows, Samba, NAS) sin montarlo en el sistema.
 
 Usa ``smbclient`` de la biblioteca ``smbprotocol`` (extra ``[smb]``): rutas UNC
-``\\\\servidor\\recurso\\carpeta``. La sesión con cada servidor se abre una vez por proceso.
+``\\\\servidor\\recurso\\carpeta``. Cada ubicación tiene su propia conexión, aunque dos lleven al mismo servidor
+(:class:`SMBClient`).
 """
 from __future__ import annotations
 
+import functools
 import shutil
 import stat as statmod
+import threading
 from pathlib import Path
 
 from ...fsutil import COPY_BLOCK
@@ -22,6 +25,46 @@ def _error(exc: Exception) -> BackendError:
     if isinstance(exc, PermissionError):
         return BackendError(_("The SMB server denied the access: check the user, the password and the share permissions."))
     return BackendError(_("SMB error: %(error)s", error=exc))
+
+
+class SMBClient:
+    """Las operaciones de ``smbclient`` para **una** ubicación, cada una con su conexión, su puerto y sus datos.
+
+    La biblioteca guarda las conexiones en una lista común a todo el proceso, por servidor, y una operación a la que no
+    se le dice con qué datos va coge lo que encuentra. Aquí la lista es de la ubicación y los datos van siempre, también
+    cuando la conexión se cae y hay que abrir otra."""
+
+    _OPERATIONS = frozenset({"stat", "scandir", "stat_volume", "open_file", "mkdir", "makedirs", "rename", "remove",
+                             "rmdir"})
+
+    def __init__(self, module, location: dict):
+        self._module, self._host = module, location["host"]
+        self._lock = threading.Lock()
+        # encrypt: exigirlo o dejar que lo decida el servidor; «False» falla si es él quien lo exige
+        self._options = {"username": location.get("username") or None, "password": location.get("password") or None,
+                         "port": int(location.get("port") or 445), "encrypt": bool(location.get("encrypt")) or None,
+                         "connection_cache": {}}
+        self.connect()
+
+    def connect(self) -> None:
+        """Abre la conexión y la sesión, si no lo están ya. De una en una: varias operaciones a la vez abren una."""
+        with self._lock:
+            self._module.register_session(self._host, **self._options)
+
+    def __getattr__(self, name: str):
+        if name not in self._OPERATIONS:
+            raise AttributeError(name)
+        return functools.partial(self._run, getattr(self._module, name))
+
+    def _run(self, operation, *args, **kwargs):
+        try:
+            self.connect()
+        except Exception as exc:
+            raise _error(exc) from exc
+        return operation(*args, **kwargs, **self._options)
+
+    def close(self) -> None:
+        self._module.reset_connection_cache(fail_on_error=False, connection_cache=self._options["connection_cache"])
 
 
 class SMBBackend(RemoteBackend):
@@ -66,10 +109,7 @@ class SMBBackend(RemoteBackend):
             import smbclient  # noqa: PLC0415 (biblioteca opcional)
         except ImportError as exc:
             raise cls.missing_library("smbprotocol") from exc
-        smbclient.register_session(location["host"], username=location.get("username") or None,
-                                   password=location.get("password") or None,
-                                   port=int(location.get("port") or 445), encrypt=bool(location.get("encrypt")))
-        return smbclient
+        return SMBClient(smbclient, location)
 
     @classmethod
     def create(cls, client, location: dict, base: str, staging: Path) -> SMBBackend:

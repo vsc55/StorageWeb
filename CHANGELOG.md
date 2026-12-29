@@ -18,7 +18,7 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 
 ### Cambiado
 
-- **Las descargas ya no ocupan el servidor.** Con ocho lentas a la vez (`server.threads`), la web y la unidad de red dejaban de contestar hasta que terminaba alguna. Ahora los archivos del disco del servidor se mandan aparte: con cientos en marcha, los demás no lo notan. Se siguen cortando si quien descarga pierde el acceso. Los ZIP y los archivos de ubicaciones remotas todavía ocupan un hilo cada uno.
+- **Las descargas ya no ocupan el servidor.** Con ocho lentas a la vez (`server.threads`), la web y la unidad de red dejaban de contestar hasta que terminaba alguna. Ahora los archivos del disco del servidor se mandan aparte: con decenas en marcha, los demás no lo notan. Se siguen cortando si quien descarga pierde el acceso. Los ZIP y los archivos de ubicaciones remotas todavía ocupan un hilo cada uno.
 - **La extensión de VS Code sincroniza mucho más deprisa** (versión 0.8.20): pide la carpeta del servidor de una vez, en lugar de una consulta por cada subcarpeta. Necesita este servidor: actualízalo antes que la extensión.
 - **La unidad de red da una carpeta entera en una consulta** (`PROPFIND` con `Depth: infinity`), si está en el disco del servidor y no pasa de 50.000 archivos y carpetas. [Cómo se usa](https://vsc55.github.io/StorageWeb/uso/unidad-de-red/).
 - Los paquetes `.deb` y `.rpm` solo llevan las dependencias para Python 3.15, y ocupan menos. `install.sh` también busca o descarga esa versión.
@@ -26,6 +26,7 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 
 ### Corregido
 
+- **Cada ubicación SMB mantiene su propia conexión**, con sus datos y su puerto, también al volver a conectar. Una ubicación que tarda en conectar ya no hace esperar a las demás.
 - El `.rpm` y el `.deb` no llevaban todas las dependencias para Python 3.9 y 3.10, y al instalarse las descargaban de PyPI. Ahora, si falta alguna, el paquete no llega a construirse.
 
 ## [0.12.0] - 2026-12-28

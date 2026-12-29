@@ -269,9 +269,7 @@ def test_locations_helpers():
 
 def test_a_draft_client_is_its_own_and_is_closed(monkeypatch):
     """Probar algo sin guardar usa un cliente propio (no el de la caché, que comparten las ubicaciones guardadas) y lo
-    cierra al acabar; el de SMB es el módulo smbclient, que se comparte por servidor: ese no se cierra."""
-    import types
-
+    cierra al acabar."""
     closed = []
 
     class Client:
@@ -287,7 +285,6 @@ def test_a_draft_client_is_its_own_and_is_closed(monkeypatch):
     assert other is not mine
     backends.close_client(mine)
     assert closed == [mine]                                                   # la otra sigue con el suyo abierto
-    backends.close_client(types.ModuleType("smbclient"))                       # un módulo: no se toca
 
 
 class _Trickle:
