@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-28 17:44+0100\n"
+"POT-Creation-Date: 2026-12-29 11:45+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: es\n"
@@ -43792,6 +43792,15 @@ msgstr "Programador de tareas"
 #: storageweb/web/views/settings/maintenance.py
 msgid "Sending notifications"
 msgstr "Envío de las notificaciones"
+
+#: storageweb/web/views/settings/maintenance.py
+msgid "Checking that the downloads in progress can go on"
+msgstr "Comprobar que las descargas en marcha pueden seguir"
+
+#: storageweb/web/views/settings/maintenance.py
+#, python-format
+msgid "Downloads: %(num)s"
+msgstr "Descargas: %(num)s"
 
 #: storageweb/web/views/settings/maintenance.py
 msgid "Sending the audit log to the SIEM"

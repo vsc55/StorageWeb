@@ -319,7 +319,7 @@ Las plantillas y la [referencia](../referencia/vscode-directivas.md) se generan 
 - Abrir archivos del servidor sin sincronizar necesita conexión: sin red no se abren ni se guardan. La búsqueda de VS Code (`Ctrl+Shift+F`) no busca dentro de las carpetas del servidor añadidas al espacio de trabajo.
 - El panel no se entera solo de los cambios que hacen otros: *Recargar*.
 - Cada archivo, como mucho `server.max_request_mb` del servidor.
-- La sincronización completa recorre toda la carpeta (una consulta al servidor por cada subcarpeta): con muchos miles de archivos, excluye lo que no haga falta o sube `storageweb.pollSeconds`. No sincronices carpetas enteras de dependencias o compilados.
+- La sincronización completa mira toda la carpeta, en una sola consulta al servidor. Si está en una ubicación remota (SFTP, S3…) o tiene más de 50.000 archivos y carpetas, hace una por cada subcarpeta y tarda más. Con muchos miles de archivos, excluye lo que no haga falta o sube `storageweb.pollSeconds`. No sincronices carpetas enteras de dependencias o compilados.
 - Entrar con la cuenta de Windows necesita un equipo unido a Entra ID, VS Code de escritorio y que el administrador lo active; si no, *Iniciar sesión en el navegador* también usa el inicio de sesión de Microsoft.
 
 ## Para desarrolladores

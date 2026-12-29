@@ -83,6 +83,44 @@ test("el servidor corta la conexión a mitad de la descarga (fetch de verdad)", 
   }
 });
 
+/** Un `<d:response>` del servidor. @param {string} path @param {string} [etag]  sin él, una carpeta */
+function responseOf(path, etag) {
+  return `<d:response><d:href>/dav/${path}</d:href><d:propstat><d:prop>${etag ? `<d:resourcetype/><d:getetag>"${etag}"</d:getetag>`
+    : "<d:resourcetype><d:collection/></d:resourcetype>"}</d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response>`;
+}
+
+test("la carpeta del servidor se pide entera en una petición, y no se manda otra vez si nada ha cambiado", async () => {
+  const body = `<d:multistatus xmlns:d="DAV:">${responseOf("home/p/")}${responseOf("home/p/src/")}${responseOf("home/p/src/a.js", "1")}`
+    + `${responseOf("home/p/node_modules/")}${responseOf("home/p/node_modules/x.js", "2")}${responseOf("home/p/b.txt", "3")}</d:multistatus>`;
+  /** @type {any[]} */
+  const asked = [];
+  const client = new DavClient("https://files.example.com", "ana", "sw_x", { fetch: /** @type {any} */ (async (url, init) => {
+    asked.push([init.method, url, init.headers.Depth, init.headers["If-None-Match"]]);
+    return init.headers["If-None-Match"] === '"v1"' ? new Response(null, { status: 412 })
+      : new Response(body, { status: 207, headers: { ETag: '"v1"' } });
+  }) });
+  const skip = (rel, isDir) => isDir && rel === "node_modules";     // lo de dentro de una excluida tampoco cuenta
+  assert.deepEqual([...(await client.walk("home/p", skip)).keys()].sort(), ["b.txt", "src/a.js"]);
+  assert.deepEqual([...(await client.walk("home/p", skip)).keys()].sort(), ["b.txt", "src/a.js"]);
+  const url = "https://files.example.com/dav/home/p";
+  assert.deepEqual(asked, [["PROPFIND", url, "infinity", undefined], ["PROPFIND", url, "infinity", '"v1"']]);
+});
+
+test("si el servidor no da la carpeta entera (finite_depth), carpeta a carpeta y sin volver a pedirlo; otro 403 es un error", async () => {
+  let depths = "";
+  const client = new DavClient("https://files.example.com", "ana", "sw_x", { fetch: /** @type {any} */ (async (url, init) => {
+    depths += init.headers.Depth[0];
+    if (init.headers.Depth === "infinity") return new Response("", { status: 403, headers: { "X-StorageWeb-Reason": "finite_depth" } });
+    const inside = String(url).endsWith("/src") ? responseOf("home/p/src/a.js", "1") : responseOf("home/p/src/");
+    return new Response(`<d:multistatus xmlns:d="DAV:">${inside}</d:multistatus>`, { status: 207 });
+  }) });
+  assert.deepEqual([...(await client.walk("home/p")).keys()], ["src/a.js"]);
+  assert.deepEqual([...(await client.walk("home/p")).keys()], ["src/a.js"]);
+  assert.equal(depths, "i1111");
+  const banned = clientWith(() => new Response("", { status: 403, headers: { "X-StorageWeb-Reason": "ip_banned" } }));
+  await assert.rejects(banned.client.walk("home/p"), (err) => err.reason === "ip_banned");
+});
+
 test("la traza (setTrace): cada petición con su respuesta, sus condiciones y su ETag, nunca el token", async () => {
   const { setTrace } = require("../src/dav");
   const lines = [];

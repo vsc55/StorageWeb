@@ -1,7 +1,8 @@
 """Enviar un archivo de cualquier almacenamiento con soporte de rangos (lo usan el explorador y WebDAV).
 
-En el disco del servidor, ``send_file`` con la ruta. En S3, SMB, SFTP… un fichero remoto con ``seek``
-y el tamaño conocido, para que ``Range`` funcione igual (reanudar descargas, vídeo).
+De cualquier almacenamiento (el disco del servidor, S3, SMB, SFTP…), un archivo abierto con ``seek`` y el tamaño
+conocido, para que ``Range`` funcione igual (reanudar descargas, vídeo). Los del disco los manda Waitress sin ocupar un
+hilo (``transfers.py``); los demás, y los ZIP, sí ocupan uno mientras se envían.
 
 Como **adjunto** y con ``Content-Security-Policy: sandbox``: un HTML o un SVG subido por un usuario nunca se
 ejecuta en el origen de StorageWeb aunque se abra en el navegador. El visor (``files.inline``) sirve imágenes, PDF,
@@ -17,26 +18,27 @@ from datetime import datetime, timezone
 from urllib.parse import quote
 
 from flask import Response, abort, request, send_file, stream_with_context, url_for
+from werkzeug.exceptions import RequestedRangeNotSatisfiable
 
 from .. import metrics
 from ..core import backends
 from ..core import files as files_core
 from ..i18n import _l
 from ..text import csv_text
+from . import transfers
 
 SANDBOX = "sandbox"
-CHECK_SECONDS = 30.0   # cada cuánto se vuelve a comprobar, mientras se envía, que se puede seguir (ver guarded)
 
 
 def guarded(body, guard):
     """Los trozos de ``body`` mientras ``guard()`` no diga que hay que parar (lo pregunta cada
-    :data:`CHECK_SECONDS`): una descarga de horas no sigue saliendo si a mitad se desactiva la cuenta o se pierde el
-    acceso. Al cortar, la conexión se cierra antes de enviar todo lo anunciado (``Content-Length``) y el cliente
-    sabe que no la tiene entera. Siempre cierra ``body`` (el archivo)."""
+    ``transfers.CHECK_SECONDS``): una descarga de horas no sigue saliendo si a mitad se desactiva la cuenta o se
+    pierde el acceso. Al cortar, la conexión se cierra antes de enviar todo lo anunciado (``Content-Length``)
+    y el cliente sabe que no la tiene entera. Siempre cierra ``body`` (el archivo)."""
     last = time.monotonic()
     try:
         for chunk in body:
-            if time.monotonic() - last >= CHECK_SECONDS:
+            if time.monotonic() - last >= transfers.CHECK_SECONDS:
                 last = time.monotonic()
                 reason = guard()
                 if reason:
@@ -54,38 +56,50 @@ def send_entry(root: dict, rel: str, entry, *, headers_only: bool = False, mimet
     """Respuesta con el archivo ``rel`` de ``root`` (``entry`` = su ``Entry``). ``headers_only``: solo cabeceras.
 
     Con ``mimetype``, en línea (no como adjunto) y con ese tipo; ``csp`` es la política de la respuesta. Con
-    ``guard`` (``guards.transfer_guard``…), se corta a mitad si deja de poder descargarse (:func:`guarded`). Lo
+    ``guard`` (``guards.transfer_guard``…), se corta a mitad si deja de poder descargarse (:func:`_guard_body`). Lo
     bloqueado por Integridad, 423 para todos: todas las descargas pasan por aquí (la web, la unidad de red, la API, los
     enlaces para compartir); ``analysis`` (la descarga de la web) deja pasar a quien puede analizarlo."""
     from .guards import request_via, require_unblocked  # noqa: PLC0415 (guards importa este módulo)
     require_unblocked(root, rel, analysis=analysis)
-    local = root["backend"].local_path(rel)
-    inline = mimetype is not None
-    if local is not None:
-        rv = send_file(local, as_attachment=not inline, download_name=local.name, conditional=True, max_age=0,
-                       etag=etag(entry), mimetype=mimetype)  # la misma versión que publica WebDAV
-    else:
-        try:
-            fh, size, mtime = root["backend"].open(rel)
-        except FileNotFoundError:
-            abort(404)
-        except backends.BackendError as exc:
-            abort(502, description=exc.message)
-        rv = send_file(fh, as_attachment=not inline, download_name=entry.name, conditional=False, max_age=0,
-                       mimetype=mimetype or mimetypes.guess_type(entry.name)[0] or "application/octet-stream")
-        rv.content_length = size  # send_file no sabe el tamaño de un fichero que no está en disco
-        rv.last_modified = datetime.fromtimestamp(mtime, timezone.utc) if mtime else None
-        rv.set_etag(etag(entry))
+    try:
+        fh, size, mtime = root["backend"].open(rel)
+    except FileNotFoundError:
+        abort(404)
+    except backends.BackendError as exc:
+        abort(502, description=exc.message)
+    rv = send_file(fh, as_attachment=mimetype is None, download_name=entry.name, conditional=False, max_age=0,
+                   mimetype=mimetype or mimetypes.guess_type(entry.name)[0] or "application/octet-stream")
+    rv.content_length = size  # send_file no sabe el tamaño de un archivo ya abierto
+    rv.last_modified = datetime.fromtimestamp(mtime, timezone.utc) if mtime else None
+    rv.set_etag(etag(entry))                             # la misma versión que publica WebDAV
+    try:
         rv = rv.make_conditional(request.environ, accept_ranges=True, complete_length=size)
+    except RequestedRangeNotSatisfiable:
+        fh.close()
+        raise
     rv.headers["Content-Security-Policy"] = csp
-    if headers_only:
+    if headers_only or request.method == "HEAD" or rv.status_code not in (200, 206):  # un 304 no manda nada
+        fh.close()               # en Windows, un archivo abierto no se puede sustituir
         rv.response = []
-    elif rv.status_code in (200, 206):  # un 304 no manda nada
-        metrics.inc("storageweb_download_bytes_total", rv.content_length or 0,
-                    via=request_via())
-        if guard is not None:
-            rv.response = stream_with_context(guarded(rv.response, guard))
+        return rv
+    metrics.inc("storageweb_download_bytes_total", rv.content_length or 0, via=request_via())
+    if guard is not None:
+        _guard_body(rv, fh, guard, on_disk=root["backend"].local_path(rel) is not None)
     return rv
+
+
+def _guard_body(rv: Response, fh, guard, *, on_disk: bool) -> None:
+    """El cuerpo de ``rv`` (``fh``), vigilado con ``guard`` mientras se envía. Uno del disco, si el servidor sabe
+    mandarlo solo (Waitress; el de desarrollo no), se le da entero y el hilo queda libre; los demás se leen aquí, trozo
+    a trozo."""
+    wrapper = request.environ.get("wsgi.file_wrapper")
+    if not on_disk or wrapper is None:
+        rv.response = stream_with_context(guarded(rv.response, guard))
+        return
+    if rv.status_code == 206:
+        fh.seek(rv.content_range.start)                  # hasta dónde, lo dice Content-Length
+    rv.response = wrapper(transfers.watch(fh, guard))
+    rv.direct_passthrough = True
 
 
 def etag(entry) -> str:

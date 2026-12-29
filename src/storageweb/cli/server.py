@@ -18,6 +18,11 @@ def _serve_args(p):
     p.add_argument("--no-reload", action="store_true", help=_("With --dev, without reload (for debugging)"))
 
 
+# Cuántas conexiones a la vez (las de serie de Waitress): una descarga ocupa la suya mientras dura, aunque no un hilo.
+# No se sube sin medir antes la memoria y el disco temporal que puede gastar cada una (docs/proyecto/plan-de-concurrencia.md)
+MAX_CONNECTIONS = 100
+
+
 def waitress_options(srv: dict) -> dict:
     """Opciones de Waitress para la sección ``server`` de la configuración.
 
@@ -27,6 +32,7 @@ def waitress_options(srv: dict) -> dict:
     """
     return {"threads": int(srv["threads"]),
             "max_request_body_size": srv["max_request_mb"] * 1024 * 1024 + 1024 * 1024,
+            "connection_limit": MAX_CONNECTIONS, "asyncore_use_poll": True,   # poll en Linux: select no pasa de 1024
             "channel_timeout": 300, "ident": "StorageWeb",
             "clear_untrusted_proxy_headers": not srv["behind_proxy"]}
 

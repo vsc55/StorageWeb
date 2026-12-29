@@ -46,6 +46,14 @@ function fakeServer(id, roots) {
           const child = [rel, n].filter(Boolean).join("/");
           all.push(entry(`/dav/${ref}/${child}`, !files.has(child), files.get(child)));
         }
+      } else if (init.headers.Depth === "infinity") {
+        const below = new Set();
+        for (const f of files.keys()) {
+          if (rel && !f.startsWith(`${rel}/`)) continue;
+          const parts = f.split("/");
+          for (let i = rel ? inside.length + 1 : 1; i <= parts.length; i++) below.add(parts.slice(0, i).join("/"));
+        }
+        for (const child of below) all.push(entry(`/dav/${ref}/${child}`, !files.has(child), files.get(child)));
       }
       return multi(all);
     }
