@@ -27,7 +27,7 @@ import time
 from .. import __version__, metrics, versions
 from . import alerts
 from ..clock import iso_from_ts
-from ..db.connection import available_migrations, db_size, journal_mode, schema_version
+from ..db.connection import available_migrations, db_size, finder_path, journal_mode, schema_version
 from ..i18n import _, _l, ngettext
 from ..settings import location_types
 
@@ -163,7 +163,7 @@ def database(conn: sqlite3.Connection, path: str) -> dict:
     wal = Path(f"{path}-wal")
     latest = _safe(lambda: available_migrations()[-1][0], default=0)
     schema = _safe(lambda: schema_version(conn), default=0)
-    return {"engine": f"SQLite {sqlite3.sqlite_version}", "path": path,
+    return {"engine": f"SQLite {sqlite3.sqlite_version}", "path": path, "finder_path": finder_path(path),
             "size": _safe(lambda: db_size(path), default=0),
             "wal_size": _safe(lambda: wal.stat().st_size, default=0),
             "schema_version": int(schema), "latest_migration": int(latest),

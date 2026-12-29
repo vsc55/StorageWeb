@@ -499,8 +499,8 @@ def _demo_integrity(conn, runtime) -> None:
     from storageweb.core.finder import index
     cfg = runtime.current(conn)
     roots = index.index_roots(conn, cfg)
-    files = conn.execute("SELECT place, rel, size, mtime, hash, verified_at FROM finder_files WHERE gone_at IS NULL "
-                         "AND hash != '' ORDER BY size DESC").fetchall()
+    files = conn.finder().execute("SELECT place, rel, size, mtime, hash, verified_at FROM finder_files "
+                                  "WHERE gone_at IS NULL AND hash != '' ORDER BY size DESC").fetchall()
     shared = [f for f in files if roots.get(f["place"], {}).get("address") == "proyectos"]
     if len(shared) < 3:
         return

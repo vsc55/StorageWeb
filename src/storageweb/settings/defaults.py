@@ -248,10 +248,10 @@ DEFAULTS: dict = {
         "gone_keep_hours": 48,
         # Las búsquedas que recuerda el historial de cada persona (sin contar las fijadas)
         "max_history": 20,
-        # Cómo se busca: «live» = en el momento, recorriendo las carpetas; «index» = en el índice de la base de datos
+        # Cómo se busca: «live» = en el momento, recorriendo las carpetas; «index» = en el índice, que va en su archivo
         # (core/finder/index.py, la tarea finder_index lo rellena; lo aún no indexado se busca en el momento)
         "engine": "live",
-        # El índice guarda también el texto de dentro (más rápido buscar por contenido; ocupa más la base de datos)
+        # El índice guarda también el texto de dentro (más rápido buscar por contenido; el índice ocupa más)
         "index_content": True,
         # Huellas (con el índice): el SHA-256 de los archivos que comparten tamaño con otro, para encontrar duplicados
         # (core/finder/duplicates.py). En el disco del servidor, siempre; en una ubicación externa, solo en «Dentro y

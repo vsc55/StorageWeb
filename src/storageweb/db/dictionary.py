@@ -31,7 +31,7 @@ AREAS = {
     "links": "Enlaces para compartir",
     "personal": "Lo de cada persona",
     "trash": "Papelera",
-    "finder": "Índice del buscador",
+    "finder": "Índice del buscador (`storageweb-finder.db`)",
     "integrity": "Integridad y vulnerabilidades",
     "operation": "Operación",
 }

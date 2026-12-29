@@ -12,8 +12,9 @@ from sqlite3 import Connection
 from . import maintenance
 from .audit.details import detail_of, detail_pairs, number_of
 from ..clock import iso_ago, local_today, now_iso
-from ..db.connection import (count_before, count_by_month, db_file, db_size, integrity_problems, journal_mode, page_stats, row_counts,
-                             schema_version, sqlite_version, table_ages, table_bytes, vacuum as compact)
+from ..db.connection import (count_before, count_by_month, db_file, db_size, file_size, finder_path, integrity_problems,
+                             journal_mode, page_stats, row_counts, schema_version, sqlite_version, table_ages,
+                             table_bytes, vacuum as compact)
 from ..i18n import N_, _, _l, format_date, format_size, ngettext
 
 SIZE_KEY = "db_size_history"         # estado del mantenimiento: [{date, size}], un tamaño por día
@@ -307,8 +308,8 @@ def vacuum(conn: Connection) -> tuple[int, int]:
 
 def overview(conn: Connection, cfg: dict, last_vacuum: dict | None, oldest: str | None,
              maint_state: dict | None = None, known: dict[str, int] | None = None) -> dict:
-    """La ficha de la pestaña: lo que ocupa (el fichero y su WAL), las páginas libres (lo que se recuperaría y si
-    compensa), la última comprobación de integridad, el esquema y su modo, lo que guarda cada parte y cómo ha crecido;
+    """La ficha de la pestaña: lo que ocupa (el fichero, su WAL y el índice de Buscar), las páginas libres (lo que se
+    recuperaría y si compensa), la última comprobación de integridad, el esquema y su modo, lo que guarda cada parte y cómo ha crecido;
     ``last_vacuum`` = la última compactación (de la auditoría: cuándo, quién, antes y después)."""
     path = db_file(conn)
     wal = Path(f"{path}-wal")
@@ -317,8 +318,10 @@ def overview(conn: Connection, cfg: dict, last_vacuum: dict | None, oldest: str 
     free = pages["free"] * pages["page_size"]
     percent = round(pages["free"] * 100 / pages["pages"], 1) if pages["pages"] else 0
     maint_state = maintenance.state(conn) if maint_state is None else maint_state
-    return {"size": db_size(path) if path else 0, "file": path, "file_size": (db_size(path) - wal_size) if path else 0,
-            "wal_size": wal_size, "pages": pages, "free": free, "free_percent": percent, "worth": percent >= VACUUM_WORTH,
+    return {"size": db_size(path) if path else 0, "file": path, "wal_size": wal_size,
+            "file_size": (file_size(path) - wal_size) if path else 0,
+            "finder_size": file_size(finder_path(path)) if path else 0,
+            "pages": pages, "free": free, "free_percent": percent, "worth": percent >= VACUUM_WORTH,
             "integrity": maint_state.get(INTEGRITY_KEY), "schema_version": schema_version(conn),
             "journal": journal_mode(conn), "sqlite": sqlite_version(),
             "parts": parts(conn, oldest, maintenance.max_history_runs(cfg), path),

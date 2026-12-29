@@ -28,7 +28,7 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 - **Lo que se confirma aguanta un corte de luz.** Cada archivo y cada cambio se lleva al disco antes de decir que está guardado. Guardar tarda unos milisegundos más, y un archivo de 100 MB, unas décimas; el ajuste [`durability`](https://vsc55.github.io/StorageWeb/referencia/configuracion/) del archivo de configuración permite cambiarlo.
 - **Parar o actualizar StorageWeb ya no corta lo que está en marcha.** Deja de aceptar conexiones, cancela lo que hay en segundo plano y espera hasta 7 segundos a lo demás ([`server.stop_seconds`](https://vsc55.github.io/StorageWeb/referencia/configuracion/)). Antes, en Linux y en Docker, se cortaba al momento.
 - **Restaurar una copia espera a que nadie esté escribiendo.** Cancela las tareas en segundo plano y, si algo sigue en marcha a los 30 segundos, no toca nada y lo dice.
-
+- **Nadie espera a que se llene el índice de *Buscar*.** Está en su propio archivo, `storageweb-finder.db`, junto a la base de datos: guardar, entrar o compartir ya no se ponen a la cola detrás de él. Al actualizar pasa allí solo, con sus huellas, y va también en las copias de seguridad.
 - **Cada petición empieza antes.** La conexión con la base de datos se reutiliza en vez de abrirse cada vez: unos 5 ms menos.
 - **La unidad de red lista las carpetas grandes en la mitad de tiempo.**
 

@@ -64,8 +64,9 @@ def list_directory(root: dict, rel: str, show_dotfiles: bool, sort: str = "name"
                    descending: bool = False, hidden: Callable[[str, bool], bool] | None = None,
                    with_ids: bool = False) -> list[dict]:
     """Contenido de una carpeta: las carpetas siempre primero, luego ordenado por ``sort``. ``hidden``: lo que
-    no se muestra a nadie (``patterns.of(cfg)``). Para enseñarlo faltan sus textos: :func:`with_texts`. Cada una lleva también lo que su almacenamiento dio gratis
-    (``etag``, ``storage_id``, ``hash``, ``hash_kind``; ``with_ids``: el id aunque cueste algo más, el índice de Buscar)."""
+    no se muestra a nadie (``patterns.of(cfg)``). Para enseñarlo faltan sus textos: :func:`with_texts`. Cada una lleva
+    también lo que su almacenamiento dio gratis (``etag``, ``storage_id``, ``hash``, ``hash_kind``; ``with_ids``: el id
+    aunque cueste algo más, el índice de Buscar)."""
     base_rel = backends.clean_rel(rel)
     entries = []
     backend = root["backend"]

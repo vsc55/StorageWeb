@@ -28,7 +28,7 @@ Si el índice se para, la búsqueda vuelve a ir en el momento (más lenta) y, so
 **Motor de búsqueda** (`finder.engine`), dos tarjetas con lo bueno y lo malo de cada uno:
 
 - **En el momento** (`live`, de forma predeterminada): cada búsqueda recorre las carpetas. Siempre al día y sin nada que mantener, pero lento en carpetas grandes o en almacenamiento remoto (S3, SMB, SFTP…), y se para en los *Límites*.
-- **Con índice** (`index`): busca en un índice de la base de datos (SQLite, con búsqueda de texto completo por trigramas). Contesta al momento aunque haya cientos de miles de archivos. Encuentra lo mismo que en el momento.
+- **Con índice** (`index`): busca en un índice que va en su propio archivo, junto a la base de datos (`storageweb-finder.db`; SQLite, con búsqueda de texto completo por trigramas). Contesta al momento aunque haya cientos de miles de archivos. Encuentra lo mismo que en el momento.
 
 El índice lo rellena la tarea de mantenimiento **Índice de búsqueda** (`finder_index`, cada 15 minutos de forma predeterminada; se cambia en [Mantenimiento → Programación](mantenimiento.md)). Cada ejecución lista carpetas, de las nunca listadas a las que hace más que se miraron, durante como mucho dos minutos, y lee el texto de lo nuevo o cambiado; la siguiente sigue donde se quedó. Lo que ya no está se quita, y también las carpetas que dejan de buscarse (una compartida borrada, una ubicación en *Nada*).
 
@@ -38,7 +38,7 @@ Para que no falte nada:
 - **Lo cambiado directamente en el disco** del servidor (o en el almacenamiento remoto por otro lado) entra en la ejecución siguiente de la tarea.
 - **Una carpeta que aún no se ha indexado entera** se busca en el momento, como con el otro motor.
 
-**Guardar el texto de dentro de los archivos** (`finder.index_content`, encendido de forma predeterminada): buscar por contenido es inmediato, pero la base de datos crece (hasta 1 MB de texto por archivo). Apagado, el índice guarda solo nombres, tamaños y fechas, y el contenido se lee en el momento.
+**Guardar el texto de dentro de los archivos** (`finder.index_content`, encendido de forma predeterminada): buscar por contenido es inmediato, pero el índice crece (hasta 1 MB de texto por archivo). Apagado, el índice guarda solo nombres, tamaños y fechas, y el contenido se lee en el momento.
 
 Debajo, **Qué se busca en cada sitio**: el disco del servidor (todas sus carpetas en una fila) y cada [ubicación remota](#ubicaciones-remotas), con lo que se busca en ella, lo que cuesta y *Cambiar*, que lleva a su ficha.
 

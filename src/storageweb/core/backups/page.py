@@ -16,6 +16,7 @@ from ...i18n import _, _l, format_list, ngettext
 from .. import audit, backends, maintenance, periods
 from ..audit.details import detail_pairs, number_of, value_of
 from . import archive, retention
+from .archive import DB_FILE, FINDER_FILE
 
 TASK = "backup"
 STORY_SCAN = 20000            # lo que se lee de la auditoría como mucho para un periodo
@@ -59,11 +60,12 @@ REMOVABLE = ("older", "damaged")      # no servirán nunca aquí; las de una ver
 HISTORY_ACTIONS = ("backup_created", "backup_uploaded", "backup_fetched", "backup_downloaded", "backup_sent_offsite",
                    "backup_offsite_failed", "backup_restored")
 # Lo que lleva cada copia (los ficheros de dentro), en este orden
-CONTENTS = (("storageweb.db", _l("Database")), ("config.json", "config.json"), ("secret_key", "secret_key"),
-            ("encryption.key", "encryption.key"))
+CONTENTS = ((DB_FILE, _l("Database")), (FINDER_FILE, _l("Search index")), ("config.json", "config.json"),
+            ("secret_key", "secret_key"), ("encryption.key", "encryption.key"))
 # *Restaurar → Qué lleva*: qué es cada fichero, en una línea, y su icono (_icons.html)
-FILE_HINTS = {"storageweb.db": (_l("Users, groups, shared folders, settings saved from the web, tokens and the audit log"),
-                                "server"),
+FILE_HINTS = {DB_FILE: (_l("Users, groups, shared folders, settings saved from the web, tokens and the audit log"),
+                        "server"),
+              FINDER_FILE: (_l("What Search finds, and the fingerprints that Integrity compares"), "search"),
               "config.json": (_l("The configuration file of the server"), "settings"),
               "secret_key": (_l("The key that signs the sessions"), "key"),
               "encryption.key": (_l("The key of the encrypted secrets of the settings"), "lock"),

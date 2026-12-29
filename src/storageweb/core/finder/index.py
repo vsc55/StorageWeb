@@ -1,5 +1,5 @@
 """El índice de Buscar (``finder.engine = "index"``): lo que hay en cada carpeta (nombre, extensión, tamaño,
-fecha) y, si se permite, su texto, en la base de datos (la única puerta a ``finder_index``).
+fecha) y, si se permite, su texto, en su propio archivo (la única puerta a ``finder_index``).
 
 - **Sitios** (:func:`place_of`): cada almacenamiento una vez (``tipo|descripción``, como ``changes.folder_key``), así
   la carpeta personal de cada persona y cada compartida está una sola vez aunque lleguen varias personas a ella.

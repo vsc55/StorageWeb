@@ -264,6 +264,7 @@ def _verify_task(conn: Connection, cfg: dict, run: maintenance.Run) -> None:
                 continue
             if got is None:                                       # se paró a medias
                 break
+            repo.set_verified(conn, row["id"], now)               # el índice, siempre antes que la base de datos
             if got[1] == row["hash"]:
                 integrity.add_activity(conn, row["place"], "verified")
                 integrity.restored(conn, cfg, row["place"], row["rel"], hash=got[1])   # un «no coincide» que se arregló
@@ -273,7 +274,6 @@ def _verify_task(conn: Connection, cfg: dict, run: maintenance.Run) -> None:
                                            "verified_at": row["verified_at"]},
                                           {"size": entry.size, "mtime": entry.mtime, "hash": got[1]})
                 mismatched += 1
-            repo.set_verified(conn, row["id"], now)
             conn.commit()
             checked += 1
     integrity.cleanup(conn, cfg)

@@ -15,6 +15,7 @@
   </div>
   <dl class="kv section-gap">
     <dt>{{ _("File") }}</dt><dd><code>{{ database.path }}</code></dd>
+    <dt>{{ _("Search index") }}</dt><dd><code>{{ database.finder_path }}</code></dd>
     <dt>{{ _("Journal") }}</dt><dd>{{ _("mode %(mode)s", mode=database.journal or unknown) }}{% if database.wal_size %} <small class="muted">({{ _("%(size)s in the WAL journal", size=database.wal_size|filesize) }})</small>{% endif %}</dd>
   </dl>
 </div>

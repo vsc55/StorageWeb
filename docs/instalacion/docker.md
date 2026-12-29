@@ -124,7 +124,7 @@ Traefik solo envía tráfico a un contenedor cuando su *healthcheck* dice que es
 ```text
 /data/
   config.json          configuración (editable)
-  db/                  storageweb.db, secret_key, encryption.key, backups/
+  db/                  storageweb.db, storageweb-finder.db, secret_key, encryption.key, backups/
   files/homes/<usuario>
   files/shared/        solo si creas carpetas compartidas ahí
 ```

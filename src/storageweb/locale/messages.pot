@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-29 16:02+0100\n"
+"POT-Creation-Date: 2026-12-29 16:50+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1877,9 +1877,11 @@ msgstr ""
 msgid "Audit log"
 msgstr ""
 
-#: storageweb/core/database.py storageweb/core/features.py storageweb/core/finder/index.py
-#: storageweb/core/jobs/index.py storageweb/web/templates/admin/overview/security.html
+#: storageweb/core/backups/page.py storageweb/core/database.py storageweb/core/features.py
+#: storageweb/core/finder/index.py storageweb/core/jobs/index.py
+#: storageweb/web/templates/admin/overview/security.html
 #: storageweb/web/templates/admin/overview/zones.html
+#: storageweb/web/templates/admin/settings/about/_database.html
 msgid "Search index"
 msgstr ""
 
@@ -6667,6 +6669,10 @@ msgstr ""
 
 #: storageweb/core/backups/page.py
 msgid "Users, groups, shared folders, settings saved from the web, tokens and the audit log"
+msgstr ""
+
+#: storageweb/core/backups/page.py
+msgid "What Search finds, and the fingerprints that Integrity compares"
 msgstr ""
 
 #: storageweb/core/backups/page.py
@@ -31455,7 +31461,7 @@ msgid "Keep the text inside the files"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/finder/_engine.html
-msgid "Searching by content is immediate; the database grows (up to 1 MB of text per file)."
+msgid "Searching by content is immediate; the index grows (up to 1 MB of text per file)."
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/finder/_engine.html
@@ -32579,6 +32585,11 @@ msgstr ""
 #: storageweb/web/templates/admin/settings/maintenance/_database.html
 #, python-format
 msgid "the file %(size)s"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/maintenance/_database.html
+#, python-format
+msgid "search index %(size)s"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/maintenance/_database.html
@@ -42098,8 +42109,8 @@ msgstr ""
 
 #: storageweb/web/views/settings/forms.py
 msgid ""
-"How the Search page searches: at the moment, walking the folders, or in an index of the database "
-"(much faster); its limits, what is read inside the files and the state of the index."
+"How the Search page searches: at the moment, walking the folders, or in an index (much faster); "
+"its limits, what is read inside the files and the state of the index."
 msgstr ""
 
 #: storageweb/web/views/settings/forms.py

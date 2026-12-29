@@ -23,6 +23,7 @@ Dentro de `data_dir`, igual en todas las instalaciones:
 | Archivo o carpeta | Qué es | Va en la [copia](../administracion/sistema/copias.md) |
 |---|---|---|
 | `storageweb.db` | La base de datos (se puede mover con `database`) | Sí |
+| `storageweb-finder.db` | El [índice de *Buscar*](../administracion/sistema/buscador.md) y las huellas de *Integridad*. Siempre junto a la base de datos y con su nombre: si `database` es `/datos/web.db`, `/datos/web-finder.db` | Sí |
 | `secret_key` | La clave que firma las sesiones, si no se fija en `config.json` | Sí |
 | `encryption.key` | La [clave que cifra los secretos](../administracion/seguridad/secretos.md), si no se fija en `STORAGEWEB_ENCRYPTION_KEY` | Sí |
 | `backups/` | Las copias. Cada una lleva al lado su `<copia>.tar.gz.json`, con sus metadatos | — |
@@ -37,7 +38,7 @@ Dentro de `data_dir`, igual en todas las instalaciones:
 ## Archivos temporales
 
 - `.sw-upload-<id>.part`: subidas por partes en curso, en la carpeta de destino. Se ocultan en el listado y se borran a las 24 h de inactividad (`uploads.keep_unused_hours`): lo hace la tarea *Subidas a medias*, cada hora, y también quien empieza otra subida.
-- `storageweb.db-wal` y `storageweb.db-shm`: archivos de SQLite en modo WAL. No los borres con el servicio en marcha.
+- `storageweb.db-wal` y `storageweb.db-shm` (y los mismos de `storageweb-finder.db`): archivos de SQLite en modo WAL. No los borres con el servicio en marcha.
 - `storageweb.db.before-restore-<fecha>`: copia que deja `backup-restore` antes de reemplazar la base de datos. No la borra ninguna tarea: bórrala tú cuando ya no haga falta.
 
 ## Variables de entorno

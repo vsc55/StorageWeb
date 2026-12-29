@@ -42,7 +42,7 @@ PAGE_DESCRIPTIONS = {
                   "files. Who can create them is the permission «Share with links» of the role."),
     "files": _l("How the server treats files: the largest one, what does not exist for anyone, unfinished uploads "
                 "and keeping open pages up to date."),
-    "finder": _l("How the Search page searches: at the moment, walking the folders, or in an index of the database "
+    "finder": _l("How the Search page searches: at the moment, walking the folders, or in an index "
                  "(much faster); its limits, what is read inside the files and the state of the index."),
     "audit": _l("Who did what and when: the log, a summary of what happens, how long it is kept and sending it to a "
                 "SIEM."),

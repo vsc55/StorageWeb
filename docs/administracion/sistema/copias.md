@@ -16,7 +16,7 @@ sudo storageweb-admin backup-list
 ```
 
 - **Copia consistente** con el servicio en marcha: usa la API de backup en línea de SQLite y comprueba la integridad de la copia. Copiar el archivo `.db` a mano mientras el servicio escribe puede dar una copia dañada.
-- **Contenido:** `manifest.json` (versión y esquema), `storageweb.db`, `config.json`, `secret_key` y `encryption.key` (la [clave de cifrado](../seguridad/secretos.md) de los ajustes).
+- **Contenido:** `manifest.json` (versión y esquema), `storageweb.db`, `storageweb-finder.db` (el [índice de *Buscar*](buscador.md), con las huellas que compara [*Integridad*](../seguridad/integridad.md)), `config.json`, `secret_key` y `encryption.key` (la [clave de cifrado](../seguridad/secretos.md) de los ajustes).
   Nada más: lo que se queda fuera está en [*Qué no lleva*](#que-no-lleva).
 - **Permisos `0600`:** contiene hashes de contraseñas y, con la clave, los secretos de los ajustes (el `client_secret`, contraseñas de ubicaciones), así que guárdala cifrada fuera del servidor.
 - **A mano o programada:** así, tal cual, es una copia **hecha a mano** y no elimina ninguna. Con **`--scheduled`**, para
@@ -343,7 +343,7 @@ Para cuando la web no arranca, o para restaurar también la configuración. Se h
     venv\Scripts\storageweb --config C:\StorageWeb\config.json service start
     ```
 
-La orden comprueba la integridad de la copia, aplica las migraciones pendientes si es de una versión anterior y vuelve a cifrar los secretos con la clave de este servidor (si no tenía, se queda con la de la copia). Rechaza las copias de una versión **más nueva** que la instalada y las de antes de la 0.10.0.
+La orden comprueba la integridad de la copia, restaura también el índice de *Buscar* si lo lleva (si no, se queda el que hay), aplica las migraciones pendientes si es de una versión anterior y vuelve a cifrar los secretos con la clave de este servidor (si no tenía, se queda con la de la copia). Rechaza las copias de una versión **más nueva** que la instalada y las de antes de la 0.10.0.
 
 **En qué se diferencia de restaurar desde la web:**
 

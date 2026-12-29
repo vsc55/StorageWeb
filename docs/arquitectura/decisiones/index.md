@@ -34,6 +34,7 @@ Un ADR (*Architecture Decision Record*) explica **por qué** se tomó una decisi
 | [0028](0028-bloqueos-de-webdav.md) | Los bloqueos de WebDAV, de verdad | Aceptada |
 | [0029](0029-limites-de-las-ubicaciones-remotas.md) | Cada ubicación remota, con sus límites y su corte | Aceptada |
 | [0030](0030-varios-procesos.md) | Varios procesos, por elección | Aceptada |
+| [0031](0031-indice-en-su-archivo.md) | El índice de Buscar, en su propio archivo | Aceptada |
 
 ## Cómo proponer uno
 

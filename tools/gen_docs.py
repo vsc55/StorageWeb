@@ -29,7 +29,7 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from storageweb import core, i18n  # noqa: E402,F401  (core registra los tipos de ubicación)
 from storageweb.db import dictionary  # noqa: E402
-from storageweb.db.connection import MIGRATIONS_DIR  # noqa: E402
+from storageweb.db.connection import FINDER_MIGRATIONS_DIR, MIGRATIONS_DIR  # noqa: E402
 from storageweb.settings import location_types  # noqa: E402
 from storageweb.settings.env import ENV_ALIASES, env_name  # noqa: E402
 from storageweb.settings.fields import FIELDS  # noqa: E402
@@ -495,10 +495,12 @@ COLUMN_TYPES = {"INTEGER": "entero", "TEXT": "texto", "REAL": "decimal", "BLOB":
 
 
 def empty_database() -> sqlite3.Connection:
-    """Una base de datos en memoria con todas las migraciones aplicadas: el esquema de verdad."""
+    """Una base de datos en memoria con todas las migraciones aplicadas: el esquema de verdad. Las tablas del índice de
+    Buscar, que van en su archivo, están aquí con las demás."""
     conn = sqlite3.connect(":memory:")
-    for path in sorted(MIGRATIONS_DIR.glob("[0-9][0-9][0-9]_*.sql")):
-        conn.executescript(path.read_text(encoding="utf-8"))
+    for folder in (MIGRATIONS_DIR, FINDER_MIGRATIONS_DIR):
+        for path in sorted(folder.glob("[0-9][0-9][0-9]_*.sql")):
+            conn.executescript(path.read_text(encoding="utf-8"))
     return conn
 
 
@@ -581,8 +583,9 @@ def render_database() -> str:
         version = max(int(path.name[:3]) for path in MIGRATIONS_DIR.glob("[0-9][0-9][0-9]_*.sql"))
         out = [HEADER, "# Base de datos\n\n",
                "Todas las tablas de `storageweb.db` (SQLite) y qué es cada columna. Es el esquema de la versión "
-               f"{version}, la última migración (`PRAGMA user_version`). Cómo está pensado —nombres, vacíos, listas y quién "
-               "cambió cada fila— está en [Datos](../arquitectura/datos.md).\n\n"
+               f"{version}, la última migración (`PRAGMA user_version`). Las que empiezan por `finder_` están en otro "
+               "archivo, `storageweb-finder.db`, con su propia cuenta de versiones. Cómo está pensado —nombres, "
+               "vacíos, listas y quién cambió cada fila— está en [Datos](../arquitectura/datos.md).\n\n"
                "!!! warning \"No la cambies a mano\"\n"
                "    Mirarla no tiene riesgo si se abre en solo lectura (`sqlite3 -readonly storageweb.db`). "
                "Cambiarla por fuera se salta las comprobaciones, la auditoría y el cifrado: usa la web, la "

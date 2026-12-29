@@ -102,10 +102,15 @@ def test_structure_names_and_defaults(tmp_path):
     db = str(tmp_path / "a.db")
     init_db(db)
     conn = connect(db)
-    indexes = conn.execute("SELECT name, tbl_name FROM sqlite_master WHERE type = 'index' AND sql IS NOT NULL").fetchall()
-    assert [r["name"] for r in indexes if not r["name"].startswith(f"idx_{r['tbl_name']}_")] == []
-    tables = [r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'finder_text%'")]
-    columns = {f"{t}.{c['name']}": c["dflt_value"] for t in tables for c in conn.execute(f"PRAGMA table_info({t})")}
+    columns = {}
+    for each in (conn, conn.finder()):
+        indexes = each.execute("SELECT name, tbl_name FROM sqlite_master "
+                               "WHERE type = 'index' AND sql IS NOT NULL").fetchall()
+        assert indexes and [r["name"] for r in indexes if not r["name"].startswith(f"idx_{r['tbl_name']}_")] == []
+        tables = [r[0] for r in each.execute("SELECT name FROM sqlite_master "
+                                             "WHERE type = 'table' AND name NOT LIKE 'finder_text%'")]
+        columns |= {f"{t}.{c['name']}": c["dflt_value"]
+                    for t in tables for c in each.execute(f"PRAGMA table_info({t})")}
     assert {name for name, default in columns.items() if default == "''"} == EMPTY_IS_A_VALUE
     assert columns["users.role"] == "'none'"
 

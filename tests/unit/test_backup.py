@@ -11,7 +11,7 @@ import pytest
 
 from storageweb.core.backups import archive, retention
 from storageweb.db import available_migrations, connect, connection, init_db
-from storageweb.db.repositories import users
+from storageweb.db.repositories import finder_index, users
 from storageweb.settings import ensure_secret_key, load_config
 from tests.helpers import backup_tar
 
@@ -42,7 +42,8 @@ def test_create_contents(cfg, tmp_path):
     path = archive.create(cfg, tmp_path / "copias")
     assert path.name.startswith(archive.PREFIX) and path.name.endswith(archive.SUFFIX)
     with tarfile.open(path) as tar:
-        assert set(tar.getnames()) == {"manifest.json", "storageweb.db", "config.json", "secret_key"}
+        assert set(tar.getnames()) == {"manifest.json", "storageweb.db", "storageweb-finder.db", "config.json",
+                                       "secret_key"}
     manifest = archive.read_manifest(path)
     assert manifest["format"] == 1 and manifest["schema_version"] >= 1
     if os.name != "nt":
@@ -164,3 +165,79 @@ def test_restores_a_backup_of_an_older_schema(cfg, tmp_path, monkeypatch):
     rows = [tuple(r) for r in conn.execute("SELECT username, prueba FROM users ORDER BY username")]
     conn.close()
     assert rows and all(note == f"era {name}" for name, note in rows)
+
+
+# --------------------------------------------------------------------------- el índice de Buscar, en su archivo
+
+def _index(cfg, *add: str) -> list[str]:
+    """Las carpetas del índice, tras añadir las de ``add``."""
+    conn = connect(cfg["database"])
+    try:
+        for rel in add:
+            finder_index.want_folder(conn, "local|/x", rel)
+        conn.commit()
+        return sorted(row["rel"] for row in finder_index.next_folders(conn, ["local|/x"], 10))
+    finally:
+        conn.close()
+
+
+@pytest.mark.parametrize("online", [True, False], ids=["online", "stopped"])
+def test_the_search_index_comes_back_with_the_backup(cfg, tmp_path, online):
+    """Lleva las huellas con las que compara Integridad: se restaura el de la copia, no se queda el de ahora."""
+    _index(cfg, "a")
+    made = archive.create(cfg, tmp_path / "copias")
+    _index(cfg, "b")
+    if online:
+        archive.restore_online(cfg, made)
+    else:
+        archive.restore(cfg, made, force=True)
+    assert _index(cfg) == ["a"] and _users(cfg) == ["ana"]
+
+
+def test_a_damaged_index_does_not_stop_a_backup_nor_a_restore(cfg, tmp_path, caplog):
+    _index(cfg, "a")
+    path = connection.finder_path(cfg["database"])
+    whole = open(path, "rb").read()
+    with open(path, "wb") as fh:
+        fh.write(b"roto" * 4096)
+    made = archive.create(cfg, tmp_path / "copias")
+    assert "storageweb-finder.db" not in archive.read_manifest(made)["files"]
+    assert "without the search index" in caplog.text
+    with open(path, "wb") as fh:
+        fh.write(whole)
+    archive.restore_online(cfg, made)                                 # sin él, se queda el de aquí
+    assert _index(cfg) == ["a"]
+
+    content = {"storageweb.db": _member(made, "storageweb.db"), "storageweb-finder.db": b"roto" * 4096}
+    bad = tmp_path / "storageweb-backup-20260101-000000.tar.gz"
+    bad.write_bytes(backup_tar(content, archive.read_manifest(made)))
+    archive.restore_online(cfg, bad)
+    assert _index(cfg) == ["a"] and "is not restored" in caplog.text
+
+
+def _member(path, name: str) -> bytes:
+    with tarfile.open(path) as tar:
+        return tar.extractfile(name).read()
+
+
+def test_a_backup_from_when_it_was_in_the_database(cfg, tmp_path, monkeypatch):
+    """La de una versión que aún lo llevaba dentro: el índice es el de la copia, en su archivo."""
+    _index(cfg, "now")
+    before = tmp_path / "before"
+    before.mkdir()
+    for number, file in available_migrations():
+        if number < connection.FINDER_OUT:
+            shutil.copy(file, before)
+    old = tmp_path / "old.db"
+    with monkeypatch.context() as patch:
+        patch.setattr(connection, "MIGRATIONS_DIR", before)
+        conn = connect(str(old))
+        connection.migrate(conn)
+        conn.execute("INSERT INTO finder_folders (place, rel) VALUES ('local|/x', 'then')")
+        conn.commit()
+        conn.close()
+    made = tmp_path / "storageweb-backup-20260101-000000.tar.gz"
+    manifest = {"format": 1, "schema_version": connection.FINDER_OUT - 1}
+    made.write_bytes(backup_tar({"storageweb.db": old.read_bytes()}, manifest))
+    archive.restore_online(cfg, made)
+    assert _index(cfg) == ["then"]

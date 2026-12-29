@@ -296,7 +296,8 @@ def _sizes_in_backups(cfg: dict) -> dict[str, int]:
         path = folder / item["name"]
         if not archive.info_path(path).exists():
             continue
-        size = backups_page.sizes(path).get("storageweb.db")
+        found = backups_page.sizes(path)
+        size = found.get(archive.DB_FILE, 0) + found.get(archive.FINDER_FILE, 0)
         day = parse_iso(item["created_at"]).astimezone(zone).date().isoformat() if item.get("created_at") else ""
         if size and day:
             out.setdefault(day, int(size))

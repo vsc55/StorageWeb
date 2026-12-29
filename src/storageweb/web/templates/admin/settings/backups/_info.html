@@ -48,7 +48,7 @@
         <ul class="bk-info-files">
           {% for f in contents.files %}
           <li{% if f.hint %} title="{{ f.hint }}"{% endif %}><span class="icon-box is-small" aria-hidden="true"><svg class="icon icon-xs"><use href="#i-{{ f.icon }}"></use></svg></span>
-            <strong class="bk-info-file">{% if f.name == 'storageweb.db' %}{{ f.label }}{% else %}<code>{{ f.label }}</code>{% endif %}</strong>
+            <strong class="bk-info-file">{% if f.label != f.name %}{{ f.label }}{% else %}<code>{{ f.label }}</code>{% endif %}</strong>
             {% if contents.total %}<span class="meter is-thick" aria-hidden="true"><span class="is-series-1" data-percent="{{ [f.percent, 1]|max }}"></span></span>
             <span class="bk-info-size">{{ f.size|filesize }}</span>{% endif %}</li>
           {% endfor %}

@@ -112,7 +112,7 @@ Los colores, las medidas, las piezas comunes, la cabecera, las pestañas, los fi
 
 ## Añadir una migración de base de datos
 
-1. Crea `src/storageweb/db/migrations/NNN_descripcion.sql` con el número siguiente al último que haya. **Nunca** modifiques una migración que ya haya corrido, aunque sea solo en el servidor de desarrollo.
+1. Crea `src/storageweb/db/migrations/NNN_descripcion.sql` con el número siguiente al último que haya (las tablas del índice de *Buscar*, en `migrations/finder/`, con su propia cuenta). **Nunca** modifiques una migración que ya haya corrido, aunque sea solo en el servidor de desarrollo.
 2. Una tabla nueva lleva:
     - su `id` y, si sale en una dirección, en la API o en la auditoría, un `uid TEXT NOT NULL UNIQUE` que pone el repositorio con `uids.new()`;
     - `created_at` y `updated_at`; si sus filas las cambia una persona, además `created_by`, `created_by_id`, `updated_by` y `updated_by_id`;

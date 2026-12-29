@@ -160,7 +160,7 @@
     <ul class="bk-files">
       {% for f in contents.files %}
       <li><span class="icon-box" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-{{ f.icon }}"></use></svg></span>
-        <span class="bk-file-text"><strong>{% if f.name == 'storageweb.db' %}{{ f.label }}{% if bk_restore.manifest %} <span class="muted small">· {{ _("schema %(num)s", num=bk_restore.manifest.schema_version) }}</span>{% endif %}{% else %}<code>{{ f.label }}</code>{% endif %}</strong>
+        <span class="bk-file-text"><strong>{% if f.label != f.name %}{{ f.label }}{% if bk_restore.manifest and f.name == 'storageweb.db' %} <span class="muted small">· {{ _("schema %(num)s", num=bk_restore.manifest.schema_version) }}</span>{% endif %}{% else %}<code>{{ f.label }}</code>{% endif %}</strong>
           {%- if f.hint %}<span class="muted small">{{ f.hint }}</span>{% endif %}</span>
         {% if contents.total %}<span class="bk-file-size"><span class="meter is-thick" aria-hidden="true"><span class="is-series-1" data-percent="{{ [f.percent, 1]|max }}"></span></span>{{ f.size|filesize }}</span>{% endif %}</li>
       {% endfor %}

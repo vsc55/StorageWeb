@@ -212,6 +212,7 @@ nav:
           - 0028 Bloqueos de WebDAV: arquitectura/decisiones/0028-bloqueos-de-webdav.md
           - 0029 Límites de las ubicaciones: arquitectura/decisiones/0029-limites-de-las-ubicaciones-remotas.md
           - 0030 Varios procesos: arquitectura/decisiones/0030-varios-procesos.md
+          - 0031 El índice en su archivo: arquitectura/decisiones/0031-indice-en-su-archivo.md
           - Plantilla: arquitectura/decisiones/plantilla.md
   - Desarrollo:
       - desarrollo/index.md

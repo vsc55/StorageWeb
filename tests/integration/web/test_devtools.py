@@ -260,6 +260,9 @@ def test_console_only_reads(dev_app):
     assert "error" in _post(client, "/_dev/sql", {"sql": "ATTACH DATABASE 'x.db' AS x"}).get_json()
     assert "error" in _post(client, "/_dev/sql", {"sql": "SELECT 1; SELECT 2"}).get_json()
     assert _post(client, "/_dev/sql", {"sql": "SELECT COUNT(*) FROM users"}).get_json()["rows"] == [[1]]
+    # El índice de Buscar está en otro archivo: se lee como si fuera el mismo, y tampoco se cambia
+    assert _post(client, "/_dev/sql", {"sql": "SELECT COUNT(*) FROM finder_files"}).get_json()["rows"] == [[0]]
+    assert "error" in _post(client, "/_dev/sql", {"sql": "INSERT INTO finder_folders (place, rel) VALUES ('x', '')"}).get_json()
 
 
 def test_profile_of_one_request(dev_app):

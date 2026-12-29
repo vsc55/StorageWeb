@@ -1,5 +1,5 @@
-"""La base de datos, solo para leer (``mode=ro``, ``query_only``, sin ATTACH, como mucho unos segundos): el plan de una
-consulta (``/_dev/explain``) y la consola (``/_dev/sql``).
+"""La base de datos, solo para leer (``mode=ro``, ``query_only``, sin más ATTACH, como mucho unos segundos): el plan de
+una consulta (``/_dev/explain``) y la consola (``/_dev/sql``).
 """
 from __future__ import annotations
 
@@ -11,14 +11,17 @@ import time
 
 from flask import current_app, jsonify, request
 
+from ...db.connection import finder_path
 from .common import CONSOLE_ROWS, CONSOLE_SECONDS, bp
 
 
 def _readonly() -> sqlite3.Connection:
-    """Una conexión de solo lectura a la base de datos de la aplicación (``mode=ro`` + ``query_only``), sin poder
-    adjuntar otras bases ni cargar extensiones: la consola SQL y el plan de las consultas."""
+    """Una conexión de solo lectura a la base de datos de la aplicación y al índice de Buscar, como si fueran una sola
+    (``mode=ro`` + ``query_only``), sin poder adjuntar otras ni cargar extensiones: la consola SQL y el plan de las
+    consultas."""
     path = Path(current_app.config["SW"]["database"]).resolve()
     conn = sqlite3.connect(f"{path.as_uri()}?mode=ro", uri=True, timeout=2)
+    conn.execute("ATTACH DATABASE ? AS finder", (f"{Path(finder_path(str(path))).as_uri()}?mode=ro",))
     conn.execute("PRAGMA query_only = ON")
 
     def authorizer(action, *_args):

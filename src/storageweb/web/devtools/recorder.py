@@ -17,6 +17,7 @@ import traceback
 
 from flask import abort, g, jsonify, request
 
+from ...db.connection import FinderConnection, StorageConnection
 from .common import (MASKED_TABLES, MAX_SQL, PACKAGE, PROFILE_ROWS, REPEATED, SLOW_SQL_MS, _ids, _lock, _notes,
     _profiling, _recent, bp)
 from .template_marks import keep
@@ -70,8 +71,8 @@ class TimedCursor(sqlite3.Cursor):
             _note_sql(sql, "(varias)", started)
 
 
-class TimedConnection(sqlite3.Connection):
-    """La conexión de las peticiones en desarrollo (``context.get_db``): todo pasa por :class:`TimedCursor`."""
+class _Timed(sqlite3.Connection):
+    """Todo lo que se le pide pasa por :class:`TimedCursor`."""
 
     def cursor(self, factory=TimedCursor):
         return super().cursor(factory)
@@ -81,6 +82,16 @@ class TimedConnection(sqlite3.Connection):
 
     def executemany(self, sql, seq_of_parameters):
         return self.cursor().executemany(sql, seq_of_parameters)
+
+
+class _TimedFinder(_Timed, FinderConnection):
+    """La del índice de Buscar."""
+
+
+class TimedConnection(_Timed, StorageConnection):
+    """La conexión de las peticiones en desarrollo (``context.get_db``)."""
+
+    finder_class = _TimedFinder
 
 
 def _sql_params(sql: str, parameters) -> str:

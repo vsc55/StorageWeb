@@ -32,7 +32,8 @@ FIELDS: dict[str, Field] = {
         doc=("Clave para firmar las cookies de sesión, de al menos 32 caracteres. Vacía = se genera y guarda en "
              "`<data_dir>/secret_key`.")),
     "data_dir": Field(doc="Carpeta de datos del servicio (base de datos, `secret_key`, copias de seguridad)."),
-    "database": Field(doc="Ruta del archivo SQLite. Vacía = `<data_dir>/storageweb.db`."),
+    "database": Field(doc="Ruta del archivo SQLite. Vacía = `<data_dir>/storageweb.db`. "
+                          "El índice de Buscar va a su lado, con `-finder` en el nombre."),
     "durability": Field(
         doc=("Qué se arriesga en un corte de luz. `full`: nada de lo confirmado; con cada archivo y cada cambio de la "
              "base de datos se espera a que esté en el disco. `normal`: no se espera; muchas escrituras pequeñas van "

@@ -2,7 +2,7 @@
 
 ## Base de datos (SQLite)
 
-Un único archivo (`storageweb.db`) en modo WAL. El esquema se crea y evoluciona con [migraciones versionadas](decisiones/0007-migraciones.md) en `src/storageweb/db/migrations/`.
+Dos archivos en modo WAL: `storageweb.db`, con todo, y `storageweb-finder.db`, solo con el índice de *Buscar* (las tablas `finder_*`). Van aparte para que nadie espere a que la tarea acabe de escribir en el índice ([ADR 0031](decisiones/0031-indice-en-su-archivo.md)). El esquema se crea y evoluciona con [migraciones versionadas](decisiones/0007-migraciones.md) en `src/storageweb/db/migrations/`; las del índice, en `finder/`, con su propia cuenta.
 
 Qué tablas hay, qué es cada columna, cuánto dura una fila y qué se elimina con qué está en la [referencia de la base de datos](../referencia/base-de-datos.md), que se genera del propio esquema. Aquí, cómo está pensado.
 
@@ -37,6 +37,7 @@ Cada sesión es una fila de `sessions` (navegador, IP, última actividad) y la c
 
 <data_dir>/
   storageweb.db                  la base de datos (con -wal y -shm mientras el servicio está en marcha)
+  storageweb-finder.db           el índice de Buscar (también con -wal y -shm)
   secret_key                     firma las cookies de sesión
   encryption.key                 cifra los secretos (si no viene de STORAGEWEB_ENCRYPTION_KEY)
   backups/                       copias de seguridad, cada una con su ficha .json
@@ -49,7 +50,7 @@ Cada sesión es una fila de `sessions` (navegador, IP, última actividad) y la c
   logs/                          registro del servicio, solo en Windows
 ```
 
-Las copias de seguridad llevan la base de datos, `config.json`, `secret_key` y `encryption.key`; **no** llevan los archivos de los usuarios, `branding/` ni `common_passwords.txt` ([Copias de seguridad](../administracion/sistema/copias.md)).
+Las copias de seguridad llevan la base de datos, el índice de *Buscar*, `config.json`, `secret_key` y `encryption.key`; **no** llevan los archivos de los usuarios, `branding/` ni `common_passwords.txt` ([Copias de seguridad](../administracion/sistema/copias.md)).
 
 - **Propietario:** todo se escribe con el usuario del servicio. Con `UMask=0007` y el bit setgid (`2770`) en las carpetas creadas por los paquetes, los archivos quedan legibles por el grupo `storageweb`.
 - **Nombres de carpeta:** el nombre de usuario se sanea para usarlo como carpeta (`safe_username_for_path`): minúsculas y solo `[a-z0-9._@-]`.

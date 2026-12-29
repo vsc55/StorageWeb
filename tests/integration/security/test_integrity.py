@@ -153,7 +153,7 @@ def test_the_task_finds_what_no_longer_matches_its_fingerprint(setup):
     assert _events(app) == []                                        # el índice no lo ve: no cambió nada visible
     from storageweb.web.context import get_db
     with app.app_context():                                          # comprobado hace mucho: le toca
-        get_db().execute("UPDATE finder_files SET verified_at = '2000-01-01T00:00:00+00:00'")
+        get_db().finder(writing=True).execute("UPDATE finder_files SET verified_at = '2000-01-01T00:00:00+00:00'")
         get_db().commit()
     figures = _run(app, "integrity_check")
     assert figures["mismatch"] == 1 and figures["checked"] >= 2
@@ -165,7 +165,7 @@ def test_the_task_finds_what_no_longer_matches_its_fingerprint(setup):
     admin.post("/admin/settings/integrity/accept", data={"_csrf": admin_token, "event_id": events[0]["id"]},
                headers={"Accept": "application/json"})
     with app.app_context():
-        get_db().execute("UPDATE finder_files SET verified_at = '2000-01-01T00:00:00+00:00'")
+        get_db().finder(writing=True).execute("UPDATE finder_files SET verified_at = '2000-01-01T00:00:00+00:00'")
         get_db().commit()
     assert _run(app, "integrity_check")["mismatch"] == 0             # su huella de ahora es la buena
 
@@ -802,7 +802,7 @@ def test_nobody_waits_while_a_file_is_read(setup, monkeypatch):
     assert len(_events(app)) == 4
     read.clear()
     with app.app_context():
-        get_db().execute("UPDATE finder_files SET verified_at = NULL")
+        get_db().finder(writing=True).execute("UPDATE finder_files SET verified_at = NULL")
         get_db().commit()
     _change_outside(shared / "informes" / "0.txt", b"otra vez")
     monkeypatch.setattr(index, "list_round", lambda *_a: (0, 0, 0, 0))   # que lo encuentre cambiado al comprobar

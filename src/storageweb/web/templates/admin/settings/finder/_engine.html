@@ -21,7 +21,7 @@
   <div class="card form-grid">
     <label class="check"><input{{ lock('finder.index_content') }} type="checkbox" name="finder_index_content" {% if cfg.finder.index_content %}checked{% endif %}>
       {{ _("Keep the text inside the files") }} {{ origin('finder.index_content') }}
-      <small class="muted">{{ _("Searching by content is immediate; the database grows (up to 1 MB of text per file).") }}{% if index.stats.texts %} {{ _("Now it keeps the one of %(num)s files.", num=index.stats_text.texts) }}{% endif %}</small></label>
+      <small class="muted">{{ _("Searching by content is immediate; the index grows (up to 1 MB of text per file).") }}{% if index.stats.texts %} {{ _("Now it keeps the one of %(num)s files.", num=index.stats_text.texts) }}{% endif %}</small></label>
   </div>
   <section class="stack" aria-labelledby="finder-where-title">
     <div class="section-title-row">

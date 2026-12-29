@@ -2,7 +2,7 @@
 
 # Base de datos
 
-Todas las tablas de `storageweb.db` (SQLite) y qué es cada columna. Es el esquema de la versión 7, la última migración (`PRAGMA user_version`). Cómo está pensado —nombres, vacíos, listas y quién cambió cada fila— está en [Datos](../arquitectura/datos.md).
+Todas las tablas de `storageweb.db` (SQLite) y qué es cada columna. Es el esquema de la versión 8, la última migración (`PRAGMA user_version`). Las que empiezan por `finder_` están en otro archivo, `storageweb-finder.db`, con su propia cuenta de versiones. Cómo está pensado —nombres, vacíos, listas y quién cambió cada fila— está en [Datos](../arquitectura/datos.md).
 
 !!! warning "No la cambies a mano"
     Mirarla no tiene riesgo si se abre en solo lectura (`sqlite3 -readonly storageweb.db`). Cambiarla por fuera se salta las comprobaciones, la auditoría y el cifrado: usa la web, la [línea de comandos](cli.md) o la [API](api.md).
@@ -18,7 +18,7 @@ Todas las tablas de `storageweb.db` (SQLite) y qué es cada columna. Es el esque
 | Enlaces para compartir | [`share_links`](#share_links), [`share_link_events`](#share_link_events) |
 | Lo de cada persona | [`favorites`](#favorites), [`recent_items`](#recent_items), [`alert_snoozes`](#alert_snoozes) |
 | Papelera | [`trash_items`](#trash_items), [`trash_favorites`](#trash_favorites), [`trash_usage`](#trash_usage) |
-| Índice del buscador | [`finder_folders`](#finder_folders), [`finder_files`](#finder_files), [`finder_text`](#finder_text), [`finder_moves`](#finder_moves) |
+| Índice del buscador (`storageweb-finder.db`) | [`finder_folders`](#finder_folders), [`finder_files`](#finder_files), [`finder_text`](#finder_text), [`finder_moves`](#finder_moves) |
 | Integridad y vulnerabilidades | [`integrity_events`](#integrity_events), [`integrity_activity`](#integrity_activity), [`advisory_checks`](#advisory_checks) |
 | Operación | [`audit_log`](#audit_log), [`notifications`](#notifications), [`maintenance_runs`](#maintenance_runs), [`maintenance_hours`](#maintenance_hours), [`metrics_reads`](#metrics_reads) |
 
@@ -706,7 +706,7 @@ Y las [comunes](#columnas-comunes): `created_at`, `updated_at`.
 
 - **Cuánto dura:** mientras quede algo en esa papelera.
 
-## Índice del buscador
+## Índice del buscador (`storageweb-finder.db`)
 
 ### `finder_folders`
 
