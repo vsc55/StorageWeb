@@ -213,7 +213,7 @@ Un archivo aparece en su sitio cuando está **entero**. Si la conexión se corta
 | SMB, SFTP, FTP, WebDAV | Se escribe al lado con un nombre temporal (`.sw-upload-….part`) y después se renombra |
 | Nextcloud, ownCloud, otro StorageWeb | Directamente: ya lo hacen ellos, y así no se pierden las versiones ni los enlaces del archivo |
 
-La cuenta de la ubicación necesita permiso para **renombrar y borrar**, además de escribir. Si el servidor se cae en ese momento puede quedar un archivo temporal, que StorageWeb no enseña y se puede borrar.
+La cuenta de la ubicación necesita permiso para **renombrar y borrar**, además de escribir. Si el servidor se cae en ese momento puede quedar un archivo temporal, que StorageWeb no enseña y se puede borrar. En las carpetas del propio servidor los borra la tarea *Subidas a medias*.
 
 ### Explorar
 

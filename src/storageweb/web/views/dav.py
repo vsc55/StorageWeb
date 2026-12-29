@@ -531,8 +531,10 @@ def _copy_move(root: dict, rel: str, move: bool) -> Response:
             # De una carpeta copiada, lo oculto se queda fuera: lo que ocupa de verdad, al medirla otra vez
             room.uncertain = not (size_known and freed_known) or (source.is_dir and not move)
             # Al copiar, lo oculto para todos se queda fuera; al mover, ya se ha mirado arriba
-            files_core.place(root, rel, dst_root, dst_rel, move=move, existing=existing, retire=retire,
-                             skip=None if move else patterns.of(settings()))
+            with files_core.relocating(get_db(), g.user, root, rel, dst_root, dst_rel, move=move,
+                                       replaces=existing is not None) as spots:
+                files_core.place(root, rel, dst_root, dst_rel, move=move, existing=existing, retire=retire,
+                                 skip=None if move else patterns.of(settings()), spots=spots)
         if existing is not None and existing.is_dir and retire is None:
             _audit("delete", dst_root, dst_rel, detail_of(reason="replaced"))
     except FileExistsError:
@@ -545,8 +547,6 @@ def _copy_move(root: dict, rel: str, move: bool) -> Response:
         quota.record(root, -size)
         if not size_known:
             quota.invalidate(root)
-    if move:
-        files_core.path_moved(get_db(), g.user, root["key"], rel, dst_root["key"], dst_rel)
     if move and same and backends.parent_rel(dst_rel) == backends.parent_rel(rel):
         _audit("rename", root, rel, pair("to", backends.name_of(dst_rel)))     # en su misma carpeta: renombrar
     elif move:                             # «move»: donde estaba, y a dónde fue en el detalle

@@ -277,6 +277,20 @@ TABLES: dict[str, Table] = {
         "size": "Tamaño total, en bytes.",
     }, "Hasta que termina o pasa `uploads.keep_unused_hours` sin recibir nada."),
 
+    "pending_operations": Table("folders", "Lo que se está moviendo, sustituyendo o borrando ahora mismo. Se apunta "
+                                           "antes de empezar, para terminarlo si el servidor se corta a mitad.", {
+        "id": _ROW,
+        "action": "`move`, `copy` (encima de algo) o `delete`.",
+        "user_id": "Quién lo hace.",
+        "root_key": _ROOT,
+        "rel": "Lo que se mueve, se copia o se borra, dentro de ella.",
+        "new_root_key": "La carpeta de destino. `NULL` al borrar.",
+        "new_rel": "La ruta que tendrá allí.",
+        "incoming_rel": "Con qué nombre se prepara lo nuevo. `NULL` si no se sustituye nada.",
+        "aside_rel": "Con qué nombre se aparta lo de antes mientras se sustituye.",
+    }, "Hasta que termina. `updated_at` se renueva mientras dura; la que lleva unos minutos sin renovarse es de un "
+       "servidor que se cortó, y se resuelve sola."),
+
     # ----------------------------------------------------------------------- enlaces
     "share_links": Table("links", "Los enlaces para compartir con gente sin cuenta.", {
         "id": _ROW,

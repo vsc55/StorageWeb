@@ -4,7 +4,7 @@ from __future__ import annotations
 
 
 from ...i18n import _
-from ..defaults import DEFAULTS
+from ..defaults import DEFAULTS, DURABILITIES
 from ..errors import ConfigError
 from .. import checks
 from .secret_keys import _check_secret_key
@@ -26,4 +26,6 @@ def _startup(cfg, base_dir) -> None:
     _check_secret_key(cfg.get("secret_key"), "secret_key")
     data_dir = _resolve(base_dir, cfg["data_dir"])
     cfg["data_dir"] = str(data_dir)
+    if cfg["durability"] not in DURABILITIES:
+        raise ConfigError(_("durability must be one of: %(options)s", options=", ".join(DURABILITIES)), "durability")
     cfg["database"] = str(_resolve(base_dir, cfg.get("database") or str(data_dir / "storageweb.db")))

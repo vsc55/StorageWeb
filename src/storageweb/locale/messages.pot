@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-29 14:50+0100\n"
+"POT-Creation-Date: 2026-12-29 15:14+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -12972,6 +12972,11 @@ msgstr ""
 
 #: storageweb/settings/loader/check_startup.py
 msgid "server.id must have between 8 and 64 letters, digits, «.», «_» or «-»"
+msgstr ""
+
+#: storageweb/settings/loader/check_startup.py
+#, python-format
+msgid "durability must be one of: %(options)s"
 msgstr ""
 
 #: storageweb/settings/loader/check_storage.py

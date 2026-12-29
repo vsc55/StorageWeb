@@ -17,6 +17,7 @@ from pathlib import Path
 from sqlite3 import Connection
 
 from ..db.connection import UnknownSchemaError, begin_immediate, init_db
+from .. import fsutil
 from ..i18n import _
 from .defaults import SECRET_FIELDS
 from .env import env_name
@@ -440,6 +441,7 @@ def open_runtime(config_path=None, *, create_key: bool = True) -> tuple[RuntimeS
     from .loader import decrypted_layers  # noqa: PLC0415
     file_cfg, config_path, env_cfg, key = decrypted_layers(config_path, create_key=create_key, always_key=True)
     cfg = normalize(file_cfg, config_path, env_cfg=env_cfg)
+    fsutil.configure(cfg["durability"])
     runtime = RuntimeSettings(file_cfg, config_path, env_cfg, cfg["settings_profile"])
     runtime.encryption_key = key
     return runtime, cfg

@@ -24,11 +24,12 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 - Los paquetes `.deb` y `.rpm` solo llevan las dependencias para Python 3.15, y ocupan menos. `install.sh` también busca o descarga esa versión.
 - La web de la documentación ya no pide nada a servidores de otros: ni las letras a Google Fonts, ni Mermaid a unpkg.com, ni Scalar a jsDelivr. Usa las letras de cada sistema y las bibliotecas de StorageWeb.
 - **La unidad de red ya no dice que bloquea los archivos.** Contestaba que sí a quien lo pedía, pero otra persona podía cambiar el mismo archivo. Hasta que haya bloqueos de verdad, Office puede abrir los documentos en solo lectura, y macOS, montar así la unidad.
-
 - **Lo que se sube se comprueba antes de recibirlo.** Quien no puede subir, o sube algo que no cabe, recibe la respuesta enseguida, sin mandar el archivo. Lo que se está recibiendo se guarda en la carpeta de datos de StorageWeb y no en la temporal del sistema. Si entre todos no queda sitio, contesta `503` y cuándo volver a intentarlo.
+- **Lo que se confirma aguanta un corte de luz.** Cada archivo y cada cambio se lleva al disco antes de decir que está guardado. Guardar tarda unos milisegundos más, y un archivo de 100 MB, unas décimas; el ajuste [`durability`](https://vsc55.github.io/StorageWeb/referencia/configuracion/) del archivo de configuración permite cambiarlo.
 
 ### Corregido
 
+- **Un corte a mitad de mover, sustituir o borrar ya no deja enlaces ni favoritos que no llevan a nada.** Minutos después de volver, StorageWeb mira en qué quedó y lo termina. También borra los archivos a medio recibir.
 - **Dos que guardan a la vez ya no se pisan.** Subir dos archivos con el mismo nombre en el mismo momento conserva los dos, y de dos cambios sobre la misma versión de un archivo solo entra uno: el otro recibe el aviso de que cambió. Vale para la web, la API, la unidad de red, los enlaces y el editor. Una parte de una subida que se manda dos veces se añade una.
 - **Un corte al guardar ya no estropea el archivo que había.** En SMB, SFTP, FTP y WebDAV se escribe con otro nombre y se pone en su sitio cuando está entero. Al copiar o mover algo encima de otro, lo de antes no se quita hasta que lo nuevo está completo. La cuenta de la ubicación tiene que poder renombrar y borrar.
 - **La cuota se respeta también con muchas subidas a la vez**, por cualquier vía: el sitio se reserva mientras se guarda. Una ubicación que no responde ya no cuenta como vacía, y copiar o mover por la unidad de red suma al momento. Con la carpeta por encima de su cuota se puede mover dentro de ella y guardar algo más pequeño encima.

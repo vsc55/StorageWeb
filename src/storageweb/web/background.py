@@ -10,7 +10,7 @@ from flask import current_app, url_for
 
 from .. import audit_levels, i18n, providers, siem
 from ..clock import now_iso, zone_of
-from ..core import blocking, maintenance, notifications, quota
+from ..core import blocking, files, maintenance, notifications, quota
 from ..core.notifications import delivery
 from ..db import connect
 
@@ -76,6 +76,7 @@ def start_scheduler(app, every: float | None = None) -> threading.Thread | None:
                     notifications.configure(cfg)                       # y a las notificaciones
                     i18n.set_timezone(zone_of(cfg))             # las fechas de lo que cuenten, en la de StorageWeb
                     audit_levels.configure(cfg["audit"]["min_level"])
+                    files.finish_pending(conn, cfg)             # lo que quedó a medias al cortarse un servidor
                     state["last_tasks"] = maintenance.run_due(conn, cfg)
                 except Exception:  # un fallo de mantenimiento no debe tumbar el programador
                     logger.exception("Maintenance task failed")

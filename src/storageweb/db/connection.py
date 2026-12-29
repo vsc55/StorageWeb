@@ -20,6 +20,7 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 from pathlib import Path
 from .. import clock
+from ..fsutil import durable
 from ..text import fold
 
 MIGRATIONS_DIR = Path(__file__).with_name("migrations")
@@ -234,6 +235,7 @@ def connect(db_path: str, factory: type[sqlite3.Connection] = sqlite3.Connection
     conn.create_function("sw_fold", 1, lambda v: fold(v) if v is not None else None, deterministic=True)
     conn.create_function("sw_in_net", 2, in_network, deterministic=True)
     conn.execute("PRAGMA journal_mode=WAL")
+    conn.execute(f"PRAGMA synchronous={'FULL' if durable() else 'NORMAL'}")     # ``durability`` (ADR 0027)
     conn.execute("PRAGMA foreign_keys=ON")
     return conn
 

@@ -6,6 +6,8 @@ import shutil
 from collections.abc import Callable, Iterator
 from pathlib import Path
 
+from ...fsutil import sync_file, sync_folder
+from . import leftovers
 from ..safe_paths import UPLOAD_TMP_PREFIX, PathError, resolve_entry, resolve_inside
 from .base import Backend, Entry, clean_rel, join_rel, name_of, parent_rel
 
@@ -106,15 +108,24 @@ class LocalBackend(Backend):
         return open(path, "rb"), st.st_size, st.st_mtime
 
     def mkdir(self, rel: str) -> None:
-        self._path(rel).mkdir()
+        path = self._path(rel)
+        path.mkdir()
+        sync_folder(path.parent)
 
     def _move(self, rel: str, new_rel: str, entry: Entry) -> None:
         src = resolve_entry(self.base, rel)  # el último elemento puede ser un symlink: se mueve el enlace
         dst = resolve_inside(self.base, parent_rel(new_rel)) / name_of(new_rel)
         src.rename(dst)
+        sync_folder(dst.parent)
+        if src.parent != dst.parent:
+            sync_folder(src.parent)
 
     def _replace(self, rel: str, new_rel: str) -> None:
-        os.replace(resolve_entry(self.base, rel), self._path(new_rel))
+        src, dst = resolve_entry(self.base, rel), self._path(new_rel)
+        os.replace(src, dst)
+        sync_folder(dst.parent)
+        if src.parent != dst.parent:
+            sync_folder(src.parent)
 
     def delete(self, rel: str) -> None:
         entry = resolve_entry(self.base, clean_rel(rel))
@@ -124,11 +135,16 @@ class LocalBackend(Backend):
             entry.unlink()
 
     def store(self, local: Path, rel: str) -> None:
-        os.replace(local, self._path(rel))  # misma carpeta (ver staging_dir): renombrado atómico
+        target = self._path(rel)
+        sync_file(local)                    # primero lo de dentro y después el nombre: un corte no deja uno vacío
+        os.replace(local, target)           # misma carpeta (ver staging_dir): renombrado atómico
+        sync_folder(target.parent)
 
     def staging_dir(self, dir_rel: str) -> Path:
         # Las partes se reciben junto al destino: al terminar, un renombrado atómico en el mismo disco
-        return self._path(dir_rel)
+        folder = self._path(dir_rel)
+        leftovers.note(self.staging, folder)
+        return folder
 
     def free_space(self, dir_rel: str) -> int | None:
         try:

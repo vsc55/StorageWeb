@@ -2,7 +2,7 @@
 
 # Base de datos
 
-Todas las tablas de `storageweb.db` (SQLite) y qué es cada columna. Es el esquema de la versión 5, la última migración (`PRAGMA user_version`). Cómo está pensado —nombres, vacíos, listas y quién cambió cada fila— está en [Datos](../arquitectura/datos.md).
+Todas las tablas de `storageweb.db` (SQLite) y qué es cada columna. Es el esquema de la versión 6, la última migración (`PRAGMA user_version`). Cómo está pensado —nombres, vacíos, listas y quién cambió cada fila— está en [Datos](../arquitectura/datos.md).
 
 !!! warning "No la cambies a mano"
     Mirarla no tiene riesgo si se abre en solo lectura (`sqlite3 -readonly storageweb.db`). Cambiarla por fuera se salta las comprobaciones, la auditoría y el cifrado: usa la web, la [línea de comandos](cli.md) o la [API](api.md).
@@ -14,7 +14,7 @@ Todas las tablas de `storageweb.db` (SQLite) y qué es cada columna. Es el esque
 | Verificación en dos pasos | [`mfa_factors`](#mfa_factors), [`mfa_recovery_codes`](#mfa_recovery_codes), [`mfa_passkeys`](#mfa_passkeys) |
 | Bloqueos e intentos fallidos | [`ip_rules`](#ip_rules), [`ip_offenses`](#ip_offenses), [`login_failures`](#login_failures) |
 | Ajustes y estado | [`settings_profiles`](#settings_profiles), [`settings_values`](#settings_values), [`state`](#state) |
-| Carpetas y ubicaciones | [`shares`](#shares), [`share_access`](#share_access), [`locations`](#locations), [`location_options`](#location_options), [`uploads`](#uploads) |
+| Carpetas y ubicaciones | [`shares`](#shares), [`share_access`](#share_access), [`locations`](#locations), [`location_options`](#location_options), [`uploads`](#uploads), [`pending_operations`](#pending_operations) |
 | Enlaces para compartir | [`share_links`](#share_links), [`share_link_events`](#share_link_events) |
 | Lo de cada persona | [`favorites`](#favorites), [`recent_items`](#recent_items), [`alert_snoozes`](#alert_snoozes) |
 | Papelera | [`trash_items`](#trash_items), [`trash_favorites`](#trash_favorites), [`trash_usage`](#trash_usage) |
@@ -475,6 +475,27 @@ Y las [comunes](#columnas-comunes): `created_at`, `updated_at`, `created_by`, `c
 
 - **Índices:** `idx_uploads_updated`, `idx_uploads_user`.
 - **Cuánto dura:** hasta que termina o pasa `uploads.keep_unused_hours` sin recibir nada.
+
+### `pending_operations`
+
+Lo que se está moviendo, sustituyendo o borrando ahora mismo. Se apunta antes de empezar, para terminarlo si el servidor se corta a mitad.
+
+| Columna | Tipo | Qué es |
+|---|---|---|
+| `id` | entero, clave | Identificador interno de la fila. |
+| `action` | texto, obligatoria | `move`, `copy` (encima de algo) o `delete`. |
+| `user_id` | entero, [`users`](#users) | Quién lo hace. |
+| `root_key` | texto, obligatoria | La carpeta de StorageWeb: `home` (la personal de cada uno) o el uid de la compartida. Nunca su dirección. |
+| `rel` | texto, obligatoria | Lo que se mueve, se copia o se borra, dentro de ella. |
+| `new_root_key` | texto | La carpeta de destino. `NULL` al borrar. |
+| `new_rel` | texto | La ruta que tendrá allí. |
+| `incoming_rel` | texto | Con qué nombre se prepara lo nuevo. `NULL` si no se sustituye nada. |
+| `aside_rel` | texto | Con qué nombre se aparta lo de antes mientras se sustituye. |
+
+Y las [comunes](#columnas-comunes): `created_at`, `updated_at`.
+
+- **Índices:** `idx_pending_operations_user_id`.
+- **Cuánto dura:** hasta que termina. `updated_at` se renueva mientras dura; la que lleva unos minutos sin renovarse es de un servidor que se cortó, y se resuelve sola.
 
 ## Enlaces para compartir
 

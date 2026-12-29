@@ -28,7 +28,7 @@ from ..fsutil import COPY_BLOCK, MB
 from ..i18n import N_, _, _l
 from . import maintenance
 from .safe_paths import UPLOAD_TMP_PREFIX
-from .backends import Backend, BackendError, claim
+from .backends import Backend, BackendError, claim, leftovers, staging_dir
 from ..settings.errors import UserError
 
 log = logging.getLogger(__name__)
@@ -217,6 +217,7 @@ def _cleanup_task(conn: Connection, cfg: dict, run) -> None:
     removed = discard_stale(conn, hours)
     if removed:
         log.info("Abandoned uploads removed: %s", removed)
+    leftovers.clean(staging_dir(cfg), {row["id"] for row in repo.list_all(conn)})
     run.figure("removed", removed, N_("Uploads unfinished for more than %(hours)s hours deleted"), "fixed",
                hours=hours)
 

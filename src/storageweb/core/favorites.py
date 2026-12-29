@@ -103,6 +103,11 @@ def clear(conn: Connection, user) -> int:
     return repo.clear(conn, user["id"])
 
 
+def rels_under(conn: Connection, user, root_key: str, rel: str) -> set[str]:
+    """Las rutas de ``rel`` y de lo que tiene dentro que alguien tiene en sus favoritos."""
+    return repo.rels_under(conn, root_key, rel, storage.home_owner(user, root_key))
+
+
 def moved(conn: Connection, user, root_key: str, rel: str, new_root_key: str, new_rel: str) -> None:
     repo.moved(conn, root_key, rel, new_root_key, new_rel, storage.home_owner(user, root_key, new_root_key))
 

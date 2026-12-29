@@ -384,6 +384,11 @@ def revoke(conn: Connection, uid: str, actor, *, is_admin: bool = False, ip: str
     return dict(link)
 
 
+def rels_under(conn: Connection, user, root_key: str, rel: str) -> set[str]:
+    """Las rutas de ``rel`` y de lo que tiene dentro que tienen un enlace sin revocar."""
+    return {link["rel"] for link in repo.matching(conn, root_key, rel, storage.home_owner(user, root_key))}
+
+
 def moved(conn: Connection, user, root_key: str, rel: str, new_root_key: str, new_rel: str) -> None:
     repo.moved(conn, root_key, rel, new_root_key, new_rel, storage.home_owner(user, root_key, new_root_key))
 

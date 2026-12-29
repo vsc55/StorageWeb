@@ -123,7 +123,8 @@ def render_config() -> str:
     for path, value in leaves:
         sections.setdefault(path.split(".")[0], []).append((path, value))
     titles = {"app_name": "General", "default_locale": "General", "secret_key": "General", "data_dir": "General",
-              "database": "General", "settings_profile": "General", "network": "Red (`network`)",
+              "database": "General", "durability": "General", "settings_profile": "General",
+              "network": "Red (`network`)",
               "maintenance": "Mantenimiento (`maintenance`)", "branding": "Marca (`branding`)",
               "server": "Servidor (`server`)", "session": "Sesión (`session`)",
               "storage": "Almacenamiento (`storage`)", "permissions": "Permisos (`permissions`)",

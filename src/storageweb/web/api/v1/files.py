@@ -134,14 +134,14 @@ def _patch(address: str, path: str):
             new_rel = backends.join_rel(parent, new_name)
             storage.check_visible_name(settings(), new_rel)
             storage.check_nothing_hidden_inside(settings(), r["backend"], rel)
-            r["backend"].rename(rel, new_name)
+            with files_core.relocating(get_db(), g.user, r, rel, r, new_rel, move=True):
+                r["backend"].rename(rel, new_name)
         except NameNotAllowed as exc:
             abort(400, description=exc.message)
         except FileExistsError:
             abort(409, description=_("An item with that name already exists."))
         except (OSError, backends.BackendError) as exc:
             abort(502, description=_("Could not rename: %(error)s", error=backends.error_text(exc)))
-        files_core.path_moved(get_db(), g.user, r["key"], rel, r["key"], new_rel)
         audit_path("rename", r, rel, pair("to", new_name))
         return _stored(r, new_rel)
     dst_root, dst_dir = _place(data["destination"], "destination")

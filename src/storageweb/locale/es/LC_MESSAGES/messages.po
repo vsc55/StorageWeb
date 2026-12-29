@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-29 14:50+0100\n"
+"POT-Creation-Date: 2026-12-29 15:14+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: es\n"
@@ -13274,6 +13274,11 @@ msgstr "audit.syslog_facility tiene que ser uno de: %(values)s"
 msgid "server.id must have between 8 and 64 letters, digits, «.», «_» or «-»"
 msgstr "server.id tiene que tener entre 8 y 64 letras, números, «.», «_» o «-»"
 
+#: storageweb/settings/loader/check_startup.py
+#, python-format
+msgid "durability must be one of: %(options)s"
+msgstr "durability debe ser uno de: %(options)s"
+
 #: storageweb/settings/loader/check_storage.py
 #, python-format
 msgid "Storage location %(name)s uses the credential %(uid)s, which does not exist"
@@ -16263,7 +16268,9 @@ msgstr "Info"
 
 #: storageweb/web/receiving.py
 msgid "The server is receiving too many files right now. Try again in a while."
-msgstr "El servidor está recibiendo demasiados archivos ahora mismo. Vuelve a intentarlo dentro de un rato."
+msgstr ""
+"El servidor está recibiendo demasiados archivos ahora mismo. Vuelve a intentarlo dentro de un "
+"rato."
 
 #: storageweb/web/search.py storageweb/web/templates/admin/groups/_import_results.html
 #: storageweb/web/templates/admin/groups/_macros.html storageweb/web/templates/admin/groups/list.html

@@ -9,20 +9,20 @@ from .. import audit, backends, quota, recent, storage
 from ..audit.details import detail_of
 from ..safe_paths import NameNotAllowed, PathError
 from .common import FilesError
-from .paths import path_moved
+from .operations import relocating
 from .placing import place
 
 
 CONFLICTS = ("fail", "replace", "keep", "skip")    # si ya hay algo con ese nombre en el destino
 
 
-def transfer(cfg: dict, src_root: dict, rel: str, dst_root: dict, dst_dir: str, *, move: bool,
+def transfer(conn, cfg: dict, user, src_root: dict, rel: str, dst_root: dict, dst_dir: str, *, move: bool,
              on_conflict: str = "fail", replaced=None) -> str | None:
     """Mueve o copia ``rel`` (archivo o carpeta) dentro de la carpeta ``dst_dir`` de ``dst_root``, con el mismo
     nombre. Si ya hay algo con ese nombre (``on_conflict``): ``fail`` (de serie) = :class:`FilesError`; ``keep`` =
     conservar los dos, con otro nombre («informe (1).pdf»); ``skip`` = no hacer nada (``None``); ``replace`` = lo
     que había se quita con ``replaced(ruta)`` (a la papelera: lo hace quien llama) cuando lo nuevo ya está copiado
-    (:func:`placing.place`) — nunca él mismo. Devuelve la ruta nueva."""
+    (:func:`placing.place`) — nunca él mismo. Lo que señalaba a lo que se mueve lo sigue. Devuelve la ruta nueva."""
     rel = backends.clean_rel(rel)
     dst_dir = backends.clean_rel(dst_dir)
     if not rel:
@@ -53,8 +53,10 @@ def transfer(cfg: dict, src_root: dict, rel: str, dst_root: dict, dst_dir: str, 
     try:
         # Al copiar, lo oculto para todos se queda fuera (en otro sitio podría dejar de estarlo); al mover entre
         # carpetas se lleva todo (lo que depende de la ruta ya se ha descartado arriba)
-        place(src_root, rel, dst_root, dst_rel, move=move, existing=existing, retire=replaced,
-              skip=None if move else patterns.of(cfg))
+        with relocating(conn, user, src_root, rel, dst_root, dst_rel, move=move,
+                        replaces=existing is not None) as spots:
+            place(src_root, rel, dst_root, dst_rel, move=move, existing=existing, retire=replaced,
+                  skip=None if move else patterns.of(cfg), spots=spots)
     except FileExistsError as exc:
         raise FilesError(_("«%(name)s» already exists in the destination folder.", name=name)) from exc
     except (backends.BackendError, OSError) as exc:
@@ -123,7 +125,7 @@ def transfer_item(conn, cfg: dict, user, src_root: dict, raw: str, dst_root: dic
                       detail=detail_of(reason="replaced", action=action))
         with quota.reserve(dst_root, cfg, size) as room:
             room.uncertain = not size_complete
-            new_rel = transfer(cfg, src_root, rel, dst_root, dst_dir, move=move, on_conflict=on_conflict,
+            new_rel = transfer(conn, cfg, user, src_root, rel, dst_root, dst_dir, move=move, on_conflict=on_conflict,
                                replaced=replaced)
             if new_rel is None:
                 room.resize(0)
@@ -139,8 +141,6 @@ def transfer_item(conn, cfg: dict, user, src_root: dict, raw: str, dst_root: dic
         raise FilesError(exc.message) from exc
     except backends.BackendError as exc:
         raise FilesError(f"{name}: {exc}") from exc
-    if move:
-        path_moved(conn, user, src_root["key"], rel, dst_root["key"], new_rel)
     if move and size:
         quota.record(src_root, -size)
         if not size_complete:

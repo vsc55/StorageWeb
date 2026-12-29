@@ -18,6 +18,8 @@ AUDIT_FORMATS = ("rfc5424", "json", "cef")
 SYSLOG_FACILITIES = {"user": 1, "auth": 4, "authpriv": 10, **{f"local{i}": 16 + i for i in range(8)}}
 SYSLOG_PORTS = {"udp": 514, "tcp": 514, "tls": 6514}
 PAGE_SIZE_RANGE = (50, 5000)
+# ``durability``: lo que se confirma aguanta un corte de luz, o se va más deprisa (storageweb/fsutil.py)
+DURABILITIES = ("full", "normal")
 # Las columnas del explorador además de Nombre, en su orden de serie (core/browse.BROWSE_COLUMNS les pone título y
 # ancho): las claves de tables.browse_columns, tables.browse_widths (más «name») y de lo de cada persona
 BROWSE_COLUMN_KEYS = ("type", "size", "mtime", "added_by", "added_at", "edited_by", "edited_at", "downloads",
@@ -146,6 +148,8 @@ DEFAULTS: dict = {
     "data_dir": "data",
     # Vacío = <data_dir>/storageweb.db
     "database": "",
+    # Esperar a que lo que se guarda esté en el disco (full) o no (normal): DURABILITIES
+    "durability": "full",
     # Juego de ajustes web que usa esta instancia: varias instancias pueden compartir base de datos
     # con ajustes distintos, como si cada una tuviera su config.json
     "settings_profile": "default",

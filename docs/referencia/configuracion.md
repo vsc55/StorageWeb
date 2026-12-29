@@ -19,6 +19,7 @@ Cada valor sale de la capa con más prioridad que lo fije, campo a campo: **pred
 | `secret_key` | texto | `""` | No | `STORAGEWEB_SECRET_KEY` | Clave para firmar las cookies de sesión, de al menos 32 caracteres. Vacía = se genera y guarda en `<data_dir>/secret_key`. |
 | `data_dir` | texto | `"data"` | No | `STORAGEWEB_DATA_DIR` | Carpeta de datos del servicio (base de datos, `secret_key`, copias de seguridad). |
 | `database` | texto | `""` | No | `STORAGEWEB_DATABASE` | Ruta del archivo SQLite. Vacía = `<data_dir>/storageweb.db`. |
+| `durability` | texto | `"full"` | No | `STORAGEWEB_DURABILITY` | Qué se arriesga en un corte de luz. `full`: nada de lo confirmado; con cada archivo y cada cambio de la base de datos se espera a que esté en el disco. `normal`: no se espera; muchas escrituras pequeñas van más deprisa, y un corte de luz puede perder o dejar vacío lo guardado en los últimos segundos aunque ya se dijera que estaba. Que se cierre StorageWeb no pierde nada en ninguno de los dos. Déjalo en `full` salvo en pruebas o con un equipo que no se quede sin corriente. |
 | `settings_profile` | texto | `"default"` | No | `STORAGEWEB_SETTINGS_PROFILE` | Perfil de ajustes web: nombre del juego de ajustes guardados en la base de datos que usa esta instancia (letras, números, `_` y `-`). Varias instancias pueden compartir base de datos con ajustes distintos. |
 
 ## default_theme

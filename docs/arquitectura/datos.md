@@ -53,4 +53,6 @@ Las copias de seguridad llevan la base de datos, `config.json`, `secret_key` y `
 
 - **Propietario:** todo se escribe con el usuario del servicio. Con `UMask=0007` y el bit setgid (`2770`) en las carpetas creadas por los paquetes, los archivos quedan legibles por el grupo `storageweb`.
 - **Nombres de carpeta:** el nombre de usuario se sanea para usarlo como carpeta (`safe_username_for_path`): minúsculas y solo `[a-z0-9._@-]`.
-- **Escrituras atómicas:** las subidas se escriben en el `.part` y se renombran al terminar, así que un archivo a medias nunca aparece con su nombre final.
+- **Escrituras atómicas:** las subidas se escriben en el `.part` y se renombran al terminar, así que un archivo a medias nunca aparece con su nombre final. Los de un servidor que se cortó los borra la tarea *Subidas a medias*, si ya no se pueden seguir.
+- **Lo que se confirma está en el disco** ([ADR 0027](decisiones/0027-lo-confirmado-no-se-pierde.md)): el archivo se lleva al disco antes de ponerle su nombre, y la base de datos hace lo mismo con cada cambio. Se puede relajar con [`durability`](../referencia/configuracion.md).
+- **Mover, sustituir y borrar se apunta antes** (`pending_operations`) y se quita al terminar. Si el servidor se corta a mitad, minutos después de volver se mira en qué quedó: los enlaces, los favoritos y *Recientes* siguen a lo que sí se movió, y lo que se había apartado para sustituirlo vuelve a su sitio.

@@ -431,10 +431,11 @@ def rename(address, path):
     parent = backends.parent_rel(rel)
     try:
         new_name = safe_filename(request.form.get("name", ""))
-        storage.check_visible_name(settings(), backends.join_rel(parent, new_name))
+        new_rel = backends.join_rel(parent, new_name)
+        storage.check_visible_name(settings(), new_rel)
         storage.check_nothing_hidden_inside(settings(), r["backend"], rel)
-        r["backend"].rename(rel, new_name)
-        files_core.path_moved(get_db(), g.user, r["key"], rel, r["key"], backends.join_rel(parent, new_name))
+        with files_core.relocating(get_db(), g.user, r, rel, r, new_rel, move=True):
+            r["backend"].rename(rel, new_name)
         _audit("rename", r, rel, detail=pair("to", new_name))
         if _api():
             return jsonify(name=new_name, path=backends.join_rel(parent, new_name))

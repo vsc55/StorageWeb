@@ -28,6 +28,12 @@ FIELDS: dict[str, Field] = {
              "`<data_dir>/secret_key`.")),
     "data_dir": Field(doc="Carpeta de datos del servicio (base de datos, `secret_key`, copias de seguridad)."),
     "database": Field(doc="Ruta del archivo SQLite. Vacía = `<data_dir>/storageweb.db`."),
+    "durability": Field(
+        doc=("Qué se arriesga en un corte de luz. `full`: nada de lo confirmado; con cada archivo y cada cambio de la "
+             "base de datos se espera a que esté en el disco. `normal`: no se espera; muchas escrituras pequeñas van "
+             "más deprisa, y un corte de luz puede perder o dejar vacío lo guardado en los últimos segundos aunque ya "
+             "se dijera que estaba. Que se cierre StorageWeb no pierde nada en ninguno de los dos. Déjalo en `full` "
+             "salvo en pruebas o con un equipo que no se quede sin corriente.")),
     "settings_profile": Field(
         doc=("Perfil de ajustes web: nombre del juego de ajustes guardados en la base de datos que usa esta "
          "instancia (letras, números, `_` y `-`). Varias instancias pueden compartir base de datos con ajustes "

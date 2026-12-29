@@ -26,7 +26,7 @@ Tampoco basta con la base de datos. Hoy un archivo subido se escribe y se renomb
 
 - Un archivo que se guarda se lleva al disco antes de ponerlo en su sitio, y en Linux también su carpeta. En una ubicación remota vale la confirmación de su servidor.
 - **Orden:** primero el archivo, después la base de datos y, al final, la respuesta. Un corte deja como mucho un archivo sin apuntar, que se ve, y nunca un apunte sin archivo.
-- **Lo que mueve o renombra** apunta antes lo que va a hacer y lo borra al terminar. Al arrancar se mira en qué quedó cada uno y se termina.
+- **Lo que mueve o renombra** apunta antes lo que va a hacer y lo borra al terminar. Mientras dura, renueva su apunte; el que lleva minutos sin renovarse es de un servidor que se cortó: se mira en qué quedó y se termina. Así, uno que comparte la base de datos no toca lo que otro está haciendo.
 - La papelera y la cuota ya se recuperan solas: `trash_check` y la medida periódica.
 
 ## Alternativas consideradas

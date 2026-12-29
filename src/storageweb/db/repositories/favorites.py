@@ -48,6 +48,15 @@ def moved(conn: Connection, root_key: str, rel: str, new_root_key: str, new_rel:
     conn.commit()
 
 
+def rels_under(conn: Connection, root_key: str, rel: str, user_id: int | None = None) -> set[str]:
+    """Las rutas de ``rel`` y de lo que tiene dentro que están en los favoritos de alguien."""
+    owner, args = owner_filter(user_id)
+    inside, paths = subtree("rel", rel)
+    rows = conn.execute(f"SELECT DISTINCT rel FROM favorites WHERE root_key = ? AND {inside}{owner}",
+                        (root_key, *paths, *args))
+    return {row["rel"] for row in rows}
+
+
 def count_at(conn: Connection, root_key: str, rel: str, user_id: int | None = None) -> int:
     """Cuántas personas tienen ``rel`` en sus favoritos (con ``user_id``, solo si esa la tiene: 0 o 1)."""
     owner, args = owner_filter(user_id)

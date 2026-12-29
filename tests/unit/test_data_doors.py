@@ -23,6 +23,7 @@ DOORS = {                                     # repositorio -> la única puerta 
     "notifications": "core/notifications/",
     "share_links": "core/links/",
     "uploads": "core/uploads.py",
+    "pending_operations": "core/files/",
     "trash": "core/trash/",
     "sessions": "core/sessions/",
     "audit": "core/audit/",

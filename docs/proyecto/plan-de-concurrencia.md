@@ -232,7 +232,15 @@ No cambia la arquitectura. Va antes que nada porque más hilos o más procesos m
 | `[ ]` | 1.8 Parar bien: atender la señal de parada, dar un plazo a lo que está en marcha y vaciar las colas. Restaurar una copia para antes todo lo demás | — | `cli/server.py`, `cli/service_host.py`, `web/background.py` | M | Al parar no se corta una petición corta, en Linux y en Windows |
 | `[x]` | 1.9 WebDAV anuncia solo lo que cumple: clase 1 y sin `LOCK`, hasta la 1.10 | — | `web/views/dav.py` | S | `OPTIONS` no anuncia bloqueos y `LOCK` no confirma ninguno |
 | `[ ]` | 1.10 **Bloqueos de WebDAV de verdad**: exclusivos y compartidos, de archivo y de carpeta, con renovación, caducidad y token, guardados en la base de datos y respetados al escribir por cualquier vía | 1.2, 1.9 | `core/locks.py`, `db/`, `web/views/dav.py`, la web y la API | L | *Cómo se comprueban los bloqueos* |
-| `[ ]` | 1.11 Lo confirmado aguanta un corte: archivos asegurados en el disco y movimientos que se terminan al arrancar | 1.2, 1.3 | `fsutil.py`, `core/backends/local.py`, `core/files/` | M | Matar el proceso en cada paso de guardar, mover, copiar y borrar no deja un apunte sin archivo ni un enlace sin destino |
+| `[x]` | 1.11 Lo confirmado aguanta un corte: archivos asegurados en el disco y movimientos que se terminan al arrancar | 1.2, 1.3 | `fsutil.py`, `core/backends/local.py`, `core/files/` | M | Matar el proceso en cada paso de guardar, mover, copiar y borrar no deja un apunte sin archivo ni un enlace sin destino |
+
+**Cómo quedó la 1.11.** Lo que mueve, sustituye o borra se apunta en `pending_operations` antes de empezar y se quita al acabar. Lo que queda apuntado de un servidor que se cortó se termina según lo que haya en el almacenamiento (`core/files/operations.py`):
+
+- la prueba (`tests/integration/files/test_cuts.py`) corta 15 acciones en cada paso, con la papelera y sin ella, y arranca desde cada uno. Otra mata el proceso de verdad. Sin la recuperación, 12 de las 13 de mover y renombrar fallan;
+- solo se retoma lo que lleva tres minutos sin renovarse, porque varios servidores pueden compartir la base de datos. Durante ese rato un enlace puede no llevar a nada;
+- una carpeta que se quedó a medias (al borrarla, o al moverla en S3 y Azure) se deja como está, y lo apuntado de cada archivo sigue a donde fue. No se vuelve a borrar nada por su cuenta;
+- en una ubicación remota, un archivo temporal de un corte se queda allí: no se ve, y borrarlo obligaría a recorrerla entera;
+- cuesta unos 4 ms por movimiento (de 17,6 a 22 ms) y nada con `durability: normal`.
 
 **Cómo se comprueban los bloqueos** (1.10):
 
@@ -252,7 +260,7 @@ No cambia la arquitectura. Va antes que nada porque más hilos o más procesos m
 |---|---|---|---|---|
 | `[ ]` | 2.1 No comparar todas las carpetas entre sí en cada página de un administrador | `core/server_folders.py` | S | Con 30 carpetas tarda como con 5 (hoy, 799 ms y 74 ms) |
 | `[ ]` | 2.2 Una conexión a SQLite por hilo, en vez de una por petición (5,6 ms cada una) | `web/context.py`, `db/connection.py` | M | Restaurar una copia sigue funcionando y ninguna petición hereda una transacción |
-| `[ ]` | 2.3 El índice de *Buscar*, a su propio archivo con `synchronous = NORMAL`. La base principal, con `FULL` escrito, y el ajuste avanzado para cambiarlo | `db/connection.py`, `core/finder/`, `settings/` | M | Los demás datos no esperan al índice, y borrar su archivo solo obliga a rehacerlo |
+| `[ ]` | 2.3 El índice de *Buscar*, a su propio archivo con `synchronous = NORMAL`. La base principal ya va con `FULL`, y el ajuste para cambiarlo (`durability`) ya está: se hizo en la 1.11 | `db/connection.py`, `core/finder/`, `settings/` | M | Los demás datos no esperan al índice, y borrar su archivo solo obliga a rehacerlo |
 | `[ ]` | 2.4 `PROPFIND` no prepara textos que no usa | `core/storage/listing.py` | S | Un tercio menos con 10.000 archivos |
 | `[ ]` | 2.5 Buscar pagina por clave (de 5,3 s a 27 ms a mitad de 100.000 archivos), desactivar un grupo mira solo a sus miembros y se quitan las consultas repetidas por fila | `db/repositories/finder_index.py`, `core/groups/`, `core/accounts/` | M | El número de consultas no crece con las filas |
 | `[ ]` | 2.6 Avisar si los datos están en un disco de red, donde el modo WAL de SQLite no funciona | `core/diagnostics.py` | S | El aviso sale en el Resumen |

@@ -43,34 +43,36 @@ def discard(conn: Connection, cfg: dict, root: dict, rel: str, user, via: str = 
     common = {"root_key": root["key"], "owner_id": owner_id, "owner": home_user["username"] if home_user else None,
               "location_uid": root.get("location_uid") or "", "base": _base(root), "rel": rel, "name": backends.name_of(rel),
               "deleted_by": user["username"], "deleted_by_id": user["id"], "via": via, "job_id": job_id}
-    if entry is None or forever or not enabled_for(cfg, root):
-        # Sin papelera (o un enlace simbólico roto: no hay qué mover): se elimina ya. La fila «purged» es solo para
-        # que «Recientes» no lo enseñe (sin medirlo: recorrer una carpeta grande para nada)
-        backend.delete(rel)
-        quota.invalidate(root)
-        from .. import files  # noqa: PLC0415 (files no depende de la papelera)
-        files.path_deleted(conn, user, root["key"], rel)
-        repo.create(conn, uid=uuid.uuid4().hex, is_dir=bool(entry and entry.is_dir), size=0, state=repo.PURGED,
-                    purge_reason="forever" if forever else "direct", **common)
-        return False
-    # Una carpeta enorme no se termina de medir aquí: «al menos» y la tarea trash_measure la termina
-    size, size_complete = quota.measure(backend, rel, seconds=MEASURE_SECONDS)
-    uid = uuid.uuid4().hex
-    stored_rel = shard_of(uid)
-    _ensure_dir(backend, TRASH_DIR)
-    _ensure_dir(backend, backends.join_rel(TRASH_DIR, uid[:2]))
-    backend.mkdir(backends.join_rel(TRASH_DIR, stored_rel))
-    try:
-        backend.move(rel, backends.join_rel(TRASH_DIR, stored_rel, common["name"]))
-    except Exception:
-        _remove_quietly(backend, backends.join_rel(TRASH_DIR, stored_rel))
-        raise
-    item_id = repo.create(conn, uid=uid, is_dir=entry.is_dir, size=size, stored_rel=stored_rel, size_complete=size_complete,
-                          ext=kind_of(common["name"], entry.is_dir), name_fold=fold(common["name"]), **common)
-    repo.stash_favorites(conn, item_id, root["key"], rel, owner_id)
-    links.deleted(conn, home_user or user, root["key"], rel)
-    if not counts_quota(cfg):
-        _account(root, -size, size_complete)     # ya no cuenta
+    from .. import files  # noqa: PLC0415 (files no depende de la papelera)
+    with files.deleting(conn, home_user or user, root, rel):
+        if entry is None or forever or not enabled_for(cfg, root):
+            # Sin papelera (o un enlace simbólico roto: no hay qué mover): se elimina ya. La fila «purged» es solo
+            # para que «Recientes» no lo enseñe (sin medirlo: recorrer una carpeta grande para nada)
+            backend.delete(rel)
+            quota.invalidate(root)
+            files.path_deleted(conn, user, root["key"], rel)
+            repo.create(conn, uid=uuid.uuid4().hex, is_dir=bool(entry and entry.is_dir), size=0, state=repo.PURGED,
+                        purge_reason="forever" if forever else "direct", **common)
+            return False
+        # Una carpeta enorme no se termina de medir aquí: «al menos» y la tarea trash_measure la termina
+        size, size_complete = quota.measure(backend, rel, seconds=MEASURE_SECONDS)
+        uid = uuid.uuid4().hex
+        stored_rel = shard_of(uid)
+        _ensure_dir(backend, TRASH_DIR)
+        _ensure_dir(backend, backends.join_rel(TRASH_DIR, uid[:2]))
+        backend.mkdir(backends.join_rel(TRASH_DIR, stored_rel))
+        try:
+            backend.move(rel, backends.join_rel(TRASH_DIR, stored_rel, common["name"]))
+        except Exception:
+            _remove_quietly(backend, backends.join_rel(TRASH_DIR, stored_rel))
+            raise
+        item_id = repo.create(conn, uid=uid, is_dir=entry.is_dir, size=size, stored_rel=stored_rel,
+                              size_complete=size_complete, ext=kind_of(common["name"], entry.is_dir),
+                              name_fold=fold(common["name"]), **common)
+        repo.stash_favorites(conn, item_id, root["key"], rel, owner_id)
+        links.deleted(conn, home_user or user, root["key"], rel)
+        if not counts_quota(cfg):
+            _account(root, -size, size_complete)     # ya no cuenta
     # Si se pasa del límite, lo más antiguo se va; aquí solo un momento (lo que quede, la limpieza de cada hora)
     removed = limits._enforce_size(conn, cfg, root, seconds=MEASURE_SECONDS)
     if removed:
