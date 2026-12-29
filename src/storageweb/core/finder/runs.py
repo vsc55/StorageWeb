@@ -2,8 +2,9 @@
 poco qué lleva (:func:`poll`), así los resultados van saliendo mientras busca y se puede parar (:func:`cancel`).
 
 En la memoria del proceso, como los trabajos de archivos (:mod:`storageweb.core.jobs`): cada persona tiene como mucho
-:data:`MAX_RUNNING` a la vez (empezar otra para la más antigua) y, entre todas, las que diga ``server.searches_at_once``: las
-demás esperan su turno (``core/workers.py``). Lo terminado se guarda :data:`KEEP_SECONDS`."""
+:data:`MAX_RUNNING` a la vez (empezar otra para la más antigua) y, entre todas, las que diga
+``server.searches_at_once``: las demás esperan su turno (``core/workers.py``). Lo terminado se guarda
+:data:`KEEP_SECONDS`."""
 from __future__ import annotations
 
 import logging

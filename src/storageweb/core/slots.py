@@ -8,13 +8,14 @@ manda Waitress sin ocupar un hilo (``web/transfers.py``).
 - **Sin sitio no se espera** (:class:`NoSlotError`): quien espera ocupa un hilo igual.
 - **Nadie se lo queda todo:** una persona (o una dirección, en un enlace para compartir) deja siempre algo a los demás.
 
-Es de un solo proceso. Solo biblioteca estándar y textos: no sabe de la petición.
+Es de un solo proceso. No sabe de la petición.
 """
 from __future__ import annotations
 
 import threading
 from collections import Counter
 
+from .. import metrics
 from ..i18n import _
 from ..settings.errors import UserError
 
@@ -50,6 +51,7 @@ class Slots:
         """Un sitio para ``who`` (de quién es: su cuenta o su dirección). :class:`NoSlotError` si no queda."""
         with self._lock:
             if self._taken.total() >= self.limit or self._taken[who] >= self.limit_each:
+                metrics.inc("storageweb_no_room_total", kind="slow_downloads")
                 raise NoSlotError(_("There are too many slow downloads right now: try again in a moment."))
             self._taken[who] += 1
         return Slot(self, who)

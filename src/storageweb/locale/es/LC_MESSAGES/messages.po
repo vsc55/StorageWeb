@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-29 17:55+0100\n"
+"POT-Creation-Date: 2026-12-29 18:09+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: es\n"
@@ -8596,6 +8596,26 @@ msgid "Writes that did not fit in the quota"
 msgstr "Escrituras que no cabían en la cuota"
 
 #: storageweb/core/monitoring/catalog.py
+msgid "Requests answered 503: too much in progress already"
+msgstr "Peticiones contestadas con 503: ya había demasiado en marcha"
+
+#: storageweb/core/monitoring/catalog.py
+msgid "Connections, threads, downloads and jobs in use now, by kind"
+msgstr "Conexiones, hilos, descargas y trabajos ocupados ahora, por clase"
+
+#: storageweb/core/monitoring/catalog.py
+msgid "The most there can be of each at once"
+msgstr "Cuánto puede haber de cada uno a la vez"
+
+#: storageweb/core/monitoring/catalog.py
+msgid "Requests, jobs and searches waiting for their turn"
+msgstr "Peticiones, trabajos y búsquedas que esperan su turno"
+
+#: storageweb/core/monitoring/catalog.py
+msgid "Disk space held for what is being received"
+msgstr "Sitio del disco apartado para lo que se está recibiendo"
+
+#: storageweb/core/monitoring/catalog.py
 msgid "Accounts by origin and state"
 msgstr "Cuentas por origen y estado"
 
@@ -8670,6 +8690,10 @@ msgstr "Cuándo se envió fuera del servidor la última copia"
 #: storageweb/core/monitoring/catalog.py
 msgid "The database, with its WAL"
 msgstr "La base de datos, con su WAL"
+
+#: storageweb/core/monitoring/catalog.py
+msgid "What a change waits to be written in the database, by file"
+msgstr "Lo que espera un cambio para escribirse en la base de datos, por archivo"
 
 #: storageweb/core/monitoring/catalog.py
 msgid "Open cases of Integrity, by kind"
@@ -8978,6 +9002,10 @@ msgstr "Las notificaciones por {{ $labels.channel }} no llegan"
 #: storageweb/core/monitoring/recipes.py
 msgid "StorageWeb is answering with server errors"
 msgstr "StorageWeb está respondiendo con errores del servidor"
+
+#: storageweb/core/monitoring/recipes.py
+msgid "StorageWeb has no free thread: requests are waiting"
+msgstr "StorageWeb no tiene ningún hilo libre: hay peticiones esperando"
 
 #: storageweb/core/monitoring/recipes.py
 msgid "The shared folder {{ $labels.address }} is almost full: over 90 percent of its quota"
@@ -14767,6 +14795,7 @@ msgid "Stopped: %(reason)s"
 msgstr "Se paró: %(reason)s"
 
 #: storageweb/web/js_messages.py storageweb/web/templates/admin/settings/maintenance/_background.html
+#: storageweb/web/views/settings/maintenance.py
 msgid "Background jobs"
 msgstr "Trabajos en segundo plano"
 
@@ -15894,6 +15923,7 @@ msgstr "Ya existe en el destino"
 #: storageweb/web/templates/admin/settings/backups/_now.html
 #: storageweb/web/templates/admin/settings/backups/_reach.html
 #: storageweb/web/templates/admin/settings/blocking/_now.html
+#: storageweb/web/templates/admin/settings/maintenance/_background.html
 #: storageweb/web/templates/admin/settings/monitoring/_now.html
 #: storageweb/web/templates/admin/settings/notifications/_personal.html
 #, python-format
@@ -33504,6 +33534,26 @@ msgstr ""
 "tareas solo se ejecutan con «Ejecutar ahora»."
 
 #: storageweb/web/templates/admin/settings/maintenance/_background.html
+msgid "In use now"
+msgstr "En uso ahora"
+
+#: storageweb/web/templates/admin/settings/maintenance/_background.html
+#, python-format
+msgid "%(num)s request found no room since it started"
+msgid_plural "%(num)s requests found no room since it started"
+msgstr[0] "%(num)s petición se ha quedado sin sitio desde que arrancó"
+msgstr[1] "%(num)s peticiones se han quedado sin sitio desde que arrancó"
+
+#: storageweb/web/templates/admin/settings/maintenance/_background.html
+msgid "nobody has been left without room since it started"
+msgstr "nadie se ha quedado sin sitio desde que arrancó"
+
+#: storageweb/web/templates/admin/settings/maintenance/_background.html
+#, python-format
+msgid "a change waits %(time)s for the database"
+msgstr "un cambio espera %(time)s a la base de datos"
+
+#: storageweb/web/templates/admin/settings/maintenance/_background.html
 msgid "of everyone, running and just finished"
 msgstr "de todos, en marcha y recién acabadas"
 
@@ -43908,6 +43958,26 @@ msgstr "Restaurar de la papelera"
 #: storageweb/web/views/settings/maintenance.py
 msgid "Stopped"
 msgstr "Parada"
+
+#: storageweb/web/views/settings/maintenance.py
+msgid "Open connections"
+msgstr "Conexiones abiertas"
+
+#: storageweb/web/views/settings/maintenance.py
+msgid "Requests being answered"
+msgstr "Peticiones que se atienden"
+
+#: storageweb/web/views/settings/maintenance.py
+msgid "Downloads from the server disk"
+msgstr "Descargas del disco del servidor"
+
+#: storageweb/web/views/settings/maintenance.py
+msgid "ZIP files and downloads from remote locations"
+msgstr "ZIP y descargas de ubicaciones remotas"
+
+#: storageweb/web/views/settings/maintenance.py
+msgid "Searches"
+msgstr "Búsquedas"
 
 #: storageweb/web/views/settings/maintenance.py
 msgid "no round"

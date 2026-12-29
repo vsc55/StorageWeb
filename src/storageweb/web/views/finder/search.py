@@ -262,8 +262,8 @@ def _blocked_of(pairs) -> set[tuple[str, str]]:
 @login_required
 def search_start():
     """Empieza una búsqueda en segundo plano y contesta enseguida con su ``id`` (``201``; ``503`` si ya esperan
-    demasiadas): los resultados se piden aparte. ``missing``: las carpetas de la consulta que no existen; ``problems``: lo que no se entendió. En las
-    pruebas busca aquí mismo."""
+    demasiadas): los resultados se piden aparte. ``missing``: las carpetas de la consulta que no
+    existen; ``problems``: lo que no se entendió. En las pruebas busca aquí mismo."""
     cfg = settings()
     data = request.get_json(silent=True) or request.form
     parsed = _args_query(data)

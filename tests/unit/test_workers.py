@@ -27,7 +27,7 @@ class Task:
 @pytest.fixture
 def bench():
     """Un turno de dos a la vez, y cómo pedirle tareas; al acabar, no queda ninguna."""
-    lane, started, tasks = workers.Lane(2), [], {}
+    lane, started, tasks = workers.Lane("jobs", 2), [], {}
 
     def submit(name: str, who: int) -> Task:
         task = tasks[name] = Task(started, name)

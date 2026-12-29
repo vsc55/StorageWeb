@@ -15,6 +15,7 @@ GROUPS = {"requests": _l("Requests"), "accounts": _l("Accounts and access"), "st
           "server": _l("The server")}
 KIND_LABELS = {"counter": _l("counter"), "gauge": _l("gauge"), "summary": _l("summary")}
 DURATION = "storageweb_http_request_duration_seconds"      # un resumen: llega en dos familias, _sum y _count
+DB_WAIT = "storageweb_db_wait_seconds"                     # otro
 
 # Cada métrica: su grupo, lo que es y cómo se lee su valor (unit: count —la suma—, bytes, time —la más reciente, una
 # fecha—, duration —la media, en ms—, seconds —la suma, en segundos—, up —cuántas responden de cuántas—, ok —cuántas
@@ -26,6 +27,11 @@ METRICS = {
     "storageweb_upload_bytes_total": ("requests", _l("Bytes uploaded, by way: web, API, WebDAV"), "bytes"),
     "storageweb_download_bytes_total": ("requests", _l("Bytes downloaded, by way: web, WebDAV"), "bytes"),
     "storageweb_quota_rejections_total": ("requests", _l("Writes that did not fit in the quota"), "count"),
+    "storageweb_no_room_total": ("requests", _l("Requests answered 503: too much in progress already"), "count"),
+    "storageweb_in_use": ("requests", _l("Connections, threads, downloads and jobs in use now, by kind"), "count"),
+    "storageweb_in_use_limit": ("requests", _l("The most there can be of each at once"), "count"),
+    "storageweb_waiting": ("requests", _l("Requests, jobs and searches waiting for their turn"), "count"),
+    "storageweb_receiving_bytes": ("requests", _l("Disk space held for what is being received"), "bytes"),
     "storageweb_users": ("accounts", _l("Accounts by origin and state"), "count"),
     "storageweb_sessions": ("accounts", _l("Open web sessions"), "count"),
     "storageweb_api_tokens": ("accounts", _l("API tokens in force"), "count"),
@@ -45,6 +51,7 @@ METRICS = {
     "storageweb_backup_offsite_ok": ("upkeep", _l("Whether the last backup sent outside the server arrived"), "flag"),
     "storageweb_backup_offsite_last_timestamp_seconds": ("upkeep", _l("When a backup was last sent outside the server"), "time"),
     "storageweb_database_size_bytes": ("upkeep", _l("The database, with its WAL"), "bytes"),
+    DB_WAIT: ("upkeep", _l("What a change waits to be written in the database, by file"), "duration"),
     "storageweb_integrity_open_cases": ("security", _l("Open cases of Integrity, by kind"), "count"),
     "storageweb_vulnerabilities": ("security", _l("Vulnerabilities of the last check, by severity"), "count"),
     "storageweb_dependencies_behind": ("security", _l("Libraries with a newer version to install"), "count"),

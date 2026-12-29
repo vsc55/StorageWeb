@@ -273,6 +273,9 @@ El pulso del servicio, de lo que corre ahora en él:
 - **Vueltas del programador**: una raya por minuto de la última hora, alta si hizo alguna tarea (al pasar el ratón,
   cuáles), baja si miró y no tocaba nada, y vacía si no hubo vuelta. Se guarda en memoria: tras reiniciar empieza de
   cero;
+- **En uso ahora**: cuántas conexiones, peticiones, descargas, trabajos y búsquedas hay, de cuántas puede haber, y lo
+  que espera. Arriba, cuántas peticiones se han quedado sin sitio desde que arrancó y lo que espera de media un cambio
+  a la base de datos. Lo mismo sale en las [métricas](monitorizacion.md);
 - los **trabajos en segundo plano** de todas las personas (eliminar, mover o copiar varios, restaurar o vaciar la
   papelera, *Ejecutar ahora*), con quién, su barra de avance, cómo van y cuándo empezaron. El servidor hace unos
   cuantos a la vez ([`server.jobs_at_once`](../../referencia/configuracion.md)); los demás salen *Esperando su turno*;

@@ -9,7 +9,7 @@ Un :class:`Lane` hace unas cuantas y deja las demás esperando, sin hilo:
 - **Cancelar una que espera es al momento** (:meth:`Lane.hurry`): pasa delante, por su propio hilo, y al empezar ve que
   tiene que acabar.
 
-Un hilo termina en cuanto no queda nada que hacer. Es de un solo proceso. Solo biblioteca estándar y textos.
+Un hilo termina en cuanto no queda nada que hacer. Es de un solo proceso.
 """
 from __future__ import annotations
 
@@ -20,6 +20,7 @@ from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass
 
+from .. import metrics
 from ..i18n import _
 from ..settings.errors import UserError
 
@@ -41,9 +42,10 @@ class _Task:
 
 
 class Lane:
-    """Las tareas de una clase: ``at_once`` a la vez y las demás, esperando."""
+    """Las tareas de una clase (``name``): ``at_once`` a la vez y las demás, esperando."""
 
-    def __init__(self, at_once: int):
+    def __init__(self, name: str, at_once: int):
+        self.name = name
         self._lock = threading.Lock()
         self._waiting: list[_Task] = []
         self._hurried: list[_Task] = []
@@ -56,12 +58,13 @@ class Lane:
         self.at_once = max(int(at_once), 1)
 
     def submit(self, name: str, who: int, run: Callable[[], None], key: object) -> None:
-        """Hace ``run()`` en otro hilo: ya, o cuando le toque. ``who``: la persona que la pide. :class:`QueueFullError` si
-        ya esperan demasiadas."""
+        """Hace ``run()`` en otro hilo: ya, o cuando le toque. ``who``: la persona que la pide.
+        :class:`QueueFullError` si ya esperan demasiadas."""
         task = _Task(name, who, run, key)
         with self._lock:
             if self._running.total() >= self.at_once:
                 if len(self._waiting) >= MAX_WAITING:
+                    metrics.inc("storageweb_no_room_total", kind=self.name)
                     raise QueueFullError(_("The server already has too much waiting: try again in a moment."))
                 self._waiting.append(task)
                 return
@@ -142,5 +145,5 @@ class Lane:
             del self._running[who]
 
 
-JOBS = Lane(1)                   # las tareas de archivos y de mantenimiento: create_app pone cuántas a la vez
-SEARCHES = Lane(1)               # las búsquedas, aparte: una copia larga no las hace esperar
+JOBS = Lane("jobs", 1)              # las tareas de archivos y de mantenimiento: create_app pone cuántas a la vez
+SEARCHES = Lane("searches", 1)          # las búsquedas, aparte: una copia larga no las hace esperar

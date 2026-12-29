@@ -46,10 +46,13 @@ def create_waitress(app, host: str | None = None, port: int | None = None):
     (``web/body_check.py``). El servicio de Windows lo para desde otro hilo (``cli/service_host.py``)."""
     from waitress.server import create_server
 
+    from ..web.occupancy import watch_server
+
     srv = app.config["SW"]["server"]
     server = create_server(app, host=host or srv["host"], port=srv["port"] if port is None else port,
                            **waitress_options(srv))
     check_bodies(server, app)
+    watch_server(app, lambda: len(_channels(server)), MAX_CONNECTIONS, server.task_dispatcher)
     return server
 
 

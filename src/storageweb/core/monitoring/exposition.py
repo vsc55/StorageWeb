@@ -110,6 +110,7 @@ def snapshot(conn: Connection, cfg: dict, boot: dict) -> list[metrics.Family]:
     out += _trash(conn, cfg)
     out += _integrity(conn)
     out += _advisories(state)
+    out += metrics.from_sources()
     out += process.families()
     return out
 

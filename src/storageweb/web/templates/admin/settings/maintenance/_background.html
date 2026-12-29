@@ -1,6 +1,7 @@
 {# Sistema → Mantenimiento, pestaña En segundo plano (background_context): el pulso del servicio. Arriba, cuatro cifras
    (el programador, su última vuelta, las tareas en segundo plano y los hilos); debajo, una raya por minuto de la
-   última hora (si el programador hizo alguna tarea, miró y no tocaba nada, o no hubo vuelta); al final, las tareas en
+   última hora (si el programador hizo alguna tarea, miró y no tocaba nada, o no hubo vuelta); después, lo ocupado
+   ahora, con su tope y lo que espera (web/occupancy.py); al final, las tareas en
    segundo plano de todos (en marcha y las que acaban de terminar) con su avance, y los hilos del servicio #}
 {% from "_ui.html" import stat_tile, empty_state with context %}
 {% set scheduler = background.scheduler %}
@@ -33,6 +34,22 @@
     <div class="mt-legend small"><span><span class="mt-key is-ran"></span>{{ ngettext("it did some task (%(num)s)", "it did some task (%(num)s)", background.pulse.ran) }}</span>
       <span><span class="mt-key is-idle"></span>{{ ngettext("nothing was due (%(num)s)", "nothing was due (%(num)s)", background.pulse.idle) }}</span>
       {%- if not scheduler.running %}<span class="muted">{{ _("It runs with the service (storageweb serve or the Windows service), not in this process: here the tasks only run with «Run now».") }}</span>{% endif %}</div>
+  </section>
+
+  <section class="card" aria-labelledby="use-title">
+    <div class="card-head"><h3 class="card-title" id="use-title">{{ _("In use now") }}</h3>
+      <span class="muted small">
+        {%- if background.no_room_count %}{{ ngettext("%(num)s request found no room since it started", "%(num)s requests found no room since it started", background.no_room_count) }}{% else %}{{ _("nobody has been left without room since it started") }}{% endif %}
+        {%- if background.db_wait_text %} · {{ _("a change waits %(time)s for the database", time=background.db_wait_text) }}{% endif %}</span></div>
+    <ul class="mt-rows">
+      {% for use in background.in_use %}
+      <li><span class="icon-box" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-{{ use.icon }}"></use></svg></span>
+        <span class="mt-text"><strong>{{ use.label }}</strong>
+          {%- if use.limit %}<span class="meter is-thick mt-bar{% if use.tone %} is-{{ use.tone }}{% endif %}" aria-hidden="true"><span data-percent="{{ use.percent }}"></span></span>{% endif %}</span>
+        <span class="mt-side"><span>{{ _("%(num)s of %(total)s", num=use.used|number, total=use.limit|number) if use.limit else use.used|number }}</span>
+          {%- if use.waiting %}<span class="pill tone-warn">{{ ngettext("%(num)s waiting", "%(num)s waiting", use.waiting) }}</span>{% endif %}</span></li>
+      {% endfor %}
+    </ul>
   </section>
 
   <div class="mt-columns">

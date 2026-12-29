@@ -277,7 +277,8 @@ def test_every_published_metric_is_described(app):
         found = monitoring.families(get_db(), eff, {**boot_config(), "maintenance": eff["maintenance"]})
     names = {fam.name for fam in catalog._merged(found)}
     assert names - set(catalog.METRICS) == set()
-    assert set(counters.COUNTERS) - {catalog.DURATION + "_sum", catalog.DURATION + "_count"} <= set(catalog.METRICS)
+    halves = {f"{name}_{half}" for name in (catalog.DURATION, catalog.DB_WAIT) for half in ("sum", "count")}
+    assert set(counters.COUNTERS) - halves <= set(catalog.METRICS)
 
 
 def test_the_same_in_json_and_xml(app):

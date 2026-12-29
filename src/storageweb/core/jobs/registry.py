@@ -111,7 +111,8 @@ class Job:
         (``percent`` ``None``: la barra va y viene); con varias tareas, ``total`` y ``done`` son tareas, ``current``
         la que va y el porcentaje, el de todas. Al acabar, ``result`` (``maintenance.describe``: titular, tono y
         cifras; con varias, ``describe_many``: una línea por tarea). ``duration_seconds``: desde que empezó (hasta
-        que acabó; ``waiting``: desde que se pidió, porque espera su turno). ``plan``: los pasos de una tarea que los sabe de antemano (``Run.plan``; el de ahora, ``done``)."""
+        que acabó; ``waiting``: desde que se pidió, porque espera su turno). ``plan``: los pasos de una
+        tarea que los sabe de antemano (``Run.plan``; el de ahora, ``done``)."""
         result, plan = None, []
         if self.runs:
             run, many = self.runs[min(self.current_run, len(self.runs) - 1)], len(self.runs) > 1
@@ -135,7 +136,8 @@ class Job:
             total, done, current = self.total, self.done, self.current_item
             handled = self.done + len(self.errors)
             percent = round(handled * 100 / self.total) if self.total else 100
-        return {"id": self.id, "action": self.action, "state": self.state, "waiting": self.waiting, "total": total, "done": done,
+        return {"id": self.id, "action": self.action, "state": self.state, "waiting": self.waiting,
+                "total": total, "done": done,
                 "trashed": self.trashed, "skipped": self.skipped, "failed": len(self.errors), "errors": self.errors[-50:],
                 "current_item": current, "percent": percent, "source_label": self.src_label, "destination_label": self.dst_label,
                 "reason": self.reason, "started_at": self.started_at, "finished_at": self.finished_at,

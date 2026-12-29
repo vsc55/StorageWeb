@@ -78,9 +78,11 @@ class _Timed(sqlite3.Connection):
         return super().cursor(factory)
 
     def execute(self, sql, parameters=()):
+        self.begin_if_writes(sql)
         return self.cursor().execute(sql, parameters)
 
     def executemany(self, sql, seq_of_parameters):
+        self.begin_if_writes(sql)
         return self.cursor().executemany(sql, seq_of_parameters)
 
 

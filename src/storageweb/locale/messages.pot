@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-29 17:55+0100\n"
+"POT-Creation-Date: 2026-12-29 18:09+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -8456,6 +8456,26 @@ msgid "Writes that did not fit in the quota"
 msgstr ""
 
 #: storageweb/core/monitoring/catalog.py
+msgid "Requests answered 503: too much in progress already"
+msgstr ""
+
+#: storageweb/core/monitoring/catalog.py
+msgid "Connections, threads, downloads and jobs in use now, by kind"
+msgstr ""
+
+#: storageweb/core/monitoring/catalog.py
+msgid "The most there can be of each at once"
+msgstr ""
+
+#: storageweb/core/monitoring/catalog.py
+msgid "Requests, jobs and searches waiting for their turn"
+msgstr ""
+
+#: storageweb/core/monitoring/catalog.py
+msgid "Disk space held for what is being received"
+msgstr ""
+
+#: storageweb/core/monitoring/catalog.py
 msgid "Accounts by origin and state"
 msgstr ""
 
@@ -8529,6 +8549,10 @@ msgstr ""
 
 #: storageweb/core/monitoring/catalog.py
 msgid "The database, with its WAL"
+msgstr ""
+
+#: storageweb/core/monitoring/catalog.py
+msgid "What a change waits to be written in the database, by file"
 msgstr ""
 
 #: storageweb/core/monitoring/catalog.py
@@ -8833,6 +8857,10 @@ msgstr ""
 
 #: storageweb/core/monitoring/recipes.py
 msgid "StorageWeb is answering with server errors"
+msgstr ""
+
+#: storageweb/core/monitoring/recipes.py
+msgid "StorageWeb has no free thread: requests are waiting"
 msgstr ""
 
 #: storageweb/core/monitoring/recipes.py
@@ -14442,6 +14470,7 @@ msgid "Stopped: %(reason)s"
 msgstr ""
 
 #: storageweb/web/js_messages.py storageweb/web/templates/admin/settings/maintenance/_background.html
+#: storageweb/web/views/settings/maintenance.py
 msgid "Background jobs"
 msgstr ""
 
@@ -15567,6 +15596,7 @@ msgstr ""
 #: storageweb/web/templates/admin/settings/backups/_now.html
 #: storageweb/web/templates/admin/settings/backups/_reach.html
 #: storageweb/web/templates/admin/settings/blocking/_now.html
+#: storageweb/web/templates/admin/settings/maintenance/_background.html
 #: storageweb/web/templates/admin/settings/monitoring/_now.html
 #: storageweb/web/templates/admin/settings/notifications/_personal.html
 #, python-format
@@ -32553,6 +32583,26 @@ msgid ""
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/maintenance/_background.html
+msgid "In use now"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/maintenance/_background.html
+#, python-format
+msgid "%(num)s request found no room since it started"
+msgid_plural "%(num)s requests found no room since it started"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/admin/settings/maintenance/_background.html
+msgid "nobody has been left without room since it started"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/maintenance/_background.html
+#, python-format
+msgid "a change waits %(time)s for the database"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/maintenance/_background.html
 msgid "of everyone, running and just finished"
 msgstr ""
 
@@ -42561,6 +42611,26 @@ msgstr ""
 
 #: storageweb/web/views/settings/maintenance.py
 msgid "Stopped"
+msgstr ""
+
+#: storageweb/web/views/settings/maintenance.py
+msgid "Open connections"
+msgstr ""
+
+#: storageweb/web/views/settings/maintenance.py
+msgid "Requests being answered"
+msgstr ""
+
+#: storageweb/web/views/settings/maintenance.py
+msgid "Downloads from the server disk"
+msgstr ""
+
+#: storageweb/web/views/settings/maintenance.py
+msgid "ZIP files and downloads from remote locations"
+msgstr ""
+
+#: storageweb/web/views/settings/maintenance.py
+msgid "Searches"
 msgstr ""
 
 #: storageweb/web/views/settings/maintenance.py

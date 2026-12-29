@@ -19,6 +19,7 @@ from babel.lists import format_list
 
 from flask import abort, flash, g, jsonify, render_template, request, session, url_for
 
+from .... import metrics
 from ....clock import local_today, parse_iso, utcnow, zone_of
 from ....core.audit import page as audit_page
 from ....core import audit, database, blocking, jobs, links, maintenance, maintenance_now, people, periods
@@ -26,7 +27,7 @@ from ....settings import ConfigError, fields
 from ....settings.checks import calendar_spec
 from ....i18n import (_, _l, format_age, format_datetime, format_day, format_duration, format_number, format_size,
                       format_time, format_until, get_locale, ngettext)
-from ... import forms, nav, search, transfers
+from ... import forms, nav, occupancy, search, transfers
 from ...context import boot_config, get_db, runtime, settings
 from ...guards import admin_required, audit_event, wants_json
 from ..jobs import link_figures, start_maintenance, task_links
@@ -445,9 +446,39 @@ def background_context() -> dict:
         parse_iso(status["last_ended_at"]) if status["last_ended_at"] else None
     status["duration_text"] = _took((last_end - last).total_seconds()) if last and last_end and last_end >= last else ""
     return {"scheduler": status, "jobs": rows, "threads": _threads(), "pulse": _pulse(status["rounds"], labels, now),
+            "in_use": _in_use(), "no_room_count": int(metrics.total("storageweb_no_room_total")),
+            "db_wait_text": _db_wait(),
             "running_count": sum(1 for r in rows if r["state"] == jobs.RUNNING),
             "waiting_count": sum(1 for r in rows if r["state"] == WAITING),
             "finished": sum(1 for r in rows if r["state"] not in (jobs.RUNNING, WAITING))}
+
+
+# Qué es cada cosa de ``occupancy.usage`` y su icono
+IN_USE = {"connections": (_l("Open connections"), "globe"), "threads": (_l("Requests being answered"), "sync"),
+          "downloads": (_l("Downloads from the server disk"), "download"),
+          "slow_downloads": (_l("ZIP files and downloads from remote locations"), "download"),
+          "jobs": (_l("Background jobs"), "panels"), "searches": (_l("Searches"), "search")}
+
+
+def _in_use() -> list[dict]:
+    """Cuánto hay ocupado de cada cosa, de cuánto y cuánto espera."""
+    from flask import current_app  # noqa: PLC0415
+    out = []
+    for kind, each in occupancy.usage(current_app).items():
+        label, icon = IN_USE[kind]
+        percent = min(round(each.used * 100 / each.limit), 100) if each.limit else None
+        out.append({"kind": kind, "label": label, "icon": icon, "used": each.used, "limit": each.limit,
+                    "waiting": each.waiting, "percent": percent,
+                    "tone": "warn" if each.waiting or (percent or 0) >= 80 else ""})
+    return out
+
+
+def _db_wait() -> str:
+    """Lo que espera de media un cambio para escribirse en la base de datos, desde que arrancó («0,4 ms»)."""
+    count = metrics.total("storageweb_db_wait_seconds_count")
+    if not count:
+        return ""
+    return f"{format_number(round(metrics.total('storageweb_db_wait_seconds_sum') * 1000 / count, 1))} ms"
 
 
 PULSE_MINUTES = 60           # En segundo plano → Vueltas del programador: la última hora, una raya por minuto

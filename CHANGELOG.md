@@ -24,6 +24,8 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 
 - **Un tope para lo que se hace en segundo plano.** El servidor hace cuatro trabajos (copiar, mover, eliminar, mantenimiento) y cuatro búsquedas a la vez ([`server.jobs_at_once` y `server.searches_at_once`](https://vsc55.github.io/StorageWeb/referencia/configuracion/)). Los demás esperan su turno, y pasa antes el de quien menos tiene en marcha.
 
+- **Se ve cómo va de ocupado el servidor**: conexiones, peticiones, descargas, trabajos y lo que espera cada cosa, en *Sistema → Mantenimiento → En segundo plano* y en [las métricas](https://vsc55.github.io/StorageWeb/administracion/sistema/monitorizacion/). También cuántas peticiones se quedan sin sitio y lo que se espera a la base de datos.
+
 ### Cambiado
 
 - **Las descargas ya no ocupan el servidor.** Con ocho lentas a la vez (`server.threads`), la web y la unidad de red dejaban de contestar hasta que terminaba alguna. Ahora los archivos del disco del servidor se mandan aparte: con decenas en marcha, los demás no lo notan. Se siguen cortando si quien descarga pierde el acceso. Los ZIP y los archivos de ubicaciones remotas todavía ocupan un hilo cada uno.

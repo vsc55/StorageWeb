@@ -18,10 +18,11 @@ import logging
 import re
 import sqlite3
 import threading
+import time
 from contextlib import contextmanager
 from contextvars import ContextVar
 from pathlib import Path
-from .. import clock
+from .. import clock, metrics
 from ..fsutil import durable
 from ..text import fold
 
@@ -167,11 +168,11 @@ def update_row(conn: sqlite3.Connection, table: str, row_id: int, fields: dict, 
     conn.commit()
 
 
-def begin_immediate(conn: sqlite3.Connection) -> None:
+def begin_immediate(conn: StorageConnection | FinderConnection) -> None:
     """Empieza una transacción de escritura ya (``BEGIN IMMEDIATE``), salvo que haya una abierta: nadie más escribe
     hasta su ``commit``. :func:`write_lock` la envuelve con el ``commit``/``rollback``."""
     if not conn.in_transaction:
-        conn.execute("BEGIN IMMEDIATE")
+        conn.begin_to_write()
 
 
 @contextmanager
@@ -248,18 +249,52 @@ def finder_path(db_path: str) -> str:
     return str(path.with_name(f"{path.stem}-finder{path.suffix}"))
 
 
-class FinderConnection(sqlite3.Connection):
+class _Writer(sqlite3.Connection):
+    """Una conexión que mide lo que espera para escribir. SQLite deja escribir a uno solo cada vez, y ``sqlite3``
+    empieza la transacción con la primera escritura: aquí se empieza justo antes, aparte, y lo que tarda es la
+    espera."""
+
+    file = ""                             # de qué archivo es, en las métricas
+
+    def begin_to_write(self) -> None:
+        """Empieza a escribir (``BEGIN IMMEDIATE``): nadie más escribe hasta el ``commit``."""
+        started = time.perf_counter()
+        try:
+            sqlite3.Connection.execute(self, "BEGIN IMMEDIATE")
+        finally:
+            metrics.inc("storageweb_db_wait_seconds_sum", time.perf_counter() - started, file=self.file)
+            metrics.inc("storageweb_db_wait_seconds_count", file=self.file)
+
+    def begin_if_writes(self, sql: str) -> None:
+        """Lo que hace ``sqlite3`` por su cuenta con las mismas cuatro órdenes, si no hay ya una transacción."""
+        if not self.in_transaction and self.isolation_level is not None \
+                and sql.lstrip()[:7].rstrip().upper() in ("INSERT", "UPDATE", "DELETE", "REPLACE"):
+            self.begin_to_write()
+
+    def execute(self, sql, parameters=()):
+        self.begin_if_writes(sql)
+        return super().execute(sql, parameters)
+
+    def executemany(self, sql, seq_of_parameters):
+        self.begin_if_writes(sql)
+        return super().executemany(sql, seq_of_parameters)
+
+
+class FinderConnection(_Writer):
     """La del índice de Buscar (:meth:`StorageConnection.finder`)."""
+
+    file = "finder"
 
     def finder(self, *, writing: bool = False) -> FinderConnection:
         """Ella misma: una función del repositorio puede llamar a otra con lo que recibió o con esta."""
         return self
 
 
-class StorageConnection(sqlite3.Connection):
+class StorageConnection(_Writer):
     """La de la base de datos. La del índice de Buscar se abre la primera vez que se usa (:meth:`finder`) y va con ella:
     ``commit``, ``rollback`` y ``close`` son de las dos."""
 
+    file = "main"
     finder_class: type[FinderConnection] = FinderConnection
 
     def __init__(self, database: str, *args, **options):

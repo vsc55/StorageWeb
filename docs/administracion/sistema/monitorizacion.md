@@ -103,6 +103,10 @@ en los demás formatos.
 | `storageweb_upload_bytes_total{via}` | counter | Bytes subidos, por vía: la web, la unidad de red, la extensión de VS Code o la API (`web`, `webdav`, `vscode`, `api`). |
 | `storageweb_download_bytes_total{via}` | counter | Bytes descargados, por vía (las mismas). |
 | `storageweb_quota_rejections_total` | counter | Escrituras rechazadas porque no cabían en la cuota. |
+| `storageweb_in_use{kind}`, `storageweb_in_use_limit{kind}` | gauge | Lo ocupado ahora y su tope: conexiones abiertas (`connections`), peticiones que se atienden (`threads`), descargas del disco (`downloads`, sin tope), ZIP y descargas remotas (`slow_downloads`), trabajos en segundo plano (`jobs`) y búsquedas (`searches`). |
+| `storageweb_waiting{kind}` | gauge | Lo que espera su turno: peticiones sin un hilo libre (`threads`), trabajos y búsquedas. |
+| `storageweb_receiving_bytes` | gauge | Sitio del disco apartado para lo que se está recibiendo. |
+| `storageweb_no_room_total{kind}` | counter | Peticiones contestadas con 503 porque ya había demasiado en marcha: `slow_downloads`, `receiving`, `jobs`, `searches`. |
 | `storageweb_audit_forward_errors_total` | counter | Sucesos de auditoría que no se pudieron reenviar al syslog o al archivo ([reenvío a un SIEM](../seguridad/auditoria.md)). |
 | `storageweb_audit_forward_dropped_total` | counter | Sucesos de auditoría no reenviados porque la cola estaba llena (en la base de datos sí están). |
 | `storageweb_users{source,state}` | gauge | Cuentas por origen y estado (`enabled`, `disabled`). |
@@ -121,6 +125,7 @@ en los demás formatos.
 | `storageweb_backups`, `storageweb_backup_last_success_timestamp_seconds` | gauge | Copias guardadas y fecha de la más reciente. |
 | `storageweb_backup_offsite_ok`, `storageweb_backup_offsite_last_timestamp_seconds` | gauge | Si llegó la última copia enviada [fuera del servidor](copias.md) y cuándo se envió (solo con el envío configurado y tras el primero). |
 | `storageweb_database_size_bytes` | gauge | Tamaño de la base de datos. |
+| `storageweb_db_wait_seconds{file}` | summary | Lo que espera cada cambio para escribirse (`_sum` / `_count` = media): en la base de datos (`main`) o en el índice de *Buscar* (`finder`). |
 | `storageweb_alerts{tone}` | gauge | Avisos del Resumen de la administración, por tono (`bad`, `warn`, `info`). |
 | `storageweb_notifications{channel,state}` | gauge | [Notificaciones](notificaciones.md) en espera (`pending`) o fallidas del todo (`failed`), por canal. |
 | `storageweb_notification_channel_ok{channel}` | gauge | `1` si llegó el último envío de cada canal. |
@@ -197,6 +202,9 @@ groups:
       - alert: StorageWebServerErrors
         expr: sum(rate(storageweb_http_requests_total{code=~"5.."}[5m])) > 0.1
         for: 10m
+      - alert: StorageWebBusy
+        expr: storageweb_waiting{kind="threads"} > 0
+        for: 5m
       - alert: StorageWebFolderAlmostFull
         expr: storageweb_share_used_bytes / (storageweb_share_quota_bytes > 0) > 0.9
         for: 1h

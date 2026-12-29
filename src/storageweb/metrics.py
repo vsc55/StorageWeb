@@ -14,7 +14,7 @@ import math
 import threading
 import time
 import xml.etree.ElementTree as ET
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 
 from .text import csv_text
@@ -30,12 +30,16 @@ COUNTERS = {
     "storageweb_upload_bytes_total": "Bytes uploaded, by way (web, api, webdav).",
     "storageweb_download_bytes_total": "Bytes downloaded, by way (web, webdav).",
     "storageweb_quota_rejections_total": "Writes rejected because they did not fit in the quota.",
+    "storageweb_no_room_total": "Requests answered 503 because too much was already in progress, by kind.",
+    "storageweb_db_wait_seconds_sum": "Total time spent waiting to write in the database, by file.",
+    "storageweb_db_wait_seconds_count": "Writes in the database, by file (with the _sum: average wait).",
     "storageweb_audit_forward_errors_total": "Audit events that could not be forwarded to syslog or the file.",
     "storageweb_audit_forward_dropped_total": "Audit events not forwarded because the queue was full.",
 }
 
 _lock = threading.Lock()
 _values: dict[tuple[str, tuple[tuple[str, str], ...]], float] = {}
+_sources: dict[str, Callable[[], list[Family]]] = {}
 
 
 def inc(name: str, value: float = 1, **labels) -> None:
@@ -45,6 +49,23 @@ def inc(name: str, value: float = 1, **labels) -> None:
     key = (name, tuple(sorted((k, str(v)) for k, v in labels.items())))
     with _lock:
         _values[key] = _values.get(key, 0) + value
+
+
+def total(name: str) -> float:
+    """Lo que lleva sumado el contador ``name``, con todas sus etiquetas."""
+    with _lock:
+        return sum(value for (each, _labels), value in _values.items() if each == name)
+
+
+def add_source(name: str, read: Callable[[], list[Family]]) -> None:
+    """Métricas que calcula al leer una capa de más arriba (la web), que ``core.monitoring`` no puede llamar. Otra
+    con el mismo ``name`` la sustituye."""
+    _sources[name] = read
+
+
+def from_sources() -> list[Family]:
+    """Las de :func:`add_source`."""
+    return [family for read in _sources.values() for family in read()]
 
 
 def clear_cache() -> None:

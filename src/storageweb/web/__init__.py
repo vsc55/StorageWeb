@@ -27,6 +27,7 @@ def init_web(app: Flask) -> None:
     from .background import apply_process_settings, init_background
     from .context import begin_request, close_db, end_attempt, end_request
     from .downloads import init_downloads
+    from .occupancy import init_occupancy
     from .errors import register_error_handlers
     from .guards import (check_csrf, ip_gate, load_current_user, maintenance_gate, reset_request_locale,
                          select_locale, service_gate, set_security_headers)
@@ -60,6 +61,7 @@ def init_web(app: Flask) -> None:
     init_receiving(app)       # lo que se sube, a una carpeta de StorageWeb y comprobado antes de recibirlo
     init_downloads(app)       # cuántas descargas lentas a la vez
     init_background(app)      # cuántas tareas y cuántas búsquedas a la vez
+    init_occupancy(app)       # cuánto hay ocupado de todo eso: las métricas y Mantenimiento
     register_error_handlers(app)
     register_blueprints(app)
 

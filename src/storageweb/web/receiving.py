@@ -18,6 +18,7 @@ from pathlib import Path
 from flask import Flask, Request, Response, abort, current_app, g, request
 from werkzeug.exceptions import HTTPException
 
+from .. import metrics
 from ..core import backends
 from ..core.uploads import DISK_MARGIN, UploadError
 from ..i18n import _
@@ -67,6 +68,7 @@ class Receiving:
             if size * copies > free or free <= 0:
                 raise UploadError(_("Not enough space on the server for this file"), 507)
             if size * copies > room or size <= 0:
+                metrics.inc("storageweb_no_room_total", kind="receiving")
                 raise UploadError(_("The server is receiving too many files right now. Try again in a while."), 503)
             check.accepted, check.allowed, check.held = True, size, size * copies
             self._checks.add(check)

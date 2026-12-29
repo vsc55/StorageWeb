@@ -85,7 +85,8 @@ def test_when_not_even_waiting_fits(held, tmp_path, monkeypatch):
     assert luis.get("/jobs").json["jobs"] == [], "no queda como si estuviera en marcha"
     secret, program = api_token(app, "luis"), app.test_client()
     assert program.delete("/dav/home/a.txt", headers=basic_auth("luis", secret)).status_code == 204
-    assert program.post("/api/v1/trash/empty", json={}, headers={"Authorization": f"Bearer {secret}"}).status_code == 503
+    answer = program.post("/api/v1/trash/empty", json={}, headers={"Authorization": f"Bearer {secret}"})
+    assert answer.status_code == 503
     assert workload.names() == ["delete"], "solo cuenta la de ana"
 
 
