@@ -377,7 +377,7 @@ Son tres cosas distintas, y se cuentan aparte: las **conexiones abiertas** (los 
 Para lo pendiente, la herramienta ya trabaja contra un servidor instalado, con lo que tenga delante y detrás:
 
 ```bash
-STORAGEWEB_LOAD_TOKEN=… python tools/load.py --url https://files.example.com --user ana --clients 10,50,100
+LOAD_TOKEN=… python tools/load.py --url https://files.example.com --user ana --clients 10,50,100
 ```
 
 ## Orden recomendado

@@ -3,7 +3,7 @@
     python tools/load.py                                      # un servidor suyo, con datos de prueba: todo
     python tools/load.py --scenarios propfind,put --clients 10,50 --seconds 5
     python tools/load.py --scenarios folder --entries 50000 --clients 1,8,32
-    STORAGEWEB_LOAD_TOKEN=… python tools/load.py --url https://files.example.com --user ana   # uno ya instalado
+    LOAD_TOKEN=… python tools/load.py --url https://files.example.com --user ana   # uno ya instalado
 
 Sin ``--url`` arranca un servidor aparte en una carpeta temporal, que se borra al acabar. Con ``--url`` trabaja en la
 carpeta ``load-test`` de la carpeta personal de esa persona, que crea y borra: con proxy, HTTPS, en otro equipo o con
@@ -516,7 +516,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--threads", type=int, default=8, help="hilos del servidor propio (server.threads)")
     parser.add_argument("--source", default=str(ROOT), help="árbol del que se arranca el servidor propio")
     parser.add_argument("--url", help="un servidor ya instalado, en vez de uno propio")
-    parser.add_argument("--user", help="con --url, la persona (su token, en STORAGEWEB_LOAD_TOKEN)")
+    parser.add_argument("--user", help="con --url, la persona (su token, en LOAD_TOKEN)")
     parser.add_argument("--json", help="guardar también las cifras en este archivo")
     args = parser.parse_args(argv)
     wanted, counts = args.scenarios.split(","), [int(n) for n in args.clients.split(",")]
@@ -524,9 +524,9 @@ def main(argv: list[str] | None = None) -> int:
         parser.error(f"No hay escenario {', '.join(sorted(unknown))}")
     server = None
     if args.url:
-        token = os.environ.get("STORAGEWEB_LOAD_TOKEN", "")
+        token = os.environ.get("LOAD_TOKEN", "")
         if not token or not args.user:
-            parser.error("Con --url hacen falta --user y la variable STORAGEWEB_LOAD_TOKEN")
+            parser.error("Con --url hacen falta --user y la variable LOAD_TOKEN")
         target = Target(args.url.rstrip("/"), args.user, token, "", args.large_mb, args.timeout)
         password = os.environ.get("STORAGEWEB_LOAD_PASSWORD", "")
         if password:

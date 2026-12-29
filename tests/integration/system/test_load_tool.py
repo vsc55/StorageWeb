@@ -35,4 +35,4 @@ def test_every_operation_is_measured_without_errors(tmp_path):
 
 def test_an_installed_server_needs_a_user_and_a_token(tmp_path):
     done = run("--url", "http://127.0.0.1:9", temp=tmp_path)
-    assert done.returncode == 2 and "STORAGEWEB_LOAD_TOKEN" in done.stderr
+    assert done.returncode == 2 and "LOAD_TOKEN" in done.stderr

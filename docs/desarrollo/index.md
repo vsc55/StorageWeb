@@ -147,7 +147,7 @@ python tools/load.py --scenarios put,get --clients 10,100 --json antes.json
 python tools/load.py --scenarios folder --entries 50000 --clients 1,8
 ```
 
-Compara siempre en el mismo equipo y sin nada más en marcha. Con `--url` y `--user` mide un StorageWeb ya instalado, con su proxy y su HTTPS: el token va en `STORAGEWEB_LOAD_TOKEN`, y trabaja en una carpeta `load-test` que crea y borra. **No lo uses contra un servidor en el que esté trabajando alguien.**
+Compara siempre en el mismo equipo y sin nada más en marcha. Con `--url` y `--user` mide un StorageWeb ya instalado, con su proxy y su HTTPS: el token va en `LOAD_TOKEN`, y trabaja en una carpeta `load-test` que crea y borra. **No lo uses contra un servidor en el que esté trabajando alguien.**
 
 - **`tests/unit/`:** lógica pura con SQLite directo (fixture `db_conn`): settings, migraciones, cuentas, OAuth2, subidas, copias, i18n, empaquetado y documentación.
 - **`tests/integration/`:** la aplicación con el cliente de pruebas de Flask. Fixtures `make_app(overrides)`, `logged` (usuario `ana`) y `admin` (usuario `root`). Entra ID se simula sustituyendo `oauth2._http_post` (fixture `token_endpoint`).
