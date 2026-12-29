@@ -36,6 +36,7 @@ import sqlite3
 import tarfile
 import tempfile
 import zlib
+from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path
 
@@ -46,6 +47,7 @@ from ...fsutil import atomic_write
 from ...i18n import _
 from ...settings import secretbox
 from ...settings.errors import UserError
+from .. import one_time
 from ...clock import file_stamp, iso_from_ts, now_iso, utcnow
 
 _log = logging.getLogger(__name__)
@@ -99,12 +101,15 @@ class BackupError(UserError):
     pass
 
 
-def _sqlite_copy(src_path: str, dst_path: Path) -> int:
-    """Copia consistente con la API de backup de SQLite. Devuelve la versión del esquema."""
+def _sqlite_copy(src_path: str, dst_path: Path, clean: Callable[[sqlite3.Connection], None] | None = None) -> int:
+    """Copia consistente con la API de backup de SQLite. ``clean``: lo que se quita de ella. Devuelve la versión del
+    esquema."""
     src = sqlite3.connect(src_path, timeout=30)
     dst = sqlite3.connect(dst_path)
     try:
         src.backup(dst)
+        if clean is not None:
+            clean(dst)
         if not integrity_ok(dst):
             raise BackupError(_("The database copy fails PRAGMA integrity_check"))
         return schema_version(dst)
@@ -148,7 +153,7 @@ def create(cfg: dict, output_dir: Path, label: str = "", progress=None) -> Path:
         # El índice, antes: si va por detrás, vuelve a ver un cambio; por delante, faltaría su caso de Integridad
         if _finder_copy(cfg["database"], tmp_dir / FINDER_FILE):
             extra.append((tmp_dir / FINDER_FILE, FINDER_FILE))
-        version = _sqlite_copy(cfg["database"], db_copy)
+        version = _sqlite_copy(cfg["database"], db_copy, one_time.leave_out)
         say(_("Adding config.json and the keys"))
         included = [DB_FILE]
         config_path = Path(cfg.get("_config_path", ""))
@@ -456,11 +461,13 @@ def _replace(source_path: Path, target_path: Path) -> None:
 
 def _finish(db_path: Path, tar: tarfile.TarFile, cfg: dict, manifest: dict) -> dict:
     """Lo común al final de restaurar: las migraciones pendientes, los secretos cifrados con la clave de este
-    servidor y la versión del esquema que queda (``restored_schema_version`` en el manifiesto, que se devuelve)."""
+    servidor, nada de lo de un solo uso (``core/one_time.py``) y la versión del esquema que queda
+    (``restored_schema_version`` en el manifiesto, que se devuelve)."""
     init_db(str(db_path))
     _rekey(db_path, tar, cfg["data_dir"])
     conn = connect(str(db_path))
     try:
+        one_time.void(conn)
         manifest["restored_schema_version"] = schema_version(conn)
     finally:
         conn.close()

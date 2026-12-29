@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-29 21:50+0100\n"
+"POT-Creation-Date: 2026-12-29 22:04+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: es\n"
@@ -1894,10 +1894,6 @@ msgid "Invalid scope or expiry."
 msgstr "Alcance o caducidad no válidos."
 
 #: storageweb/core/connect.py
-msgid "Too many pending authorizations. Try again in a few minutes."
-msgstr "Demasiadas autorizaciones pendientes. Inténtalo dentro de unos minutos."
-
-#: storageweb/core/connect.py
 msgid "The code is not valid or has expired."
 msgstr "El código no es válido o ha caducado."
 
@@ -3368,6 +3364,20 @@ msgstr ""
 #: storageweb/core/network.py
 msgid "Set it"
 msgstr "Ponerla"
+
+#: storageweb/core/one_time.py
+msgid "Expired one-time codes"
+msgstr "Códigos de un solo uso caducados"
+
+#: storageweb/core/one_time.py
+msgid "Removes the codes and the unfinished sign-ins that are no longer valid."
+msgstr "Quita los códigos y los inicios de sesión a medias que ya no valen."
+
+#: storageweb/core/links/__init__.py storageweb/core/one_time.py
+#: storageweb/web/templates/admin/settings/_people_list.html
+#: storageweb/web/templates/profile/profile.html
+msgid "Expired"
+msgstr "Caducado"
 
 #: storageweb/core/overview.py
 #, python-format
@@ -8078,11 +8088,6 @@ msgstr "Activo"
 #: storageweb/web/templates/links/activity.html storageweb/web/templates/profile/profile.html
 msgid "Revoked"
 msgstr "Revocado"
-
-#: storageweb/core/links/__init__.py storageweb/web/templates/admin/settings/_people_list.html
-#: storageweb/web/templates/profile/profile.html
-msgid "Expired"
-msgstr "Caducado"
 
 #: storageweb/core/links/__init__.py
 msgid "No downloads left"
@@ -43327,12 +43332,6 @@ msgid ""
 msgstr ""
 "Inicia sesión con una cuenta que pueda registrar aplicaciones y dar el consentimiento de "
 "administrador (Administrador de aplicaciones o Administrador global), y acepta."
-
-#: storageweb/web/views/settings/device_flow.py
-msgid "The sign-in was lost because the server restarted (it is only kept in memory). Start again."
-msgstr ""
-"El inicio de sesión se ha perdido porque el servidor se ha reiniciado (solo se guarda en "
-"memoria). Empieza de nuevo."
 
 #: storageweb/web/views/settings/device_flow.py
 msgid "The sign-in code has expired or was cancelled. Start again."

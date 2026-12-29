@@ -8,21 +8,23 @@ reparar o dar permisos a la aplicación del inicio de sesión (``entra``) y a la
 - :func:`poll` pregunta a Microsoft; :func:`answer` contesta al JavaScript (JSON) o al botón «Ya he iniciado sesión»
   (redirección). Lo que se hace al terminar es de cada página (sus vistas de ``poll``).
 
-Uno por administrador a la vez: empezar otro sustituye al anterior (nunca se queda nada bloqueado). Viven en la
-memoria del proceso a propósito: el ``device_code`` no sale del servidor (la sesión solo guarda una clave aleatoria)
-y un reinicio los descarta, que es lo esperable para algo que caduca en 15 minutos.
+Uno por administrador a la vez: empezar otro sustituye al anterior (nunca se queda nada bloqueado). Se guardan cifrados
+en la base de datos hasta que caducan, a los 15 minutos (``core/one_time.py``): el ``device_code`` no sale del servidor (la
+sesión solo guarda una clave aleatoria).
 """
 from __future__ import annotations
 
 import secrets
-import threading
 import time
+from typing import NamedTuple
 
 from flask import flash, g, jsonify, redirect, render_template, request, session, url_for
 
 from ....providers.entraid import register as entraid_register
+from ...context import get_db, runtime
 from ...guards import audit_event, wants_json
 from ....i18n import _l
+from ....core import one_time
 from ....core.audit.details import detail_of
 
 SESSION_KEY = "ms_device_flow"
@@ -30,46 +32,51 @@ SLOW_DOWN_STEP_SECONDS, MAX_INTERVAL_SECONDS = 5, 30
 # Quien registra o cambia una aplicación: a quién se le pide que inicie sesión (Entra ID y el correo de Microsoft 365)
 ADMIN_WHO = _l("Sign in with an account that can register applications and grant admin consent (Application "
                "Administrator or Global Administrator), and accept.")
-_FLOWS: dict[str, dict] = {}
-_LOCK = threading.Lock()
+FLOW = one_time.Kind("device_flow", 900)
+
+
+class Look(NamedTuple):
+    """Cómo se enseña el inicio de sesión de una página (``owner``): sus títulos (por ``kind``), los endpoints de su
+    ``poll`` y su ``cancel``, y con qué cuenta hay que entrar."""
+    titles: dict
+    poll: str
+    cancel: str
+    who: object = ADMIN_WHO
+    who_for: dict = {}          # los que piden otra (por ``kind``)
+
+
+LOOKS: dict[str, Look] = {}         # los de cada página, puestos al importarla
 
 
 def current(owner: str | None = None) -> tuple[str | None, dict | None]:
     """El inicio de sesión en marcha de este administrador (de ``owner``, si se dice): ``(clave, flujo)``."""
     key = session.get(SESSION_KEY)
-    with _LOCK:
-        for k in [k for k, f in _FLOWS.items() if time.time() > f["expires_at"]]:
-            _FLOWS.pop(k, None)
-        flow = _FLOWS.get(key) if key else None
-    if flow and (flow["user_id"] != g.user["id"] or (owner and flow["owner"] != owner)):
-        flow = None
-    return key, flow
+    found = one_time.peek(get_db(), runtime().encryption_key, FLOW, key) if key else None
+    if found is None or found.user_id != g.user["id"] or (owner and found.value["owner"] != owner):
+        return key, None
+    return key, found.value
+
+
+def _save(key: str, flow: dict) -> None:
+    one_time.keep(get_db(), runtime().encryption_key, FLOW, key, flow, user_id=g.user["id"],
+                  seconds=max(int(flow["expires_ts"] - time.time()), 1))
 
 
 def drop(key: str | None) -> None:
-    with _LOCK:
-        _FLOWS.pop(key, None)
+    one_time.drop(get_db(), FLOW, key or "")
     session.pop(SESSION_KEY, None)
-    session.pop(SESSION_KEY + ":until", None)
 
 
 def missing_message() -> str:
-    """Por qué ya no hay inicio de sesión en marcha: caducó o se canceló o, si aún no había caducado, se perdió
-    porque el servidor se reinició (vive en la memoria del proceso, como el código de dispositivo, que no se
-    guarda en ningún sitio)."""
     from ....i18n import _  # noqa: PLC0415
-    until = session.get(SESSION_KEY + ":until")
-    if session.get(SESSION_KEY) and until and time.time() < float(until):
-        return _("The sign-in was lost because the server restarted (it is only kept in memory). Start again.")
     return _("The sign-in code has expired or was cancelled. Start again.")
 
 
-def start(owner: str, kind: str, options: dict, *, title, who, poll: str, cancel: str,
-          scopes: str = entraid_register.REGISTER_SCOPES, client_id: str = entraid_register.DEVICE_CLIENT_ID,
+def start(owner: str, kind: str, options: dict, *, scopes: str = entraid_register.REGISTER_SCOPES,
+          client_id: str = entraid_register.DEVICE_CLIENT_ID,
           authority: str = entraid_register.DEVICE_AUTHORITY) -> dict:
-    """Pide un código a Microsoft y lo aparca (sustituye al que hubiera). ``title`` y ``who`` (``_l``): el título del
-    modal y con qué cuenta hay que iniciar sesión; ``poll`` y ``cancel``: los endpoints de la página. Lanza
-    :class:`~storageweb.providers.entraid.register.RegisterError` si Microsoft no da el código."""
+    """Pide un código a Microsoft y lo aparca (sustituye al que hubiera), para la página ``owner`` (:data:`LOOKS`).
+    Lanza :class:`~storageweb.providers.entraid.register.RegisterError` si Microsoft no da el código."""
     code = entraid_register.device_start(scopes, client_id, authority)
     old, _flow = current()
     drop(old)
@@ -77,18 +84,15 @@ def start(owner: str, kind: str, options: dict, *, title, who, poll: str, cancel
     flow = {"owner": owner, "kind": kind, "options": options, "device_code": code["device_code"],
             "user_code": code["user_code"],
             "verification_uri": code.get("verification_uri") or entraid_register.DEVICE_LOGIN_URL,
-            "expires_at": time.time() + int(code.get("expires_in", 900)), "interval": int(code.get("interval", 5)),
-            "user_id": g.user["id"], "client_id": client_id, "authority": authority, "title": title, "who": who,
-            "poll": poll, "cancel": cancel}
-    with _LOCK:
-        _FLOWS[key] = flow
+            "expires_ts": time.time() + int(code.get("expires_in", 900)), "interval": int(code.get("interval", 5)),
+            "client_id": client_id, "authority": authority}
+    _save(key, flow)
     session[SESSION_KEY] = key
-    session[SESSION_KEY + ":until"] = flow["expires_at"]     # para saber si se perdió antes de caducar
     return flow
 
 
 def begin(owner: str, kind: str, options: dict, back: str, *, section: str = "", target=None, **asked):
-    """Empieza un inicio de sesión con Microsoft (:func:`start`, con ``asked``: título, cuenta, endpoints, cliente) y
+    """Empieza un inicio de sesión con Microsoft (:func:`start`, con ``asked``: el cliente y sus permisos) y
     contesta: el modal (:func:`opened`) o, si Microsoft no da el código, el motivo (:func:`refused`). Lo audita
     (``entraid_flow_started`` / ``entraid_app_failed``, con ``section`` — ``saml``, ``notifications`` — y ``kind`` en el detalle); ``target``: el
     *target* de la auditoría, o una función del flujo que lo da."""
@@ -136,6 +140,7 @@ def poll(key: str, flow: dict) -> dict:
         return {"state": "pending"}
     if error == "slow_down":
         flow["interval"] = min(flow["interval"] + SLOW_DOWN_STEP_SECONDS, MAX_INTERVAL_SECONDS)
+        _save(key, flow)
         return {"state": "pending"}
     drop(key)
     if error:
@@ -260,8 +265,10 @@ def modal() -> dict | None:
     _key, flow = current()
     if not flow:
         return None
-    return {"title": str(flow["title"]), "who": str(flow["who"]), "user_code": flow["user_code"],
+    look = LOOKS[flow["owner"]]
+    return {"title": str(look.titles[flow["kind"]]), "who": str(look.who_for.get(flow["kind"], look.who)),
+            "user_code": flow["user_code"],
             "verification_uri": flow["verification_uri"], "interval": flow["interval"],
-            "minutes": max(int((flow["expires_at"] - time.time()) // 60), 1),
-            "poll_url": url_for(flow["poll"]), "cancel_url": url_for(flow["cancel"]),
+            "minutes": max(int((flow["expires_ts"] - time.time()) // 60), 1),
+            "poll_url": url_for(look.poll), "cancel_url": url_for(look.cancel),
             "public_client": flow["client_id"] == entraid_register.DEVICE_CLIENT_ID, "client_id": flow["client_id"]}

@@ -345,6 +345,8 @@ def entraid_test_hide():
 # Los inicios de sesión con código de dispositivo, con los del correo de las notificaciones: device_flow.py (y su modal)
 FLOW_TITLES = {"register": _l("Register StorageWeb in Entra ID"), "rotate": _l("Renew the client secret"),
                "repair": _l("Repair the application in Entra ID"), "grant_groups": _l("Allow reading group names")}
+device_flow.LOOKS["entraid"] = device_flow.Look(FLOW_TITLES, "settings.entraid_register_poll",
+                                                "settings.entraid_register_cancel")
 
 
 def _register_flow() -> tuple[str | None, dict | None]:
@@ -410,9 +412,8 @@ def _start_flow(kind: str, options: dict, t: Target):
     for name in writes:
         if message := t.lock(name):
             return device_flow.refused(message, back)
-    return device_flow.begin("entraid", kind, {**options, "provider_uid": t.provider_uid}, back, target=options.get("client_id"),
-                             title=FLOW_TITLES[kind], who=device_flow.ADMIN_WHO, poll="settings.entraid_register_poll",
-                             cancel="settings.entraid_register_cancel")
+    return device_flow.begin("entraid", kind, {**options, "provider_uid": t.provider_uid}, back,
+                             target=options.get("client_id"))
 
 
 def _existing_client_id(t: Target) -> str:

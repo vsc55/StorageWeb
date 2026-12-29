@@ -5,12 +5,10 @@ from __future__ import annotations
 
 import sqlite3
 from sqlite3 import Connection
-import threading
-import time
 
 from ... import providers
 from ...db.repositories import mfa as repo
-from .. import people
+from .. import one_time, people
 from . import cbor, cose, webauthn
 from .policy import enrolled
 from .recovery import _new_recovery
@@ -43,29 +41,17 @@ def new_challenge() -> str:
     return webauthn.new_challenge()
 
 
-# Challenges ya gastados, hasta que caducan. El challenge viaja en la cookie firmada, y la cookie es del cliente:
-# quitarlo de ella («session.pop») no impide reenviar la cookie de antes con la misma respuesta. Con un contador de
-# firmas el reenvío se notaría, pero los autenticadores de plataforma no llevan (siempre 0), así que el único
-# «una sola vez» que vale es este, del lado del servidor. En memoria del proceso, como los códigos de /connect:
-# Waitress es un proceso y un challenge vive 5 minutos.
-_SPENT: dict[str, float] = {}
+# Los retos ya gastados, hasta que caducan. El reto viaja en la cookie firmada, y la cookie es del cliente: quitarlo de
+# ella («session.pop») no impide reenviar la cookie de antes con la misma respuesta. Con un contador de firmas el
+# reenvío se notaría, pero los autenticadores de plataforma no llevan (siempre 0), así que el único «una sola vez» que
+# vale es este, del lado del servidor
+SPENT_CHALLENGE = one_time.Kind("passkey_challenge", CHALLENGE_SECONDS)
 
 
-_SPENT_LOCK = threading.Lock()
-
-
-def spend_challenge(challenge: str, expires_at: float) -> bool:
-    """Gasta un challenge emitido por este servidor: ``True`` la primera vez, ``False`` si ya se usó."""
-    if not challenge:
-        return False
-    now = time.time()
-    with _SPENT_LOCK:
-        for old in [c for c, exp in _SPENT.items() if exp < now]:
-            del _SPENT[old]
-        if challenge in _SPENT:
-            return False
-        _SPENT[challenge] = max(float(expires_at or 0), now)
-        return True
+def spend_challenge(conn: Connection, challenge: str, expires_ts: float) -> bool:
+    """Gasta un reto emitido por este servidor: ``True`` la primera vez, ``False`` si ya se usó."""
+    return one_time.first_use(conn, SPENT_CHALLENGE, challenge, issued_ts=expires_ts - CHALLENGE_SECONDS,
+                              until_ts=expires_ts)
 
 
 def _user_handle(uid) -> str:

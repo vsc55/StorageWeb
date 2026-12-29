@@ -433,7 +433,7 @@ Según el [ADR 0030](../arquitectura/decisiones/0030-varios-procesos.md). De ser
 
 | | Tarea | Tamaño | Se acepta cuando |
 |---|---|---|---|
-| `[ ]` | 5.1 A la base de datos, lo que vale una sola vez: retos de passkeys, respuestas SAML, códigos de `/connect`, códigos de recuperación recién creados y pruebas de inicio de sesión | L | Lo usado en un proceso no vale en otro, ni al restaurar una copia |
+| `[x]` | 5.1 A la base de datos, lo que vale una sola vez: retos de passkeys, respuestas SAML, códigos de `/connect`, códigos de recuperación recién creados y pruebas de inicio de sesión | L | Lo usado en un proceso no vale en otro, ni al restaurar una copia |
 | `[ ]` | 5.2 A la base de datos, lo que se consulta desde otra petición: trabajos, búsquedas, versión de cada página, restauración en marcha | L | Un trabajo se sigue y se cancela desde cualquier proceso |
 | `[ ]` | 5.3 Las reservas y el uso de las cuotas, comunes. Guardar un archivo, con un bloqueo que vale entre procesos | M | Las pruebas de 1.2, 1.4 y 1.10, con cuatro procesos |
 | `[ ]` | 5.4 Un solo proceso hace las tareas y envía las notificaciones, con un turno que caduca si se para | M | Ninguna de las 24 tareas se repite; si ese proceso cae, otro sigue |
@@ -443,6 +443,12 @@ Según el [ADR 0030](../arquitectura/decisiones/0030-varios-procesos.md). De ser
 | `[ ]` | 5.8 Si un proceso muere: se arranca otro, y sus trabajos, reservas y turnos se liberan | M | Se mata uno en mitad de una subida, de un trabajo y de una tarea, y todo sigue |
 
 - **5.1, cómo tiene que ser** (aprobado): sin atar a nadie a un proceso. Lo que solo se compara se guarda como hash; lo que hay que recuperar, cifrado y autenticado con la clave que ya usa StorageWeb, que está fuera de la base de datos. Cada dato se gasta en un solo paso, caduca aunque la limpieza no se haga, no sale en registros ni métricas y no revive al restaurar una copia. Se prueba con varios procesos a la vez.
+- **5.1, hecho** (`core/one_time.py`, tabla `one_time_values`): usa el cifrado que ya había (AES-256-GCM, de `cryptography`), ahora atado a la fila, para que un valor movido a otra o con otra caducidad no se abra.
+    - Con cuatro procesos de verdad gastando lo mismo a la vez, solo uno lo consigue.
+    - Los códigos de recuperación recién creados se borran al enseñarlos, también de las páginas libres del archivo. Los definitivos siguen guardándose solo como hash.
+    - Las copias de seguridad llevan la clave de cifrado, así que no se llevan estas filas. Al restaurar una, tampoco vale lo que se empezó antes.
+    - De paso, un inicio con Microsoft por código a medias ya no se pierde al reiniciar.
+    - Falta probarlo con el servidor en varios procesos, que llega con la 5.7.
 - **5.5:** con cuatro procesos a la vez y una base nueva, fallaban 18 de cada 24 arranques; ahora, ninguno de 120, tampoco con una base de la 0.12.0. Además de leer la versión sin bloquear, SQLite no espera cuando dos ponen el diario WAL a la vez, y hay que volver a intentarlo. Quien llega tarde espera hasta cinco minutos, porque una migración puede mover muchos datos. Sirve también hoy: un comando de la consola mientras arranca el servidor.
 
 **Riesgo:** un estado en memoria que se quede sin ver. Una prueba nueva recorrerá el código y fallará con cualquier estado de módulo que cambie y no esté en una lista revisada.

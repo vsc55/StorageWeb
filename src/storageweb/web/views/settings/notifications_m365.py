@@ -29,6 +29,9 @@ FLOW_TITLES = {"register": _l("Register the application in Entra ID"), "rotate":
                "repair": _l("Repair the application in Entra ID"), "connect": _l("Sign in with the account that sends")}
 ACCOUNT_WHO = _l("Sign in with the account (or shared mailbox with a password) the notifications will be sent as, and "
                  "accept.")
+device_flow.LOOKS["notifications"] = device_flow.Look(FLOW_TITLES, "settings.notifications_m365_poll",
+                                                      "settings.notifications_m365_cancel",
+                                                      who_for={"connect": ACCOUNT_WHO})
 # Lo que cambia en la página al renovar, reparar o conectar
 SWAP_STATE = "#notify-email-state, #m365-check-slot, #m365-account, #m365-sender"
 
@@ -50,9 +53,7 @@ def _start(kind: str, options: dict | None = None, **client):
             return device_flow.refused(runtime().lock_message(field), back)
     return device_flow.begin(
         "notifications", kind, options, back, section="notifications",
-        target=lambda flow: options.get("app") or (flow["client_id"] if kind == "connect" else None),
-        title=FLOW_TITLES[kind], who=ACCOUNT_WHO if kind == "connect" else device_flow.ADMIN_WHO,
-        poll="settings.notifications_m365_poll", cancel="settings.notifications_m365_cancel", **client)
+        target=lambda flow: options.get("app") or (flow["client_id"] if kind == "connect" else None), **client)
 
 
 @bp.route("/notifications/m365/register", methods=["POST"])

@@ -137,7 +137,7 @@ sequenceDiagram
 ```
 
 - El código se gasta al primer intento, acierte o no. Un canje fallido cuenta como infracción para el bloqueo de direcciones.
-- Los códigos pendientes están en memoria: si el servicio se reinicia, se empieza otra vez.
+- Los códigos pendientes están en la base de datos, como hash: aunque el servicio se reinicie, siguen valiendo sus 5 minutos.
 - El token es como cualquier otro: se ve y se revoca en *Mi perfil* y en *Personas → Sesiones y tokens*, y le afectan los límites de la administración (caducidad máxima, solo lectura, cuántos por persona).
 
 ## Subida por partes

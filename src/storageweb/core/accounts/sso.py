@@ -10,7 +10,7 @@ from sqlite3 import Connection
 from ... import providers
 from ...i18n import _
 from ...providers import AuthDenied, Identity, SSOError
-from .. import audit, people, storage
+from .. import audit, one_time, people, storage
 from .. import groups as group_core
 from ..audit.details import detail_of
 from ..permissions import default_role
@@ -137,11 +137,25 @@ def login_detail(method: str, identity: Identity) -> str:
     return detail_of(method=method, mfa=identity.mfa)
 
 
+# Las respuestas de un proveedor ya usadas (SAML: el ID de cada aserción)
+USED_ANSWER = one_time.Kind("sso_answer", 600)
+
+
+def _complete(conn: Connection, m, section: dict, flow: dict, args: dict):
+    """La vuelta del proveedor, comprobada, que ya no se podrá repetir."""
+    identity = m.complete(section, flow, args)
+    once = identity.once
+    if once is not None and not one_time.first_use(conn, USED_ANSWER, f"{m.key}|{once.name}", issued_ts=once.issued_ts,
+                                                   until_ts=once.until_ts):
+        raise SSOError("replay", "this answer was already used")
+    return identity
+
+
 def complete_sso(conn: Connection, cfg: dict, method: str, flow: dict, args: dict, ip: str | None = None) -> tuple:
     """Valida la vuelta del proveedor y entra: (usuario, identidad). :class:`AccountError` si no puede entrar."""
     m = providers.get(method)
     try:
-        identity = m.complete(m.section(cfg), flow, args)
+        identity = _complete(conn, m, m.section(cfg), flow, args)
     except AuthDenied as exc:
         raise AccountError(exc.message, exc.code) from exc
     return login_sso(conn, cfg, method, identity, ip=ip), identity
@@ -174,7 +188,7 @@ def test_sso(conn: Connection, cfg: dict, method: str, flow: dict, args: dict) -
         return out
     section = m.section(cfg)
     try:
-        identity = m.complete(section, flow, args)
+        identity = _complete(conn, m, section, flow, args)
     except AuthDenied as exc:
         out.update(reason=exc.code, message=exc.message)
         return out

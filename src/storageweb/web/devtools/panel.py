@@ -105,9 +105,7 @@ def background():
 
 def _caches() -> list[dict]:
     from ...providers import telegram  # noqa: PLC0415
-    from ..views.settings import device_flow  # noqa: PLC0415
     info = i18n.translations.cache_info()
-    flows = getattr(device_flow, "_FLOWS", None)
     return [
         {"name": "Ajustes", "what": "la configuración efectiva y los roles (se renueva sola al guardar)", "size": "—"},
         {"name": "Cuotas", "what": "lo que ocupa cada carpeta con cuota, medido", "size": "—"},
@@ -116,7 +114,6 @@ def _caches() -> list[dict]:
         {"name": "Directorios", "what": "los nombres de grupos de Entra ID y demás", "size": "—"},
         {"name": "Traducciones", "what": "los catálogos .po compilados (se releen al vaciar)", "size": str(info.currsize)},
         {"name": "Telegram", "what": "el bot y los chats recientes", "size": str(len(telegram._recent) + len(telegram._info))},
-        {"name": "Inicios con Microsoft", "what": "los códigos de dispositivo a medias", "size": str(len(flows)) if flows is not None else "—"},
     ]
 
 

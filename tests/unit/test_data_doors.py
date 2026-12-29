@@ -18,6 +18,7 @@ DOORS = {                                     # repositorio -> la única puerta 
     "api_tokens": "core/tokens.py",
     "api_token_offers": "core/token_offers.py",
     "mfa": "core/mfa/",
+    "one_time_values": "core/one_time.py",
     "ip_rules": "core/blocking/",
     "login_failures": "core/throttle.py",
     "notifications": "core/notifications/",

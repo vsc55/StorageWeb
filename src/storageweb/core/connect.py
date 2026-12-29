@@ -12,15 +12,13 @@ de la web (también Entra ID, sin escribir nada en un equipo unido). Es el flujo
 
 Las direcciones de vuelta están fijadas por cliente (``CLIENTS``): nunca se manda un código a una web
 cualquiera. El token se crea al canjear (si no se canjea, no hay token) y se ve en *Mi perfil*.
-Los códigos pendientes viven en memoria de este proceso.
+Los códigos pendientes están en la base de datos (``one_time.py``): se canjean en cualquier proceso.
 """
 from __future__ import annotations
 
 import hmac
 import re
 import secrets
-import threading
-import time
 from dataclasses import dataclass
 from sqlite3 import Connection
 from urllib.parse import urlencode
@@ -29,14 +27,11 @@ from . import people
 from ..clock import now_iso
 from ..i18n import _
 from ..settings.errors import UserError
-from . import tokens
-from ..text import pkce_challenge, sha256_hex
+from . import one_time, tokens
+from ..text import pkce_challenge
 
-CODE_SECONDS = 300
-MAX_PENDING = 1000
-# Los de una misma persona: más allá, el más antiguo se descarta (nadie aprueba tantos a la vez); así una sola cuenta
-# no llena MAX_PENDING y deja sin conectar al resto
-MAX_PENDING_PER_PERSON = 5
+# Los de una misma persona, como mucho cinco: más allá, el más antiguo se descarta (nadie aprueba tantos a la vez)
+CODE = one_time.Kind("connect_code", 300)
 
 _CHALLENGE = re.compile(r"[A-Za-z0-9_-]{43}")          # base64url de un SHA-256, sin «=»
 _VERIFIER = re.compile(r"[A-Za-z0-9._~-]{43,128}")      # RFC 7636
@@ -76,22 +71,6 @@ def device_of(label: str, client: str = "vscode") -> str | None:
     return None
 
 
-@dataclass(frozen=True)
-class Grant:
-    user_id: int
-    client: str
-    device: str
-    challenge: str
-    scope: str
-    days: int
-    expires_at: float
-    reuse: int = 0          # el id de un token suyo que se rota en vez de crear otro (reusable)
-
-
-_PENDING: dict[str, Grant] = {}
-_LOCK = threading.Lock()
-
-
 def clean_device(value: str | None) -> str:
     """El nombre del equipo que manda la aplicación (para el nombre del token): sin caracteres raros."""
     text = re.sub(r"\s+", " ", (value or "").strip())
@@ -110,11 +89,6 @@ def check_request(client: str, redirect_uri: str | None, challenge: str | None, 
     return found
 
 
-def _drop_expired(now_mono: float) -> None:
-    for code in [c for c, g in _PENDING.items() if g.expires_at < now_mono]:
-        del _PENDING[code]
-
-
 def reusable(conn: Connection, user, max_days: int = 0, max_scope: str = "write") -> list:
     """Los tokens de ``user`` que una aplicación puede reutilizar al conectarse (rotándolos: mismo nombre, alcance e
     historia, otro valor): vigentes y de los que da una aplicación (lectura o escritura, nunca administración) que
@@ -125,23 +99,16 @@ def reusable(conn: Connection, user, max_days: int = 0, max_scope: str = "write"
     return sorted(found, key=lambda t: t["last_used_at"] or "", reverse=True)
 
 
-def issue(user_id: int, client: Client, device: str, challenge: str, *, scope: str, days: int,
-          max_days: int = 0, reuse: int = 0) -> str:
+def issue(conn: Connection, encryption_key: bytes, user_id: int, client: Client, device: str, challenge: str, *,
+          scope: str, days: int, max_days: int = 0, reuse: int = 0) -> str:
     """El usuario aceptó: devuelve el código de un solo uso para la vuelta. ``reuse``: el id de uno de sus tokens
     (:func:`reusable`, comprobado por quien llama) que se rotará al canjearlo, en vez de crear otro; entonces
     ``scope`` y ``days`` no cuentan (son los del token)."""
     if not reuse and (scope not in tokens.APP_SCOPES or days not in tokens.allowed_days(max_days)):
         raise ConnectError(_("Invalid scope or expiry."))
     code = secrets.token_urlsafe(32)
-    now_mono = time.monotonic()
-    with _LOCK:
-        _drop_expired(now_mono)
-        mine = sorted((g.expires_at, c) for c, g in _PENDING.items() if g.user_id == user_id)
-        for _expires_at, old in mine[:max(0, len(mine) - MAX_PENDING_PER_PERSON + 1)]:
-            del _PENDING[old]
-        if len(_PENDING) >= MAX_PENDING:
-            raise ConnectError(_("Too many pending authorizations. Try again in a few minutes."))
-        _PENDING[code] = Grant(user_id, client.key, device, challenge, scope, days, now_mono + CODE_SECONDS, reuse)
+    one_time.keep(conn, encryption_key, CODE, code, {"client": client.key, "device": device, "challenge": challenge,
+                                                     "scope": scope, "days": days, "reuse": reuse}, user_id=user_id)
     return code
 
 
@@ -159,30 +126,30 @@ def back_url(client: Client, redirect_uri: str, **params: str) -> str:
 challenge_of = pkce_challenge
 
 
-def redeem(conn: Connection, code: str | None, verifier: str | None, max_days: int = 0, *, max_scope: str = "write",
-           per_user: int = 0):
+def redeem(conn: Connection, encryption_key: bytes, code: str | None, verifier: str | None, max_days: int = 0, *,
+           max_scope: str = "write", per_user: int = 0):
     """Canjea el código (una sola vez, se acierte o no). Devuelve (usuario, token en claro, nombre, días,
     el prefijo del reutilizado o vacío). ``max_scope``/``per_user``: la política de tokens (``tokens.policy``); si la persona ya tiene los que
     puede, ``tokens.TokenError``. Si eligió reutilizar uno suyo, se rota ese (otra vez comprobado: puede haberse
     revocado o haber caducado entre medias) y no cuenta para ``per_user``."""
-    with _LOCK:
-        grant = _PENDING.pop(code or "", None)
-    if grant is None or grant.expires_at < time.monotonic():
+    found = one_time.take(conn, encryption_key, CODE, code if isinstance(code, str) else "")
+    if found is None:
         raise ConnectError(_("The code is not valid or has expired."))
+    grant = found.value
     if not verifier or not _VERIFIER.fullmatch(verifier) \
-            or not hmac.compare_digest(challenge_of(verifier), grant.challenge):
+            or not hmac.compare_digest(challenge_of(verifier), grant["challenge"]):
         raise ConnectError(_("The code is not valid or has expired."))
-    user = people.get_by_id(conn, grant.user_id)
+    user = people.get_by_id(conn, found.user_id)
     if user is None or not user["enabled"]:
         raise ConnectError(_("The code is not valid or has expired."))
-    if grant.reuse:
-        token = next((t for t in reusable(conn, user, max_days, max_scope) if t["id"] == grant.reuse), None)
+    if grant["reuse"]:
+        token = next((t for t in reusable(conn, user, max_days, max_scope) if t["id"] == grant["reuse"]), None)
         if token is None:
             raise ConnectError(_("The code is not valid or has expired."))
         plain, token_id = tokens.rotate(conn, user, token, max_days)
         return user, plain, token["label"], tokens.days_left(conn, token_id, max_days), token["prefix"]
-    plain, label, days, _token_id = _token_for(conn, user, CLIENTS[grant.client], grant.device, grant.scope,
-                                              grant.days, max_days, max_scope, per_user)
+    plain, label, days, _token_id = _token_for(conn, user, CLIENTS[grant["client"]], grant["device"],
+                                              grant["scope"], grant["days"], max_days, max_scope, per_user)
     return user, plain, label, days, ""
 
 
@@ -195,11 +162,16 @@ DESKTOP_DAYS = 90
 # Los tokens de API que dio /connect/desktop, por la huella del token de Microsoft con el que se pidieron: canjear
 # otra vez el mismo (vale ~1 h) sustituye al anterior en vez de sumar otro de 90 días. Se recuerdan algo más de lo
 # que vive un token de acceso de Microsoft (60–90 min).
-DESKTOP_REPLAY_SECONDS = 2 * 3600
-_DESKTOP: dict[str, tuple[int, str, float]] = {}   # huella → (id del token de API, su prefijo, hasta)
+DESKTOP_TOKEN = one_time.Kind("desktop_token", 2 * 3600, each=50)
 
 
-def desktop_token(conn: Connection, user, client: str, device: str, max_days: int = 0, *,
+def _given_before(conn: Connection, user, found: one_time.Found | None):
+    """El token de API que se dio entonces, si sigue ahí y es de la misma persona."""
+    old = tokens.get_by_id(conn, found.value["token_id"]) if found else None
+    return old if old is not None and old["user_id"] == user["id"] and old["prefix"] == found.value["prefix"] else None
+
+
+def desktop_token(conn: Connection, encryption_key: bytes, user, client: str, device: str, max_days: int = 0, *,
                   proof: str = "", max_scope: str = "write", per_user: int = 0) -> tuple[str, str, int, str | None]:
     """El token de API de una aplicación que entró con la cuenta del sistema (``/connect/desktop``): de lectura y
     escritura, para el equipo ``device``. ``proof``: el token del proveedor que se canjea; si ya se canjeó antes, el
@@ -209,25 +181,20 @@ def desktop_token(conn: Connection, user, client: str, device: str, max_days: in
     app = CLIENTS.get(client)
     if app is None:
         raise ConnectError(_("Unknown application."))
-    key = sha256_hex(proof) if proof else ""
-    replaced = None
-    if key:
-        now = time.monotonic()
-        with _LOCK:
-            for k in [k for k, (_id, _prefix, until) in _DESKTOP.items() if until < now]:
-                del _DESKTOP[k]
-            previous = _DESKTOP.pop(key, None)
-        old = tokens.get_by_id(conn, previous[0]) if previous else None
-        if old is not None and old["user_id"] == user["id"] and old["prefix"] == previous[1]:
-            replaced = tokens.revoke(conn, old, reason="reconnected", flow="connect-desktop")
+    old = _given_before(conn, user, one_time.take(conn, encryption_key, DESKTOP_TOKEN, proof))
+    replaced = tokens.revoke(conn, old, reason="reconnected", flow="connect-desktop") if old is not None else None
     plain, label, days, token_id = _token_for(conn, user, app, clean_device(device), "write", DESKTOP_DAYS, max_days,
                                              max_scope, per_user)
     if replaced:                                  # el que sustituye conserva la caducidad que fijó un administrador
         tokens.keep_locked_expiry(conn, old, token_id, max_days)
         days = tokens.days_left(conn, token_id, max_days)
-    if key:
-        with _LOCK:
-            _DESKTOP[key] = (token_id, tokens.prefix_of(plain), time.monotonic() + DESKTOP_REPLAY_SECONDS)
+    if proof:
+        given = {"token_id": token_id, "prefix": tokens.prefix_of(plain)}
+        # Otra petición con el mismo, a la vez: el que dio ella tampoco se queda
+        other = _given_before(conn, user, one_time.keep(conn, encryption_key, DESKTOP_TOKEN, proof, given,
+                                                        user_id=user["id"]))
+        if other is not None:
+            replaced = tokens.revoke(conn, other, reason="reconnected", flow="connect-desktop")
     return plain, label, days, replaced
 
 
@@ -242,10 +209,3 @@ def _token_for(conn: Connection, user, client: Client, device: str, scope: str, 
     plain, token_id = tokens.create(conn, user, label=label, scope=scope, days=days, max_days=max_days,
                                     max_scope=max_scope, per_user=per_user)
     return plain, label, days, token_id
-
-
-def clear_cache() -> None:
-    """Para los tests."""
-    with _LOCK:
-        _PENDING.clear()
-        _DESKTOP.clear()

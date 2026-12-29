@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import copy
 import secrets
-import threading
 import time
 
 from ...i18n import _, _l, format_datetime, ngettext
@@ -18,7 +17,7 @@ from ...settings import checks
 from ...settings.auth_methods import AuthConfig
 from ...settings.errors import ConfigError
 from ...settings.fields import Field
-from ..base import USERNAME_RE, AuthDenied, Identity, LoginButton, Notice, SSOError
+from ..base import USERNAME_RE, AuthDenied, Identity, LoginButton, Notice, SSOError, SSOProof
 from ..family import ListMethod, check_items, find_item, groups_allowed, username_from
 from ..oidc import presets
 from . import metadata, protocol
@@ -225,10 +224,6 @@ def identity_from_assertion(section: dict, found: dict) -> Identity:
                     seen=seen)
 
 
-_lock = threading.Lock()
-_pending: dict[str, tuple[float, dict]] = {}    # RelayState → (hasta cuándo, el inicio de sesión que espera)
-
-
 class SAMLMethod(ListMethod):
     """Un proveedor SAML 2.0. Sin ``key`` de clase: los hace :func:`providers.sync` con :meth:`from_item`."""
 
@@ -288,21 +283,6 @@ class SAMLMethod(ListMethod):
         return url, {"request_id": request_id, "relay": relay, "acs_url": redirect_uri, "entity_id": entity_id,
                      "created": int(time.time())}
 
-    def remember(self, pending: dict) -> None:
-        relay = (pending.get("flow") or {}).get("relay")
-        if not relay:
-            return
-        now = time.time()
-        with _lock:
-            for key in [k for k, (until, _p) in _pending.items() if until < now]:
-                _pending.pop(key, None)
-            _pending[relay] = (now + FLOW_MAX_AGE_SECONDS, pending)
-
-    def recall(self, args: dict) -> dict | None:
-        with _lock:
-            found = _pending.pop(str(args.get("RelayState") or ""), None)
-        return found[1] if found and found[0] >= time.time() else None
-
     def complete(self, section: dict, flow: dict, args: dict) -> Identity:
         if str(args.get("RelayState") or "") != flow.get("relay"):
             raise SSOError("invalid_state", "RelayState does not match")
@@ -312,7 +292,9 @@ class SAMLMethod(ListMethod):
         found = protocol.read_response(str(args.get("SAMLResponse") or ""), self._idp(section), acs_url=flow["acs_url"],
                                        entity_id=flow["entity_id"], request_id=flow["request_id"],
                                        only=section.get("entraid_cert_thumbprint") or "")
-        return identity_from_assertion(section, found)
+        identity = identity_from_assertion(section, found)
+        identity.once = SSOProof(found["assertion_id"], flow["created"], found["until_ts"])
+        return identity
 
     def sp_metadata(self, section: dict, entity_id: str, callback: str) -> str | None:
         return metadata.sp_metadata(entity_id, callback, section.get("sp_cert") or "",

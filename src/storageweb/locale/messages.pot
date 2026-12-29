@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-29 21:50+0100\n"
+"POT-Creation-Date: 2026-12-29 22:04+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1863,10 +1863,6 @@ msgid "Invalid scope or expiry."
 msgstr ""
 
 #: storageweb/core/connect.py
-msgid "Too many pending authorizations. Try again in a few minutes."
-msgstr ""
-
-#: storageweb/core/connect.py
 msgid "The code is not valid or has expired."
 msgstr ""
 
@@ -3298,6 +3294,20 @@ msgstr ""
 
 #: storageweb/core/network.py
 msgid "Set it"
+msgstr ""
+
+#: storageweb/core/one_time.py
+msgid "Expired one-time codes"
+msgstr ""
+
+#: storageweb/core/one_time.py
+msgid "Removes the codes and the unfinished sign-ins that are no longer valid."
+msgstr ""
+
+#: storageweb/core/links/__init__.py storageweb/core/one_time.py
+#: storageweb/web/templates/admin/settings/_people_list.html
+#: storageweb/web/templates/profile/profile.html
+msgid "Expired"
 msgstr ""
 
 #: storageweb/core/overview.py
@@ -7939,11 +7949,6 @@ msgstr ""
 #: storageweb/core/links/__init__.py storageweb/web/templates/admin/settings/_people_list.html
 #: storageweb/web/templates/links/activity.html storageweb/web/templates/profile/profile.html
 msgid "Revoked"
-msgstr ""
-
-#: storageweb/core/links/__init__.py storageweb/web/templates/admin/settings/_people_list.html
-#: storageweb/web/templates/profile/profile.html
-msgid "Expired"
 msgstr ""
 
 #: storageweb/core/links/__init__.py
@@ -42036,10 +42041,6 @@ msgstr ""
 msgid ""
 "Sign in with an account that can register applications and grant admin consent (Application "
 "Administrator or Global Administrator), and accept."
-msgstr ""
-
-#: storageweb/web/views/settings/device_flow.py
-msgid "The sign-in was lost because the server restarted (it is only kept in memory). Start again."
 msgstr ""
 
 #: storageweb/web/views/settings/device_flow.py

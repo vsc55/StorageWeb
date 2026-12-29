@@ -6,19 +6,17 @@ usuarios locales y PAM (core/accounts/page.py), *Probar una cuenta*, común a lo
 from __future__ import annotations
 
 import secrets
-import threading
-import time
 
 from flask import abort, current_app, flash, g, jsonify, redirect, render_template, request, url_for
 
 from .... import providers
-from ....core import accounts, periods
+from ....core import accounts, one_time, periods
 from ....core.accounts import page as auth_page
 from ....core.accounts import login_state
 from ....core.audit.details import detail_of
 from ....core.permissions import default_role
 from ....i18n import _
-from ...context import get_db, login_limiter, settings, start_attempt
+from ...context import get_db, login_limiter, runtime, settings, start_attempt
 from ...forms import remembered
 from ...guards import admin_required, audit_event, client_ip
 from . import bp
@@ -46,7 +44,7 @@ def context(cfg: dict, ctx: dict) -> dict:
             "failure_vias": auth_page.FAILURE_VIAS, "default_role_key": default_role(cfg),
             "auth_testable": providers.testable(), "auth_group_roles": group_roles(cfg),
             "sso_testable": [m for m in providers.methods() if m.sso and not m.unavailable()],
-            "sso_tests": sso_tests_of(g.user["uid"], request.args.get("test_id", ""))}
+            "sso_tests": sso_tests_of(g.user, request.args.get("test_id", ""))}
 
 
 def _urgent_secret(cfg: dict, cards: dict) -> int | None:
@@ -124,37 +122,25 @@ def auth_test():
                                                         method=method))
 
 
-# Los resultados de *Probar SSO*, en memoria (la vuelta de SAML no trae la cookie de la sesión): de quién son,
-# cuándo y lo que pasaría. Los de cada administrador, los últimos SSO_TESTS_KEPT durante SSO_TESTS_SECONDS
-SSO_TESTS: dict[str, dict] = {}
-SSO_TESTS_KEPT = 5
-SSO_TESTS_SECONDS = 3600
-_SSO_TESTS_LOCK = threading.Lock()
+# Los resultados de *Probar SSO*, en el servidor (la vuelta de SAML no trae la cookie de la sesión): cada administrador
+# ve los suyos, los últimos cinco
+SSO_RESULT = one_time.Kind("sso_test_result", 3600)
 
 
-def remember_sso_test(user_uid: str, found: dict) -> str:
-    """Guarda el resultado de una prueba de ``user_uid`` (el uid del administrador) y devuelve su id."""
+def remember_sso_test(admin, found: dict) -> str:
+    """Guarda el resultado de una prueba del administrador ``admin`` y devuelve su id."""
     test_id = secrets.token_urlsafe(12)
-    now = time.time()
-    with _SSO_TESTS_LOCK:
-        for key in [k for k, v in SSO_TESTS.items() if now - v["at"] > SSO_TESTS_SECONDS]:
-            SSO_TESTS.pop(key, None)
-        mine = sorted((k for k, v in SSO_TESTS.items() if v["user_uid"] == user_uid), key=lambda k: SSO_TESTS[k]["at"])
-        for key in mine[:max(0, len(mine) - SSO_TESTS_KEPT + 1)]:
-            SSO_TESTS.pop(key, None)
-        SSO_TESTS[test_id] = {"user_uid": user_uid, "at": now, "result": found}
+    one_time.keep(get_db(), runtime().encryption_key, SSO_RESULT, test_id, {"id": test_id, "result": found},
+                  user_id=admin["id"])
     return test_id
 
 
-def sso_tests_of(user_uid: str, latest: str = "") -> dict:
-    """Las pruebas de ``user_uid``: ``{"now": la de ``latest`` (la que acaba de volver), "before": las demás}``, de la más
-    nueva a la más vieja. Nunca las de otro administrador."""
-    now = time.time()
-    with _SSO_TESTS_LOCK:
-        mine = sorted(((k, v) for k, v in SSO_TESTS.items() if v["user_uid"] == user_uid and now - v["at"] <= SSO_TESTS_SECONDS),
-                      key=lambda kv: kv[1]["at"], reverse=True)
-    current = next((v["result"] for k, v in mine if k == latest), None)
-    return {"now": current, "before": [v["result"] for k, v in mine if k != latest]}
+def sso_tests_of(admin, latest: str = "") -> dict:
+    """Las pruebas del administrador ``admin``: ``{"now": la de ``latest`` (la que acaba de volver), "before": las
+    demás}``, de la más nueva a la más vieja. Nunca las de otro."""
+    mine = one_time.of_user(get_db(), runtime().encryption_key, SSO_RESULT, admin["id"])
+    return {"now": next((each["result"] for each in mine if each["id"] == latest), None),
+            "before": [each["result"] for each in mine if each["id"] != latest]}
 
 
 @bp.post("/auth/test-sso")
@@ -190,14 +176,14 @@ def auth_test_sso_done(test_id: str):
     pestaña con el resultado."""
     full = url_for("settings.page", page_key="auth", test_id=test_id) + "#p-test-sso"
     return render_template("admin/settings/auth/sso_test_done.html", test_id=test_id, full=full,
-                           test=sso_tests_of(g.user["uid"], test_id)["now"])
+                           test=sso_tests_of(g.user, test_id)["now"])
 
 
 @bp.get("/auth/test-sso/<test_id>")
 @admin_required
 def auth_test_sso_result(test_id: str):
     """El resultado de una prueba (``{"html"}``), para ponerlo en la pestaña sin recargar. Solo las de quien probó."""
-    found = sso_tests_of(g.user["uid"], test_id)["now"]
+    found = sso_tests_of(g.user, test_id)["now"]
     if found is None:
         abort(404)
     return jsonify(html=render_template("admin/settings/auth/_test_sso_result.html", test=found))

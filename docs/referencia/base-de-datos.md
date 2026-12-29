@@ -2,7 +2,7 @@
 
 # Base de datos
 
-Todas las tablas de `storageweb.db` (SQLite) y qué es cada columna. Es el esquema de la versión 9, la última migración (`PRAGMA user_version`). Las que empiezan por `finder_` están en otro archivo, `storageweb-finder.db`, con su propia cuenta de versiones. Cómo está pensado —nombres, vacíos, listas y quién cambió cada fila— está en [Datos](../arquitectura/datos.md).
+Todas las tablas de `storageweb.db` (SQLite) y qué es cada columna. Es el esquema de la versión 10, la última migración (`PRAGMA user_version`). Las que empiezan por `finder_` están en otro archivo, `storageweb-finder.db`, con su propia cuenta de versiones. Cómo está pensado —nombres, vacíos, listas y quién cambió cada fila— está en [Datos](../arquitectura/datos.md).
 
 !!! warning "No la cambies a mano"
     Mirarla no tiene riesgo si se abre en solo lectura (`sqlite3 -readonly storageweb.db`). Cambiarla por fuera se salta las comprobaciones, la auditoría y el cifrado: usa la web, la [línea de comandos](cli.md) o la [API](api.md).
@@ -10,7 +10,7 @@ Todas las tablas de `storageweb.db` (SQLite) y qué es cada columna. Es el esque
 | Tema | Tablas |
 |---|---|
 | Cuentas, grupos y roles | [`users`](#users), [`groups`](#groups), [`user_groups`](#user_groups), [`roles`](#roles) |
-| Sesiones y tokens de API | [`sessions`](#sessions), [`api_tokens`](#api_tokens), [`api_token_offers`](#api_token_offers) |
+| Sesiones y tokens de API | [`sessions`](#sessions), [`api_tokens`](#api_tokens), [`api_token_offers`](#api_token_offers), [`one_time_values`](#one_time_values) |
 | Verificación en dos pasos | [`mfa_factors`](#mfa_factors), [`mfa_recovery_codes`](#mfa_recovery_codes), [`mfa_passkeys`](#mfa_passkeys) |
 | Bloqueos e intentos fallidos | [`ip_rules`](#ip_rules), [`ip_offenses`](#ip_offenses), [`login_failures`](#login_failures) |
 | Ajustes y estado | [`settings_profiles`](#settings_profiles), [`settings_values`](#settings_values), [`state`](#state) |
@@ -40,6 +40,7 @@ erDiagram
     users ||--o{ mfa_passkeys : ""
     users ||--o{ mfa_recovery_codes : ""
     users ||--o{ notifications : ""
+    users ||--o{ one_time_values : ""
     users ||--o{ recent_items : ""
     users ||--o{ sessions : ""
     users ||--o{ share_links : ""
@@ -231,6 +232,25 @@ Y las [comunes](#columnas-comunes): `created_at`, `updated_at`, `created_by`, `c
 
 - **Índices:** `idx_api_token_offers_user`.
 - **Cuánto dura:** hasta que se recoge, se retira o pasa `collect_until`.
+
+### `one_time_values`
+
+Lo que vale una sola vez y unos minutos: los códigos para conectar una aplicación, los inicios de sesión a medias, los retos de las passkeys, las respuestas SAML ya usadas y los códigos de recuperación hasta que se enseñan. No va en las copias de seguridad.
+
+| Columna | Tipo | Qué es |
+|---|---|---|
+| `id` | entero, clave | Identificador interno de la fila. |
+| `kind` | texto, obligatoria | Qué es. |
+| `key_hash` | texto, obligatoria | SHA-256 de lo que lo nombra (el código, el reto…), que no se guarda. |
+| `user_id` | entero, [`users`](#users) | De quién es, si ya se sabe. |
+| `value_enc` | texto | Lo que hay que recuperar, **cifrado** (`enc:v1:…`) y atado a su fila. `NULL` = solo dice que ya se usó. |
+| `expires_at` | texto, obligatoria | Hasta cuándo vale. Pasada esa hora no vale, aunque la fila siga. |
+
+Y las [comunes](#columnas-comunes): `created_at`, `updated_at`.
+
+- **No se repite:** `kind` + `key_hash`.
+- **Índices:** `idx_one_time_values_expires_at`, `idx_one_time_values_user_id`.
+- **Cuánto dura:** hasta que se usa o caduca. Las caducadas las quita cada 15 minutos la tarea `one_time_cleanup`.
 
 ## Verificación en dos pasos
 

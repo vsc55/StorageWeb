@@ -38,6 +38,7 @@ sudo storageweb-admin backup-list
 | La lista propia de contraseñas comunes | `<data_dir>/common_passwords.txt` | Se vuelve a descargar o a subir en [*Seguridad → Contraseñas*](../seguridad/contrasenas.md#la-lista-de-contrasenas-comunes) |
 | Las subidas a medias a una ubicación remota | `<data_dir>/uploads/` | Se empiezan de nuevo |
 | Las miniaturas | `<data_dir>/thumbnails/` | Se rehacen solas |
+| Lo que vale una sola vez: los códigos para conectar una aplicación, los inicios de sesión a medias y los códigos de recuperación que aún no se han enseñado | La base de datos, unos minutos | Se empieza otra vez |
 | Las variables de entorno | La unidad de systemd, Compose… | Se vuelven a poner. La clave de `STORAGEWEB_ENCRYPTION_KEY` sí va en la copia |
 
 Para no tener que rehacer nada, incluye `<data_dir>/branding/` y `<data_dir>/common_passwords.txt` en la copia de los archivos.

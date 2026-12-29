@@ -6,6 +6,7 @@ from urllib.parse import parse_qs, urlsplit
 
 
 from storageweb.core import connect
+from storageweb.db.repositories import one_time_values
 from storageweb.web.context import get_db
 
 from tests.helpers import add_user, api_token, csrf_from, signed_in
@@ -17,6 +18,12 @@ STATE = "estado-de-prueba-123"
 def _pkce():
     verifier = secrets.token_urlsafe(48)
     return verifier, connect.challenge_of(verifier)
+
+
+def _codes(app) -> int:
+    """Cuántos códigos hay sin canjear."""
+    with app.app_context():
+        return one_time_values.count(get_db(), connect.CODE.name)
 
 
 def _form(client, challenge, **extra):
@@ -70,7 +77,7 @@ def test_redirect_fixed_and_csrf_needed(app):
     form = _form(client, challenge)
     form.pop("_csrf")
     assert client.post("/connect/vscode", data=form).status_code == 400   # sin CSRF no se emite código
-    assert not connect._PENDING
+    assert _codes(app) == 0
 
 
 def test_scope_cannot_be_admin_and_bearer_cannot_mint_tokens(app):
@@ -84,7 +91,7 @@ def test_scope_cannot_be_admin_and_bearer_cannot_mint_tokens(app):
     resp = app.test_client().get("/connect/vscode", headers={"Authorization": f"Bearer {read}"},
                                  query_string={"redirect_uri": REDIRECT, "challenge": challenge, "state": STATE})
     assert resp.status_code == 403
-    assert not connect._PENDING
+    assert _codes(app) == 0
 
 
 def test_disabled_account_cannot_redeem(app):
@@ -99,11 +106,11 @@ def test_disabled_account_cannot_redeem(app):
 
 
 def test_one_person_cannot_exhaust_pending_codes(app, monkeypatch):
-    # El de serie es 1000 y el cupo por persona 5: lo mismo con menos peticiones (un máximo mayor que el cupo)
-    monkeypatch.setattr(connect, "MAX_PENDING", 3 * connect.MAX_PENDING_PER_PERSON)
+    # Lo mismo con menos peticiones: un máximo mayor que el cupo de cada persona
+    monkeypatch.setattr(connect, "CODE", connect.CODE._replace(most=3 * connect.CODE.each))
     mallory, _ = signed_in(app, "mallory", csrf_url=None)
     _v, challenge = _pkce()
-    for _ in range(5 * connect.MAX_PENDING_PER_PERSON):   # muchas más de las que le caben
+    for _ in range(5 * connect.CODE.each):   # muchas más de las que le caben
         assert _allow(mallory, challenge).status_code == 200
     ana, _ = signed_in(app, "ana", csrf_url=None)
     _v2, challenge2 = _pkce()

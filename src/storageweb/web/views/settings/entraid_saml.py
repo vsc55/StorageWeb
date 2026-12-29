@@ -76,6 +76,8 @@ FLOW_TITLES = {"register": _l("Register the SAML application in Entra ID"),
                "repair": _l("Repair the application in Entra ID")}
 FLOW_WHO = _l("Sign in with an account that can register applications (Application Administrator or Global "
               "Administrator), and accept.")
+device_flow.LOOKS[FLOW_OWNER] = device_flow.Look(FLOW_TITLES, "settings.saml_entraid_poll",
+                                                 "settings.saml_entraid_cancel", FLOW_WHO)
 METADATA_TRIES, METADATA_WAIT_SECONDS = 4, 3    # los metadatos de una aplicación (o un certificado) recién creada tardan
 
 
@@ -104,8 +106,7 @@ def _start(kind: str, options: dict, provider_uid: str):
     if _locked():
         return device_flow.refused(runtime().lock_message(PATH), back)
     return device_flow.begin(FLOW_OWNER, kind, {**options, "provider_uid": provider_uid}, back, section="saml",
-                             target=options.get("client_id"), title=FLOW_TITLES[kind], who=FLOW_WHO,
-                             poll="settings.saml_entraid_poll", cancel="settings.saml_entraid_cancel")
+                             target=options.get("client_id"))
 
 
 @bp.route("/auth/entraid/saml/<provider_uid>/register", methods=["GET", "POST"])

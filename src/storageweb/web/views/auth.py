@@ -8,21 +8,20 @@ from __future__ import annotations
 
 import hashlib
 import hmac
-import threading
-import time
 
 from flask import (Blueprint, abort, current_app, flash, g, redirect, render_template, request, session,
                    url_for)
 
 from ... import providers
-from ...core import accounts, blocking, mfa
+from ...core import accounts, blocking, mfa, one_time
 from ...core import audit
 from ...core import sessions
 from ...core import people
 from ...core.audit.details import detail_of
 from ...i18n import _
 from ...providers import SSOError
-from ..context import external_url, get_db, login_limiter, settings, start_attempt, throttle_action, throttle_message
+from ..context import (external_url, get_db, login_limiter, runtime, settings, start_attempt, throttle_action,
+                       throttle_message)
 from ..guards import client_ip, end_session, safe_next, start_session, to_login
 from . import mfa as mfa_views
 
@@ -148,7 +147,7 @@ def start_sso(m, section: dict, extra: dict):
     if extra.get("test"):
         # Una prueba, en el servidor y no en la cookie de la sesión: la página de detrás sigue haciendo peticiones
         # mientras tanto (ponerse al día) y sus respuestas devolvían la cookie sin ella
-        _remember_test(pending)
+        _remember(SSO_TEST_FLOW, pending)
         return redirect(auth_url)
     session["sso"] = pending
     response = redirect(auth_url)
@@ -156,7 +155,7 @@ def start_sso(m, section: dict, extra: dict):
         # Vuelve con un POST de otro sitio, sin la cookie de la sesión (SameSite=Lax): lo que se espera se guarda en el
         # servidor, y una cookie propia (SameSite=None, solo con HTTPS) ata la vuelta a este navegador: si no, alguien
         # podría hacer que otro entrara con su cuenta mandándole su respuesta (login CSRF)
-        m.remember(pending)
+        _remember(SSO_FLOW, pending)
         if request.is_secure and flow.get("relay"):
             response.set_cookie(SSO_BROWSER_COOKIE, _browser_mark(flow["relay"]), max_age=600, secure=True,
                                 httponly=True, samesite="None", path=f"/auth/{m.key}/callback")
@@ -165,34 +164,25 @@ def start_sso(m, section: dict, extra: dict):
 
 SSO_BROWSER_COOKIE = "sw_sso_browser"
 
-# Las entradas de prueba (Probar SSO) esperando su vuelta, por el state (OIDC) o el RelayState (SAML) que devuelve el
-# proveedor: ``{id: (hasta cuándo, lo que se espera)}``
-_TESTS: dict[str, tuple[float, dict]] = {}
-_TESTS_LOCK = threading.Lock()
-TEST_SECONDS = 900
+# Los inicios de sesión a medias que no caben en la cookie, por el state (OIDC) o el RelayState (SAML) que devuelve el
+# proveedor: los que vuelven con un POST de otro sitio y las pruebas (Probar SSO)
+SSO_FLOW = one_time.Kind("sso_flow", 600)
+SSO_TEST_FLOW = one_time.Kind("sso_test_flow", 900)
 
 
-def _flow_id(flow: dict) -> str:
-    return str(flow.get("state") or flow.get("relay") or "")
-
-
-def _remember_test(pending: dict) -> None:
-    key = _flow_id(pending.get("flow") or {})
-    if not key:
+def _remember(kind: one_time.Kind, pending: dict) -> None:
+    flow = pending.get("flow") or {}
+    name = str(flow.get("state") or flow.get("relay") or "")
+    if not name:
         raise RuntimeError("the sign-in flow has no state")
-    now = time.time()
-    with _TESTS_LOCK:
-        for old in [k for k, (until, _p) in _TESTS.items() if until < now]:
-            _TESTS.pop(old, None)
-        _TESTS[key] = (now + TEST_SECONDS, pending)
+    one_time.keep(get_db(), runtime().encryption_key, kind, name, pending)
 
 
-def _recall_test(args) -> dict:
-    """La prueba que vuelve (su state o su RelayState), una sola vez; ``{}`` si no hay."""
-    key = str(args.get("state") or args.get("RelayState") or "")
-    with _TESTS_LOCK:
-        found = _TESTS.pop(key, None) if key else None
-    return found[1] if found and found[0] >= time.time() else {}
+def _recall(kind: one_time.Kind, args) -> dict:
+    """El inicio de sesión que vuelve, una sola vez; ``{}`` si no hay."""
+    name = str(args.get("state") or args.get("RelayState") or "")
+    found = one_time.take(get_db(), runtime().encryption_key, kind, name)
+    return found.value if found else {}
 
 
 def _browser_mark(relay: str) -> str:
@@ -214,13 +204,13 @@ def sso_callback(method: str):
     pending = session.pop("sso", None) or {}
     if m.post_callback and request.method == "POST":
         # Lo guardado en el servidor (la cookie de la sesión no llega con un POST de otro sitio)
-        pending = m.recall(request.form.to_dict()) or pending
+        pending = _recall(SSO_FLOW, request.form) or pending
         relay = (pending.get("flow") or {}).get("relay") or ""
         if request.is_secure and not hmac.compare_digest(request.cookies.get(SSO_BROWSER_COOKIE, ""),
                                                          _browser_mark(relay) if relay else "x"):
             pending = {}
     if not pending.get("flow"):
-        pending = _recall_test(request.values)               # una prueba (Probar SSO)
+        pending = _recall(SSO_TEST_FLOW, request.values)     # una prueba (Probar SSO)
     if pending.get("test") and pending.get("flow") and pending.get("method") == m.key:
         # De quien la empezó: con la cookie de la sesión (OIDC), la misma cuenta; sin ella (SAML), solo el resultado
         if g.get("user") is not None and g.user["uid"] != pending["test"]:
@@ -258,11 +248,13 @@ def _sso_test_done(m, cfg: dict, pending: dict, ip: str):
     POST de otro sitio sin la cookie de la sesión: no se toca la sesión (se perdería la suya); el resultado va en el
     servidor y se pide por su id (settings.auth_test_sso_done: la ventana de la prueba avisa a la página y se cierra)."""
     from .settings import auth as auth_settings  # noqa: PLC0415 (la pestaña de la prueba)
-    found = accounts.test_sso(get_db(), cfg, m.key, pending["flow"], request.values.to_dict())
     admin = people.get_by_uid(get_db(), pending["test"])
-    audit.log(get_db(), "login_tested", found["username"] or None, username=admin["username"] if admin else None,
+    if admin is None:
+        return to_login()
+    found = accounts.test_sso(get_db(), cfg, m.key, pending["flow"], request.values.to_dict())
+    audit.log(get_db(), "login_tested", found["username"] or None, username=admin["username"],
               ip=ip, detail=detail_of(method=m.key, flow="sso", result="ok" if found["ok"] else "failed", reason=None if found["ok"] else found["reason"]))
-    test_id = auth_settings.remember_sso_test(pending["test"], found)
+    test_id = auth_settings.remember_sso_test(admin, found)
     response = redirect(url_for("settings.auth_test_sso_done", test_id=test_id))
     if m.post_callback:
         response.delete_cookie(SSO_BROWSER_COOKIE, path=f"/auth/{m.key}/callback")

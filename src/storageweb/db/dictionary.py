@@ -160,6 +160,18 @@ TABLES: dict[str, Table] = {
     }, "Hasta que se recoge, se retira o pasa `collect_until`."),
 
     # ----------------------------------------------------------------------- dos pasos
+    "one_time_values": Table("access", "Lo que vale una sola vez y unos minutos: los códigos para conectar una "
+                                       "aplicación, los inicios de sesión a medias, los retos de las passkeys, las "
+                                       "respuestas SAML ya usadas y los códigos de recuperación hasta que se enseñan. "
+                                       "No va en las copias de seguridad.", {
+        "id": _ROW,
+        "kind": "Qué es.",
+        "key_hash": "SHA-256 de lo que lo nombra (el código, el reto…), que no se guarda.",
+        "user_id": "De quién es, si ya se sabe.",
+        "value_enc": "Lo que hay que recuperar, **cifrado** (`enc:v1:…`) y atado a su fila. `NULL` = solo dice que "
+                     "ya se usó.",
+        "expires_at": "Hasta cuándo vale. Pasada esa hora no vale, aunque la fila siga.",
+    }, "Hasta que se usa o caduca. Las caducadas las quita cada 15 minutos la tarea `one_time_cleanup`."),
     "mfa_factors": Table("mfa", "La aplicación de códigos (TOTP) de cada cuenta: una como mucho.", {
         "user_id": "De quién es.",
         "method": "El tipo de factor; hoy, solo `totp`.",

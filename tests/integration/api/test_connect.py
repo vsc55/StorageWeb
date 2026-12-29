@@ -11,18 +11,11 @@ import pytest
 from storageweb.core import apps, connect
 from storageweb.core.audit.details import detail_pairs
 from storageweb.db.repositories import api_tokens, audit, users
-from storageweb.web.context import get_db, settings
+from storageweb.web.context import get_db, runtime, settings
 
 from tests.helpers import add_user, csrf_from, login, signed_in, basic_auth
 
 REDIRECT = "vscode://storageweb.storageweb-sync/auth"
-
-
-@pytest.fixture(autouse=True)
-def _clear():
-    connect.clear_cache()
-    yield
-    connect.clear_cache()
 
 
 def _pkce():
@@ -221,12 +214,21 @@ def test_device_name_is_cleaned():
     assert connect.clean_device(None) == ""
 
 
-def test_one_person_cannot_use_up_the_pending_codes(monkeypatch):
-    """Cada persona tiene como mucho ``MAX_PENDING_PER_PERSON`` autorizaciones sin canjear (las más antiguas se
-    descartan): una sola cuenta no llena el máximo de todos y deja a los demás sin poder conectar una aplicación."""
-    monkeypatch.setattr(connect, "MAX_PENDING", 8)
+def test_one_person_cannot_use_up_the_pending_codes(app):
+    """Cada persona tiene como mucho cinco autorizaciones sin canjear (las más antiguas se descartan): una sola cuenta
+    no llena el máximo de todos y deja a los demás sin poder conectar una aplicación."""
+    ana, luis = (add_user(app, name) for name in ("ana", "luis"))
     client = connect.CLIENTS["vscode"]
-    codes = [connect.issue(1, client, "PC", _pkce()[1], scope="write", days=90) for _ in range(20)]
-    assert len(connect._PENDING) == connect.MAX_PENDING_PER_PERSON
-    assert set(connect._PENDING) == set(codes[-connect.MAX_PENDING_PER_PERSON:])    # se quedan los últimos
-    assert connect.issue(2, client, "PC", _pkce()[1], scope="write", days=90)          # otra persona, sí
+    with app.app_context():
+        conn, key = get_db(), runtime().encryption_key
+
+        def ask(user):
+            verifier, challenge = _pkce()
+            return connect.issue(conn, key, user, client, "PC", challenge, scope="write", days=90), verifier
+        first = ask(luis)
+        asked = [ask(ana) for _ in range(12)]
+        for code, verifier in asked[:-connect.CODE.each]:
+            with pytest.raises(connect.ConnectError):
+                connect.redeem(conn, key, code, verifier)
+        for code, verifier in [*asked[-connect.CODE.each:], first]:
+            assert connect.redeem(conn, key, code, verifier)[1]
