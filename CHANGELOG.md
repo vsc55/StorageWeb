@@ -16,6 +16,10 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 - **El entorno se crea de nuevo** si cambia de Python: los [extras](https://vsc55.github.io/StorageWeb/instalacion/#extras-opcionales) que hubieras añadido hay que instalarlos otra vez.
 - **En Gentoo** hay que activar Python 3.15 antes de actualizar ([cómo](https://vsc55.github.io/StorageWeb/instalacion/gentoo/)).
 
+### Añadido
+
+- **Aviso si la base de datos está en un disco de red** (NFS, SMB…), donde [se puede estropear](https://vsc55.github.io/StorageWeb/referencia/rutas/#la-base-de-datos-en-un-disco-del-servidor). Sale en el Resumen y en *Sistema → Información*.
+
 ### Cambiado
 
 - **Las descargas ya no ocupan el servidor.** Con ocho lentas a la vez (`server.threads`), la web y la unidad de red dejaban de contestar hasta que terminaba alguna. Ahora los archivos del disco del servidor se mandan aparte: con decenas en marcha, los demás no lo notan. Se siguen cortando si quien descarga pierde el acceso. Los ZIP y los archivos de ubicaciones remotas todavía ocupan un hilo cada uno.

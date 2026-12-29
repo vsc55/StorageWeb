@@ -35,6 +35,12 @@ Dentro de `data_dir`, igual en todas las instalaciones:
 | `cache/` | Las plantillas compiladas: se rehacen solas | No |
 | `logs/` | El registro, solo como servicio de Windows | No |
 
+### La base de datos, en un disco del servidor
+
+`storageweb.db` y `storageweb-finder.db` tienen que estar en un disco del propio equipo. SQLite reparte entre sus conexiones un trozo de memoria (`storageweb.db-shm`), y [eso no funciona en un disco de red](https://www.sqlite.org/wal.html): la base de datos se puede estropear. Vale para NFS, SMB, SSHFS y, en Docker Desktop, para una carpeta de Windows montada en el contenedor: usa un volumen.
+
+StorageWeb arranca igual, pero lo avisa en el Resumen y en *Sistema → Información → Base de datos*. Para cambiarla de sitio: para el servicio, mueve los dos archivos, pon la ruta nueva en `database` y arráncalo. Las carpetas personales, las compartidas y las copias sí pueden estar en la red.
+
 ## Archivos temporales
 
 - `.sw-upload-<id>.part`: subidas por partes en curso, en la carpeta de destino. Se ocultan en el listado y se borran a las 24 h de inactividad (`uploads.keep_unused_hours`): lo hace la tarea *Subidas a medias*, cada hora, y también quien empieza otra subida.

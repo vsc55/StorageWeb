@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-29 16:50+0100\n"
+"POT-Creation-Date: 2026-12-29 17:35+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: es\n"
@@ -2314,6 +2314,15 @@ msgstr "El esquema de la base de datos está atrasado"
 #, python-format
 msgid "Schema %(have)s, expects %(want)s."
 msgstr "Esquema %(have)s, espera el %(want)s."
+
+#: storageweb/core/diagnostics.py
+msgid "The database is on a network disk"
+msgstr "La base de datos está en un disco de red"
+
+#: storageweb/core/diagnostics.py
+#, python-format
+msgid "It can be damaged there (%(kind)s). Move it to a disk of this server."
+msgstr "Ahí se puede estropear (%(kind)s). Pásala a un disco de este servidor."
 
 #: storageweb/core/diagnostics.py
 #, python-format
@@ -25246,6 +25255,11 @@ msgid "this version expects %(num)s"
 msgstr "esta versión espera la %(num)s"
 
 #: storageweb/web/templates/admin/settings/about/_database.html
+#, python-format
+msgid "on a network disk (%(kind)s)"
+msgstr "en un disco de red (%(kind)s)"
+
+#: storageweb/web/templates/admin/settings/about/_database.html
 msgid "Journal"
 msgstr "Diario"
 
@@ -39022,14 +39036,18 @@ msgstr "Creada por"
 msgid "Copy made by"
 msgstr "Creado por"
 
+#: storageweb/web/templates/files/_file_rows.html storageweb/web/templates/files/_recent_macros.html
+msgid "Changed recently"
+msgstr "Reciente"
+
+#: storageweb/web/templates/files/_file_rows.html
+msgid "In your favorites"
+msgstr "En tus favoritos"
+
 #: storageweb/web/templates/files/_file_rows.html
 #, python-format
 msgid "%(ext)s file"
 msgstr "Archivo %(ext)s"
-
-#: storageweb/web/templates/files/_file_rows.html storageweb/web/templates/files/_recent_macros.html
-msgid "Changed recently"
-msgstr "Reciente"
 
 #: storageweb/web/templates/files/_file_rows.html storageweb/web/templates/files/_recent_macros.html
 #, python-format
@@ -39042,10 +39060,6 @@ msgid "%(num)d active share link"
 msgid_plural "%(num)d active share links"
 msgstr[0] "%(num)d enlace activo"
 msgstr[1] "%(num)d enlaces activos"
-
-#: storageweb/web/templates/files/_file_rows.html
-msgid "In your favorites"
-msgstr "En tus favoritos"
 
 #: storageweb/web/templates/files/_file_rows.html
 #, python-format
@@ -42568,6 +42582,19 @@ msgstr "Todo instalado"
 
 #: storageweb/web/views/settings/about.py
 #, python-format
+msgid "Schema %(have)s, expects %(want)s"
+msgstr "Esquema %(have)s, se espera el %(want)s"
+
+#: storageweb/web/views/settings/about.py
+msgid "On a network disk"
+msgstr "En un disco de red"
+
+#: storageweb/web/views/settings/about.py
+msgid "Schema up to date"
+msgstr "Esquema al día"
+
+#: storageweb/web/views/settings/about.py
+#, python-format
 msgid "%(version)s · %(time)s running"
 msgstr "%(version)s · %(time)s en marcha"
 
@@ -42577,15 +42604,6 @@ msgid "%(num)s processor"
 msgid_plural "%(num)s processors"
 msgstr[0] "%(num)s procesador"
 msgstr[1] "%(num)s procesadores"
-
-#: storageweb/web/views/settings/about.py
-msgid "Schema up to date"
-msgstr "Esquema al día"
-
-#: storageweb/web/views/settings/about.py
-#, python-format
-msgid "Schema %(have)s, expects %(want)s"
-msgstr "Esquema %(have)s, se espera el %(want)s"
 
 #: storageweb/web/views/settings/about.py
 #, python-format

@@ -4,7 +4,10 @@ from __future__ import annotations
 
 import json
 import sqlite3
+import sys
 from pathlib import Path
+
+import pytest
 
 from storageweb import __version__, clock
 from storageweb.core import diagnostics
@@ -192,7 +195,7 @@ def test_vulnerability_check_from_the_page(app, admin, monkeypatch):
 def test_each_tab_says_how_it_is(app):
     from storageweb.web.views.settings.about import tab_states
     diag = {"system": {"version": "1.0", "uptime_seconds": 90, "os": "Linux", "cpus": 4},
-            "database": {"schema_version": 19, "latest_migration": 20},
+            "database": {"schema_version": 19, "latest_migration": 20, "network_disk": ""},
             "components": {"missing": 0, "stale": False, "optional": [{"installed": ""}], "required": []},
             "javascript": [{"state": "ok"}],
             "network": {"problems": ["Falta la dirección pública"]},
@@ -209,3 +212,37 @@ def test_each_tab_says_how_it_is(app):
     assert tabs["origin"] == ("info", "2 valores cambiados")
     assert tabs["_counts"]["folders"] == {"ok": 1, "later": 1, "bad": 1}
     assert tabs["_counts"]["origins"] == {"web": 1, "file": 0, "env": 1}
+
+
+MOUNTS = r"""22 1 8:1 / / rw,relatime shared:1 - ext4 /dev/sda1 rw
+30 22 0:25 / /srv rw shared:2 - nfs4 nas:/srv rw,vers=4.2
+31 30 8:2 / /srv/local rw - xfs /dev/sdb1 rw
+40 22 0:30 / /mnt/nas\040datos rw shared:9 master:1 - cifs //nas/datos rw
+50 22 8:3 / /over rw - ext4 /dev/sdc1 rw
+51 50 0:40 / /over rw - fuse.sshfs ana@host:/ rw
+"""
+
+
+@pytest.mark.parametrize("path, kind", [
+    ("/var/lib/storageweb/storageweb.db", "ext4"), ("/srv/web.db", "nfs4"), ("/srv/local/web.db", "xfs"),
+    ("/srvother/web.db", "ext4"), ("/mnt/nas datos/web.db", "cifs"), ("/over/web.db", "fuse.sshfs")])
+def test_the_disk_of_a_path_is_the_nearest_mount(path, kind):
+    assert diagnostics._mounted_as(path, MOUNTS) == kind
+
+
+def test_the_disk_of_this_computer_is_not_a_network_one(tmp_path):
+    assert diagnostics.network_disk(str(tmp_path / "web.db")) == ""
+    if sys.platform == "win32":
+        assert diagnostics.network_disk(r"\\server.invalid\share\web.db") == "SMB"
+
+
+def test_a_database_on_a_network_disk_is_told(app, admin, monkeypatch):
+    """SQLite comparte memoria entre sus conexiones: en un disco de red no vale, y la base de datos se puede
+    estropear."""
+    client, _token = admin
+    assert "disco de red" not in client.get("/admin/?view=pending").get_data(as_text=True)
+    monkeypatch.setattr(diagnostics, "network_disk", lambda path: "nfs4")
+    page = client.get("/admin/?view=pending").get_data(as_text=True)
+    assert "La base de datos está en un disco de red" in page and "nfs4" in page
+    page = visible(client.get("/admin/settings/about").get_data(as_text=True))
+    assert "en un disco de red (nfs4)" in page and "En un disco de red" in page
