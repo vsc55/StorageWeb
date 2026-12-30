@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 
+from ... import databases
 from ...i18n import _
 from ..defaults import DEFAULTS, DURABILITIES
 from ..errors import ConfigError
@@ -35,4 +36,21 @@ def _startup(cfg, base_dir) -> None:
     cfg["data_dir"] = str(data_dir)
     if cfg["durability"] not in DURABILITIES:
         raise ConfigError(_("durability must be one of: %(options)s", options=", ".join(DURABILITIES)), "durability")
-    cfg["database"] = str(_resolve(base_dir, cfg.get("database") or str(data_dir / "storageweb.db")))
+    _database(cfg, base_dir, data_dir)
+
+
+def _database(cfg, base_dir, data_dir) -> None:
+    """La ruta del archivo o la dirección del servidor. La contraseña se guarda donde se abren las conexiones y se quita
+    de los ajustes: así no llega a ninguna página."""
+    database = str(cfg.get("database") or "").strip()
+    if "://" not in database:
+        cfg["database"] = str(_resolve(base_dir, database or str(data_dir / "storageweb.db")))
+        return
+    if databases.engine_of(database) == databases.SQLITE:
+        raise ConfigError(_("database must be the path of a file or an address like %(example)s",
+                            example="postgresql://storageweb@db.example.com/storageweb"), "database")
+    if databases.has_password(database):
+        raise ConfigError(_("database must not carry the password: put it in database_password"), "database")
+    cfg["database"] = database
+    databases.configure(database, str(cfg.get("database_password") or ""), str(data_dir))
+    cfg["database_password"] = ""

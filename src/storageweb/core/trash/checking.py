@@ -110,6 +110,7 @@ def check(conn: Connection, cfg: dict, seconds: float | None = None, start: tupl
                 _skip(run, len(PREFIXES) - n)
                 break
             except (backends.BackendError, OSError, IntegrityError):
+                conn.rollback()
                 _log.warning("Could not check the trash of %s", root.get("quota_key"), exc_info=True)
             _skip(run, 1)
     days = int((cfg.get("maintenance") or {}).get("audit_keep_days") or 0)

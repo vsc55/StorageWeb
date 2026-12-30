@@ -115,7 +115,7 @@ def user_token(conn: Connection, encryption_key: bytes | None) -> str:
     except graph_mail.MailError as exc:
         raise NotifyError(str(exc)) from exc
     if data.get("refresh_token") and data["refresh_token"] != refresh:
-        with write_lock(conn):
+        with write_lock(conn, "m365"):
             now = state.get(conn, ACCOUNT_KEY) or {}
             if now.get("connected_at") == stored.get("connected_at"):       # nadie ha puesto otra cuenta mientras tanto
                 state.put(conn, ACCOUNT_KEY, {**now, "refresh_token": _seal(encryption_key, data["refresh_token"])},

@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-30 11:54+0100\n"
+"POT-Creation-Date: 2026-12-30 13:50+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2240,6 +2240,10 @@ msgstr ""
 
 #: storageweb/core/diagnostics.py
 msgid "Entra ID with MSAL"
+msgstr ""
+
+#: storageweb/core/diagnostics.py
+msgid "Database in PostgreSQL"
 msgstr ""
 
 #: storageweb/core/diagnostics.py
@@ -6179,6 +6183,7 @@ msgstr ""
 
 #: storageweb/core/backends/ftp.py storageweb/core/backends/sftp.py storageweb/core/backends/smb.py
 #: storageweb/core/backends/webdav.py storageweb/providers/ldap/method.py
+#: storageweb/web/templates/admin/settings/about/_database.html
 #: storageweb/web/templates/admin/settings/about/_server.html
 #: storageweb/web/templates/admin/settings/auth/ldap_add.html storageweb/web/views/settings/audit.py
 msgid "Server"
@@ -12002,6 +12007,15 @@ msgid ""
 msgstr ""
 
 #: storageweb/settings/runtime.py
+msgid "The library to connect to PostgreSQL is missing: install storageweb[postgresql]."
+msgstr ""
+
+#: storageweb/settings/runtime.py
+#, python-format
+msgid "The database %(path)s cannot be used: %(error)s"
+msgstr ""
+
+#: storageweb/settings/runtime.py
 #, python-format
 msgid ""
 "The database %(path)s is locked and cannot be used. If it is on a network disk, move it to a disk"
@@ -13180,6 +13194,15 @@ msgstr ""
 #: storageweb/settings/loader/check_startup.py
 #, python-format
 msgid "durability must be one of: %(options)s"
+msgstr ""
+
+#: storageweb/settings/loader/check_startup.py
+#, python-format
+msgid "database must be the path of a file or an address like %(example)s"
+msgstr ""
+
+#: storageweb/settings/loader/check_startup.py
+msgid "database must not carry the password: put it in database_password"
 msgstr ""
 
 #: storageweb/settings/loader/check_storage.py
@@ -32828,6 +32851,11 @@ msgstr ""
 
 #: storageweb/web/templates/admin/settings/maintenance/_database.html
 #, python-format
+msgid "on the server %(size)s"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/maintenance/_database.html
+#, python-format
 msgid "the file %(size)s"
 msgstr ""
 
@@ -32871,6 +32899,10 @@ msgstr ""
 #: storageweb/web/templates/admin/settings/maintenance/_database.html
 #, python-format
 msgid "checked %(time)s ago"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/maintenance/_database.html
+msgid "Check it below: only the search index; the rest is up to the server"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/maintenance/_database.html
@@ -32922,6 +32954,13 @@ msgstr ""
 
 #: storageweb/web/templates/admin/settings/maintenance/_database.html
 msgid "This SQLite does not say what each table takes (it is built without dbstat): the lines count rows."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/maintenance/_database.html
+#, python-format
+msgid ""
+"The server recovers its own space: this only rewrites the search index, without its free space "
+"(about %(size)s now)."
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/maintenance/_database.html

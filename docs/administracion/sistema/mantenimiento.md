@@ -333,6 +333,10 @@ La ficha de la base de datos:
   puede programar en *Programación*. Lo que encuentra sale en la ficha y en el historial de la tarea. *Compactar* es
   igual: la tarea *Compactar la base de datos*, que pregunta antes y abre la misma ventana.
 
+Con la base de datos en [PostgreSQL](../../instalacion/postgresql.md), compactar y comprobar son cosa del servidor: los
+dos botones, lo que se puede recuperar y la integridad son solo los del índice de *Buscar*, que sigue en un archivo. Lo
+que ocupa cada parte se ve siempre.
+
 ![Base de datos: lo que ocupa, lo que guarda cada parte, cómo ha crecido y compactar](../../img/admin/mantenimiento-base-de-datos.webp)
 
 Eliminar las entradas antiguas de la auditoría y exportarla a CSV están en *Seguridad → Auditoría*.

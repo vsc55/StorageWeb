@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 
+from tests import other_engine
 from tests.helpers import deep_update, run_cli, signed_in
 
 
@@ -95,8 +96,17 @@ def fresh_ipban():
     blocking.invalidate()
 
 
+@pytest.fixture(autouse=True, scope="session")
+def no_leftover_databases():
+    """Con otro motor (``tests/other_engine.py``), las bases de las pruebas se borran del servidor al acabar."""
+    yield
+    other_engine.clean()
+
+
 @pytest.fixture
 def write_config(tmp_path: Path):
+    made: dict[str, dict] = {}           # por carpeta de datos: dos aplicaciones con la misma comparten la base
+
     def _write(overrides: dict | None = None) -> Path:
         cfg = {
             "server": {"behind_proxy": False, "max_request_mb": 5},
@@ -114,6 +124,10 @@ def write_config(tmp_path: Path):
             "maintenance": {"schedule": {"vulnerability_check": 0}},
         }
         deep_update(cfg, overrides or {})
+        if other_engine.URL and "database" not in cfg:
+            if cfg["data_dir"] not in made:
+                made[cfg["data_dir"]] = other_engine.new_database()
+            cfg |= made[cfg["data_dir"]]
         path = tmp_path / "config.json"
         path.write_text(json.dumps(cfg), encoding="utf-8")
         return path

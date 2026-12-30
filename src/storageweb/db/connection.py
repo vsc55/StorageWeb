@@ -1,4 +1,5 @@
-"""Conexión a SQLite y migraciones versionadas.
+"""La conexión con la base de datos y sus migraciones. Aquí está la de SQLite; la de PostgreSQL, en ``postgresql.py``:
+:func:`connect` abre una u otra según ``database`` (``databases.py``).
 
 Las migraciones son ficheros ``migrations/NNN_descripcion.sql`` que se aplican en orden, cada una
 en una transacción. La versión aplicada se guarda en ``PRAGMA user_version``. Pueden arrancar varios procesos a la
@@ -20,10 +21,12 @@ import re
 import sqlite3
 import threading
 import time
+from collections.abc import Callable
 from contextlib import contextmanager
 from contextvars import ContextVar
 from pathlib import Path
 from .. import clock, metrics
+from ..databases import SQLITE, engine_of, file_beside
 from ..fsutil import durable
 from ..text import fold
 from .schema import MIGRATIONS_DIR, split_statements
@@ -112,9 +115,12 @@ def file_size(path: str) -> int:
     return sum(p.stat().st_size for p in (Path(path), Path(f"{path}-wal")) if p.exists())
 
 
-def db_size(path: str) -> int:
-    """Lo que ocupa la base de datos ``path``, con el índice de Buscar."""
-    return file_size(path) + file_size(finder_path(path))
+def size_of(conn: StorageConnection) -> int:
+    """Lo que ocupa la base de datos, con el índice de Buscar."""
+    if conn.engine != SQLITE:
+        return sum(server_engine().table_bytes(conn).values()) + file_size(finder_path(conn.db_path))
+    path = db_file(conn)
+    return file_size(path) + file_size(finder_path(path)) if path else 0
 
 
 def update_row(conn: sqlite3.Connection, table: str, row_id: int, fields: dict, allowed: set[str]) -> None:
@@ -132,23 +138,26 @@ def update_row(conn: sqlite3.Connection, table: str, row_id: int, fields: dict, 
     conn.commit()
 
 
-def begin_immediate(conn: StorageConnection | FinderConnection) -> None:
-    """Empieza una transacción de escritura ya (``BEGIN IMMEDIATE``), salvo que haya una abierta: nadie más escribe
-    hasta su ``commit``. :func:`write_lock` la envuelve con el ``commit``/``rollback``."""
-    if not conn.in_transaction:
-        conn.begin_to_write()
+def begin_immediate(conn: StorageConnection | FinderConnection, what: str = "") -> None:
+    """Empieza una transacción de escritura ya, salvo que haya una abierta: nadie más escribe ``what`` hasta su
+    ``commit``. :func:`write_lock` la envuelve con el ``commit``/``rollback``."""
+    if conn.engine != SQLITE or not conn.in_transaction:
+        conn.begin_to_write(what)
 
 
 @contextmanager
-def write_lock(conn: sqlite3.Connection):
-    """Una transacción de escritura desde ya (``BEGIN IMMEDIATE``): nadie más escribe en la base de datos hasta el
-    primer ``commit`` de dentro (el de los repositorios), así que lo que se comprueba antes de él sigue valiendo al
-    escribir (p. ej. que queda otro administrador: dos que se quitan el rol a la vez). Si algo falla antes, se
-    deshace. Dentro de una transacción ya abierta no hace nada."""
+def write_lock(conn: sqlite3.Connection, what: str = ""):
+    """Una transacción de escritura desde ya: nadie más entra en un ``write_lock`` de ``what`` hasta el primer
+    ``commit`` de dentro (el de los repositorios), así que lo que se comprueba antes de él sigue valiendo al escribir
+    (p. ej. que queda otro administrador: dos que se quitan el rol a la vez). Si algo falla antes, se deshace.
+
+    ``what`` es de qué son los datos (``accounts``, ``tokens``…). SQLite no lo mira: para a todo el que escriba, y con
+    una transacción ya abierta no hace falta nada. Los demás motores solo paran a quien pide el mismo."""
     if conn.in_transaction:
+        begin_immediate(conn, what)
         yield
         return
-    begin_immediate(conn)
+    begin_immediate(conn, what)
     try:
         yield
     except BaseException:
@@ -168,7 +177,7 @@ def finder_path(db_path: str) -> str:
     """El archivo del índice de Buscar de la base de datos ``db_path``: ``storageweb.db`` → ``storageweb-finder.db``."""
     if db_path == ":memory:":
         return db_path
-    path = Path(db_path)
+    path = Path(file_beside(db_path))
     return str(path.with_name(f"{path.stem}-finder{path.suffix}"))
 
 
@@ -189,6 +198,7 @@ class Writer(sqlite3.Connection):
     No se espera como lo hace SQLite, que duerme cada vez más (y en Windows, 15 ms como poco): con muchos a la vez, a
     unos pocos no les llegaba el turno en segundos. Los hilos de este proceso van en orden y compite solo el primero."""
 
+    engine = SQLITE
     file = ""                             # de qué archivo es, en las métricas
     wait_seconds: float | None = None     # lo que espera; sin él, WAIT_SECONDS
 
@@ -196,9 +206,9 @@ class Writer(sqlite3.Connection):
         super().__init__(database, *args, **options)
         self._queue = _queues.setdefault(str(database), threading.Lock())
 
-    def begin_to_write(self) -> None:
-        """Empieza a escribir (``BEGIN IMMEDIATE``): nadie más escribe hasta el ``commit``. :class:`BusyDatabaseError`
-        si no llega el turno."""
+    def begin_to_write(self, _what: str = "") -> None:
+        """Empieza a escribir (``BEGIN IMMEDIATE``): nadie más escribe nada hasta el ``commit``.
+        :class:`BusyDatabaseError` si no llega el turno."""
         started = time.perf_counter()
         try:
             self._wait_turn(self.wait_seconds or WAIT_SECONDS)
@@ -262,6 +272,7 @@ class StorageConnection(Writer):
 
     file = "main"
     finder_class: type[FinderConnection] = FinderConnection
+    note: Callable[[str, object, float], None] | None = None     # para la de un servidor (``connect``)
 
     def __init__(self, database: str, *args, **options):
         super().__init__(database, *args, **options)
@@ -273,7 +284,7 @@ class StorageConnection(Writer):
         """La conexión con el índice. Para escribir (``writing``), antes que en la base de datos: dos que escribieran en
         los dos archivos en distinto orden se esperarían la una a la otra. ``RuntimeError`` si no se hace así."""
         if self._finder is None:
-            self._finder = _open_finder(finder_path(self.db_path), self.finder_class, self._any_thread)
+            self._finder = open_finder(finder_path(self.db_path), self.finder_class, self._any_thread)
         if writing and self.in_transaction and not self._finder.in_transaction:
             raise RuntimeError("Se escribe primero en el índice de Buscar y después en la base de datos")
         return self._finder
@@ -344,9 +355,10 @@ def prepare(conn: sqlite3.Connection, synchronous: str) -> None:
 _FINDER_LOCK = threading.Lock()          # crear el archivo del índice, uno a la vez
 
 
-def _open_finder(path: str, factory: type[FinderConnection], any_thread: bool) -> FinderConnection:
+def open_finder(path: str, factory: type[FinderConnection], any_thread: bool) -> FinderConnection:
     """Abre el índice y, si no está (se ha borrado) o le faltan migraciones, lo pone al día. Siempre con ``NORMAL``:
     tras un corte de luz puede faltar lo último, y la tarea lo vuelve a mirar."""
+    Path(path).parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(path, timeout=WAIT_SECONDS, factory=factory, check_same_thread=not any_thread)
     try:
         prepare(conn, "NORMAL")
@@ -414,13 +426,30 @@ def _copy_finder(conn: StorageConnection) -> None:
 
 def connect(db_path: str, factory: type[StorageConnection] = StorageConnection, *,
             any_thread: bool = False) -> StorageConnection:
-    """La conexión a la base de datos. ``factory``: otra clase de conexión (en desarrollo, la que cronometra cada
-    consulta: ``web/devtools.TimedConnection``). ``any_thread``: puede pasar de un hilo a otro, nunca en dos a la vez
-    (``db/pool.py``); sin él, SQLite se niega."""
+    """La conexión a la base de datos: la ruta de un archivo o la dirección de un servidor. ``factory``: otra clase de
+    conexión (en desarrollo, ``web/devtools.TimedConnection``, que apunta cada consulta; con un servidor, su ``note``).
+    ``any_thread``: puede pasar de un hilo a otro, nunca en dos a la vez (``db/pool.py``); sin él, SQLite se niega."""
+    if engine_of(db_path) != SQLITE:
+        conn = server_engine().PostgresConnection(db_path)
+        conn.note = factory.note
+        return conn
     Path(db_path).parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(db_path, timeout=WAIT_SECONDS, factory=factory, check_same_thread=not any_thread)
     prepare(conn, "FULL" if durable() else "NORMAL")       # ``durability`` (ADR 0027)
     return conn
+
+
+class NoDriverError(Exception):
+    """Falta la biblioteca para hablar con el servidor de base de datos."""
+
+
+def server_engine():
+    """``postgresql.py``, que carga su biblioteca: solo si se usa. :class:`NoDriverError` si no está instalada."""
+    try:
+        from . import postgresql  # noqa: PLC0415
+    except ImportError as exc:
+        raise NoDriverError(str(exc)) from exc
+    return postgresql
 
 
 def available_migrations(folder: Path | None = None) -> list[tuple[int, Path]]:
@@ -440,11 +469,15 @@ def available_migrations(folder: Path | None = None) -> list[tuple[int, Path]]:
 
 
 def schema_version(conn: sqlite3.Connection) -> int:
+    if conn.engine != SQLITE:
+        return server_engine().schema_version(conn)
     return conn.execute("PRAGMA user_version").fetchone()[0]
 
 
 def journal_mode(conn: sqlite3.Connection) -> str:
-    """El modo del diario (``wal`` en uso normal), en mayúsculas."""
+    """El modo del diario (``wal`` en uso normal), en mayúsculas. Vacío en un servidor: es cosa suya."""
+    if conn.engine != SQLITE:
+        return ""
     return str(conn.execute("PRAGMA journal_mode").fetchone()[0]).upper()
 
 
@@ -454,10 +487,12 @@ def integrity_ok(conn: sqlite3.Connection) -> bool:
 
 
 def integrity_problems(conn: StorageConnection, limit: int = 5) -> list[str]:
-    """Lo que encuentra ``PRAGMA integrity_check`` en los dos archivos (los primeros ``limit`` problemas de cada uno);
-    vacío = están bien."""
-    found = []
-    for name, opened in (("", lambda: conn), (f"{Path(finder_path(conn.db_path)).name}: ", conn.finder)):
+    """Lo que encuentra ``PRAGMA integrity_check`` en los archivos de SQLite (los primeros ``limit`` problemas de cada
+    uno); vacío = están bien. Con un servidor, solo se mira el índice."""
+    found, files = [], [(f"{Path(finder_path(conn.db_path)).name}: ", conn.finder)]
+    if conn.engine == SQLITE:
+        files.insert(0, ("", lambda: conn))
+    for name, opened in files:
         try:
             rows = [str(row[0]) for row in opened().execute(f"PRAGMA integrity_check({int(limit)})")]
         except sqlite3.OperationalError:             # ocupada, sin permiso…: no se sabe
@@ -469,7 +504,9 @@ def integrity_problems(conn: StorageConnection, limit: int = 5) -> list[str]:
 
 
 def db_file(conn: sqlite3.Connection) -> str:
-    """El fichero de la base de datos de ``conn`` (vacío en una en memoria)."""
+    """El fichero de la base de datos de ``conn`` (vacío en una en memoria y en un servidor)."""
+    if conn.engine != SQLITE:
+        return ""
     row = next((r for r in conn.execute("PRAGMA database_list") if r[1] == "main"), None)
     return str(row[2] or "") if row else ""
 
@@ -479,10 +516,15 @@ def _of(conn: StorageConnection, table: str) -> sqlite3.Connection:
     return conn.finder() if table.startswith("finder_") else conn
 
 
+def _files(conn: StorageConnection) -> list[Writer]:
+    """Las conexiones con archivos de SQLite: la base de datos, si lo es, y el índice."""
+    return [conn, conn.finder()] if conn.engine == SQLITE else [conn.finder()]
+
+
 def page_stats(conn: StorageConnection) -> dict[str, int]:
-    """Las páginas de los dos ficheros: su tamaño, cuántas hay y cuántas están libres (lo que recuperaría compactar)."""
-    both = (conn, conn.finder())
-    return {"page_size": conn.execute("PRAGMA page_size").fetchone()[0],
+    """Las páginas de los ficheros: su tamaño, cuántas hay y cuántas están libres (lo que recuperaría compactar)."""
+    both = _files(conn)
+    return {"page_size": both[0].execute("PRAGMA page_size").fetchone()[0],
             "pages": sum(c.execute("PRAGMA page_count").fetchone()[0] for c in both),
             "free": sum(c.execute("PRAGMA freelist_count").fetchone()[0] for c in both)}
 
@@ -490,7 +532,10 @@ def page_stats(conn: StorageConnection) -> dict[str, int]:
 def table_bytes(conn: StorageConnection) -> dict[str, int] | None:
     """Lo que ocupa cada tabla con sus índices (``dbstat``), o None si este SQLite no lo trae: es una opción de
     compilación (``SQLITE_ENABLE_DBSTAT_VTAB``) que el de Python para Windows no lleva y el de muchas distribuciones
-    de Linux sí. Recorre todas las páginas: quien lo llama lo recuerda un rato."""
+    de Linux sí. Recorre todas las páginas: quien lo llama lo recuerda un rato. Un servidor lo sabe siempre, y el índice
+    cuenta entero."""
+    if conn.engine != SQLITE:
+        return {**server_engine().table_bytes(conn), "finder_files": file_size(finder_path(conn.db_path))}
     try:
         rows = [row for each in (conn, conn.finder()) for row in each.execute(
             "SELECT m.tbl_name, SUM(s.pgsize) FROM dbstat s JOIN sqlite_master m ON m.name = s.name "
@@ -500,9 +545,9 @@ def table_bytes(conn: StorageConnection) -> dict[str, int] | None:
     return {str(name): int(size or 0) for name, size in rows}
 
 
-def sqlite_version() -> str:
-    """La versión de SQLite con la que trabaja Python."""
-    return sqlite3.sqlite_version
+def engine_name(conn: sqlite3.Connection) -> str:
+    """El motor y su versión: ``SQLite 3.50.4``, ``PostgreSQL 17.2``."""
+    return f"SQLite {sqlite3.sqlite_version}" if conn.engine == SQLITE else server_engine().engine_name(conn)
 
 
 def ping(conn: sqlite3.Connection) -> None:
@@ -514,6 +559,9 @@ def ping(conn: sqlite3.Connection) -> None:
 def erasing(conn: sqlite3.Connection):
     """Lo que se borra dentro se borra también del espacio libre del archivo (``secure_delete``): una copia de seguridad
     se lo lleva."""
+    if conn.engine != SQLITE:            # sus copias llevan las filas que hay, no el archivo
+        yield
+        return
     before = conn.execute("PRAGMA secure_delete").fetchone()[0]
     conn.execute("PRAGMA secure_delete = 1").fetchone()
     try:
@@ -522,9 +570,17 @@ def erasing(conn: sqlite3.Connection):
         conn.execute(f"PRAGMA secure_delete = {'FAST' if before == 2 else int(before)}").fetchone()
 
 
+def table_names(conn: sqlite3.Connection) -> list[str]:
+    """Las tablas que hay, por orden alfabético (sin las que lleva el motor para lo suyo)."""
+    if conn.engine != SQLITE:
+        return server_engine().table_names(conn)
+    return [name for name, in conn.execute(
+        "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name")]
+
+
 def has_table(conn: sqlite3.Connection, name: str) -> bool:
     """Si la base de datos tiene esa tabla (una copia puede ser de antes de que la hubiera)."""
-    return conn.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?", (name,)).fetchone() is not None
+    return name in table_names(conn)
 
 
 def _by_file(conn: StorageConnection, tables: list[str]) -> list[tuple[sqlite3.Connection, list[int]]]:
@@ -580,9 +636,10 @@ def count_before(conn: StorageConnection, table: str, column: str, before: str, 
 
 
 def vacuum(conn: StorageConnection) -> None:
-    """Compacta la base de datos y el índice (con el diario WAL vaciado antes y después)."""
+    """Compacta la base de datos y el índice (con el diario WAL vaciado antes y después). Un servidor recupera él solo
+    el espacio de lo que se borra: allí, solo el índice."""
     conn.commit()
-    for each in (conn, conn.finder()):
+    for each in _files(conn):
         each.execute("PRAGMA wal_checkpoint(TRUNCATE)")
         each.execute("VACUUM")
         each.execute("PRAGMA wal_checkpoint(TRUNCATE)")
@@ -630,6 +687,8 @@ def migrate(conn: StorageConnection | FinderConnection, folder: Path | None = No
     """Aplica las migraciones pendientes (las de ``folder``: :func:`available_migrations`). Devuelve las versiones
     aplicadas; las que se le adelante otro proceso, no. Una base de datos de otro esquema no se toca
     (:func:`check_schema`)."""
+    if conn.engine != SQLITE:
+        return server_engine().migrate(conn)
     if folder is None:
         check_schema(conn)
     applied = []
@@ -676,6 +735,7 @@ def init_db(db_path: str) -> list[int]:
         finally:
             conn.close()
     except sqlite3.OperationalError as exc:
-        if exc.sqlite_errorcode & 0xFF not in (sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED):
+        if engine_of(db_path) != SQLITE \
+                or exc.sqlite_errorcode & 0xFF not in (sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED):
             raise
         raise LockedDatabaseError(db_path) from exc

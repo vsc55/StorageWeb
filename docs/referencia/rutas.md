@@ -42,6 +42,8 @@ Dentro de `data_dir`, igual en todas las instalaciones:
 
 En un disco SMB montado en Linux, StorageWeb no arranca y dice por qué. En los demás arranca igual, pero lo avisa en el Resumen y en *Sistema → Información → Base de datos*. Para cambiarla de sitio: para el servicio, mueve los dos archivos, pon la ruta nueva en `database` y arráncalo. Las carpetas personales, las compartidas y las copias sí pueden estar en la red.
 
+Con la base de datos en [PostgreSQL](../instalacion/postgresql.md) no hay `storageweb.db`, pero el índice de *Buscar* y lo que comparten los [procesos](../instalacion/configuracion.md#varios-procesos) siguen en archivos de la carpeta de datos: vale lo mismo.
+
 ## Archivos temporales
 
 - `.sw-upload-<id>.part`: subidas por partes en curso, en la carpeta de destino. Se ocultan en el listado y se borran a las 24 h de inactividad (`uploads.keep_unused_hours`): lo hace la tarea *Subidas a medias*, cada hora, y también quien empieza otra subida.
@@ -93,5 +95,6 @@ Seis tienen además un nombre corto:
 |---|---|
 | `STORAGEWEB_METRICS_TOKEN` | En **Grafana**, no en StorageWeb: el token de las métricas, en la receta de [Monitorización](../administracion/sistema/monitorizacion.md) |
 | `STORAGEWEB_NODE`, `STORAGEWEB_BROWSER`, `STORAGEWEB_REQUIRE_BROWSER` | Las [pruebas](../desarrollo/index.md): dónde están Node y el navegador, y fallar en vez de saltarlas si faltan |
+| `STORAGEWEB_TEST_DATABASE`, `STORAGEWEB_TEST_POSTGRESQL`, `STORAGEWEB_TEST_MYSQL`, `STORAGEWEB_TEST_MARIADB` | Las [pruebas con otro motor de base de datos](../desarrollo/index.md#con-otro-motor-de-base-de-datos): la dirección de un servidor de pruebas |
 
 Una variable `STORAGEWEB_…` que no existe no hace nada: `config-check` y el registro lo avisan al arrancar.

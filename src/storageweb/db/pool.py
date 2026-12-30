@@ -9,6 +9,7 @@ import os
 import sqlite3
 import threading
 
+from ..databases import SQLITE, engine_of
 from .connection import StorageConnection, connect, is_free
 
 
@@ -23,6 +24,8 @@ class Pool:
 
     def _place(self) -> tuple:
         """De qué archivo son las de ahora: si lo cambian por otro, las de antes seguirían leyendo el viejo."""
+        if engine_of(self.path) != SQLITE:
+            return self._round, self.path
         stat = os.stat(self.path)
         return self._round, stat.st_dev, stat.st_ino
 
@@ -34,7 +37,9 @@ class Pool:
                 conn = self._idle.pop() if self._idle else None
             if conn is None:
                 break
-            if type(conn) is factory and conn.came_from == self._place():
+            usable = type(conn) is factory if conn.engine == SQLITE else conn.is_alive()
+            if usable and conn.came_from == self._place():
+                conn.note = factory.note
                 return conn
             conn.close()
         conn = connect(self.path, factory, any_thread=True)      # cada petición, en su hilo
@@ -45,7 +50,7 @@ class Pool:
         """Ya no se usa: se queda para otra petición o se cierra."""
         try:
             conn.rollback()
-            keep = all(is_free(each) for each in conn.opened())
+            keep = all(is_free(each) for each in conn.opened() if each.engine == SQLITE)
         except sqlite3.Error:
             keep = False
         with self._lock:

@@ -23,6 +23,7 @@ from .common import (MASKED_TABLES, MAX_SQL, PACKAGE, PROFILE_ROWS, REPEATED, SL
 from .template_marks import keep
 
 
+CONNECTIONS = ("db/connection.py", "db/postgresql.py")
 _MASKED_SQL = re.compile(r"\b(" + "|".join(MASKED_TABLES) + r")\b", re.I)
 
 
@@ -45,7 +46,7 @@ def _where(depth: int = 3) -> list[dict]:
     while frame is not None and len(out) < depth:
         path, rel = _relative(frame.f_code.co_filename)
         # sin este módulo, la conexión ni los envoltorios de los decoradores (login_required…): no dicen nada
-        if rel and not rel.startswith("web/devtools/") and rel != "db/connection.py" and frame.f_code.co_name != "wrapper":
+        if rel and not rel.startswith("web/devtools/") and rel not in CONNECTIONS and frame.f_code.co_name != "wrapper":
             out.append({"place": f"{rel}:{frame.f_lineno}", "fn": frame.f_code.co_name, "file": str(path),
                         "line": frame.f_lineno})
         frame = frame.f_back
@@ -94,6 +95,11 @@ class TimedConnection(_Timed, StorageConnection):
     """La conexión de las peticiones en desarrollo (``context.get_db``)."""
 
     finder_class = _TimedFinder
+
+    @staticmethod
+    def note(sql, parameters, started):
+        """Lo mismo, de la conexión con un servidor."""
+        _note_sql(sql, parameters, started)
 
 
 def _sql_params(sql: str, parameters) -> str:

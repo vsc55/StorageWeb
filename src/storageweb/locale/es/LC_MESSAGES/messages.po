@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-30 11:54+0100\n"
+"POT-Creation-Date: 2026-12-30 13:50+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: es\n"
@@ -2278,6 +2278,10 @@ msgstr "LDAP / AD"
 #: storageweb/core/diagnostics.py
 msgid "Entra ID with MSAL"
 msgstr "Entra ID con MSAL"
+
+#: storageweb/core/diagnostics.py
+msgid "Database in PostgreSQL"
+msgstr "Base de datos en PostgreSQL"
 
 #: storageweb/core/diagnostics.py
 #, python-format
@@ -6283,6 +6287,7 @@ msgstr "FTP no la da en el listado: StorageWeb la calcula descargando el archivo
 
 #: storageweb/core/backends/ftp.py storageweb/core/backends/sftp.py storageweb/core/backends/smb.py
 #: storageweb/core/backends/webdav.py storageweb/providers/ldap/method.py
+#: storageweb/web/templates/admin/settings/about/_database.html
 #: storageweb/web/templates/admin/settings/about/_server.html
 #: storageweb/web/templates/admin/settings/auth/ldap_add.html storageweb/web/views/settings/audit.py
 msgid "Server"
@@ -12295,6 +12300,15 @@ msgstr ""
 "restaura una copia de seguridad hecha con esta."
 
 #: storageweb/settings/runtime.py
+msgid "The library to connect to PostgreSQL is missing: install storageweb[postgresql]."
+msgstr "Falta la biblioteca para conectar con PostgreSQL: instala storageweb[postgresql]."
+
+#: storageweb/settings/runtime.py
+#, python-format
+msgid "The database %(path)s cannot be used: %(error)s"
+msgstr "No se puede usar la base de datos %(path)s: %(error)s"
+
+#: storageweb/settings/runtime.py
 #, python-format
 msgid ""
 "The database %(path)s is locked and cannot be used. If it is on a network disk, move it to a disk"
@@ -13485,6 +13499,15 @@ msgstr "server.id tiene que tener entre 8 y 64 letras, números, «.», «_» o 
 #, python-format
 msgid "durability must be one of: %(options)s"
 msgstr "durability debe ser uno de: %(options)s"
+
+#: storageweb/settings/loader/check_startup.py
+#, python-format
+msgid "database must be the path of a file or an address like %(example)s"
+msgstr "database tiene que ser la ruta de un archivo o una dirección como %(example)s"
+
+#: storageweb/settings/loader/check_startup.py
+msgid "database must not carry the password: put it in database_password"
+msgstr "database no puede llevar la contraseña: ponla en database_password"
 
 #: storageweb/settings/loader/check_storage.py
 #, python-format
@@ -33783,6 +33806,11 @@ msgstr "base de datos %(size)s"
 
 #: storageweb/web/templates/admin/settings/maintenance/_database.html
 #, python-format
+msgid "on the server %(size)s"
+msgstr "en el servidor, %(size)s"
+
+#: storageweb/web/templates/admin/settings/maintenance/_database.html
+#, python-format
 msgid "the file %(size)s"
 msgstr "el archivo %(size)s"
 
@@ -33827,6 +33855,10 @@ msgstr "Sin comprobar"
 #, python-format
 msgid "checked %(time)s ago"
 msgstr "comprobada hace %(time)s"
+
+#: storageweb/web/templates/admin/settings/maintenance/_database.html
+msgid "Check it below: only the search index; the rest is up to the server"
+msgstr "Compruébala abajo: solo el índice de Buscar; lo demás es cosa del servidor"
 
 #: storageweb/web/templates/admin/settings/maintenance/_database.html
 msgid "Check it below: it reads the whole file"
@@ -33882,6 +33914,15 @@ msgstr "filas de cada parte"
 #: storageweb/web/templates/admin/settings/maintenance/_database.html
 msgid "This SQLite does not say what each table takes (it is built without dbstat): the lines count rows."
 msgstr "Este SQLite no dice lo que ocupa cada tabla (está compilado sin dbstat): las rayas cuentan filas."
+
+#: storageweb/web/templates/admin/settings/maintenance/_database.html
+#, python-format
+msgid ""
+"The server recovers its own space: this only rewrites the search index, without its free space "
+"(about %(size)s now)."
+msgstr ""
+"El servidor recupera él solo su espacio: esto solo reescribe el índice de Buscar, sin su espacio "
+"libre (ahora, unos %(size)s)."
 
 #: storageweb/web/templates/admin/settings/maintenance/_database.html
 #, python-format

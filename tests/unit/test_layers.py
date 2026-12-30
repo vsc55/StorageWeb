@@ -80,8 +80,8 @@ def test_flask_stays_in_web():
 # Los únicos que conocen el servidor web (ADR 0025): lo demás no se ata a él
 WAITRESS_FILES = {"cli/server.py", "cli/service_host.py", "web/body_check.py", "web/transfers.py"}
 # Los únicos que nombran sqlite3 (ADR 0026): los demás, también los repositorios, usan los nombres de db/types.py
-SQLITE_FILES = {"db/connection.py", "db/copies.py", "db/pool.py", "db/readonly.py", "db/schema.py", "db/shared.py",
-                "db/types.py"}
+SQLITE_FILES = {"db/connection.py", "db/copies.py", "db/pool.py", "db/postgresql.py", "db/readonly.py", "db/schema.py",
+                "db/shared.py", "db/types.py"}
 
 
 def test_the_web_server_is_named_in_its_own_files():

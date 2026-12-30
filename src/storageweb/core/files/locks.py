@@ -116,7 +116,7 @@ def acquire(conn: Connection, user, root: dict, rel: str, *, shared: bool, whole
     key = backend.place_key(rel)
     repo.delete_expired(conn)
     with backend.claim(rel):                 # quien lo está guardando ahora acaba antes
-        with write_lock(conn):
+        with write_lock(conn, "file_locks"):
             clash = [lock for lock in repo.affecting(conn, key, above(key), member=False, with_inside=whole)
                      if not (shared and lock["shared"])]
             if clash:

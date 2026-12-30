@@ -10,7 +10,7 @@ import logging
 from ...clock import parse_iso
 from ... import __version__, metrics
 from ...db.types import Connection
-from ...db.connection import db_size
+from ...db.connection import size_of
 from .. import (advisories, alerts, backends, backups, blocking, integrity, maintenance, notifications, people, quota,
                 sessions, storage, tokens)
 from .. import trash
@@ -101,8 +101,8 @@ def snapshot(conn: Connection, cfg: dict, boot: dict) -> list[metrics.Family]:
         out.append(F("storageweb_backup_last_success_timestamp_seconds", "gauge", "When the newest backup was made.",
                      [({}, newest)]))
     out += _offsite(cfg, state)
-    size = db_size(boot["database"])
-    out.append(F("storageweb_database_size_bytes", "gauge", "Size of the SQLite database (with its WAL).",
+    size = size_of(conn)
+    out.append(F("storageweb_database_size_bytes", "gauge", "Size of the database, with the search index.",
                  [({}, size)]))
 
     try:

@@ -1,5 +1,5 @@
-"""La base de datos, solo para leer (``mode=ro``, ``query_only``, sin más ATTACH, como mucho unos segundos): el plan de
-una consulta (``/_dev/explain``) y la consola (``/_dev/sql``).
+"""La base de datos, solo para leer y como mucho unos segundos (``db/readonly.py``): el plan de una consulta
+(``/_dev/explain``) y la consola (``/_dev/sql``).
 """
 from __future__ import annotations
 
@@ -13,8 +13,8 @@ from ...db.types import Connection, DatabaseError
 from .common import CONSOLE_ROWS, CONSOLE_SECONDS, bp
 
 
-def _readonly() -> Connection:
-    return open_readonly(current_app.config["SW"]["database"], CONSOLE_SECONDS)
+def _readonly(sql: str = "") -> Connection:
+    return open_readonly(current_app.config["SW"]["database"], CONSOLE_SECONDS, sql)
 
 
 @bp.post("/_dev/explain")
@@ -24,7 +24,7 @@ def explain():
     if not sql:
         return jsonify(error="falta la consulta"), 400
     try:
-        with closing(_readonly()) as conn:
+        with closing(_readonly(sql)) as conn:
             steps = plan(conn, sql)
     except DatabaseError as exc:
         return jsonify(error=str(exc))
@@ -36,7 +36,7 @@ def _cell(value):
         return f"<{len(value)} bytes>"
     if isinstance(value, str) and len(value) > 300:
         return value[:300] + "…"
-    return value
+    return value if isinstance(value, (str, int, float, type(None))) else str(value)
 
 
 @bp.post("/_dev/sql")
@@ -47,7 +47,7 @@ def console():
         return jsonify(error="escribe una consulta"), 400
     started = time.perf_counter()
     try:
-        with closing(_readonly()) as conn:
+        with closing(_readonly(sql)) as conn:
             cur = conn.execute(sql)
             rows = cur.fetchmany(CONSOLE_ROWS + 1)
             columns = [d[0] for d in cur.description or ()]

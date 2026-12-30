@@ -29,7 +29,7 @@ def block(conn: Connection, user, actor, *, minutes: int = 0, note: str = "") ->
         raise AccountError(_("You cannot block your own account."))
     if not user["enabled"] and not is_blocked(user):
         raise AccountError(_("%(name)s is already disabled.", name=user["username"]))
-    with write_lock(conn):
+    with write_lock(conn, "accounts"):
         if actor is not None:
             _guard_last_admin(conn, user, user["role"], False)
         people.update(conn, user["id"], enabled=False, disabled_reason=people.BLOCKED,

@@ -44,12 +44,13 @@ def fill(rule: str, ctx: dict) -> str:
 
 
 def db_fingerprint(app) -> dict:
+    from storageweb.db.connection import table_names
     from storageweb.web.context import get_db
     out = {}
     with app.app_context():
         conn = get_db()
-        for (name,) in conn.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall():
-            if name in SKIP_TABLES or name.startswith("sqlite_"):
+        for name in table_names(conn):
+            if name in SKIP_TABLES:
                 continue
             rows = conn.execute(f"SELECT * FROM {name}").fetchall()
             out[name] = hashlib.sha256(repr([tuple(r) for r in rows]).encode()).hexdigest()

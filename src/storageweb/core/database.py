@@ -13,9 +13,10 @@ from .audit.details import detail_of, detail_pairs, number_of
 from ..clock import iso_ago, local_today, now_iso
 from ..db.types import Connection
 from ..db.sql import ALL
-from ..db.connection import (count_before, count_by_month, db_file, db_size, file_size, finder_path, integrity_problems,
-                             journal_mode, page_stats, row_counts, schema_version, sqlite_version, table_ages,
-                             table_bytes, vacuum as compact)
+from ..databases import SQLITE
+from ..db.connection import (count_before, count_by_month, db_file, engine_name, file_size, finder_path,
+                             integrity_problems, journal_mode, page_stats, row_counts, schema_version, size_of,
+                             table_ages, table_bytes, vacuum as compact)
 from ..i18n import N_, _, _l, format_date, format_size, ngettext
 
 SIZE_KEY = "db_size_history"         # estado del mantenimiento: [{date, size}], un tamaño por día
@@ -52,7 +53,7 @@ def _bytes(conn: Connection, key: str) -> dict[str, int] | None:
 def table_sizes(conn: Connection) -> dict[str, int] | None:
     """Lo que ocupa cada tabla con sus índices (dbstat, recordado :data:`TABLE_BYTES_CACHE_SECONDS`), o None si este
     SQLite no lo sabe."""
-    return _bytes(conn, db_file(conn) or "")
+    return _bytes(conn, conn.db_path)
 
 
 def _of_part(table: str, tables: tuple[str, ...]) -> bool:
@@ -85,13 +86,13 @@ def _hint(key: str, counts: dict[str, int], oldest: str | None, keep: int) -> st
                        ngettext("%(num)s token", "%(num)s tokens", counts["api_tokens"])))
 
 
-def parts(conn: Connection, oldest: str | None, keep: int = maintenance.RUNS_KEPT, path: str = "") -> dict:
+def parts(conn: Connection, oldest: str | None, keep: int = maintenance.RUNS_KEPT) -> dict:
     """Lo que guarda cada parte: su texto (``hint``: las filas) y su barra (``percent`` frente a la mayor), por lo que ocupa si este
     SQLite lo sabe (``measured_in`` = ``bytes``, con ``size``) o, si no, por filas (``measured_in`` = ``rows``)."""
     # finder_text no se cuenta: es FTS5 y contarla recorre todo el índice (150 ms con unos miles de archivos)
     plain = sorted({t for _k, _l2, tables, _p in PARTS for t in tables if not t.endswith("*")})
     counts = row_counts(conn, plain)
-    sizes = _bytes(conn, path or db_file(conn))
+    sizes = table_sizes(conn)
     out = []
     for key, label, tables, page in PARTS:
         if sizes is not None:
@@ -234,7 +235,7 @@ def month_growth(conn: Connection, path: str, today: date) -> dict | None:
 def note_size(conn: Connection, cfg: dict) -> int:
     """Anota lo que ocupa hoy la base de datos (la tarea *Espacio del almacenamiento*, una vez al día): uno por día,
     los últimos :data:`SIZE_DAYS`."""
-    size = db_size(db_file(conn)) if db_file(conn) else 0
+    size = size_of(conn)
     today = local_today(cfg).isoformat()
     days = int((cfg.get("maintenance") or {}).get("db_size_keep_days", SIZE_DAYS))
 
@@ -247,8 +248,7 @@ def note_size(conn: Connection, cfg: dict) -> int:
 
 def size(conn: Connection) -> int:
     """Lo que ocupa ahora la base de datos en el disco, con su WAL (la banda de *Mantenimiento*)."""
-    path = db_file(conn)
-    return db_size(path) if path else 0
+    return size_of(conn)
 
 
 def check_integrity(conn: Connection, by: str) -> dict:
@@ -300,18 +300,18 @@ def _vacuum_task(conn: Connection, cfg: dict, run) -> None:
 
 def vacuum(conn: Connection) -> tuple[int, int]:
     """Compacta la base de datos. Devuelve (tamaño antes, tamaño después)."""
-    path = db_file(conn)
-    before = db_size(path)
+    before = size_of(conn)
     compact(conn)
-    _BYTES.pop(path, None)
-    return before, db_size(path)
+    _BYTES.pop(conn.db_path, None)
+    return before, size_of(conn)
 
 
 def overview(conn: Connection, cfg: dict, last_vacuum: dict | None, oldest: str | None,
              maint_state: dict | None = None, known: dict[str, int] | None = None) -> dict:
     """La ficha de la pestaña: lo que ocupa (el fichero, su WAL y el índice de Buscar), las páginas libres (lo que se
     recuperaría y si compensa), la última comprobación de integridad, el esquema y su modo, lo que guarda cada parte y cómo ha crecido;
-    ``last_vacuum`` = la última compactación (de la auditoría: cuándo, quién, antes y después)."""
+    ``last_vacuum`` = la última compactación (de la auditoría: cuándo, quién, antes y después). ``on_server``: la base
+    está en un servidor, y los archivos, las páginas y la integridad son solo los del índice."""
     path = db_file(conn)
     wal = Path(f"{path}-wal")
     wal_size = wal.stat().st_size if path and wal.exists() else 0
@@ -319,14 +319,14 @@ def overview(conn: Connection, cfg: dict, last_vacuum: dict | None, oldest: str 
     free = pages["free"] * pages["page_size"]
     percent = round(pages["free"] * 100 / pages["pages"], 1) if pages["pages"] else 0
     maint_state = maintenance.state(conn) if maint_state is None else maint_state
-    return {"size": db_size(path) if path else 0, "file": path, "wal_size": wal_size,
-            "file_size": (file_size(path) - wal_size) if path else 0,
-            "finder_size": file_size(finder_path(path)) if path else 0,
+    size, finder_size = size_of(conn), file_size(finder_path(conn.db_path))
+    return {"size": size, "on_server": conn.engine != SQLITE, "wal_size": wal_size,
+            "file_size": size - finder_size - wal_size, "finder_size": finder_size,
             "pages": pages, "free": free, "free_percent": percent, "worth": percent >= VACUUM_WORTH,
             "integrity": maint_state.get(INTEGRITY_KEY), "schema_version": schema_version(conn),
-            "journal": journal_mode(conn), "sqlite": sqlite_version(),
-            "parts": parts(conn, oldest, maintenance.max_history_runs(cfg), path),
-            "growth": growth(maint_state, local_today(cfg), db_size(path) if path else None, known),
+            "journal": journal_mode(conn), "engine": engine_name(conn),
+            "parts": parts(conn, oldest, maintenance.max_history_runs(cfg)),
+            "growth": growth(maint_state, local_today(cfg), size, known),
             "last_vacuum": last_vacuum}
 
 

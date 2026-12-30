@@ -16,6 +16,11 @@ Hay 508 sentencias SQL en 27 archivos, todas dentro de `db/`. Fuera se nombra `s
 - **Las migraciones, las nuestras ([0007](0007-migraciones.md)).** Cada una se escribe una vez, para SQLite, y `db/schema.py` la pasa a los demás: los tipos, las claves y la fecha de ahora. Lo que no se puede traducir (los disparadores) va en un archivo por motor. Una orden que no se entiende hace fallar las pruebas.
 - **Las pruebas pasan en todos los motores.** Un error en el SQL de uno solo se ve al ejecutarlo.
 - **Los controladores son extras opcionales:** quien usa SQLite no instala ninguno.
+- **La base se elige con `database`:** la ruta de un archivo o la dirección de un servidor. La contraseña va aparte (`database_password`) para poder enseñar la dirección.
+- **A otro equipo, con TLS y comprobando el certificado,** si no se dice otra cosa en la dirección. Van por ahí las cuentas y las sesiones.
+- **La conexión de cada motor se usa como la de SQLite:** las mismas filas, los mismos errores y una transacción que empieza con la primera escritura. Así los repositorios y quien los llama no cambian.
+- **Donde SQLite bloquea toda la base, los demás piden un bloqueo con nombre** (`write_lock(conn, "accounts")`): solo espera quien pide el mismo.
+- **Las copias de seguridad llevan siempre un archivo de SQLite,** también las de un servidor. Una hecha con un motor se restaura en otro, y no hace falta instalar los programas de cada uno (`pg_dump`).
 - **El índice de *Buscar* se queda en SQLite,** en su propio archivo, con cualquier motor. Se puede rehacer.
 - **Nada fuera de `db/` depende de SQLite:** ni `sqlite3`, ni `PRAGMA`, ni su manera de bloquear. Usan los nombres de `db/types.py`, y una prueba lo vigila.
 
@@ -33,6 +38,7 @@ Hay 508 sentencias SQL en 27 archivos, todas dentro de `db/`. Fuera se nombra `s
 - Las pruebas tienen que pasar contra servidores de verdad de cada motor, en el CI.
 - MySQL y MariaDB van al final porque cuestan más: sin índices parciales, con un tope al indexar rutas largas, sin distinguir mayúsculas de serie y sin deshacer un cambio de esquema a medias.
 - La traducción del esquema, unas 250 líneas, la mantenemos nosotros.
+- En PostgreSQL, un error a mitad de una transacción la deja inservible: quien lo captura y sigue tiene que deshacerla antes. Si no lo hace, confirmar falla en vez de perder los datos sin decirlo.
 - Una columna que no distingue mayúsculas (el nombre de una cuenta) usa en PostgreSQL la extensión `citext`, que viene con él pero hay que activar en cada base.
 - MySQL, con su registro binario activo (lo está de serie), no deja crear disparadores a una cuenta normal si no se permite (`log_bin_trust_function_creators`).
 - Hay que pasar los datos de un motor a otro con una orden que los compruebe.

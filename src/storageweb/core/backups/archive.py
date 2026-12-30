@@ -39,6 +39,7 @@ from datetime import datetime
 from pathlib import Path
 
 from ... import __version__, versions
+from ...databases import SQLITE, engine_of, file_beside
 from ...db import available_migrations, connect, init_db, schema_version
 from ...db import copies
 from ...db.connection import finder_path
@@ -119,7 +120,7 @@ def create(cfg: dict, output_dir: Path, label: str = "", progress=None) -> Path:
     clase es (:func:`class_of`). ``progress(texto)``, si se da, se llama al empezar cada paso (la tarea lo enseña en su
     modal: ``Run.plan`` de la copia automática)."""
     say = progress or (lambda _text: None)
-    if not Path(cfg["database"]).exists():
+    if engine_of(cfg["database"]) == SQLITE and not Path(cfg["database"]).exists():
         raise BackupError(_("The database %(path)s does not exist", path=cfg["database"]))
     output_dir.mkdir(parents=True, exist_ok=True)
     stamp = file_stamp()
@@ -358,7 +359,7 @@ def read_manifest(archive: Path) -> dict:
     return manifest
 
 
-def _rekey(db_path: Path, tar: tarfile.TarFile, data_dir: str) -> None:
+def _rekey(database: str, tar: tarfile.TarFile, data_dir: str) -> None:
     """Los secretos de la base de datos restaurada estaban cifrados con la clave de la copia: se vuelven a cifrar
     con la de este servidor (si es la misma, no cambia nada; si este no tenía, se queda con la de la copia)."""
     backup_key = None
@@ -368,7 +369,7 @@ def _rekey(db_path: Path, tar: tarfile.TarFile, data_dir: str) -> None:
         if not os.environ.get(secretbox.ENV) and not secretbox.key_path(data_dir).exists():
             secretbox.write_key(data_dir, text)  # servidor nuevo: la clave de la copia
     current = secretbox.load_key(data_dir)
-    conn = connect(str(db_path))
+    conn = connect(database)
     try:
         secretbox.rekey(conn, backup_key, current)
     finally:
@@ -428,13 +429,13 @@ def _replace(source_path: Path, target_path: Path) -> None:
     os.replace(source_path, target_path)
 
 
-def _finish(db_path: Path, tar: tarfile.TarFile, cfg: dict, manifest: dict) -> dict:
+def _finish(database: str, tar: tarfile.TarFile, cfg: dict, manifest: dict) -> dict:
     """Lo común al final de restaurar: las migraciones pendientes, los secretos cifrados con la clave de este
     servidor, nada de lo de un solo uso (``core/one_time.py``) y la versión del esquema que queda
     (``restored_schema_version`` en el manifiesto, que se devuelve)."""
-    init_db(str(db_path))
-    _rekey(db_path, tar, cfg["data_dir"])
-    conn = connect(str(db_path))
+    init_db(database)
+    _rekey(database, tar, cfg["data_dir"])
+    conn = connect(database)
     try:
         one_time.void(conn)
         manifest["restored_schema_version"] = schema_version(conn)
@@ -457,42 +458,55 @@ def restore_online(cfg: dict, archive: Path) -> dict:
     la base de datos en uso (otras conexiones esperan; nunca ven un fichero a medias). Después aplica las
     migraciones pendientes. No toca ``config.json`` ni la ``secret_key``. El llamante pone el servicio en
     mantenimiento y hace antes una copia de lo actual (``core.backups.restore_backup``)."""
-    db_path = Path(cfg["database"])
+    database = cfg["database"]
     tar, manifest = _open(archive)
     with tar:
         _check_version(manifest)
-        with tempfile.TemporaryDirectory(dir=db_path.parent, prefix=".restore-") as tmp:
+        with tempfile.TemporaryDirectory(dir=Path(file_beside(database)).parent, prefix=".restore-") as tmp:
             source_path, finder_copy = Path(tmp) / DB_FILE, Path(tmp) / FINDER_FILE
             _extract_db(tar, source_path)
             with_finder = _extract_finder(tar, finder_copy)
-            copies.overwrite(source_path, db_path)
+            copies.overwrite(source_path, database)
             if with_finder:
-                copies.overwrite(finder_copy, Path(finder_path(str(db_path))))
-        return _finish(db_path, tar, cfg, manifest)
+                copies.overwrite(finder_copy, finder_path(database))
+        return _finish(database, tar, cfg, manifest)
 
 
 def restore(cfg: dict, archive: Path, *, force: bool = False, config_to: Path | None = None) -> dict:
     """Restaura la base de datos (y la secret_key) de una copia. El servicio debe estar parado.
 
     Si ya existe una base de datos se exige ``force`` y se guarda antes una copia
-    ``<bd>.before-restore-<fecha>``. Tras restaurar se aplican las migraciones pendientes.
+    ``<bd>.before-restore-<fecha>`` (la de un servidor, en la carpeta de datos). Tras restaurar se aplican las
+    migraciones pendientes.
     """
     tar, manifest = _open(archive)
     with tar:
         _check_version(manifest)
 
-        db_path = Path(cfg["database"])
-        finder = Path(finder_path(str(db_path)))
+        database = cfg["database"]
+        db_path, finder = Path(file_beside(database)), Path(finder_path(database))
         db_path.parent.mkdir(parents=True, exist_ok=True)
-        if db_path.exists():
-            if not force:
-                raise BackupError(_("%(path)s already exists; use --force to replace it", path=db_path))
-            stamp = file_stamp()
-            shutil.copy2(db_path, db_path.with_name(f"{db_path.name}.before-restore-{stamp}"))
+        before = db_path.with_name(f"{db_path.name}.before-restore-{file_stamp()}")
+        on_server = engine_of(database) != SQLITE
+        if on_server or db_path.exists():
+            used = not on_server or _is_used(database)
+            if used and not force:
+                raise BackupError(_("%(path)s already exists; use --force to replace it",
+                                    path=database if on_server else db_path))
+            if used and on_server:
+                copies.copy(database, before)
+            elif used:
+                shutil.copy2(db_path, before)
 
         tmp_db = db_path.with_name(f".{db_path.name}.restaurando")
         _extract_db(tar, tmp_db)
-        _replace(tmp_db, db_path)
+        if on_server:
+            init_db(database)
+            copies.overwrite(tmp_db, database)
+            for path in (tmp_db, Path(f"{tmp_db}-wal"), Path(f"{tmp_db}-shm")):
+                path.unlink(missing_ok=True)
+        else:
+            _replace(tmp_db, db_path)
         tmp_finder = finder.with_name(f".{finder.name}.restaurando")
         if _extract_finder(tar, tmp_finder):
             _replace(tmp_finder, finder)
@@ -510,4 +524,13 @@ def restore(cfg: dict, archive: Path, *, force: bool = False, config_to: Path | 
                 raise BackupError(_("The backup does not include config.json"))
             config_to.write_bytes(tar.extractfile("config.json").read())
 
-        return _finish(db_path, tar, cfg, manifest)
+        return _finish(database, tar, cfg, manifest)
+
+
+def _is_used(database: str) -> bool:
+    """Si en el servidor ya hay una base de datos de StorageWeb."""
+    conn = connect(database)
+    try:
+        return bool(schema_version(conn))
+    finally:
+        conn.close()

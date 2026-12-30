@@ -66,7 +66,7 @@ def _guard_admin_removal(conn: Connection, user, actor) -> None:
 
 def refresh_user(conn: Connection, user_id: int) -> None:
     """Recalcula ``users.effective_groups`` de una persona (:func:`refresh_users`)."""
-    with write_lock(conn):
+    with write_lock(conn, "accounts"):
         user = people.get_by_id(conn, user_id)
         if user is not None:
             refresh_users(conn, [user])
@@ -77,7 +77,7 @@ def refresh_users(conn: Connection, users) -> None:
     consultas son las mismas para una persona que para todas, solo se escribe la que cambia y todo se confirma a la vez,
     con lo que hubiera pendiente."""
     users = list(users)
-    with write_lock(conn):
+    with write_lock(conn, "accounts"):
         disabled = repo.disabled_refs(conn)
         mine: dict[int, set[str]] = {user["id"]: set() for user in users}
         for row in repo.memberships_of(conn, mine):
@@ -100,7 +100,7 @@ def sync_user(conn: Connection, user) -> None:
 def sync_users(conn: Connection, users) -> None:
     """Lo de :func:`sync_user` para varias personas a la vez: todo o nada."""
     users = list(users)
-    with write_lock(conn):
+    with write_lock(conn, "accounts"):
         for source in {user["source"] for user in users}.intersection(external_sources()):
             known = [(g["id"], g["external_id"]) for g in repo.list_all(conn, source=source) if g["external_id"]]
             for user in users:
@@ -136,7 +136,7 @@ def remove_member(conn: Connection, group, user, actor=None) -> None:
     proveedor: se cambia en él."""
     if group["builtin"]:
         if user["role"] == ADMIN:
-            with write_lock(conn):     # comprobar que queda otro administrador y quitárselo, sin nadie entre medias
+            with write_lock(conn, "accounts"):     # mirar que queda otro administrador y quitárselo, sin nadie en medio
                 _guard_admin_removal(conn, user, actor)
                 people.update(conn, user["id"], role=USER)
         return

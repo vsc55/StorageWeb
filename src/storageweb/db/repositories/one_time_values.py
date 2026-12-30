@@ -13,7 +13,7 @@ def put(conn: Connection, *, kind: str, key_hash: str, user_id: int | None, valu
     """Guarda uno en lugar del que hubiera con esa clave, que devuelve. Quita los caducados y, si pasan de ``most`` (o
     de ``each`` los de ``user_id``), los más antiguos de su clase."""
     stamp, values = touched_sql()
-    with erasing(conn), write_lock(conn):
+    with erasing(conn), write_lock(conn, "one_time_values"):
         before = get(conn, kind, key_hash)
         conn.execute("DELETE FROM one_time_values WHERE expires_at <= ?", (now,))
         conn.execute(f"""INSERT INTO one_time_values (kind, key_hash, user_id, value_enc, expires_at)
@@ -38,7 +38,7 @@ def _keep_last(conn: Connection, which: str, args: tuple, most: int) -> None:
 
 def mark(conn: Connection, kind: str, key_hash: str, expires_at: str, now: str) -> bool:
     """Apunta que se ha usado. ``False`` si ya lo estaba: de varios a la vez, solo uno recibe ``True``."""
-    with erasing(conn), write_lock(conn):
+    with erasing(conn), write_lock(conn, "one_time_values"):
         conn.execute("DELETE FROM one_time_values WHERE expires_at <= ? AND NOT (kind = ? AND key_hash = ?)",
                      (now, kind, key_hash))
         first = conn.execute("""INSERT INTO one_time_values (kind, key_hash, expires_at) VALUES (?, ?, ?)
@@ -53,7 +53,7 @@ def get(conn: Connection, kind: str, key_hash: str):
 
 def take(conn: Connection, kind: str, key_hash: str):
     """La saca: la fila, que ya no está, o ``None``. De varios a la vez, solo uno se la lleva."""
-    with erasing(conn), write_lock(conn):
+    with erasing(conn), write_lock(conn, "one_time_values"):
         row = get(conn, kind, key_hash)
         if row is not None:
             conn.execute("DELETE FROM one_time_values WHERE id = ?", (row["id"],))

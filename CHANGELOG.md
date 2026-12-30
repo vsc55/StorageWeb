@@ -20,6 +20,8 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 
 - **Varios procesos, para atender a más gente a la vez** ([`server.processes`](https://vsc55.github.io/StorageWeb/instalacion/configuracion/#varios-procesos)). Con cuatro, en un equipo con procesadores libres, se abren el triple de carpetas por segundo, y la unidad de red y la API contestan el triple. Si uno se cae, los demás siguen y se arranca otro. De serie sigue siendo uno.
 
+- **La base de datos puede estar en un servidor PostgreSQL** (16 o posterior), en lugar de en un archivo de SQLite, que sigue siendo lo de serie y lo recomendado casi siempre. Las copias de seguridad son iguales con los dos, y sirven para pasar de uno a otro. [Cómo se pone](https://vsc55.github.io/StorageWeb/instalacion/postgresql/).
+
 - **Aviso si la base de datos está en un disco de red** (NFS, SMB…), donde [se puede estropear](https://vsc55.github.io/StorageWeb/referencia/rutas/#la-base-de-datos-en-un-disco-del-servidor). Sale en el Resumen y en *Sistema → Información*.
 
 - **Un tope para las descargas que sí ocupan el servidor**: los ZIP y los archivos de una ubicación remota ([`server.slow_threads`](https://vsc55.github.io/StorageWeb/referencia/configuracion/), la mitad de los hilos). Con todas en marcha la web sigue contestando, y a quien no le queda sitio se le dice que lo intente enseguida. Una persona sola no las ocupa todas, y un enlace con un máximo de descargas no gasta ninguna.

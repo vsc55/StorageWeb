@@ -8,6 +8,7 @@ import pytest
 from storageweb import create_app
 from storageweb.core import backups
 from storageweb.core.backups import archive
+from storageweb.db.connection import table_names
 from storageweb.settings import load_config, secretbox
 from storageweb.web.context import boot_config, get_db, settings
 from tests.helpers import L, cli_env, get_csrf, run_cli, signed_in, store_settings, stored_settings
@@ -163,7 +164,7 @@ def test_a_new_key_reaches_every_secret(app, logged, home):
         link = links.get_by_token(conn, url.rsplit("/s/", 1)[1])
         assert links.token_of(link, new) == url.rsplit("/s/", 1)[1] and links.token_of(link, old) == ""
         found = 0
-        for (table,) in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'").fetchall():
+        for table in table_names(conn):
             for row in conn.execute(f'SELECT * FROM "{table}"').fetchall():
                 for sealed in re.findall(r"enc:v1:[A-Za-z0-9+/=_-]+", " ".join(str(v) for v in tuple(row))):
                     assert secretbox.decrypt(new, sealed), table

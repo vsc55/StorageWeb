@@ -22,6 +22,7 @@ from multiprocessing import connection as waiting
 from pathlib import Path
 
 from ..core import processes
+from ..databases import file_beside
 from ..db import shared
 from ..settings import ConfigError, load_config
 from . import server as web_server
@@ -74,7 +75,7 @@ class Supervisor:
         configuración no vale."""
         cfg = load_config(self.config_path)
         self.stop_seconds = cfg["server"]["stop_seconds"]
-        Path(cfg["database"]).parent.mkdir(parents=True, exist_ok=True)
+        Path(file_beside(cfg["database"])).parent.mkdir(parents=True, exist_ok=True)
         shared.create(cfg["database"])
         processes.configure(self.count, "supervisor", cfg["database"])       # solo para quitar a los que mueren
         self._sockets = web_server.listen(cfg["server"], self.host, self.port)

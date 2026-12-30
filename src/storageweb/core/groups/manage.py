@@ -109,7 +109,7 @@ def set_enabled(conn: Connection, group, enabled: bool) -> bool:
         raise GroupError(_("This group comes with StorageWeb and cannot be changed."))
     if bool(group["enabled"]) == bool(enabled):
         return False
-    with write_lock(conn):       # las dos cosas o ninguna: un corte entre medias dejaría a la gente con lo que daba
+    with write_lock(conn, "accounts"):       # las dos cosas o ninguna: si no, la gente se quedaría con lo que daba
         repo.set_enabled(conn, group["id"], enabled)
         # Todas las cuentas, no solo sus miembros: quien lo trae del proveedor puede no tener la pertenencia guardada
         refresh_users(conn, people.list_all(conn))

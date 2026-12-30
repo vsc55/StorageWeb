@@ -15,7 +15,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 
 from ...clock import iso_ago
-from ...db.connection import connect, db_file, write_lock
+from ...db.connection import connect, write_lock
 from ...db.types import Connection
 from ...db.repositories import pending_operations as repo
 from .. import audit, backends, favorites, links, people, quota, storage
@@ -84,14 +84,14 @@ def deleting(conn: Connection, user, root: dict, rel: str, *, aside: bool = Fals
 @contextmanager
 def _noted(conn: Connection, action: str, user, root: dict, rel: str, dst_root: dict | None = None,
            new_rel: str | None = None, spots: Spots | None = None, *, check: Callable[[], None]) -> Iterator[None]:
-    with write_lock(conn):              # entre mirar que nadie lo tiene y apuntarlo, nadie lo bloquea
+    with write_lock(conn, "file_locks"):              # entre mirar que nadie lo tiene y apuntarlo, nadie lo bloquea
         check()
         row = repo.add(conn, action=action, user_id=user["id"], root_key=root["key"], rel=rel,
                        new_root_key=dst_root["key"] if dst_root else None, new_rel=new_rel,
                        incoming_rel=(spots.incoming or None) if spots else None, aside_rel=spots.aside if spots else None,
                        place_key=root["backend"].place_key(rel),
                        new_place_key=dst_root["backend"].place_key(new_rel) if dst_root else None)
-    _start(row["id"], str(db_file(conn)))
+    _start(row["id"], conn.db_path)
     try:
         yield
     except Exception as exc:            # puede haberse hecho del todo, en parte o nada: se mira
@@ -228,7 +228,7 @@ def finish_pending(conn: Connection, cfg: dict) -> int:
     done = 0
     for row in repo.abandoned(conn, iso_ago(minutes=ABANDONED_MINUTES)):
         with _lock:
-            if _running.get(row["id"]) == str(db_file(conn)):
+            if _running.get(row["id"]) == conn.db_path:
                 continue
         user = people.get_by_id(conn, row["user_id"]) if row["user_id"] else None
         root = _root(cfg, user, row["root_key"])

@@ -7,7 +7,7 @@ from __future__ import annotations
 import json
 import re
 
-from ...db.types import Row
+from ...db.types import ROWS
 from .common import JSON_DEPTH, JSON_ITEMS, KEY_OWNERS, SECRET_KEYS, SECRET_WORDS
 
 
@@ -15,7 +15,7 @@ def _plain(value) -> str:
     """Un valor para leerlo: los textos traducibles (``_l``) y lo que sabe escribirse, como texto; lo demás, su repr."""
     if type(value).__str__ is not object.__str__:
         return str(value)
-    if isinstance(value, Row):
+    if isinstance(value, ROWS):
         return json.dumps(dict(value), ensure_ascii=False, default=str)
     return repr(value)
 
@@ -40,7 +40,7 @@ def _jsonable(value, depth: int = 0):
     """Lo que se puede enseñar como JSON: los diccionarios y las listas (hasta :data:`JSON_DEPTH` niveles y
     :data:`JSON_ITEMS` elementos), las filas de SQLite como diccionarios, los textos traducibles como texto y lo
     demás como su texto o su repr."""
-    if isinstance(value, Row):
+    if isinstance(value, ROWS):
         value = dict(value)
     if isinstance(value, (bool, int, float)) or value is None:
         return value

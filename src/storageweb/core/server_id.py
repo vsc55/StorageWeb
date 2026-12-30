@@ -29,7 +29,7 @@ def server_id(conn: Connection, cfg: dict) -> str:
     stored = state.get(conn, STATE_KEY) or {}
     if stored.get("id"):
         return stored["id"]
-    with write_lock(conn):              # dos primeras peticiones a la vez: el mismo para las dos
+    with write_lock(conn, "server_id"):              # dos primeras peticiones a la vez: el mismo para las dos
         stored = state.get(conn, STATE_KEY) or {}
         if not stored.get("id"):
             stored = {"id": secrets.token_hex(16)}

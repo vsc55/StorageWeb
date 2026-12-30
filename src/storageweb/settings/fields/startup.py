@@ -52,8 +52,15 @@ FIELDS: dict[str, Field] = {
         doc=("Clave para firmar las cookies de sesión, de al menos 32 caracteres. Vacía = se genera y guarda en "
              "`<data_dir>/secret_key`.")),
     "data_dir": Field(doc="Carpeta de datos del servicio (base de datos, `secret_key`, copias de seguridad)."),
-    "database": Field(doc="Ruta del archivo SQLite. Vacía = `<data_dir>/storageweb.db`. "
-                          "El índice de Buscar va a su lado, con `-finder` en el nombre."),
+    "database": Field(
+        doc=("Dónde está la base de datos. Vacía = SQLite, en `<data_dir>/storageweb.db`; o la ruta de otro archivo. "
+             "Para PostgreSQL 16 o posterior, su dirección: `postgresql://usuario@servidor:5432/base`. A otro equipo "
+             "se conecta con TLS y comprobando su certificado; se cambia con `?sslrootcert=/ruta/ca.pem` (una "
+             "autoridad propia) o `?sslmode=disable` (sin TLS). El índice de Buscar es siempre un archivo: va junto al "
+             "de SQLite, o en `data_dir`, con `-finder` en el nombre.")),
+    "database_password": Field(
+        doc=("Contraseña del servidor de base de datos. Va aparte de `database`, que se enseña en la web. Mejor en la "
+             "variable de entorno.")),
     "durability": Field(
         doc=("Qué se arriesga en un corte de luz. `full`: nada de lo confirmado; con cada archivo y cada cambio de la "
              "base de datos se espera a que esté en el disco. `normal`: no se espera; muchas escrituras pequeñas van "

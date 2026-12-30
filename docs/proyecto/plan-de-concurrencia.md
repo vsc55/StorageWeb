@@ -524,7 +524,7 @@ Según el [ADR 0026](../arquitectura/decisiones/0026-otros-motores-de-base-de-da
 | `[x]` | 6.3 La conexión, propia de StorageWeb: `core` y `web` dejan de nombrar `sqlite3` (casi siempre, solo la anotación) | L | Ningún módulo fuera de `db/` importa `sqlite3` |
 | `[x]` | 6.4 Pasar los repositorios a SQL que valga en todos, con una pieza por diferencia | L | Las mismas pruebas pasan antes y después con SQLite |
 | `[x]` | 6.5 El esquema en los demás motores, con nuestras migraciones traducidas | L | Una base de la 0.12.0 se actualiza sin perder nada, y en cada motor sale el mismo esquema |
-| `[ ]` | 6.6 PostgreSQL: su forma de cada pieza, ajustes, TLS, conexiones, copias, página *Base de datos* y CI con un servidor de verdad. También los bloqueos de filas donde hoy se bloquea la base entera | L | Toda la batería pasa con PostgreSQL |
+| `[~]` | 6.6 PostgreSQL: su forma de cada pieza, ajustes, TLS, conexiones, copias, página *Base de datos* y CI con un servidor de verdad. También los bloqueos de filas donde hoy se bloquea la base entera | L | Toda la batería pasa con PostgreSQL |
 | `[ ]` | 6.7 Pasar los datos de un motor a otro: comprobar, simular, copiar por lotes, verificar. El origen no se toca y el destino tiene que estar vacío | M | De ida y vuelta, los mismos datos |
 | `[ ]` | 6.8 MySQL y MariaDB | L | Lo mismo que 6.6 |
 
@@ -565,6 +565,15 @@ Según el [ADR 0026](../arquitectura/decisiones/0026-otros-motores-de-base-de-da
     - Estas pruebas necesitan un servidor. Se hacen a mano en la máquina de Debian; en el CI, con 6.6 y 6.8.
 
 **MySQL y MariaDB van los últimos** porque cuestan más: no tienen índices parciales, no indexan una ruta larga entera, comparan sin distinguir mayúsculas y un cambio de esquema a medias no se deshace.
+
+- **6.6, en marcha** (`databases.py`, `db/postgresql.py`, `db/transfer.py`): `database` admite `postgresql://…`, con la contraseña aparte ([cómo se usa](../instalacion/postgresql.md)).
+    - **Toda la batería pasa con PostgreSQL 17** (4.241 pruebas; se saltan las que son de un archivo de SQLite). Sacó tres fallos que solo pasaban con un servidor: la CLI sin la carpeta de datos, el arranque con varios procesos y la espera sin motivo entre dos StorageWeb de la misma base.
+    - **La conexión se usa como la de SQLite,** así que no ha cambiado ninguno de los sitios que abren una, y de los repositorios, solo quien pide un bloqueo.
+    - **Los bloqueos no son de filas, sino con nombre** (`pg_advisory_xact_lock`). Lo que se protege casi nunca es una fila: es «que quede un administrador» o «quién tiene este archivo», que a veces aún no tiene fila. Solo espera quien pide el mismo.
+    - **Las copias son siempre un archivo de SQLite,** y se restauran en cualquiera de los dos. Es casi toda la 6.7.
+    - **Los certificados:** la biblioteca de PostgreSQL trae su propio OpenSSL y no encuentra las autoridades del sistema en Windows, en Docker ni con pip. Se le da el archivo (`tls.authorities_file`). Comprobado en Windows con una autoridad que el sistema conoce y con una que no.
+    - **Buscar un texto en la auditoría** sigue sin índice: 140 ms con 60.000 filas.
+    - **Lo que falta:** ver pasar el trabajo nuevo del CI, con PostgreSQL 16 y 18.
 
 **Antes de 6.6, hecho:** las descargas y los ZIP devuelven la conexión a la base de datos mientras se envían (`web/downloads.py`). La retenían hasta el final, y unas pocas lentas habrían agotado las disponibles.
 
@@ -644,4 +653,5 @@ LOAD_TOKEN=… python tools/load.py --url https://files.example.com --user ana -
 | 30-12-2026 | Corregidas las medidas de Debian de la fase 5 | Las primeras se tomaron con otro programa gastando procesador en la máquina, y sin alternar |
 | 30-12-2026 | SQL propio con una pieza por diferencia, y no SQLAlchemy Core | Medido en la 6.2: el mismo resultado sin gastar más procesador ni escribir de nuevo los repositorios |
 | 30-12-2026 | La 6.5, con nuestras migraciones y sin Alembic | Obliga a instalar SQLAlchemy también a quien usa SQLite, que era la condición para no adoptarlo |
+| 30-12-2026 | En la 6.6, bloqueos con nombre en vez de bloqueos de filas | Lo que se protege casi nunca es una fila |
 | 30-12-2026 | Los bloqueos de filas pasan de la 6.4 a la 6.6, y las columnas que no distinguen mayúsculas, a la 6.5 | Con SQLite no se pueden probar los primeros, y las segundas son del esquema |

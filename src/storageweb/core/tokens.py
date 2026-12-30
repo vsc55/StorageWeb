@@ -110,7 +110,7 @@ def create(conn: Connection, user, *, label: str, scope: str, days: int, max_day
     """Crea un token y devuelve (token en claro, id). El token en claro no se vuelve a poder ver. Con política
     (``max_days``), no se puede crear sin caducidad ni más largo que el máximo; ``max_scope``: lo más que puede pedir
     uno que no es de administración; ``per_user``: cuántos vigentes puede tener cada persona (0 = sin límite)."""
-    with write_lock(conn):              # contar los que tiene y crearlo, de una vez: dos a la vez no pasan del máximo
+    with write_lock(conn, "tokens"):    # contar los que tiene y crearlo, de una vez: dos a la vez no pasan del máximo
         return _create(conn, user, label=label, scope=scope, days=days, max_days=max_days, max_scope=max_scope,
                        per_user=per_user)
 
@@ -137,7 +137,7 @@ def issue(conn: Connection, user, cfg: dict, *, label: str, scope: str, expires_
     """Como :func:`create`, con el día en que caduca ya decidido por un administrador (:func:`pick_expiry`): el de una
     cuenta de servicio o uno por recoger (``core/token_offers``). Nunca de administración. ``limited``: cuenta para el
     máximo de tokens por persona."""
-    with write_lock(conn):
+    with write_lock(conn, "tokens"):
         label = check_new(conn, user, cfg, label=label, scope=scope, limited=limited)
         return _store(conn, user, label, scope, expires_at, locked)
 

@@ -18,7 +18,7 @@ Cada valor sale de la capa con más prioridad que lo fije, campo a campo: **pred
 | `default_locale` | texto | `"es"` | Sí | `STORAGEWEB_DEFAULT_LOCALE` | Idioma predeterminado de la interfaz (`es`, de forma predeterminada, o `en`) cuando el usuario no ha elegido uno y el navegador no indica ninguno disponible. |
 | `secret_key` | texto | `""` | No | `STORAGEWEB_SECRET_KEY` | Clave para firmar las cookies de sesión, de al menos 32 caracteres. Vacía = se genera y guarda en `<data_dir>/secret_key`. |
 | `data_dir` | texto | `"data"` | No | `STORAGEWEB_DATA_DIR` | Carpeta de datos del servicio (base de datos, `secret_key`, copias de seguridad). |
-| `database` | texto | `""` | No | `STORAGEWEB_DATABASE` | Ruta del archivo SQLite. Vacía = `<data_dir>/storageweb.db`. El índice de Buscar va a su lado, con `-finder` en el nombre. |
+| `database` | texto | `""` | No | `STORAGEWEB_DATABASE` | Dónde está la base de datos. Vacía = SQLite, en `<data_dir>/storageweb.db`; o la ruta de otro archivo. Para PostgreSQL 16 o posterior, su dirección: `postgresql://usuario@servidor:5432/base`. A otro equipo se conecta con TLS y comprobando su certificado; se cambia con `?sslrootcert=/ruta/ca.pem` (una autoridad propia) o `?sslmode=disable` (sin TLS). El índice de Buscar es siempre un archivo: va junto al de SQLite, o en `data_dir`, con `-finder` en el nombre. |
 | `durability` | texto | `"full"` | No | `STORAGEWEB_DURABILITY` | Qué se arriesga en un corte de luz. `full`: nada de lo confirmado; con cada archivo y cada cambio de la base de datos se espera a que esté en el disco. `normal`: no se espera; muchas escrituras pequeñas van más deprisa, y un corte de luz puede perder o dejar vacío lo guardado en los últimos segundos aunque ya se dijera que estaba. Que se cierre StorageWeb no pierde nada en ninguno de los dos. Déjalo en `full` salvo en pruebas o con un equipo que no se quede sin corriente. |
 | `settings_profile` | texto | `"default"` | No | `STORAGEWEB_SETTINGS_PROFILE` | Perfil de ajustes web: nombre del juego de ajustes guardados en la base de datos que usa esta instancia (letras, números, `_` y `-`). Varias instancias pueden compartir base de datos con ajustes distintos. |
 
@@ -62,6 +62,12 @@ Cada valor sale de la capa con más prioridad que lo fije, campo a campo: **pred
 | `server.max_request_mb` | entero | `2048` | No | `STORAGEWEB_SERVER__MAX_REQUEST_MB`<br>`STORAGEWEB_MAX_REQUEST_MB` | Tamaño máximo de cada petición HTTP: cada parte de una subida y la subida clásica sin JavaScript. No limita el tamaño de los archivos (ver `uploads.max_file_size_mb`). |
 | `server.stop_seconds` | entero | `7` | No | `STORAGEWEB_SERVER__STOP_SECONDS` | Al parar o reiniciar el servicio, segundos que se espera a que acabe lo que está en marcha (0–80). Lo que no acaba se corta: una descarga o una subida larga se reanuda después, y lo que se estaba moviendo se termina al arrancar. Docker corta a los 10 segundos: para esperar más, sube también su `stop_grace_period`. |
 | `server.id` | texto | `""` | No | `STORAGEWEB_SERVER__ID` | Identificador de este servidor, el mismo aunque cambien su dirección o su puerto: la extensión de VS Code lo usa para saber si una dirección nueva es el mismo servidor (y seguir donde lo dejó) o es otro (y empezar de cero preguntando antes de tocar nada). Va en cada respuesta de la unidad de red (`X-StorageWeb-Server`). Vacío = se genera uno al azar la primera vez y se guarda en la base de datos (viaja con las copias de seguridad). Si se pone: de 8 a 64 letras, números, `.`, `_` o `-`; dos servidores distintos no pueden compartirlo. |
+
+## database_password
+
+| Clave | Tipo | Predeterminado | Web | Variable | Descripción |
+|---|---|---|---|---|---|
+| `database_password` | texto | `""` | No | `STORAGEWEB_DATABASE_PASSWORD` | Contraseña del servidor de base de datos. Va aparte de `database`, que se enseña en la web. Mejor en la variable de entorno. |
 
 ## Red (`network`)
 

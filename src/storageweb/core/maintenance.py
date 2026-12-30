@@ -53,7 +53,7 @@ def change_state(conn: Connection, key: str, change: Callable):
     """Cambia un valor de ``state:maintenance`` a partir del que hay (``change(valor o None)`` devuelve el nuevo), en un
     solo paso: dos que añaden algo a la vez, las dos cosas quedan. ``change`` solo calcula: mientras dura nadie más
     escribe en la base de datos. Si devuelve lo mismo, no se guarda nada."""
-    with write_lock(conn):
+    with write_lock(conn, "maintenance"):
         current = state(conn)
         value = change(copy.deepcopy(current.get(key)))
         if key not in current or value != current[key]:
@@ -515,7 +515,7 @@ def _finish(conn: Connection, run: Run, cfg: dict) -> None:
     """Cuándo se hizo y lo que encontró, de una vez (una sola escritura de ``state:maintenance``)."""
     from . import audit  # noqa: PLC0415 (audit declara sus tareas con este módulo)
     finished_at = now_iso()
-    with write_lock(conn):
+    with write_lock(conn, "maintenance"):
         current = state(conn)
         current[run.task] = finished_at
         if run.figures or run.notes or run.error:

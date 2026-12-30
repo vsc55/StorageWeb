@@ -14,9 +14,9 @@
     {% call plate_item(_("Engine")) %}<strong>{{ database.engine }}</strong>{% endcall %}
   </div>
   <dl class="kv section-gap">
-    <dt>{{ _("File") }}</dt><dd><code>{{ database.path }}</code>{% if database.network_disk %} <span class="badge badge-err">{{ _("on a network disk (%(kind)s)", kind=database.network_disk) }}</span>{% endif %}</dd>
+    <dt>{% if database.on_server %}{{ _("Server") }}{% else %}{{ _("File") }}{% endif %}</dt><dd><code>{{ database.path }}</code>{% if database.network_disk %} <span class="badge badge-err">{{ _("on a network disk (%(kind)s)", kind=database.network_disk) }}</span>{% endif %}</dd>
     <dt>{{ _("Search index") }}</dt><dd><code>{{ database.finder_path }}</code></dd>
-    <dt>{{ _("Journal") }}</dt><dd>{{ _("mode %(mode)s", mode=database.journal or unknown) }}{% if database.wal_size %} <small class="muted">({{ _("%(size)s in the WAL journal", size=database.wal_size|filesize) }})</small>{% endif %}</dd>
+    {% if not database.on_server %}<dt>{{ _("Journal") }}</dt><dd>{{ _("mode %(mode)s", mode=database.journal or unknown) }}{% if database.wal_size %} <small class="muted">({{ _("%(size)s in the WAL journal", size=database.wal_size|filesize) }})</small>{% endif %}</dd>{% endif %}
   </dl>
 </div>
 </fieldset>

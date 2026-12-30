@@ -7,6 +7,8 @@ import sqlite3
 from functools import lru_cache
 from pathlib import Path
 
+from tests import other_engine
+
 MIGRATIONS = Path(__file__).resolve().parents[1] / "src" / "storageweb" / "db" / "migrations"
 FINDER = MIGRATIONS / "finder"                    # las del índice de Buscar, que va en su archivo
 
@@ -26,7 +28,8 @@ def _queries(folder: Path) -> tuple[tuple[str, str], ...]:
             columns = [c["name"] for c in conn.execute(f"PRAGMA table_info({table})")
                        if c["type"] == "TEXT" and not c["notnull"] and not c["pk"] and c["name"] != "rel"]
             if columns:
-                found = " || ".join(f"CASE WHEN MAX({c} = '') THEN '{c} ' ELSE '' END" for c in columns)
+                found = " || ".join(f"CASE WHEN COUNT(NULLIF({c} = '', FALSE)) > 0 THEN '{c} ' ELSE '' END"
+                                    for c in columns)
                 out.append((table, f"SELECT {found} FROM {table}"))
         return tuple(out)
     finally:
@@ -35,6 +38,8 @@ def _queries(folder: Path) -> tuple[tuple[str, str], ...]:
 
 def found_in(path: str | Path, folder: Path = MIGRATIONS) -> list[str]:
     """``tabla.columna`` de cada texto opcional guardado vacío en esa base de datos (nada si no es la de ahora)."""
+    if other_engine.URL and "://" in str(path):
+        return other_engine.found_in(str(path), _queries(folder))
     if not Path(path).is_file():
         return []
     conn = sqlite3.connect(path)

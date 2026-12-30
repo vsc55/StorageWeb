@@ -6,15 +6,26 @@ import sqlite3
 import time
 from pathlib import Path
 
-from .connection import finder_path
+from ..databases import SQLITE, engine_of
+from .connection import StorageConnection, finder_path, server_engine
 
 
-def open_readonly(db_path: str, seconds: float) -> sqlite3.Connection:
-    """Una conexión de solo lectura a la base de datos y al índice de Buscar, como si fueran una sola (``mode=ro`` +
-    ``query_only``), sin poder adjuntar otras ni cargar extensiones. Lo que tarde más de ``seconds`` se para."""
-    path = Path(db_path).resolve()
-    conn = sqlite3.connect(f"{path.as_uri()}?mode=ro", uri=True, timeout=2)
-    conn.execute("ATTACH DATABASE ? AS finder", (f"{Path(finder_path(str(path))).as_uri()}?mode=ro",))
+def open_readonly(database: str, seconds: float, sql: str) -> StorageConnection:
+    """Una conexión de solo lectura para preguntar ``sql``. Lo que tarde más de ``seconds`` se para. Con SQLite, la base
+    de datos y el índice de Buscar se ven como una sola; con un servidor, ``sql`` dice cuál de las dos hace falta."""
+    index = Path(finder_path(database)).resolve()
+    if engine_of(database) == SQLITE:
+        return _open_files(Path(database).resolve(), index, seconds)
+    if re.search(r"\bfinder_", sql):
+        return _open_files(index, None, seconds)
+    return server_engine().open_readonly(database, seconds)
+
+
+def _open_files(path: Path, index: Path | None, seconds: float) -> StorageConnection:
+    """``mode=ro`` y ``query_only``, sin poder adjuntar otras ni cargar extensiones."""
+    conn = sqlite3.connect(f"{path.as_uri()}?mode=ro", uri=True, timeout=2, factory=StorageConnection)
+    if index is not None:
+        conn.execute("ATTACH DATABASE ? AS finder", (f"{index.as_uri()}?mode=ro",))
     conn.execute("PRAGMA query_only = ON")
 
     def authorizer(action, *_args):
@@ -25,9 +36,10 @@ def open_readonly(db_path: str, seconds: float) -> sqlite3.Connection:
     return conn
 
 
-def plan(conn: sqlite3.Connection, sql: str) -> list[dict]:
-    """``EXPLAIN QUERY PLAN`` de una consulta tal como se apuntó (con sus ``?`` sin valor: el plan no depende de
-    ellos)."""
+def plan(conn: StorageConnection, sql: str) -> list[dict]:
+    """Los pasos de una consulta tal como se apuntó (con sus ``?`` sin valor: el plan no depende de ellos)."""
+    if conn.engine != SQLITE:
+        return server_engine().plan(conn, sql)
     params: tuple | dict = ()
     for _ in range(30):
         try:

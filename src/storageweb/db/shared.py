@@ -11,6 +11,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
+from ..databases import file_beside
 from .connection import MIGRATIONS_DIR, WAIT_SECONDS, Writer, migrate, prepare
 
 SHARED_MIGRATIONS_DIR = MIGRATIONS_DIR / "shared"
@@ -23,7 +24,7 @@ class _SharedConnection(Writer):
 
 def shared_path(db_path: str) -> str:
     """El de la base de datos ``db_path``: ``storageweb.db`` → ``storageweb-shared.db``."""
-    path = Path(db_path)
+    path = Path(file_beside(db_path))
     return str(path.with_name(f"{path.stem}-shared{path.suffix}"))
 
 

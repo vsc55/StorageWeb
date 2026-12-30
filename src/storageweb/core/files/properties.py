@@ -70,7 +70,7 @@ def change(conn: Connection, root: dict, rel: str, version: str | None, changes:
     """Pone o quita (``None``) propiedades de ``rel``, en orden y todas o ninguna. ``locks.LockedError`` si está en uso;
     :class:`TooManyProperties` si no caben."""
     key = root["backend"].place_key(rel)
-    with write_lock(conn):              # dos a la vez: la segunda parte de lo que dejó la primera
+    with write_lock(conn, "file_locks"):              # dos a la vez: la segunda parte de lo que dejó la primera
         locks.require_free(conn, root, rel)
         row = repo.get(conn, key)
         props = of(row, version)
@@ -104,7 +104,7 @@ def _follow(conn: Connection, root: dict, rel: str, dst_root: dict, new_rel: str
     key, new_key = root["backend"].place_key(rel), dst_root["backend"].place_key(new_rel)
     if key == new_key:                  # en Windows, renombrar cambiando solo las mayúsculas
         return
-    with write_lock(conn):
+    with write_lock(conn, "file_locks"):
         if repo.any_at(conn, key):
             how(conn, key, new_key)
         elif not resumed and repo.any_at(conn, new_key):

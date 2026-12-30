@@ -3,7 +3,6 @@ informe para una incidencia. Nada lanza, nada escribe y nada lleva secretos."""
 from __future__ import annotations
 
 import json
-import sqlite3
 import sys
 from pathlib import Path
 
@@ -11,7 +10,7 @@ import pytest
 
 from storageweb import __version__, clock
 from storageweb.core import diagnostics
-from storageweb.db.connection import available_migrations
+from storageweb.db.connection import available_migrations, connect
 from tests.helpers import add_user, last_audit, login, stored_settings, visible
 
 
@@ -99,7 +98,7 @@ def test_components_and_stale_metadata(monkeypatch):
 
 def test_database_and_system_never_fail(tmp_path):
     path = tmp_path / "x.db"
-    conn = sqlite3.connect(path)
+    conn = connect(str(path))
     conn.execute("PRAGMA user_version = 3")
     info = diagnostics.database(conn, str(path))
     assert info["schema_version"] == 3 and info["engine"].startswith("SQLite ") and info["size"] > 0

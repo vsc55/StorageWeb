@@ -78,7 +78,7 @@ def apply_role(conn: Connection, user, role: str, method: str, *, ip: str | None
     cada hora)."""
     if role == user["role"]:
         return False
-    with write_lock(conn):         # comprobar que queda otro administrador y quitárselo, sin nadie entre medias
+    with write_lock(conn, "accounts"):  # comprobar que queda otro administrador y quitárselo, sin nadie entre medias
         kept = _keeps_admin(conn, user, role)
         if not kept:
             people.update(conn, user["id"], role=role)

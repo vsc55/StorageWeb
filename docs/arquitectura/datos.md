@@ -1,8 +1,10 @@
 # Datos
 
-## Base de datos (SQLite)
+## Base de datos
 
-Dos archivos en modo WAL: `storageweb.db`, con todo, y `storageweb-finder.db`, solo con el índice de *Buscar* (las tablas `finder_*`). Van aparte para que nadie espere a que la tarea acabe de escribir en el índice ([ADR 0031](decisiones/0031-indice-en-su-archivo.md)). El esquema se crea y evoluciona con [migraciones versionadas](decisiones/0007-migraciones.md) en `src/storageweb/db/migrations/`; las del índice, en `finder/`, con su propia cuenta.
+De serie, SQLite. Con [PostgreSQL](../instalacion/postgresql.md) las tablas son las mismas y están en el servidor; el índice de *Buscar* sigue en su archivo ([ADR 0026](decisiones/0026-otros-motores-de-base-de-datos.md)).
+
+Con SQLite son dos archivos en modo WAL: `storageweb.db`, con todo, y `storageweb-finder.db`, solo con el índice de *Buscar* (las tablas `finder_*`). Van aparte para que nadie espere a que la tarea acabe de escribir en el índice ([ADR 0031](decisiones/0031-indice-en-su-archivo.md)). El esquema se crea y evoluciona con [migraciones versionadas](decisiones/0007-migraciones.md) en `src/storageweb/db/migrations/`; las del índice, en `finder/`, con su propia cuenta.
 
 Qué tablas hay, qué es cada columna, cuánto dura una fila y qué se elimina con qué está en la [referencia de la base de datos](../referencia/base-de-datos.md), que se genera del propio esquema. Aquí, cómo está pensado.
 

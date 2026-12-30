@@ -1,22 +1,43 @@
 """Las piezas del SQL de los repositorios (ADR 0026). Las consultas se escriben de manera que valgan en SQLite,
 PostgreSQL, MySQL y MariaDB. Lo que un motor escribe a su manera sale solo de aquí: así, otro se añade en este archivo.
 
-Una pieza da siempre los mismos parámetros y en el mismo orden, sea cual sea el motor. Hoy solo está la forma de
-SQLite."""
+Una pieza da siempre la forma de SQLite, y apunta con ella la de los demás motores (:func:`_piece`): la conexión de cada
+uno la cambia al ejecutar la consulta (:func:`for_engine`). Lleva los mismos parámetros y en el mismo orden en todos."""
 from __future__ import annotations
 
 import functools
 import ipaddress
 import json
+import re
 from collections.abc import Iterable
 
+from ..databases import POSTGRESQL
 from .types import Connection
 
 ALL, NONE = "1 = 1", "1 = 0"         # las condiciones que cumplen todas las filas y ninguna
 
 
+_others: dict[str, dict[str, str]] = {}      # de cada pieza usada, en la forma de SQLite: {motor: la suya}
+
+
+def _piece(sqlite: str, *, postgresql: str) -> str:
+    """``sqlite``, y apuntado cómo se escribe en los demás."""
+    _others[sqlite] = {POSTGRESQL: postgresql}
+    return sqlite
+
+
+def for_engine(engine: str, sql: str) -> str:
+    """``sql`` con cada pieza en la forma de ``engine``. Primero las más largas: una puede llevar otra dentro."""
+    for sqlite in sorted((each for each in list(_others) if each in sql), key=len, reverse=True):
+        end = r"\b" if sqlite[-1].isalnum() else ""
+        sql = re.sub(re.escape(sqlite) + end, lambda _, own=_others[sqlite][engine]: own, sql)
+    return sql
+
+
 def insert(conn: Connection, sql: str, values: Iterable) -> int:
     """Añade una fila (``INSERT``) y devuelve su ``id``."""
+    if conn.engine == POSTGRESQL:
+        return conn.execute(f"{sql} RETURNING id", tuple(values)).fetchone()[0]
     return int(conn.execute(sql, tuple(values)).lastrowid)
 
 
@@ -24,29 +45,34 @@ def insert(conn: Connection, sql: str, values: Iterable) -> int:
 
 def day_of(column: str) -> str:
     """El día (``AAAA-MM-DD``) de una fecha guardada en UTC, en la zona que dice su parámetro (``+60 minutes``)."""
-    return f"date({column}, ?)"
+    return _piece(f"date({column}, ?)", postgresql=f"to_char({_moved(column)}, 'YYYY-MM-DD')")
 
 
 def hour_of(column: str) -> str:
     """La hora (``AAAA-MM-DDTHH``), con el mismo parámetro que :func:`day_of`."""
-    return f"strftime('%Y-%m-%dT%H', {column}, ?)"
+    return _piece(f"strftime('%Y-%m-%dT%H', {column}, ?)",
+                  postgresql=f"to_char({_moved(column)}, 'YYYY-MM-DD\"T\"HH24')")
+
+
+def _moved(column: str) -> str:
+    return f"CAST({column} AS timestamptz) AT TIME ZONE 'UTC' + CAST(? AS interval)"
 
 
 def number_at_start(text: str) -> str:
     """El número por el que empieza ``text``, que tiene que empezar por una cifra: de ``123 via=webdav``, 123."""
-    return f"CAST({text} AS INTEGER)"
+    return _piece(f"CAST({text} AS INTEGER)", postgresql=f"CAST(substring({text} from '^[0-9]+') AS BIGINT)")
 
 
 # --------------------------------------------------------------------------- qué índice usa
 
 def by_index(name: str | None) -> str:
     """Detrás de la tabla: que use ese índice (``None``: ninguno). SQLite no siempre elige el bueno."""
-    return f"INDEXED BY {name}" if name else "NOT INDEXED"
+    return _piece(f"INDEXED BY {name}" if name else "NOT INDEXED", postgresql="")
 
 
 def not_by_index(column: str) -> str:
     """``column``, sin que su índice cuente al elegir por cuál se busca."""
-    return f"+{column}"
+    return _piece(f"+{column}", postgresql=column)
 
 
 # --------------------------------------------------------------------------- comparar
@@ -58,7 +84,9 @@ def same(column: str, value) -> tuple[str, tuple]:
 
 def among(column: str, ids: Iterable[int]) -> tuple[str, tuple]:
     """``(condición, argumentos)`` de «``column`` es uno de ``ids``», sin tope: van en un solo parámetro."""
-    return f"{column} IN (SELECT value FROM json_each(?))", (json.dumps([int(i) for i in ids]),)
+    those = _piece("(SELECT value FROM json_each(?))",
+                   postgresql="(SELECT CAST(value AS BIGINT) FROM json_array_elements_text(CAST(? AS json)))")
+    return f"{column} IN {those}", (json.dumps([int(i) for i in ids]),)
 
 
 def escape_like(text: str) -> str:
@@ -77,8 +105,10 @@ def folded_like(expr: str) -> str:
     es lento (la auditoría entera, 2,7 s); ``LIKE`` ya no mira mayúsculas en ASCII y una fila solo ASCII queda igual al
     plegarla, así que solo pasan por ``sw_fold`` las que llevan algo fuera de ASCII: su largo en caracteres y en bytes
     (UTF-8) no coincide (más rápido que un ``GLOB``). El mismo resultado, unas diez veces antes."""
-    return (f"(({expr}) LIKE ? ESCAPE '\\' OR (length({expr}) <> length(CAST({expr} AS BLOB)) "
-            f"AND sw_fold({expr}) LIKE ? ESCAPE '\\'))")
+    return _piece(f"(({expr}) LIKE ? ESCAPE '\\' OR (length({expr}) <> length(CAST({expr} AS BLOB)) "
+                  f"AND sw_fold({expr}) LIKE ? ESCAPE '\\'))",
+                  postgresql=f"(lower({expr}) LIKE ? ESCAPE '\\' OR (length({expr}) <> octet_length({expr}) "
+                             f"AND sw_fold({expr}) LIKE ? ESCAPE '\\'))")
 
 
 def subtree(column: str, rel: str) -> tuple[str, tuple]:
@@ -124,12 +154,19 @@ def in_network_sql(column: str, network: str) -> tuple[str, list]:
             if whole == 4:
                 return f"{column} = ?", [str(net.network_address)]
             # Solo cifras y puntos (una IPv4): un texto que no es una IP no casa, como con sw_in_net
-            ip_shape = f"{column} LIKE '%.%.%.%' AND {column} NOT GLOB '*[^0-9.]*'"
+            shape = _piece(f"{column} NOT GLOB '*[^0-9.]*'", postgresql=f"{column} !~ '[^0-9.]'")
+            ip_shape = f"{column} LIKE '%.%.%.%' AND {shape}"
             return (f"{column} LIKE ? ESCAPE '\\' AND {ip_shape}", [escape_like(".".join(octets) + ".") + "%"]) \
                 if whole else (ip_shape, [])
         start = escape_like(".".join(octets) + ".") if whole else ""
-        return f"{column} LIKE ? ESCAPE '\\' AND sw_in_net({column}, ?)", [start + "%", network]
-    return f"instr({column}, ':') > 0 AND sw_in_net({column}, ?)", [network]
+        return f"{column} LIKE ? ESCAPE '\\' AND {_in_net(column)}", [start + "%", network]
+    return f"instr({column}, ':') > 0 AND {_in_net(column)}", [network]
+
+
+def _in_net(column: str) -> str:
+    return _piece(f"sw_in_net({column}, ?)",
+                  postgresql=f"CASE WHEN pg_input_is_valid({column}, 'inet') "
+                             f"THEN CAST({column} AS inet) <<= network(CAST(? AS inet)) ELSE FALSE END")
 
 
 def in_network(ip: str | None, network: str | None) -> int:

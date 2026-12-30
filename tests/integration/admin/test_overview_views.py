@@ -1,7 +1,6 @@
 """El Resumen con vistas: Por zonas (la de serie), Pendientes (con posponer), Tendencias, Espacio, Seguridad
 y Funciones (sus interruptores, en test_features.py)."""
 import re
-import sqlite3
 from datetime import date, timedelta
 
 import pytest
@@ -616,18 +615,15 @@ def test_forecast_says_how_many_days_are_left(per_day, free, days_left, full, da
     assert overview.forecast(history[:1], free) is None
 
 
-def test_each_view_reads_only_what_it_shows(app, admin, monkeypatch):
+def test_each_view_reads_only_what_it_shows(app, admin):
     """El número de la pestaña Seguridad sale en todas las vistas, pero su tablero (sesiones, tokens, últimos sucesos)
     solo se lee en las que lo enseñan; y las cuentas activas, una vez para los avisos y la página."""
     client, _csrf = admin
-    queries, real_connect = [], sqlite3.connect
-
-    def traced(*args, **kwargs):
-        conn = real_connect(*args, **kwargs)
-        conn.set_trace_callback(queries.append)
-        return conn
-    monkeypatch.setattr(sqlite3, "connect", traced)
-    app.extensions["storageweb.db_pool"].clear()        # la que ya estaba abierta no se sigue
+    queries: list[str] = []
+    pool = app.extensions["storageweb.db_pool"]
+    conn = pool.take()
+    conn.set_trace_callback(queries.append)
+    pool.give_back(conn)                                # cada petición coge la última que se devolvió: esta
     numbers = set()
     for view in overview.VIEWS:
         queries.clear()
@@ -637,5 +633,5 @@ def test_each_view_reads_only_what_it_shows(app, admin, monkeypatch):
         board = [q for q in queries if q.startswith("SELECT s.*, u.username")]
         assert bool(board) == (view in ("zones", "security")), view
         if view == "features":
-            assert len([q for q in queries if q.startswith("SELECT * FROM users WHERE enabled = 1")]) == 1
+            assert len([q for q in queries if re.match(r"SELECT \* FROM users WHERE enabled = [1?]", q)]) == 1
     assert len(numbers) == 1, numbers              # el mismo número en todas

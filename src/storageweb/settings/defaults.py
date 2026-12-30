@@ -158,8 +158,9 @@ DEFAULTS: dict = {
     # Si se deja vacío se genera y guarda en <data_dir>/secret_key
     "secret_key": "",
     "data_dir": "data",
-    # Vacío = <data_dir>/storageweb.db
+    # Vacío = <data_dir>/storageweb.db. O la dirección de un servidor (databases.py), con la contraseña aparte
     "database": "",
+    "database_password": "",
     # Esperar a que lo que se guarda esté en el disco (full) o no (normal): DURABILITIES
     "durability": "full",
     # Juego de ajustes web que usa esta instancia: varias instancias pueden compartir base de datos
