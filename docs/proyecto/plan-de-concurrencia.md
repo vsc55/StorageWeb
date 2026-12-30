@@ -440,9 +440,9 @@ Según el [ADR 0030](../arquitectura/decisiones/0030-varios-procesos.md). De ser
 | `[x]` | 5.4 Un solo proceso hace las tareas y envía las notificaciones, con un turno que caduca si se para | M | Ninguna de las 24 tareas se repite; si ese proceso cae, otro sigue |
 | `[x]` | 5.5 Migraciones con el bloqueo puesto antes de leer la versión | S | Cuatro procesos arrancan a la vez con una base nueva |
 | `[x]` | 5.6 Los límites de concurrencia, para el conjunto: los trabajos y las búsquedas, los de las ubicaciones y los intentos de inicio de sesión | M | Con cuatro procesos, el límite total es el mismo que con uno |
-| `[~]` | 5.7 Arrancar, vigilar y parar los procesos en Linux, Docker y el servicio de Windows, y sumar sus métricas | L | La prueba de carga con 1, 2 y 4; parar no deja ninguno suelto |
-| `[~]` | 5.8 Si un proceso muere: se arranca otro, y sus trabajos, reservas y turnos se liberan | M | Se mata uno en mitad de una subida, de un trabajo y de una tarea, y todo sigue |
-| `[~]` | 5.9 Esperar menos para escribir: el turno de la base de datos, repartido; lo que se apunta en la auditoría, junto; y ninguna escritura en cada petición que no haga falta | M | Con 50 clientes, guardar y descargar no van peor con cuatro procesos que con uno, y nadie espera segundos |
+| `[x]` | 5.7 Arrancar, vigilar y parar los procesos en Linux, Docker y el servicio de Windows, y sumar sus métricas | L | La prueba de carga con 1, 2 y 4; parar no deja ninguno suelto |
+| `[x]` | 5.8 Si un proceso muere: se arranca otro, y sus trabajos, reservas y turnos se liberan | M | Se mata uno en mitad de una subida, de un trabajo y de una tarea, y todo sigue |
+| `[x]` | 5.9 Esperar menos para escribir: el turno de la base de datos, repartido; lo que se apunta en la auditoría, junto; y ninguna escritura en cada petición que no haga falta | M | Con 50 clientes, guardar y descargar no van peor con cuatro procesos que con uno, y nadie espera segundos |
 
 - **5.1, cómo tiene que ser** (aprobado): sin atar a nadie a un proceso. Lo que solo se compara se guarda como hash; lo que hay que recuperar, cifrado y autenticado con la clave que ya usa StorageWeb, que está fuera de la base de datos. Cada dato se gasta en un solo paso, caduca aunque la limpieza no se haga, no sale en registros ni métricas y no revive al restaurar una copia. Se prueba con varios procesos a la vez.
 - **5.1, hecho** (`core/one_time.py`, tabla `one_time_values`): usa el cifrado que ya había (AES-256-GCM, de `cryptography`), ahora atado a la fila, para que un valor movido a otra o con otra caducidad no se abra.
@@ -473,7 +473,7 @@ Según el [ADR 0030](../arquitectura/decisiones/0030-varios-procesos.md). De ser
     - Probarlo sacó un fallo de Windows: un proceso se quedaba parado al aceptar una conexión que ya se había llevado otro, y no contestaba por las que tenía abiertas. Ahora aceptan por turno (`cli/shared_socket.py`).
     - Las métricas son la suma de todos, las diga quien las diga; la memoria y el procesador, los de cada uno.
     - `server.threads`, las 100 conexiones y las peticiones lentas son de cada proceso. Con cuatro caben, por tanto, 400 conexiones.
-- **5.8, cómo quedó:** se mata un proceso a mitad de una subida, de un trabajo y con el turno de las tareas: entra otro en su sitio, lo que tenía apartado se devuelve y la subida se puede repetir. El trabajo hay que pedirlo otra vez. Si muere quien los vigila, los demás se dan cuenta y paran (`tests/integration/system/test_supervisor.py`).
+- **5.8, cómo quedó:** se mata un proceso a mitad de una subida, de un trabajo y con el turno de las tareas: entra otro en su sitio, lo que tenía apartado se devuelve y la subida se puede repetir. El trabajo hay que pedirlo otra vez. Comprobado además con systemd y con Docker, matando uno y parando el servicio ([cómo se repite](../desarrollo/pruebas-en-linux.md)). El servicio de Windows se prueba sin registrarlo. Si muere quien los vigila, los demás se dan cuenta y paran (`tests/integration/system/test_supervisor.py`).
 - **5.9, por qué y cómo quedó:** al medir la 5.7, cuatro procesos apenas mejoraban a uno, y guardar iba tres veces peor.
     - SQLite espera durmiendo cada vez más, y en Windows 15 ms como poco: con muchos a la vez, a alguno no le llegaba el turno en 10 segundos y acababa en un error. Ahora los hilos de cada proceso van en orden y solo compite el primero (`db/connection.Writer`). Sin turno en 10 segundos, 503 con `Retry-After`.
     - La unidad de red apuntaba un intento de inicio de sesión en cada petición, aunque trajera un token bueno, y cada uso de un token se escribía. Ahora solo es un intento lo que hay que probar, y el último uso se apunta una vez por minuto.
@@ -481,19 +481,33 @@ Según el [ADR 0030](../arquitectura/decisiones/0030-varios-procesos.md). De ser
 
 #### Varios procesos, medidos
 
-50 clientes a la vez, operaciones por segundo y p95. En Windows, 24 procesadores y disco local; en Debian, una máquina virtual con 4 procesadores y un disco lento (unos 35 ms por confirmación). Las del principio son las de antes de la 5.9, con un proceso.
+50 clientes a la vez, operaciones por segundo y p95. En Windows, 24 procesadores y disco local; en Debian, una máquina virtual con 4 procesadores y un disco lento (unos 32 ms por confirmación). Las del principio son con un proceso: en Windows, antes de la 5.9; en Debian, sin guardar juntas las filas de la auditoría.
 
 | Operación | Windows, antes | 1 proceso | 4 procesos | Debian, antes | 1 proceso | 2 procesos | 4 procesos |
 |---|---|---|---|---|---|---|---|
-| `PROPFIND` | 114 | 118 (0,5 s) | 364 (0,2 s) | 174 | 186 (0,3 s) | 468 (0,2 s) | 550 (0,3 s) |
-| Página de una carpeta | 27 | 22 (3,0 s) | 62 (1,2 s) | 22 | 44 (1,4 s) | 55 (1,8 s) | 66 (2,3 s) |
-| API | 102 | 117 (0,5 s) | 353 (0,2 s) | 20 | 80 (1,1 s) | 90 (1,0 s) | 80 (1,2 s) |
-| Descargar | 108 | 191 (0,3 s) | 436 (0,2 s) | 28 | 90 (0,8 s) | 111 (0,6 s) | 103 (1,0 s) |
-| Guardar | 99 | 111 (0,5 s) | 165 (0,5 s) | 25 | 52 (1,2 s) | 55 (1,8 s) | 61 (1,8 s) |
+| `PROPFIND` | 114 | 118 (0,5 s) | 364 (0,2 s) | — | 161 (0,4 s) | 326 (0,2 s) | 828 (0,1 s) |
+| Página de una carpeta | 27 | 22 (3,0 s) | 62 (1,2 s) | 27 | 36 (1,7 s) | 56 (1,5 s) | 78 (1,1 s) |
+| API | 102 | 117 (0,5 s) | 353 (0,2 s) | 27 | 62 (1,1 s) | 98 (0,8 s) | 74 (1,4 s) |
+| Descargar | 108 | 191 (0,3 s) | 436 (0,2 s) | 27 | 83 (0,8 s) | 104 (0,7 s) | 89 (1,1 s) |
+| Guardar | 99 | 111 (0,5 s) | 165 (0,5 s) | 22 | 41 (1,5 s) | 58 (1,6 s) | 56 (1,9 s) |
 
 - **Con ocho procesos**, en Windows, `PROPFIND` llega a 495 y las carpetas a 90. Lo que escribe ya no mejora: en la base de datos escribe uno solo cada vez.
 - **Memoria:** unos 120 MB por proceso con carga.
-- **En un disco lento** ayuda más guardar las filas juntas que añadir procesos.
+- **En un disco lento** ayuda más guardar las filas juntas que añadir procesos: se descarga el triple, y la API y guardar van al doble. Es la media de cuatro vueltas alternando las dos formas. Con cincuenta guardando a la vez y sin pausa, el último sigue esperando casi dos segundos: ahí manda el disco.
+- **Con las cifras de Debian, cuidado:** de una vez a otra cambian hasta la mitad. Sirven para comparar dos cosas medidas seguidas.
+
+**Una hora de trabajo**, en Windows, con cuatro procesos y 50 clientes: 20 bajan 50 MB a 1 MB/s, 10 suben, 18 navegan y 2 sincronizan, con tareas de mantenimiento cada minuto (`--scenarios office`). Unas 290.000 operaciones, ningún error y ningún tiempo agotado.
+
+| Operación | p50 | p95 | p99 |
+|---|---|---|---|
+| `PROPFIND` | 21 ms | 72 ms | 227 ms |
+| Descargar | 24 ms | 112 ms | 339 ms |
+| API | 37 ms | 279 ms | 796 ms |
+| Guardar | 53 ms | 171 ms | 391 ms |
+| Página de una carpeta | 119 ms | 410 ms | 1,1 s |
+| Subir 50 MB | 2,1 s | 3,5 s | 4,2 s |
+
+Nada crece con el tiempo: entre los cuatro, unos 500 MB desde el minuto 19 hasta el final, 56 hilos, unos 1.240 archivos abiertos y ningún temporal.
 
 **Riesgo:** un estado en memoria que se quede sin ver. Una prueba recorre el código y falla con cualquier estado de módulo que cambie y no esté en una lista revisada.
 
@@ -505,7 +519,7 @@ Según el [ADR 0026](../arquitectura/decisiones/0026-otros-motores-de-base-de-da
 
 | | Tarea | Tamaño | Se acepta cuando |
 |---|---|---|---|
-| `[ ]` | 6.1 Nada nuevo fuera de `db/` depende de SQLite. Vale **desde la fase 1** | S | Una prueba guarda la lista de lo que ya depende, y solo puede bajar |
+| `[x]` | 6.1 Nada nuevo fuera de `db/` depende de SQLite. Vale **desde la fase 1** | S | Una prueba guarda la lista de lo que ya depende, y solo puede bajar |
 | `[ ]` | 6.2 **Prueba**: dos repositorios, uno sencillo (favoritos) y el más difícil (auditoría), en SQLAlchemy Core contra los cuatro motores | M | Se decide **cómo** se hace, con medidas: líneas, tiempo por consulta y qué hay que escribir distinto. Si Core no sirve, se repite con SQL propio por motor |
 | `[ ]` | 6.3 La conexión, propia de StorageWeb: `core` y `web` dejan de nombrar `sqlite3` (casi siempre, solo la anotación) | L | Ningún módulo fuera de `db/` importa `sqlite3` |
 | `[ ]` | 6.4 Pasar los repositorios, por grupos. Texto sin tildes ni mayúsculas en columnas ya preparadas, y bloqueos de filas donde hoy se bloquea la base entera | XL | Las mismas pruebas pasan antes y después con SQLite |
@@ -513,6 +527,8 @@ Según el [ADR 0026](../arquitectura/decisiones/0026-otros-motores-de-base-de-da
 | `[ ]` | 6.6 PostgreSQL: ajustes, TLS, conexiones, copias, página *Base de datos* y CI con un servidor de verdad | L | Toda la batería pasa con PostgreSQL |
 | `[ ]` | 6.7 Pasar los datos de un motor a otro: comprobar, simular, copiar por lotes, verificar. El origen no se toca y el destino tiene que estar vacío | M | De ida y vuelta, los mismos datos |
 | `[ ]` | 6.8 MySQL y MariaDB | L | Lo mismo que 6.6 |
+
+- **6.1, hecho** (`tests/unit/test_layers.py`): son 17 archivos. La prueba falla con uno nuevo, y también si uno deja de usarlo y sigue en la lista.
 
 **MySQL y MariaDB van los últimos** porque cuestan más: no tienen índices parciales, no indexan una ruta larga entera, comparan sin distinguir mayúsculas y un cambio de esquema a medias no se deshace.
 
@@ -591,3 +607,4 @@ LOAD_TOKEN=… python tools/load.py --url https://files.example.com --user ana -
 | 29-12-2026 | Las pruebas de Linux, en una máquina virtual con Debian 13, sin Docker Desktop | En el equipo de desarrollo no funciona |
 | 29-12-2026 | En la 5.6, el límite de peticiones lentas (3.3) queda por proceso | Protege los hilos de cada proceso, y uno común dejaría de hacerlo |
 | 30-12-2026 | Tarea nueva 5.9 | Con cuatro procesos, guardar iba peor que con uno: esperaban a la base de datos |
+| 30-12-2026 | Corregidas las medidas de Debian de la fase 5 | Las primeras se tomaron con otro programa gastando procesador en la máquina, y sin alternar |
