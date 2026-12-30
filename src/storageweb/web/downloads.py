@@ -39,8 +39,18 @@ def init_downloads(app: Flask) -> None:
     """Cuántas descargas lentas y carpetas grandes a la vez (``server.slow_threads`` y ``server.listing_threads``), y
     soltar el sitio de cada descarga al acabar."""
     slots.configure(app.config["SW"]["server"])
-    app.before_request(lambda: slots.begin(_who))
-    app.teardown_request(lambda _exc: slots.end())
+    app.before_request(_begin)
+    app.teardown_request(_end)
+
+
+def _begin() -> None:
+    g.place = slots.begin(_who)
+
+
+def _end(_exc: BaseException | None = None) -> None:
+    place = g.pop("place", None)
+    if place is not None:
+        slots.end(place)
 
 
 def _who() -> str:

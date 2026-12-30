@@ -235,9 +235,9 @@ def test_a_long_transfer_that_moves_on_is_not_cut(kind, slow_server, tmp_path):
 def waited():
     """Como si este hilo atendiera una petición: hay alguien esperando."""
     slots.configure({"threads": 8, "slow_threads": 0, "listing_threads": 0})
-    slots.begin(lambda: "ana")
+    place = slots.begin(lambda: "ana")
     yield
-    slots.end()
+    slots.end(place)
 
 
 @pytest.mark.parametrize("kind", KINDS)

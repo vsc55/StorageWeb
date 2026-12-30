@@ -57,8 +57,7 @@ class Inside:
         self._left, self._ready, self.error = threading.Event(), threading.Event(), None
 
         def body():
-            if who:
-                slots.begin(lambda: who)
+            place = slots.begin(lambda: who) if who else None
             try:
                 with door.operation(long=long):
                     self._ready.set()
@@ -68,7 +67,8 @@ class Inside:
             except BackendError as exc:
                 self.error = exc
             finally:
-                slots.end()
+                if place:
+                    slots.end(place)
                 self._ready.set()
         self._thread = threading.Thread(target=body)
         self._thread.start()

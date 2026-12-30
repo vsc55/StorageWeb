@@ -45,6 +45,21 @@ def slow(make_app, s3, home, monkeypatch):
     _wait_for(lambda: slots.SLOW.taken == 0)
 
 
+def test_a_response_left_half_sent_does_not_end_the_request_of_another(app, logged, home):
+    """Python la recoge cuando quiere, también en mitad de otra petición del mismo hilo: esa perdería su sitio y, al
+    preguntar a una ubicación, esperaría como si no hubiera nadie delante."""
+    client, _token = logged
+    (home / "a").mkdir()
+    (home / "a" / "b.txt").write_bytes(b"x")
+    half = client.get("/zip/home/a", buffered=False)
+    assert half.status_code == 200 and slots.SLOW.taken == 1
+    other = slots.begin(lambda: "luis")
+    half.close()
+    assert slots.here() is other and slots.SLOW.taken == 0
+    slots.end(other)
+    assert slots.here() is None
+
+
 def _wait_for(what) -> None:
     deadline = time.monotonic() + 10
     while not what():

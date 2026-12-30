@@ -189,14 +189,19 @@ class Place:
 _thread = threading.local()
 
 
-def begin(who: Callable[[], str]) -> None:
-    """Empieza una petición en este hilo. ``who()``: de quién es, si llega a hacer falta."""
+def begin(who: Callable[[], str]) -> Place:
+    """Empieza una petición en este hilo. ``who()``: de quién es, si llega a hacer falta. Al acabar, :func:`end` con lo
+    que devuelve."""
     _thread.place = Place(who)
+    return _thread.place
 
 
-def end() -> None:
-    place, _thread.place = here(), None
-    slot = place.hand_over() if place is not None else None
+def end(place: Place) -> None:
+    """Acaba la petición de ``place``, y solo esa: una respuesta que se quedó a medias puede acabar en el hilo de
+    otra."""
+    if here() is place:
+        _thread.place = None
+    slot = place.hand_over()
     if slot is not None:
         slot.release()
 
