@@ -539,8 +539,8 @@ Sin diseñar. Necesita las fases 5 y 6 y un almacenamiento común para los archi
 
 - **Cada tarea:** su prueba, la batería entera y las comprobaciones de `AGENTS.md`.
 - **Cada fase:** la prueba de carga antes y después, en el mismo equipo y sin nada más en marcha, con los resultados en esta página, también los que empeoren.
-- **Escenario mixto**, al cerrar las fases 3, 4 y 5: 20 descargas, 10 subidas, 20 personas navegando, dos extensiones de VS Code sincronizando y una tarea de mantenimiento en marcha.
-- **Aguante**, al cerrar la fase 5: una hora de carga sin que crezcan la memoria, los hilos, los archivos abiertos ni los temporales.
+- **Escenario mixto**, al cerrar las fases 3, 4 y 5: 20 descargas, 10 subidas, 18 personas navegando, dos extensiones de VS Code sincronizando y las tareas de mantenimiento en marcha (`tools/load.py --scenarios office --clients 50`).
+- **Aguante**, al cerrar la fase 5: una hora de ese escenario (`--seconds 3600`) sin que crezcan la memoria, los hilos, los archivos abiertos ni los temporales.
 
 ### Dónde y qué se mide
 

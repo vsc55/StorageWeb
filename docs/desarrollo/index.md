@@ -145,6 +145,7 @@ Para saber cuánto aguanta, `tools/load.py` mide las páginas, la API y la unida
 python tools/load.py                                              # todo, con 10 y 50 clientes
 python tools/load.py --scenarios put,get --clients 10,100 --json antes.json
 python tools/load.py --scenarios folder --entries 50000 --clients 1,8
+python tools/load.py --scenarios office --clients 50 --seconds 3600 --processes 4   # un día de trabajo, una hora
 ```
 
 Compara siempre en el mismo equipo y sin nada más en marcha. Con `--url` y `--user` mide un StorageWeb ya instalado, con su proxy y su HTTPS: el token va en `LOAD_TOKEN`, y trabaja en una carpeta `load-test` que crea y borra. **No lo uses contra un servidor en el que esté trabajando alguien.**

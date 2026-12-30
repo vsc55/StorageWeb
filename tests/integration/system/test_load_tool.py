@@ -33,6 +33,19 @@ def test_every_operation_is_measured_without_errors(tmp_path):
     assert not list(temp.iterdir())            # ni el servidor, ni sus datos
 
 
+def test_a_day_at_the_office(tmp_path):
+    """Cada uno a lo suyo y con el mantenimiento en marcha: sale una fila por cosa que se hace."""
+    temp, report = tmp_path / "temp", tmp_path / "report.json"
+    temp.mkdir()
+    done = run("--scenarios", "office", "--clients", "8", "--seconds", "2", "--large-mb", "1", "--processes", "2",
+               "--json", str(report), temp=temp)
+    assert done.returncode == 0 and "mantenimiento" not in done.stderr, done.stderr
+    rows = json.loads(report.read_text(encoding="utf-8"))["results"]
+    assert {"office: get-calm", "office: put-large", "office: tree"} <= {row["scenario"] for row in rows}
+    assert all(not row["errors"] and not row["timeouts"] for row in rows), rows
+    assert sum(row["operations"] for row in rows) > 0 and not list(temp.iterdir())
+
+
 def test_an_installed_server_needs_a_user_and_a_token(tmp_path):
     done = run("--url", "http://127.0.0.1:9", temp=tmp_path)
     assert done.returncode == 2 and "LOAD_TOKEN" in done.stderr

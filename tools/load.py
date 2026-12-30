@@ -3,11 +3,15 @@
     python tools/load.py                                      # un servidor suyo, con datos de prueba: todo
     python tools/load.py --scenarios propfind,put --clients 10,50 --seconds 5
     python tools/load.py --scenarios folder --entries 50000 --clients 1,8,32
+    python tools/load.py --scenarios office --clients 50 --seconds 3600 --processes 4      # aguante: una hora
     LOAD_TOKEN=… python tools/load.py --url https://files.example.com --user ana   # uno ya instalado
 
 Sin ``--url`` arranca un servidor aparte en una carpeta temporal, que se borra al acabar. Con ``--url`` trabaja en la
 carpeta ``load-test`` de la carpeta personal de esa persona, que crea y borra: con proxy, HTTPS, en otro equipo o con
 otro almacenamiento, lo que haya. El token va en el entorno, nunca en la línea de comandos.
+
+``office`` es un día de trabajo: de cada 50, 20 bajan algo grande sin prisa, 10 suben, 18 navegan y 2 sincronizan, con
+tareas de mantenimiento en marcha. Desde un minuto se dice además cómo va cambiando lo que gasta el servidor.
 
 De cada escenario y número de clientes: operaciones por segundo, latencia (p50, p95, p99), tiempo hasta el primer byte,
 errores y tiempos agotados; y, si el servidor es suyo, la CPU, la memoria y el disco temporal que llega a gastar. Cada
@@ -47,6 +51,9 @@ BLOCK = 256 * 1024
 SMALL = 1024
 CLIENT_PROCESSES = max(min((os.cpu_count() or 2) // 3, 8), 1)
 SLOW_BYTES_PER_SECOND = 64 * 1024
+CALM_BYTES_PER_SECOND = MB                      # el que baja algo grande en ``office``
+UPKEEP_TASKS = ["integrity_check", "finder_index", "trash_measure", "storage_usage"]
+UPKEEP_SECONDS = 60                             # cada cuánto se piden otra vez, en ``office``
 # Lo que hace cada escenario: un paso o varios, que cada cliente repite por turno
 SCENARIOS = {
     "login": ["login"], "explorer": ["explorer"], "api": ["api"],
@@ -55,7 +62,11 @@ SCENARIOS = {
     "copy": ["copy"], "move": ["move"],
     "mixed": ["propfind", "get", "explorer", "put", "api", "get-large", "propfind", "head", "put-large", "login"],
     "slow": ["login", "propfind", "api"],          # con descargas lentas de fondo (--slow)
+    "office": ["get-calm", "put-large", "put", "explorer", "propfind", "api", "get", "tree", "head"],      # OFFICE
 }
+# Quién hay en ``office``: cuántos de cada 50, qué hace cada uno por turno y los segundos que piensa entre dos cosas
+OFFICE = [(20, ["get-calm"], 1), (10, ["put-large", "put"], .5), (2, ["tree", "get", "put", "head"], 0),
+          (18, ["explorer", "propfind", "explorer", "api", "get"], 1)]
 DEFAULT_SCENARIOS = "login,explorer,api,propfind,head,get,put,copy,move,get-large,put-large,mixed,slow"
 
 
@@ -68,6 +79,7 @@ class Target:
     cookie: str
     large_mb: int
     timeout: float
+    admin_token: str = ""
 
     def headers(self, step: str) -> dict[str, str]:
         if step == "login":
@@ -78,6 +90,24 @@ class Target:
             return {"Authorization": f"Bearer {self.token}"}
         pair = base64.b64encode(f"{self.user}:{self.token}".encode()).decode()
         return {"Authorization": f"Basic {pair}"}
+
+
+@dataclasses.dataclass
+class Client:
+    """Lo que hace un cliente: sus pasos por turno y los segundos que espera entre dos."""
+    name: str
+    steps: list[str]
+    pause: float = 0
+
+
+def clients_of(scenario: str, count: int, steps: list[str]) -> list[Client]:
+    names = [f"c-{i}" for i in range(count)]
+    if scenario != "office":
+        return [Client(name, steps) for name in names]
+    kinds = [kind for kind in OFFICE for _n in range(max(round(kind[0] * count / 50), 1))]
+    kinds += [OFFICE[-1]] * (count - len(kinds))
+    return [Client(name, [step for step in own if step in steps], pause)
+            for name, (_share, own, pause) in zip(names, kinds, strict=False)]
 
 
 class Connection:
@@ -96,8 +126,10 @@ class Connection:
         self.reader = self.writer = None
 
     async def ask(self, method: str, path: str, headers: dict[str, str], size: int = 0,
-                  slow: asyncio.Event | None = None) -> tuple[int, float, int, dict[str, str]]:
-        """``(estado, segundos hasta el primer byte, bytes recibidos, cabeceras)``. ``size``: cuánto cuerpo se manda."""
+                  slow: asyncio.Event | None = None, speed: int = SLOW_BYTES_PER_SECOND,
+                  ) -> tuple[int, float, int, dict[str, str]]:
+        """``(estado, segundos hasta el primer byte, bytes recibidos, cabeceras)``. ``size``: cuánto cuerpo se manda.
+        ``slow``: se recibe a ``speed`` bytes por segundo, hasta que se cumpla."""
         if self.writer is None:
             self.reader, self.writer = await asyncio.open_connection(
                 self.host, self.port, ssl=ssl.create_default_context() if self.tls else None, limit=BLOCK)
@@ -127,7 +159,7 @@ class Connection:
             else:
                 left = int(got.get("content-length") or 0)
                 while left > 0:
-                    data = await self.reader.read(min(left, BLOCK if slow is None else SLOW_BYTES_PER_SECOND // 4))
+                    data = await self.reader.read(min(left, BLOCK if slow is None else speed // 4))
                     if not data:
                         raise ConnectionError("cortada")
                     left -= len(data)
@@ -155,7 +187,9 @@ def request_of(step: str, target: Target, client: str, turn: int) -> tuple[str, 
         return "PROPFIND", f"{base}/{'hundred' if step == 'propfind' else 'many'}/", {**headers, "Depth": "1"}, 0
     if step in ("head", "get"):
         return step.upper(), f"{base}/small.bin", headers, 0
-    if step == "get-large":
+    if step == "tree":                      # la carpeta entera de una vez, como la extensión de VS Code
+        return "PROPFIND", f"{base}/hundred/", {**headers, "Depth": "infinity"}, 0
+    if step in ("get-large", "get-calm"):
         return "GET", f"{base}/large.bin", headers, 0
     if step == "put":
         return "PUT", f"{base}/written/{client}.bin", headers, SMALL
@@ -171,8 +205,8 @@ def request_of(step: str, target: Target, client: str, turn: int) -> tuple[str, 
     raise ValueError(step)
 
 
-async def _client(name: str, steps: list[str], target: Target, seconds: float, out: list) -> None:
-    connection, turn = Connection(target), 0
+async def _client(client: Client, target: Target, seconds: float, out: list) -> None:
+    connection, turn, name, steps = Connection(target), 0, client.name, client.steps
     offset = int(name.split("-")[-1])
     deadline = time.perf_counter() + seconds
     while time.perf_counter() < deadline:
@@ -180,36 +214,40 @@ async def _client(name: str, steps: list[str], target: Target, seconds: float, o
         method, path, headers, size = request_of(step, target, name, turn)
         turn += 1
         started = time.perf_counter()
+        calm = step == "get-calm"
         try:
             status, first, received, _headers = await asyncio.wait_for(
-                connection.ask(method, path, headers, size), target.timeout)
+                connection.ask(method, path, headers, size, asyncio.Event() if calm else None, CALM_BYTES_PER_SECOND),
+                target.timeout + (3 * target.large_mb if calm else 0))
             out.append((step, time.perf_counter() - started, first, received + size,
                         "" if status < 400 else str(status)))
         except (TimeoutError, OSError, asyncio.IncompleteReadError, ValueError, IndexError) as exc:
             out.append((step, time.perf_counter() - started, 0.0, 0,
                         "timeout" if isinstance(exc, TimeoutError) else type(exc).__name__))
             await connection.close()
+        if client.pause:
+            await asyncio.sleep(client.pause)
 
 
-def _client_process(names: list[str], steps: list[str], target: Target, seconds: float, gate, queue) -> None:
+def _client_process(clients: list[Client], target: Target, seconds: float, gate, queue) -> None:
     async def run():
         out: list = []
-        await asyncio.gather(*(_client(name, steps, target, seconds, out) for name in names))
+        await asyncio.gather(*(_client(client, target, seconds, out) for client in clients))
         return out
     gate.wait()
     queue.put(asyncio.run(run()))
 
 
-def run_clients(count: int, steps: list[str], target: Target, seconds: float) -> list:
+def run_clients(clients: list[Client], target: Target, seconds: float) -> list:
     """Lo que ha hecho cada cliente, repartidos en varios procesos: ``(paso, segundos, primer byte, bytes, error)``."""
     context = multiprocessing.get_context("spawn")
-    groups = [[f"c-{i}" for i in range(count)][k::CLIENT_PROCESSES] for k in range(CLIENT_PROCESSES)]
+    groups = [clients[k::CLIENT_PROCESSES] for k in range(CLIENT_PROCESSES)]
     groups = [g for g in groups if g]
     gate, queue = context.Barrier(len(groups)), context.Queue()
-    workers = [context.Process(target=_client_process, args=(g, steps, target, seconds, gate, queue)) for g in groups]
+    workers = [context.Process(target=_client_process, args=(g, target, seconds, gate, queue)) for g in groups]
     for worker in workers:
         worker.start()
-    found = [row for _w in workers for row in queue.get(timeout=seconds + target.timeout + 90)]
+    found = [row for _w in workers for row in queue.get(timeout=seconds + target.timeout + 90 + 3 * target.large_mb)]
     for worker in workers:
         worker.join()
     return found
@@ -250,6 +288,24 @@ def process_usage(pid: int) -> tuple[int, float] | None:
         kernel.CloseHandle(wintypes.HANDLE(handle))
 
 
+def open_files(pid: int) -> int:
+    """Lo que tiene abierto un proceso: archivos y conexiones (en Windows, también lo demás que da el sistema)."""
+    if sys.platform.startswith("linux"):
+        with contextlib.suppress(OSError):
+            return len(os.listdir(f"/proc/{pid}/fd"))
+        return 0
+    if sys.platform != "win32":
+        return 0
+    import ctypes
+    from ctypes import wintypes
+    kernel, count = ctypes.WinDLL("kernel32"), wintypes.DWORD()
+    kernel.OpenProcess.restype = wintypes.HANDLE
+    if handle := kernel.OpenProcess(0x1000, False, pid):
+        kernel.GetProcessHandleCount(wintypes.HANDLE(handle), ctypes.byref(count))
+        kernel.CloseHandle(wintypes.HANDLE(handle))
+    return count.value
+
+
 def temp_usage(folder: Path, pids: list[int]) -> int:
     """Los bytes que hay en la carpeta temporal del servidor. En Linux los suyos no tienen nombre: se miran por sus
     descriptores."""
@@ -278,6 +334,7 @@ class Sampler:
         self.server, self.stop = server, threading.Event()
         self.memory_before = self.memory_peak = self.temp_peak = 0
         self.cpu = 0.0
+        self.history: list[dict] = []           # cada minuto: por dónde va y lo que gasta
 
     def __enter__(self):
         self.started = time.perf_counter()
@@ -299,7 +356,14 @@ class Sampler:
             if now:
                 self.memory_peak = max(self.memory_peak, now[0])
                 self.cpu = now[1] - self.cpu_before
-            self.temp_peak = max(self.temp_peak, temp_usage(self.server.temp, self.server.pids))
+            temp = temp_usage(self.server.temp, self.server.pids)
+            self.temp_peak = max(self.temp_peak, temp)
+            minute = int((time.perf_counter() - self.started) / 60)
+            if now and minute > len(self.history):
+                self.history.append({"minute": minute, "memory_mb": round(now[0] / MB),
+                                     "threads": self.server.threads(),
+                                     "open_files": sum(open_files(pid) for pid in self.server.pids),
+                                     "temp_mb": round(temp / MB)})
 
     def __exit__(self, *_exc):
         self.seconds = time.perf_counter() - self.started
@@ -328,6 +392,7 @@ class Server:
         own = {"server": {"host": "127.0.0.1", "port": port, "behind_proxy": False, "threads": args.threads,
                           "processes": args.processes},
                "data_dir": str(self.base / "data"), "session": {"cookie_secure": False},
+               "security": {"admin_tokens_enabled": True}, "metrics": {"enabled": True},
                "storage": {"home_template": (self.base / "homes").as_posix() + "/{username}"}}
         for key, value in (settings or {}).items():
             own[key] = {**own.get(key, {}), **value} if isinstance(value, dict) else value
@@ -343,15 +408,16 @@ class Server:
                    "with app.app_context():\n"
                    "    conn = connect(app.config['SW']['database'])\n"
                    "    user = people.get_by_username(conn, 'load')\n"
-                   "    print('TOKEN', tokens.create(conn, user, label='load', scope='write', days=30)[0])\n"
+                   "    print('TOKEN', *(tokens.create(conn, user, label=scope, scope=scope, days=30)[0]\n"
+                   "                     for scope in ('write', 'admin')))\n"
                    "    conn.close()\n")
         made = subprocess.run([sys.executable, "-c", prepare, str(config)], input=PASSWORD + "\n", text=True,
                               capture_output=True, env=env, encoding="utf-8")
-        found = re.search(r"^TOKEN (\S+)", made.stdout, re.M)
+        found = re.search(r"^TOKEN (\S+) (\S+)", made.stdout, re.M)
         if not found:
             shutil.rmtree(self.base, ignore_errors=True)
             raise SystemExit("No se pudo preparar el servidor de prueba:\n" + made.stderr[-2000:])
-        self.token = found[1]
+        self.token, self.admin_token = found.groups()
         # El propio servidor dice su número de proceso: el Python de un entorno de Windows arranca otro
         run = ("import os, sys; from pathlib import Path; Path(sys.argv[2]).write_text(str(os.getpid()))\n"
                "from storageweb.cli import main; sys.exit(main(['--config', sys.argv[1], 'serve']))")
@@ -383,6 +449,15 @@ class Server:
                 return
             time.sleep(.1)
         raise SystemExit(f"Solo han arrancado {len(own)} de {count} procesos.")
+
+    def threads(self) -> int:
+        """Los hilos que tienen entre todos sus procesos."""
+        import urllib.request
+        request = urllib.request.Request(self.url + "/metrics", headers={"Authorization": f"Bearer {self.admin_token}"})
+        with contextlib.suppress(OSError), urllib.request.urlopen(request, timeout=30) as answer:
+            return sum(int(float(value)) for value in
+                       re.findall(r"^storageweb_threads(?:\{.*\})? (\S+)", answer.read().decode(), re.M))
+        return 0
 
     def close(self) -> None:
         self.process.terminate()
@@ -451,6 +526,38 @@ def remove_data(target: Target) -> None:
         await connection.ask("DELETE", f"/dav/home/{FOLDER}/", target.headers("put"))
         await connection.close()
     asyncio.run(send())
+
+
+class Upkeep:
+    """Las tareas de mantenimiento de ``office``, pedidas una y otra vez mientras dura."""
+
+    def __init__(self, target: Target):
+        self.target, self.stop, self.asked = target, threading.Event(), 0
+        self.thread = threading.Thread(target=self._run, daemon=True)
+
+    def _run(self):
+        import urllib.request
+        body = json.dumps({"tasks": UPKEEP_TASKS}).encode()
+        while True:
+            request = urllib.request.Request(self.target.url + "/api/v1/admin/maintenance/runs", body, headers={
+                "Authorization": f"Bearer {self.target.admin_token}", "Content-Type": "application/json"})
+            try:
+                with urllib.request.urlopen(request, timeout=self.target.timeout):
+                    self.asked += 1
+            except OSError as exc:                  # aún no ha acabado la vez de antes, o no hay sitio: a la siguiente
+                print(f"El mantenimiento no ha empezado: {exc}", file=sys.stderr)
+            if self.stop.wait(UPKEEP_SECONDS):
+                return
+
+    def __enter__(self):
+        if self.target.admin_token:
+            self.thread.start()
+        return self
+
+    def __exit__(self, *_exc):
+        self.stop.set()
+        if self.target.admin_token:
+            self.thread.join()
 
 
 class SlowDownloads:
@@ -527,6 +634,15 @@ def table_row(row: dict, own: bool) -> str:
             f"{row['timeouts']} | {spent} |")
 
 
+def history_table(history: list[dict]) -> str:
+    """Cómo ha ido cambiando lo que gasta el servidor: unas diez filas, con la primera y la última."""
+    shown = history[::max(len(history) // 10, 1)]
+    rows = shown if history[-1] in shown else [*shown, history[-1]]
+    return "\n".join(["\n| Minuto | Memoria | Hilos | Abiertos | Temporal |\n|---|---|---|---|---|",
+                      *(f"| {row['minute']} | {row['memory_mb']} MB | {row['threads']} | {row['open_files']} | "
+                        f"{row['temp_mb']} MB |" for row in rows)])
+
+
 def environment(args) -> dict:
     """En qué se ha medido: sin esto, dos tablas no se pueden comparar."""
     commit = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=args.source, capture_output=True, text=True)
@@ -567,7 +683,7 @@ def main(argv: list[str] | None = None) -> int:
             target.cookie = session_cookie(target.url, args.user, password)
     else:
         server = Server(args)
-        target = Target(server.url, "load", server.token, "", args.large_mb, args.timeout)
+        target = Target(server.url, "load", server.token, "", args.large_mb, args.timeout, server.admin_token)
     results = []
     ready = False
     try:
@@ -587,18 +703,30 @@ def main(argv: list[str] | None = None) -> int:
                     for i in range(max(counts)):
                         (server.home / FOLDER / f"moved/c-{i}-b.bin").unlink(missing_ok=True)
                         (server.home / FOLDER / f"moved/c-{i}-a.bin").write_bytes(bytes(SMALL))
-                run_clients(1, steps, target, .5)        # lo primero es siempre más lento: no cuenta
+                clients = clients_of(scenario, count, steps)
+                quick = [step for step in steps if step != "get-calm"]
+                run_clients(clients_of("", 1, quick), target, .5)       # lo primero es siempre más lento: no cuenta
                 if scenario == "move" and server is not None:
                     (server.home / FOLDER / "moved/c-0-b.bin").unlink(missing_ok=True)
                     (server.home / FOLDER / "moved/c-0-a.bin").write_bytes(bytes(SMALL))
                 if scenario == "slow":
                     with SlowDownloads(target, args.slow), Sampler(server) as sampler:
-                        rows = run_clients(count, steps, target, args.seconds)
+                        rows = run_clients(clients, target, args.seconds)
+                elif scenario == "office":
+                    with Upkeep(target), Sampler(server) as sampler:
+                        rows = run_clients(clients, target, args.seconds)
                 else:
                     with Sampler(server) as sampler:
-                        rows = run_clients(count, steps, target, args.seconds)
-                results.append(summary(scenario, count, rows, sampler, args.seconds))
-                print(table_row(results[-1], server is not None), flush=True)
+                        rows = run_clients(clients, target, args.seconds)
+                measured = [(scenario, rows)]
+                if scenario == "office":                 # cada cosa por su lado: juntas no dicen nada
+                    measured = [(f"office: {step}", [row for row in rows if row[0] == step]) for step in steps]
+                for name, own in measured:
+                    results.append(summary(name, count, own, sampler, args.seconds))
+                    print(table_row(results[-1], server is not None), flush=True)
+                if sampler.history:
+                    results[-1]["history"] = sampler.history
+                    print(history_table(sampler.history), flush=True)
     finally:
         if server is not None:
             server.close()
