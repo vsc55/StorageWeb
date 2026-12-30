@@ -55,7 +55,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     strategy:
-      fail-fast: true
+      fail-fast: false
       matrix:
         include:
           - version: "16"
@@ -68,7 +68,8 @@ jobs:
         env:
           POSTGRES_PASSWORD: solo-para-las-pruebas
         ports: ["5432:5432"]
-        options: --health-cmd pg_isready --health-interval 2s --health-retries 30
+        # Las pruebas dejan más de mil esquemas hasta el final, y lo que anota de cada tabla va en la memoria compartida
+        options: --health-cmd pg_isready --health-interval 2s --health-retries 30 --shm-size 1g
     env:
       PGPASSWORD: solo-para-las-pruebas
       STORAGEWEB_TEST_DATABASE: postgresql://postgres:solo-para-las-pruebas@127.0.0.1/pruebas
@@ -91,7 +92,7 @@ jobs:
       # Las del navegador ya se hacen en «tests»: no cambian con el motor
       - name: Pytest
         run: >-
-          python -m pytest -q -x -o faulthandler_timeout=1200 -o faulthandler_exit_on_timeout=true
+          python -m pytest -q -o faulthandler_timeout=1200 -o faulthandler_exit_on_timeout=true
           --ignore=tests/integration/web/test_browser.py ${{ matrix.tests }}
 
   scripts:
