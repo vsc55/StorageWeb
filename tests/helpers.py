@@ -20,7 +20,7 @@ PASSWORD = "contraseña-segura"
 ROOT = Path(__file__).resolve().parents[1]  # la raíz del repositorio
 
 
-APPS: list = []  # las aplicaciones que crea make_app (U y G buscan en la última)
+APPS: list = []  # las aplicaciones que crea make_app en esta prueba (U y G buscan en la última)
 
 
 def _public(table: str, x) -> str:

@@ -235,6 +235,8 @@ def make_app(write_config):
     made: list = []
     yield _make
     from tests import empty_texts
+    from tests.helpers import APPS
+    APPS.clear()                    # si no, quedan todas en memoria, y repasarla para a Python cada vez más segundos
     for app in made:
         app.extensions["storageweb.db_pool"].clear()        # en Windows, un archivo abierto no se puede borrar
     for path in {app.config["SW"]["database"] for app in made}:
