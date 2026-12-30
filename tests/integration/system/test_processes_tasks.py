@@ -185,7 +185,8 @@ def test_the_index_knows_what_another_process_wrote(app, conn, sharing, as_other
     assert index._take_dirty() == {(place, "docs/nueva")}
 
 
-def test_the_check_of_vulnerabilities_is_seen_from_any(sharing, as_other):
+def test_the_check_of_vulnerabilities_is_seen_from_any(sharing, as_other, monkeypatch):
+    monkeypatch.setattr("storageweb.core.advisories.job._JOB", {"running": False})      # no queda «en marcha» para otras
     mine = processes.ID
     as_other()
     assert advisories.try_start("root", 40)

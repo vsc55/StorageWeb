@@ -40,9 +40,10 @@ jobs:
       - name: Instalar las dependencias fijadas (con hashes) y el paquete editable
         run: python tools/deps.py sync
 
-      # Una prueba parada diez minutos no va a acabar: se corta, y sale en qué línea estaba
+      # Una prueba parada veinte minutos no va a acabar (la del navegador, la más larga, tarda unos ocho): se corta, y
+      # sale en qué línea estaba
       - name: Pytest
-        run: python -m pytest -q -x -o faulthandler_timeout=600 -o faulthandler_exit_on_timeout=true
+        run: python -m pytest -q -x -o faulthandler_timeout=1200 -o faulthandler_exit_on_timeout=true
         env:
           # Tests de navegador (tests/browser, con Chrome sin ventana): en Linux son obligatorios, así que si
           # faltan Node o Chrome falla en vez de omitirlos; en Windows se hacen si están (suelen estar)

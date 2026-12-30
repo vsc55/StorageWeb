@@ -66,11 +66,12 @@ def test_the_jobs_of_all_the_processes_have_one_limit(app, home):
         seen = []
 
         def ended() -> bool:
-            jobs = [other.ask(client, path).json for path in (first, second)]
+            # El segundo, antes: si ya ha empezado, el primero tiene que haber acabado cuando se pregunte por él
+            jobs = [other.ask(client, path).json for path in (second, first)]
             seen.append(tuple(job["done"] for job in jobs))
             return all(job["state"] == "done" for job in jobs)
         until(ended, 30)
-    assert all(b == 0 or a == 30 for a, b in seen), f"iban a la vez: {seen}"
+    assert all(b == 0 or a == 30 for b, a in seen), f"iban a la vez: {seen}"
 
 
 # --------------------------------------------------------------------------- los sitios
