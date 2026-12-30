@@ -167,7 +167,7 @@ Se acepta cuando, con 100.000 archivos: una petición gasta menos de 20 MB más;
 | SQLAlchemy Core 2.1 (síncrono) | **No**, tras probarlo (6.2) | Contesta lo mismo, pero gasta unos 6 ms más por página y obliga a escribir de nuevo todos los repositorios |
 | SQLAlchemy ORM | **No** | Los repositorios ya son funciones que devuelven filas. Un ORM añadiría otra forma de hacer lo mismo |
 | SQLAlchemy Async, aiosqlite, asyncpg, asyncmy | **No** | Solo tienen sentido con una aplicación asíncrona de punta a punta: cambiarían las 452 funciones que ejecutan SQL y quien las llama. SQLite es síncrono igualmente |
-| Alembic | **Sí**, en la fase 6, si no obliga a quien usa SQLite a instalar SQLAlchemy | Con cuatro motores, mantener una serie de archivos SQL por motor cuesta más |
+| Alembic | **No**, tras medirlo (6.5) | No funciona sin SQLAlchemy, que tendría que instalar también quien usa SQLite. Nuestras migraciones valen en los cuatro motores con solo traducir los tipos |
 | psycopg 3, PyMySQL | **Sí**, como extras opcionales | Mantenidos, y PyMySQL es Python puro. Solo se instalan si se usan |
 | Redis | **No** | Lo que hay que compartir cabe en la base de datos |
 | Prometheus | **Ya está** | `/metrics` existe. Se amplía |
@@ -523,7 +523,7 @@ Según el [ADR 0026](../arquitectura/decisiones/0026-otros-motores-de-base-de-da
 | `[x]` | 6.2 **Prueba**: dos repositorios, uno sencillo (favoritos) y el más difícil (auditoría), en SQLAlchemy Core contra los cuatro motores | M | Se decide **cómo** se hace, con medidas: líneas, tiempo por consulta y qué hay que escribir distinto. Si Core no sirve, se repite con SQL propio por motor |
 | `[x]` | 6.3 La conexión, propia de StorageWeb: `core` y `web` dejan de nombrar `sqlite3` (casi siempre, solo la anotación) | L | Ningún módulo fuera de `db/` importa `sqlite3` |
 | `[x]` | 6.4 Pasar los repositorios a SQL que valga en todos, con una pieza por diferencia | L | Las mismas pruebas pasan antes y después con SQLite |
-| `[ ]` | 6.5 Esquema y migraciones con Alembic, desde la última que haya. Una base existente se marca solo si su esquema coincide. Aquí van las columnas que no distinguen mayúsculas (usuarios, claves de los roles y direcciones de los favoritos) | L | Una base de la 0.12.0 se actualiza sin perder nada |
+| `[x]` | 6.5 El esquema en los demás motores, con nuestras migraciones traducidas | L | Una base de la 0.12.0 se actualiza sin perder nada, y en cada motor sale el mismo esquema |
 | `[ ]` | 6.6 PostgreSQL: su forma de cada pieza, ajustes, TLS, conexiones, copias, página *Base de datos* y CI con un servidor de verdad. También los bloqueos de filas donde hoy se bloquea la base entera | L | Toda la batería pasa con PostgreSQL |
 | `[ ]` | 6.7 Pasar los datos de un motor a otro: comprobar, simular, copiar por lotes, verificar. El origen no se toca y el destino tiene que estar vacío | M | De ida y vuelta, los mismos datos |
 | `[ ]` | 6.8 MySQL y MariaDB | L | Lo mismo que 6.6 |
@@ -556,6 +556,13 @@ Según el [ADR 0026](../arquitectura/decisiones/0026-otros-motores-de-base-de-da
     - ***Recientes* gana un `id`** (migración 011). El orden de lo usado en el mismo segundo dependía de `rowid`, que solo existe en SQLite.
     - **Al buscar personas y grupos** ya no cuentan las tildes, y `%` y `_` son letras como las demás.
     - **Los bloqueos de filas pasan a 6.6:** en SQLite no existen, así que hoy no se podrían probar.
+
+- **6.5, hecho** (`db/schema.py`, `tests/unit/test_schema.py`): **sin Alembic** (aprobado). Cada migración se sigue escribiendo una vez, para SQLite, donde no cambia nada.
+    - **Comprobado en PostgreSQL 17, MariaDB 11.8 y MySQL 8.4:** aplicadas las once migraciones, las tablas, las columnas y su orden, las claves ajenas y los índices son los mismos que en SQLite. También lo es lo que no se puede repetir (una ruta de 1.200 letras, un nombre de cuenta con otras mayúsculas), el orden de los textos y lo que cuentan los disparadores de la papelera.
+    - **Una base de la 0.12.0,** con una fila en cada tabla, se actualiza y lo conserva todo.
+    - **Las rutas largas en MySQL y MariaDB:** son únicas por su huella y se buscan por cómo empiezan.
+    - **Para 6.6 y 6.8:** guardar en cada base por qué migración va, activar `citext` en PostgreSQL y permitir los disparadores en MySQL. Si eso último estorba, la papelera se puede contar desde el código y quitarlos.
+    - Estas pruebas necesitan un servidor. Se hacen a mano en la máquina de Debian; en el CI, con 6.6 y 6.8.
 
 **MySQL y MariaDB van los últimos** porque cuestan más: no tienen índices parciales, no indexan una ruta larga entera, comparan sin distinguir mayúsculas y un cambio de esquema a medias no se deshace.
 
@@ -636,4 +643,5 @@ LOAD_TOKEN=… python tools/load.py --url https://files.example.com --user ana -
 | 30-12-2026 | Tarea nueva 5.9 | Con cuatro procesos, guardar iba peor que con uno: esperaban a la base de datos |
 | 30-12-2026 | Corregidas las medidas de Debian de la fase 5 | Las primeras se tomaron con otro programa gastando procesador en la máquina, y sin alternar |
 | 30-12-2026 | SQL propio con una pieza por diferencia, y no SQLAlchemy Core | Medido en la 6.2: el mismo resultado sin gastar más procesador ni escribir de nuevo los repositorios |
+| 30-12-2026 | La 6.5, con nuestras migraciones y sin Alembic | Obliga a instalar SQLAlchemy también a quien usa SQLite, que era la condición para no adoptarlo |
 | 30-12-2026 | Los bloqueos de filas pasan de la 6.4 a la 6.6, y las columnas que no distinguen mayúsculas, a la 6.5 | Con SQLite no se pueden probar los primeros, y las segundas son del esquema |

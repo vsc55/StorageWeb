@@ -23,8 +23,7 @@ dependencies = [
 [project.optional-dependencies]
 dev = ["pytest>=8,<10", "ruff>=0.17,<0.18", "pyyaml>=6", "Pillow>=11", "pypdf>=6", "signxml>=4,<5", "lxml>=5.2.1,<7",
        "ldap3>=2.9,<3",
-       # La prueba de otros motores de base de datos (ADR 0026): StorageWeb no las usa todavía
-       "SQLAlchemy>=2.1,<3", "alembic>=1.20,<2", "psycopg[binary]>=3.3,<4"]
+       "psycopg[binary]>=3.3,<4"]  # PostgreSQL (ADR 0026): StorageWeb no lo usa todavía, solo las pruebas
 docs = ["mkdocs>=1.6,<2", "mkdocs-material>=9.5,<10", "pyyaml>=6"]
 # Almacenamiento externo nativo (docs/administracion/sistema/ubicaciones.md)
 s3 = ["boto3>=1.28"]
@@ -55,6 +54,7 @@ where = ["src"]
 [tool.setuptools.package-data]
 storageweb = ["web/templates/*.html", "web/templates/**/*.html", "web/static/**/*",
               "db/migrations/*.sql", "db/migrations/finder/*.sql", "db/migrations/shared/*.sql",
+              "db/migrations/postgresql/*.sql", "db/migrations/mysql/*.sql",
               "locale/*/LC_MESSAGES/*.po", "core/preview/*.json",
               "providers/local/*.txt", "web/api/*.yaml"]
 

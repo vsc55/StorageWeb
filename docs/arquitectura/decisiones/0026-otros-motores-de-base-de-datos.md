@@ -13,7 +13,7 @@ Hay 508 sentencias SQL en 27 archivos, todas dentro de `db/`. Fuera se nombra `s
 
 - **SQLite sigue siendo el de serie.** Después, por este orden: PostgreSQL, y MySQL y MariaDB.
 - **SQL propio, el mismo para todos, con una pieza por cada cosa que un motor escribe distinto** (el día en la zona de StorageWeb, comparar sin tildes, insertar si no está…). Los repositorios siguen siendo las mismas funciones. Las piezas están en `db/sql.py`.
-- **Alembic,** para el esquema y sus cambios. Usa SQLAlchemy, que nadie más necesita: antes de adoptarlo se mira si se puede evitar a quien usa SQLite.
+- **Las migraciones, las nuestras ([0007](0007-migraciones.md)).** Cada una se escribe una vez, para SQLite, y `db/schema.py` la pasa a los demás: los tipos, las claves y la fecha de ahora. Lo que no se puede traducir (los disparadores) va en un archivo por motor. Una orden que no se entiende hace fallar las pruebas.
 - **Las pruebas pasan en todos los motores.** Un error en el SQL de uno solo se ve al ejecutarlo.
 - **Los controladores son extras opcionales:** quien usa SQLite no instala ninguno.
 - **El índice de *Buscar* se queda en SQLite,** en su propio archivo, con cualquier motor. Se puede rehacer.
@@ -23,6 +23,7 @@ Hay 508 sentencias SQL en 27 archivos, todas dentro de `db/`. Fuera se nombra `s
 
 - **Solo SQLite:** no cubre varios equipos.
 - **SQLAlchemy Core:** era la propuesta de partida. Se probó con los favoritos y la auditoría en los cuatro motores ([medidas](../../proyecto/plan-de-concurrencia.md#fase-6-otros-motores-de-base-de-datos)): contesta lo mismo y con menos líneas, pero construir cada consulta cuesta 0,2 ms de procesador, unos 6 por página, y es el procesador lo que limita a cada proceso. Obligaba además a escribir de nuevo los 37 repositorios.
+- **Alembic, para el esquema:** era también la propuesta de partida. No funciona sin SQLAlchemy: juntos son 11,6 MB, unas cinco veces lo que Flask, Jinja, Werkzeug y Waitress, y tardan de 1,4 a 2 segundos en cargarse en cada arranque. Usarlo solo con los otros motores obliga a escribir dos veces cada cambio. Y no resuelve lo que cuesta en MySQL: que un texto largo sea único hay que decírselo igual.
 - **SQLAlchemy ORM:** los repositorios ya son funciones que devuelven filas. Sería otra forma de hacer lo mismo.
 - **Controladores asíncronos:** solo tienen sentido con una aplicación asíncrona de punta a punta. Cambiarían las 452 funciones que ejecutan SQL y quien las llama. Las otras no tienen que cambiar por sí mismas. Se vuelve a mirar si cambia el [0025](0025-seguir-con-flask-y-waitress.md).
 - **El índice de *Buscar* en cada motor:** cada uno busca texto de una manera, y es lo que más escribe.
@@ -31,4 +32,7 @@ Hay 508 sentencias SQL en 27 archivos, todas dentro de `db/`. Fuera se nombra `s
 
 - Las pruebas tienen que pasar contra servidores de verdad de cada motor, en el CI.
 - MySQL y MariaDB van al final porque cuestan más: sin índices parciales, con un tope al indexar rutas largas, sin distinguir mayúsculas de serie y sin deshacer un cambio de esquema a medias.
+- La traducción del esquema, unas 250 líneas, la mantenemos nosotros.
+- Una columna que no distingue mayúsculas (el nombre de una cuenta) usa en PostgreSQL la extensión `citext`, que viene con él pero hay que activar en cada base.
+- MySQL, con su registro binario activo (lo está de serie), no deja crear disparadores a una cuenta normal si no se permite (`log_bin_trust_function_creators`).
 - Hay que pasar los datos de un motor a otro con una orden que los compruebe.

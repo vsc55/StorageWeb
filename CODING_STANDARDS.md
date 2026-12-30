@@ -186,6 +186,7 @@ Los nombres de otros (los claims de Entra ID, WebAuthn, SAML, la API de VS Code)
 - **Un repositorio son funciones sueltas** que reciben la conexión como primer argumento. Los valores van siempre como parámetros (`?`), nunca dentro del texto de la consulta.
 - **Una consulta vale en cualquier motor.** Se escribe de la manera común; lo que cada uno escribe a la suya (el día en una zona, comparar sin tildes, qué índice usar) sale de `db/sql.py`. Un `INSERT` del que hace falta el id, con `insert()` ([ADR 0026](https://vsc55.github.io/StorageWeb/arquitectura/decisiones/0026-otros-motores-de-base-de-datos/)).
 - **Una migración aplicada no se toca.** Se añade otra con el número siguiente en `db/migrations/`. El servidor de desarrollo las aplica al momento, así que también cuenta la que todavía no se ha publicado.
+- **Una migración se escribe una vez, para SQLite,** y `db/schema.py` la pasa a los demás motores. Lo que no sepa traducir, como un disparador, va además en `db/migrations/postgresql/` y en `db/migrations/mysql/`, con el mismo número ([ADR 0026](https://vsc55.github.io/StorageWeb/arquitectura/decisiones/0026-otros-motores-de-base-de-datos/)).
 
 | Mal | Bien |
 |---|---|
@@ -410,6 +411,7 @@ Estas pruebas vigilan las normas de esta página:
 | `tests/unit/test_network_boundary.py` | Un módulo sale a internet por su cuenta |
 | `tests/unit/test_authorship.py` | Una escritura no dice quién ni cuándo |
 | `tests/unit/test_migrations.py` | La numeración, los valores vacíos o los nombres de las tablas |
+| `tests/unit/test_schema.py` | Una migración que no se sabe pasar a otro motor, un índice que no cabe en MySQL o un disparador que falta en alguno |
 | `tests/unit/test_audit_levels.py`, `test_audit_sentences.py` | Una acción sin su nivel o sin su frase |
 | `tests/unit/test_docs.py` | La documentación, la API o la auditoría no están al día |
 | `tests/api_contract.py` | Una respuesta de `/api/v1` no es como la describe `openapi.yaml` |

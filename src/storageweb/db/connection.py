@@ -6,7 +6,8 @@ vez: las aplica uno y los demás esperan.
 
 Reglas para añadir una migración:
   * Nuevo fichero con el siguiente número (``002_...sql``); nunca modificar una ya publicada.
-  * Debe ser SQL válido para SQLite y no incluir BEGIN/COMMIT (se añaden automáticamente).
+  * Debe ser SQL válido para SQLite y no incluir BEGIN/COMMIT (se añaden automáticamente). ``schema.py`` la pasa a los
+    demás motores.
   * Si reconstruye una tabla (crear la nueva, copiar, borrar la vieja y renombrar), empieza por la
     línea ``-- foreign_keys: off``: se desactivan las claves ajenas durante la migración (si no, borrar
     la tabla vieja borraría en cascada sus filas relacionadas) y se comprueban antes de confirmarla.
@@ -25,11 +26,11 @@ from pathlib import Path
 from .. import clock, metrics
 from ..fsutil import durable
 from ..text import fold
+from .schema import MIGRATIONS_DIR, split_statements
 from .sql import ALL, in_network
 
 _log = logging.getLogger(__name__)
 
-MIGRATIONS_DIR = Path(__file__).with_name("migrations")
 FINDER_MIGRATIONS_DIR = MIGRATIONS_DIR / "finder"      # las del índice de Buscar, que va en su archivo
 MIGRATING_SECONDS = 300          # lo que se espera a que otro proceso acabe una migración: puede mover muchos datos
 WAIT_SECONDS = 10                # lo que se espera a que otro acabe de escribir
@@ -625,18 +626,6 @@ def _patient(conn: Writer):
         conn.wait_seconds = None
 
 
-def _statements(sql: str):
-    """Las órdenes de ``sql``, de una en una. ``executescript`` las haría todas, pero antes confirma la transacción que
-    haya, y aquí hace falta dentro de una."""
-    pending = ""
-    for piece in re.split(r"(?<=;)", sql):
-        pending += piece
-        if sqlite3.complete_statement(pending):      # el «;» no era de un texto, de un comentario ni de un disparador
-            yield pending
-            pending = ""
-    yield pending
-
-
 def migrate(conn: StorageConnection | FinderConnection, folder: Path | None = None) -> list[int]:
     """Aplica las migraciones pendientes (las de ``folder``: :func:`available_migrations`). Devuelve las versiones
     aplicadas; las que se le adelante otro proceso, no. Una base de datos de otro esquema no se toca
@@ -660,7 +649,7 @@ def migrate(conn: StorageConnection | FinderConnection, folder: Path | None = No
             if schema_version(conn) >= version:          # la ha aplicado otro proceso mientras se esperaba
                 conn.rollback()
                 continue
-            for statement in _statements(sql):
+            for statement in split_statements(sql):
                 conn.execute(statement)
             conn.execute(f"PRAGMA user_version = {version}")
             broken = conn.execute("PRAGMA foreign_key_check").fetchall()

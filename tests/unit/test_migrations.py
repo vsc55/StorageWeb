@@ -1,5 +1,6 @@
 """Migraciones versionadas de la base de datos."""
 import ast
+import re
 import shutil
 import sqlite3
 import subprocess
@@ -10,6 +11,7 @@ import pytest
 from storageweb import uids
 from storageweb.db import available_migrations, connect, init_db, migrate, schema_version
 from storageweb.db import connection
+from storageweb.db.schema import split_statements
 
 
 def test_fresh_database_gets_latest_version(tmp_path):
@@ -97,11 +99,47 @@ def test_several_processes_start_at_once(tmp_path, before):
     conn.close()
 
 
+def _fill(conn) -> list[str]:
+    """Una fila en cada tabla, con todas sus columnas y apuntando a la de las otras. Devuelve qué tablas son."""
+    tables = [row["name"] for row in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")
+              if not row["name"].startswith(("sqlite_", "finder_"))]
+    conn.execute("PRAGMA foreign_keys = OFF")
+    for table in tables:
+        sql = conn.execute("SELECT sql FROM sqlite_master WHERE name = ?", (table,)).fetchone()[0]
+        row = {}
+        for column in conn.execute(f"PRAGMA table_info({table})"):
+            only = re.search(rf"\b{column['name']} IN \(('?)(\w+)", sql)       # lo que deja un CHECK
+            row[column["name"]] = only[2] if only else 7 if column["type"] == "INTEGER" else "x"
+        if table != "trash_usage":                   # la llenan los disparadores
+            marks = ", ".join("?" * len(row))
+            conn.execute(f"INSERT INTO {table} ({', '.join(row)}) VALUES ({marks})", list(row.values()))
+    conn.commit()
+    conn.execute("PRAGMA foreign_keys = ON")
+    assert conn.execute("PRAGMA foreign_key_check").fetchall() == []
+    return tables
+
+
+def test_a_database_of_0_12_0_is_updated_whole(tmp_path):
+    """La 0.12.0 iba por la 005. De cada tabla se conserva todo; solo puede haber columnas nuevas."""
+    (tmp_path / "before").mkdir()
+    for _version, path in available_migrations()[:5]:
+        shutil.copy(path, tmp_path / "before")
+    conn = connect(str(tmp_path / "a.db"))
+    migrate(conn, tmp_path / "before")
+    tables = _fill(conn)
+    before = {table: [dict(row) for row in conn.execute(f"SELECT * FROM {table}")] for table in tables}
+    assert len(tables) > 30 and all(before.values())
+    migrate(conn)
+    for table, rows in before.items():
+        assert [{name: row[name] for name in rows[0]} for row in conn.execute(f"SELECT * FROM {table}")] == rows, table
+    conn.close()
+
+
 def test_a_migration_is_split_in_its_statements():
     """Un «;» en un texto, en un comentario o dentro de un disparador no acaba la orden."""
     sql = ("-- uno; dos\nCREATE TABLE a (x TEXT DEFAULT ';'); CREATE TRIGGER t AFTER INSERT ON a BEGIN DELETE FROM a; END;\n"
            "INSERT INTO a VALUES ('b'); -- fin")
-    found = [each.strip() for each in connection._statements(sql)]
+    found = [each.strip() for each in split_statements(sql)]
     assert len(found) == 4 and found[1].endswith("DELETE FROM a; END;") and found[2] == "INSERT INTO a VALUES ('b');"
 
 
