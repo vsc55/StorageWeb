@@ -8,7 +8,9 @@ import zipfile
 import pytest
 
 from storageweb.core import quota, trash
+from storageweb.core.backends import TooSlowError, UnreachableError
 from storageweb.core.safe_paths import TRASH_DIR
+from storageweb.core.trash import checking
 from storageweb.web.context import get_db, settings
 from tests.helpers import PU, S, L, add_user, basic_auth, api_token, last_audit, login, get_csrf, signed_in, update_settings, visible
 
@@ -445,6 +447,23 @@ def test_check_removes_what_is_gone_and_adopts_what_is_not_listed(app, logged, h
     # Restaurar lo recuperado: a la raíz de la carpeta
     client.post("/trash/0123456789abcdef0123456789abcdef/restore", data={"_csrf": token})
     assert (home / "recuperado.txt").read_text() == "r"
+
+
+@pytest.mark.parametrize(("error", "asked", "skipped"), [(UnreachableError, 1, 1), (TooSlowError, 256, 0)])
+def test_check_leaves_for_later_a_location_that_stops(app, logged, home, monkeypatch, caplog, error, asked, skipped):
+    """No se le pregunta por los 256 trozos, uno detrás de otro. Si solo tarda, los demás trozos sí se miran."""
+    client, token = logged
+    (home / "a.txt").write_text("a")
+    _delete(client, token, "home", "a.txt")
+    parts = []
+
+    def broken(_conn, _root, prefix, *_args):
+        parts.append(prefix)
+        raise error("NAS", "timed out")
+    monkeypatch.setattr(checking, "_check_part", broken)
+    with app.app_context():
+        assert trash.check(get_db(), settings())["skipped"] == skipped
+    assert len(parts) == asked and "timed out" in caplog.text and "Traceback" not in caplog.text
 
 
 def test_check_does_not_touch_a_folder_that_is_not_there(app, logged, home):

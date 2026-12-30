@@ -29,9 +29,9 @@ from pathlib import Path
 from ...i18n import _
 from ...settings import location_types
 from .base import (  # noqa: F401 (lo que usan los demás de este paquete)
-    Backend, BackendError, BusyError, Entry, PausedBackend, RemoteBackend, Saved, UnavailableBackend, UnreachableError,
-    claim, claimed_inside, clean_rel, copy_between, copy_over, download_to, error_text, is_safe_name, join_rel,
-    limits_of, must_be_free, name_of, parent_rel, read_at, temp_name,
+    Backend, BackendError, BusyError, Entry, PausedBackend, RemoteBackend, Saved, TooSlowError, UnavailableBackend,
+    UnreachableError, claim, claimed_inside, clean_rel, copy_between, copy_over, download_to, error_text,
+    is_safe_name, join_rel, limits_of, must_be_free, name_of, parent_rel, read_at, temp_name,
 )
 from .gate import Gate
 from .local import LocalBackend

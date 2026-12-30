@@ -70,6 +70,7 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 - **Reiniciar StorageWeb ya no corta lo que estaba a medias**: conectar VS Code, entrar con la cuenta de otro servicio o crear los códigos de recuperación. Lo que vale una sola vez está ahora en la base de datos, cifrado o como hash, y no va en las copias de seguridad.
 - Usar un comando de la consola mientras el servidor arranca por primera vez, o tras actualizar, ya no falla porque los dos preparan la base de datos a la vez.
 - **Con mucho que guardar a la vez, a todos les llega el turno.** Alguien podía esperar 10 segundos mientras los demás guardaban muchas veces, y acabar en un error. Si aun así no hay sitio, la respuesta es un 503 que dice cuándo volver a intentarlo.
+- La tarea que revisa la papelera deja para la vez siguiente una ubicación que deja de contestar, en vez de insistir y llenar el registro.
 - Una regla de dirección recién puesta se aplica al momento.
 - **Cada ubicación SMB mantiene su propia conexión**, con sus datos y su puerto, también al volver a conectar. Una ubicación que tarda en conectar ya no hace esperar a las demás.
 - **La web de un administrador ya no se vuelve lenta al añadir carpetas compartidas.** Con 30 en el disco del servidor, cada página tardaba más de medio segundo; ahora, una décima.

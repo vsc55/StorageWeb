@@ -93,7 +93,7 @@ def check(conn: Connection, cfg: dict, seconds: float | None = None, start: tupl
             _skip(run)
             continue                        # nada apuntado ni nada en el disco
         found["places"] += 1
-        for prefix in PREFIXES:
+        for n, prefix in enumerate(PREFIXES):
             if start and key == start[0] and prefix < start[1]:
                 _skip(run, 1)
                 continue
@@ -102,6 +102,14 @@ def check(conn: Connection, cfg: dict, seconds: float | None = None, start: tupl
                 return found
             try:
                 _check_part(conn, root, prefix, names, local, found)
+            except backends.UnreachableError as exc:
+                _log.warning("Could not check the trash of %s: %s", root.get("quota_key"), exc.detail)
+                if isinstance(exc, backends.TooSlowError):       # solo este trozo: los demás pueden caber
+                    _skip(run, 1)
+                    continue
+                found["skipped"] += 1                # ha dejado de contestar: lo que queda, la vez siguiente
+                _skip(run, len(PREFIXES) - n)
+                break
             except (backends.BackendError, OSError, sqlite3.IntegrityError):
                 _log.warning("Could not check the trash of %s", root.get("quota_key"), exc_info=True)
             _skip(run, 1)
