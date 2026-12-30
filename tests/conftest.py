@@ -41,17 +41,20 @@ def roomy_disk(monkeypatch):
 
 @pytest.fixture(autouse=True)
 def no_leftover_jobs():
-    """Las tareas en segundo plano viven en la memoria del proceso (core/jobs.py) y se buscan por el id de la cuenta:
+    """Los trabajos y las búsquedas viven en la memoria del proceso (core/jobs.py, core/finder/runs.py), con el id de su
+    cuenta:
     las de un test aparecerían en el siguiente, cuya base de datos repite los ids (el test de navegador las vería).
     Tampoco queda el proceso en pausa (``workload.py``): la primera tarea del siguiente esperaría para siempre."""
     from storageweb import workload
     from storageweb.core import jobs, processes, seats
+    from storageweb.core.finder import runs
 
     jobs.clear_cache()
     yield
     jobs.clear_cache()
     processes.clear_cache()
     seats.clear_cache()
+    runs.clear_cache()
     workload.clear_cache()
 
 
