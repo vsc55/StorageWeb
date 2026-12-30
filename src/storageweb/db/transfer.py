@@ -7,7 +7,7 @@ from collections.abc import Iterator
 from itertools import islice
 from pathlib import Path
 
-from .connection import StorageConnection, connect, migrate, table_names
+from .connection import StorageConnection, connect, migrate, much_memory, table_names
 from .postgresql import PostgresConnection
 
 # De quién son las filas de las demás tablas: van antes. ``trash_usage``, que se llena sola con ``trash_items``, después
@@ -30,7 +30,7 @@ def save_to_file(server: PostgresConnection, path: Path) -> None:
     try:
         migrate(target)
         target.execute("PRAGMA foreign_keys=OFF")
-        with server.frozen():
+        with server.frozen(), much_memory(target):
             for table in ordered_tables(target):
                 names = _columns(target, table)
                 target.execute(f"DELETE FROM {table}")       # lo de las migraciones y lo que cuentan los disparadores

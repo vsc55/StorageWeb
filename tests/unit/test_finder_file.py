@@ -126,7 +126,9 @@ def test_the_check_reads_both_files(path, conn):
     for n in range(3000):
         finder_index.want_folder(conn, PLACE, f"carpeta-{n:05d}")
     conn.commit()
+    usual = conn.execute("PRAGMA cache_size").fetchone()[0]
     assert connection.integrity_problems(conn) == []
+    assert conn.execute("PRAGMA cache_size").fetchone()[0] == usual       # la memoria de más, solo mientras se mira
     before = connection.page_stats(conn)["pages"]
     conn.close()
     index = Path(connection.finder_path(path))
