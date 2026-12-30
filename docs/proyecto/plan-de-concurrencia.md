@@ -164,10 +164,10 @@ Se acepta cuando, con 100.000 archivos: una petición gasta menos de 20 MB más;
 | `ThreadPoolExecutor` | **Sí** | Grupos con tope para lo que hoy crea hilos sin límite |
 | `ProcessPoolExecutor` | **No** | Lo que más procesador gasta son las páginas. Se resuelve con más procesos del servidor |
 | aiofiles, HTTPX, aiohttp | **No** | `httpclient` ya pone tiempos y tamaños máximos, y sus llamadas no son el problema |
-| SQLAlchemy Core 2.1 (síncrono) | **Sí**, en la fase 6 | Una sola consulta para cuatro motores: marcadores, tipos, `UPSERT` y nombres reservados |
+| SQLAlchemy Core 2.1 (síncrono) | **No**, tras probarlo (6.2) | Contesta lo mismo, pero gasta unos 6 ms más por página y obliga a escribir de nuevo todos los repositorios |
 | SQLAlchemy ORM | **No** | Los repositorios ya son funciones que devuelven filas. Un ORM añadiría otra forma de hacer lo mismo |
 | SQLAlchemy Async, aiosqlite, asyncpg, asyncmy | **No** | Solo tienen sentido con una aplicación asíncrona de punta a punta: cambiarían las 452 funciones que ejecutan SQL y quien las llama. SQLite es síncrono igualmente |
-| Alembic | **Sí**, en la fase 6 | Con cuatro motores, mantener una serie de archivos SQL por motor cuesta más |
+| Alembic | **Sí**, en la fase 6, si no obliga a quien usa SQLite a instalar SQLAlchemy | Con cuatro motores, mantener una serie de archivos SQL por motor cuesta más |
 | psycopg 3, PyMySQL | **Sí**, como extras opcionales | Mantenidos, y PyMySQL es Python puro. Solo se instalan si se usan |
 | Redis | **No** | Lo que hay que compartir cabe en la base de datos |
 | Prometheus | **Ya está** | `/metrics` existe. Se amplía |
@@ -520,16 +520,16 @@ Según el [ADR 0026](../arquitectura/decisiones/0026-otros-motores-de-base-de-da
 | | Tarea | Tamaño | Se acepta cuando |
 |---|---|---|---|
 | `[x]` | 6.1 Nada nuevo fuera de `db/` depende de SQLite. Vale **desde la fase 1** | S | Una prueba guarda la lista de lo que ya depende, y solo puede bajar |
-| `[~]` | 6.2 **Prueba**: dos repositorios, uno sencillo (favoritos) y el más difícil (auditoría), en SQLAlchemy Core contra los cuatro motores | M | Se decide **cómo** se hace, con medidas: líneas, tiempo por consulta y qué hay que escribir distinto. Si Core no sirve, se repite con SQL propio por motor |
-| `[ ]` | 6.3 La conexión, propia de StorageWeb: `core` y `web` dejan de nombrar `sqlite3` (casi siempre, solo la anotación) | L | Ningún módulo fuera de `db/` importa `sqlite3` |
-| `[ ]` | 6.4 Pasar los repositorios, por grupos. Texto sin tildes ni mayúsculas en columnas ya preparadas, y bloqueos de filas donde hoy se bloquea la base entera | XL | Las mismas pruebas pasan antes y después con SQLite |
+| `[x]` | 6.2 **Prueba**: dos repositorios, uno sencillo (favoritos) y el más difícil (auditoría), en SQLAlchemy Core contra los cuatro motores | M | Se decide **cómo** se hace, con medidas: líneas, tiempo por consulta y qué hay que escribir distinto. Si Core no sirve, se repite con SQL propio por motor |
+| `[~]` | 6.3 La conexión, propia de StorageWeb: `core` y `web` dejan de nombrar `sqlite3` (casi siempre, solo la anotación) | L | Ningún módulo fuera de `db/` importa `sqlite3` |
+| `[ ]` | 6.4 Pasar los repositorios, por grupos, a SQL que valga en todos, con una pieza por diferencia. Texto sin tildes ni mayúsculas en columnas ya preparadas, y bloqueos de filas donde hoy se bloquea la base entera | XL | Las mismas pruebas pasan antes y después con SQLite |
 | `[ ]` | 6.5 Esquema y migraciones con Alembic, desde la 005. Una base existente se marca solo si su esquema coincide | L | Una base de la 0.12.0 se actualiza sin perder nada |
 | `[ ]` | 6.6 PostgreSQL: ajustes, TLS, conexiones, copias, página *Base de datos* y CI con un servidor de verdad | L | Toda la batería pasa con PostgreSQL |
 | `[ ]` | 6.7 Pasar los datos de un motor a otro: comprobar, simular, copiar por lotes, verificar. El origen no se toca y el destino tiene que estar vacío | M | De ida y vuelta, los mismos datos |
 | `[ ]` | 6.8 MySQL y MariaDB | L | Lo mismo que 6.6 |
 
 - **6.1, hecho** (`tests/unit/test_layers.py`): son 17 archivos. La prueba falla con uno nuevo, y también si uno deja de usarlo y sigue en la lista.
-- **6.2, medida; falta decidir.** Las dos formas contestan lo mismo que hoy en SQLite, PostgreSQL 17, MariaDB 11.8 y MySQL 8.4: 80 consultas de la auditoría con 60.000 filas, y añadir, mover y borrar favoritos. Las dos sirven; cambia lo que cuestan.
+- **6.2, hecha: SQL propio con piezas** (aprobado). Las dos formas contestan lo mismo que hoy en SQLite, PostgreSQL 17, MariaDB 11.8 y MySQL 8.4: 80 consultas de la auditoría con 60.000 filas, y añadir, mover y borrar favoritos. Las dos sirven; cambia lo que cuestan.
 
   | | SQLAlchemy Core | SQL propio, con una pieza por diferencia |
   |---|---|---|
@@ -540,7 +540,7 @@ Según el [ADR 0026](../arquitectura/decisiones/0026-otros-motores-de-base-de-da
   | Quien usa SQLite instala | SQLAlchemy | Nada nuevo |
   | Quedan por pasar | 37 archivos, enteros | Los mismos, solo lo que cambia |
 
-    - **Propuesta: SQL propio con piezas.** El procesador es lo que limita a cada proceso, y las consultas ya están afinadas para SQLite. Se pasa archivo a archivo, sin escribir nada de nuevo. En contra: un error en el SQL de otro motor solo se ve al ejecutarlo, así que el CI tiene que pasar las pruebas en todos.
+    - **Por qué:** el procesador es lo que limita a cada proceso, y las consultas ya están afinadas para SQLite. Se pasa archivo a archivo, sin escribir nada de nuevo. En contra: un error en el SQL de otro motor solo se ve al ejecutarlo, así que el CI tiene que pasar las pruebas en todos.
     - **Lo que cada motor escribe distinto:** el día y la hora en la zona de StorageWeb, comparar sin tildes ni mayúsculas, si una IP está en una red, leer un número dentro de un texto, insertar si no está, y qué índice usar.
     - **Lo que hay que cambiar para todos**, y vale también en SQLite: `UPDATE OR IGNORE` no existe en los demás; no se puede pedir una columna que no se agrupa, sumar una comparación ni dejar sin nombre una subconsulta.
     - **PostgreSQL elige mal algunas consultas cuando las deja preparadas:** las direcciones de una persona pasan de 0,8 a 9 ms. Se arregla no preparándolas. Buscar un texto en la auditoría sigue en 140 ms y necesita su índice.
@@ -625,3 +625,4 @@ LOAD_TOKEN=… python tools/load.py --url https://files.example.com --user ana -
 | 29-12-2026 | En la 5.6, el límite de peticiones lentas (3.3) queda por proceso | Protege los hilos de cada proceso, y uno común dejaría de hacerlo |
 | 30-12-2026 | Tarea nueva 5.9 | Con cuatro procesos, guardar iba peor que con uno: esperaban a la base de datos |
 | 30-12-2026 | Corregidas las medidas de Debian de la fase 5 | Las primeras se tomaron con otro programa gastando procesador en la máquina, y sin alternar |
+| 30-12-2026 | SQL propio con una pieza por diferencia, y no SQLAlchemy Core | Medido en la 6.2: el mismo resultado sin gastar más procesador ni escribir de nuevo los repositorios |

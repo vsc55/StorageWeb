@@ -1,7 +1,7 @@
 # 0026. Otros motores de base de datos, con SQLite de serie
 
 - **Estado:** Aceptada
-- **Fecha:** 2026-12-29
+- **Fecha:** 2026-12-29; corregida el 2026-12-30, con la prueba hecha
 
 ## Contexto
 
@@ -12,8 +12,9 @@ Hay 508 sentencias SQL en 27 archivos, todas dentro de `db/`. Fuera se nombra `s
 ## Decisión
 
 - **SQLite sigue siendo el de serie.** Después, por este orden: PostgreSQL, y MySQL y MariaDB.
-- **SQLAlchemy Core, síncrono y sin ORM,** es la propuesta de partida para escribir una sola consulta para todos los motores. **Alembic,** para el esquema y sus cambios.
-- **La prueba con dos repositorios decide cómo, no si se hace.** Si Core no sirve, se prueba otra manera (SQL propio por motor detrás de los mismos repositorios); el soporte de varios motores se mantiene.
+- **SQL propio, el mismo para todos, con una pieza por cada cosa que un motor escribe distinto** (el día en la zona de StorageWeb, comparar sin tildes, insertar si no está…). Los repositorios siguen siendo las mismas funciones.
+- **Alembic,** para el esquema y sus cambios. Usa SQLAlchemy, que nadie más necesita: antes de adoptarlo se mira si se puede evitar a quien usa SQLite.
+- **Las pruebas pasan en todos los motores.** Un error en el SQL de uno solo se ve al ejecutarlo.
 - **Los controladores son extras opcionales:** quien usa SQLite no instala ninguno.
 - **El índice de *Buscar* se queda en SQLite,** en su propio archivo, con cualquier motor. Se puede rehacer.
 - **Desde ya**, nada nuevo fuera de `db/` depende de SQLite: ni `sqlite3`, ni `PRAGMA`, ni su manera de bloquear. Una prueba guarda la lista de los que ya lo hacen y no deja que crezca.
@@ -21,6 +22,7 @@ Hay 508 sentencias SQL en 27 archivos, todas dentro de `db/`. Fuera se nombra `s
 ## Alternativas consideradas
 
 - **Solo SQLite:** no cubre varios equipos.
+- **SQLAlchemy Core:** era la propuesta de partida. Se probó con los favoritos y la auditoría en los cuatro motores ([medidas](../../proyecto/plan-de-concurrencia.md#fase-6-otros-motores-de-base-de-datos)): contesta lo mismo y con menos líneas, pero construir cada consulta cuesta 0,2 ms de procesador, unos 6 por página, y es el procesador lo que limita a cada proceso. Obligaba además a escribir de nuevo los 37 repositorios.
 - **SQLAlchemy ORM:** los repositorios ya son funciones que devuelven filas. Sería otra forma de hacer lo mismo.
 - **Controladores asíncronos:** solo tienen sentido con una aplicación asíncrona de punta a punta. Cambiarían las 452 funciones que ejecutan SQL y quien las llama. Las otras no tienen que cambiar por sí mismas. Se vuelve a mirar si cambia el [0025](0025-seguir-con-flask-y-waitress.md).
 - **El índice de *Buscar* en cada motor:** cada uno busca texto de una manera, y es lo que más escribe.

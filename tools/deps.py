@@ -99,8 +99,7 @@ PURPOSE = {
               "buscarla y leer sus grupos (LDAPS o StartTLS), importar personas y grupos y la revisión periódica. Usa "
               "pyasn1.", "Los directorios LDAP salen como no disponibles; lo demás funciona igual."),
     "pytest": ("Los tests.", ""),
-    "sqlalchemy": ("La prueba de otros motores de base de datos: escribir una consulta que valga para todos. "
-                   "StorageWeb no la usa todavía.", ""),
+    "sqlalchemy": ("La prueba de otros motores de base de datos: la usa Alembic. StorageWeb no la usa.", ""),
     "alembic": ("La prueba de otros motores: el esquema y sus cambios. StorageWeb no la usa todavía.", ""),
     "psycopg": ("La prueba de otros motores: conectar con PostgreSQL. StorageWeb no la usa todavía.", ""),
     "ruff": ("Revisar el código (`ruff check`): imports y variables sin usar, nombres que no existen y errores comunes. "
