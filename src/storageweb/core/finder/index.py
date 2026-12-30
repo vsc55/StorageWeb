@@ -23,11 +23,11 @@ import hashlib
 import threading
 import time
 from datetime import datetime
-from sqlite3 import Connection
 
 from ... import changes, patterns
 from ...clock import iso_ago, now_iso, utcnow
 from ...db.connection import contains
+from ...db.types import Connection
 from ...db.repositories import finder_index as repo, written_paths
 from ...fsutil import COPY_BLOCK
 from ...i18n import N_, _, _l, duration_since, format_size

@@ -32,17 +32,17 @@ import logging
 import os
 import re
 import shutil
-import sqlite3
 import tarfile
 import tempfile
 import zlib
-from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path
 
 from ... import __version__, versions
 from ...db import available_migrations, connect, init_db, schema_version
-from ...db.connection import finder_path, integrity_ok
+from ...db import copies
+from ...db.connection import finder_path
+from ...db.types import DatabaseError
 from ...fsutil import atomic_write
 from ...i18n import _
 from ...settings import secretbox
@@ -101,31 +101,14 @@ class BackupError(UserError):
     pass
 
 
-def _sqlite_copy(src_path: str, dst_path: Path, clean: Callable[[sqlite3.Connection], None] | None = None) -> int:
-    """Copia consistente con la API de backup de SQLite. ``clean``: lo que se quita de ella. Devuelve la versión del
-    esquema."""
-    src = sqlite3.connect(src_path, timeout=30)
-    dst = sqlite3.connect(dst_path)
-    try:
-        src.backup(dst)
-        if clean is not None:
-            clean(dst)
-        if not integrity_ok(dst):
-            raise BackupError(_("The database copy fails PRAGMA integrity_check"))
-        return schema_version(dst)
-    finally:
-        dst.close()
-        src.close()
-
-
 def _finder_copy(db_path: str, dst_path: Path) -> bool:
     """La copia del índice de Buscar. Sin él, o con él dañado, la de seguridad se hace igual: se vuelve a llenar."""
     path = finder_path(db_path)
     if not Path(path).exists():
         return False
     try:
-        _sqlite_copy(path, dst_path)
-    except (sqlite3.Error, BackupError) as exc:
+        copies.copy(path, dst_path)
+    except (DatabaseError, copies.DamagedDatabaseError) as exc:
         _log.warning("The backup goes without the search index: %s", exc)
         return False
     return True
@@ -153,7 +136,10 @@ def create(cfg: dict, output_dir: Path, label: str = "", progress=None) -> Path:
         # El índice, antes: si va por detrás, vuelve a ver un cambio; por delante, faltaría su caso de Integridad
         if _finder_copy(cfg["database"], tmp_dir / FINDER_FILE):
             extra.append((tmp_dir / FINDER_FILE, FINDER_FILE))
-        version = _sqlite_copy(cfg["database"], db_copy, one_time.leave_out)
+        try:
+            version = copies.copy(cfg["database"], db_copy, one_time.leave_out)
+        except copies.DamagedDatabaseError as exc:
+            raise BackupError(_("The database copy fails PRAGMA integrity_check")) from exc
         say(_("Adding config.json and the keys"))
         included = [DB_FILE]
         config_path = Path(cfg.get("_config_path", ""))
@@ -418,12 +404,8 @@ def _extract_db(tar: tarfile.TarFile, path: Path, name: str = DB_FILE) -> None:
     """Saca la base de datos de la copia a ``path`` y comprueba que está sana (si no, :class:`BackupError`)."""
     with open(path, "wb") as fh:
         shutil.copyfileobj(tar.extractfile(name), fh)
-    check = sqlite3.connect(path)
-    try:
-        if not integrity_ok(check):
-            raise BackupError(_("The database in the backup is damaged"))
-    finally:
-        check.close()
+    if not copies.is_healthy(path):
+        raise BackupError(_("The database in the backup is damaged"))
 
 
 def _extract_finder(tar: tarfile.TarFile, path: Path) -> bool:
@@ -433,23 +415,10 @@ def _extract_finder(tar: tarfile.TarFile, path: Path) -> bool:
         return False
     try:
         _extract_db(tar, path, FINDER_FILE)
-    except (sqlite3.Error, BackupError) as exc:
+    except (DatabaseError, BackupError) as exc:
         _log.warning("The search index of the backup is not restored: %s", exc)
         return False
     return True
-
-
-def _overwrite(source_path: Path, target_path: Path) -> None:
-    """El contenido de una base de datos, en lugar del de otra que se está usando (la API de copia de SQLite)."""
-    source = sqlite3.connect(source_path)
-    try:
-        target = sqlite3.connect(target_path, timeout=60)
-        try:
-            source.backup(target)
-        finally:
-            target.close()
-    finally:
-        source.close()
 
 
 def _replace(source_path: Path, target_path: Path) -> None:
@@ -496,9 +465,9 @@ def restore_online(cfg: dict, archive: Path) -> dict:
             source_path, finder_copy = Path(tmp) / DB_FILE, Path(tmp) / FINDER_FILE
             _extract_db(tar, source_path)
             with_finder = _extract_finder(tar, finder_copy)
-            _overwrite(source_path, db_path)
+            copies.overwrite(source_path, db_path)
             if with_finder:
-                _overwrite(finder_copy, Path(finder_path(str(db_path))))
+                copies.overwrite(finder_copy, Path(finder_path(str(db_path))))
         return _finish(db_path, tar, cfg, manifest)
 
 

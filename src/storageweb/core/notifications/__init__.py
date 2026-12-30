@@ -18,10 +18,10 @@ from __future__ import annotations
 import json
 import logging
 import threading
-from sqlite3 import Connection
 
 from ...clock import iso_ago
 from .. import audit
+from ...db.types import Connection
 from ...db.repositories import notifications as repo
 from .. import people as people_core
 from .channels import NOTIFY_CHANNELS, PERSONAL_CHANNELS, NotifyError, enabled, personal_channels

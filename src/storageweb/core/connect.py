@@ -20,9 +20,9 @@ import hmac
 import re
 import secrets
 from dataclasses import dataclass
-from sqlite3 import Connection
 from urllib.parse import urlencode
 
+from ..db.types import Connection
 from . import people
 from ..clock import now_iso
 from ..i18n import _

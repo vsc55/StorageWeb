@@ -5,8 +5,7 @@ de Entra ID, :func:`record_login_scopes`, :func:`last_login_scopes`). Lo escribe
 leen las páginas de *Seguridad → Inicio de sesión*."""
 from __future__ import annotations
 
-from sqlite3 import Connection
-
+from ...db.types import Connection
 from ... import providers
 from ...clock import now_iso
 from .. import state

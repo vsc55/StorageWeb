@@ -4,10 +4,10 @@ su hash) y la baja: de la app, o de todo.
 from __future__ import annotations
 
 import secrets
-from sqlite3 import Connection
 
 from werkzeug.security import generate_password_hash
 
+from ...db.types import Connection
 from ...db.repositories import mfa as repo
 from .policy import enrolled
 

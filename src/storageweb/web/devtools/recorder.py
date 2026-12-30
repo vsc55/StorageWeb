@@ -10,13 +10,13 @@ import logging
 from pathlib import Path
 import pstats
 import re
-import sqlite3
 import sys
 import time
 import traceback
 
 from flask import abort, g, jsonify, request
 
+from ...db.types import Connection, Cursor
 from ...db.connection import FinderConnection, StorageConnection
 from .common import (MASKED_TABLES, MAX_SQL, PACKAGE, PROFILE_ROWS, REPEATED, SLOW_SQL_MS, _ids, _lock, _notes,
     _profiling, _recent, bp)
@@ -52,7 +52,7 @@ def _where(depth: int = 3) -> list[dict]:
     return out
 
 
-class TimedCursor(sqlite3.Cursor):
+class TimedCursor(Cursor):
     """Un cursor que apunta cada consulta de la petición con lo que tarda (hasta la primera fila: el resto se lee al
     recorrer el resultado), sus parámetros y de dónde sale."""
 
@@ -71,7 +71,7 @@ class TimedCursor(sqlite3.Cursor):
             _note_sql(sql, "(varias)", started)
 
 
-class _Timed(sqlite3.Connection):
+class _Timed(Connection):
     """Todo lo que se le pide pasa por :class:`TimedCursor`."""
 
     def cursor(self, factory=TimedCursor):

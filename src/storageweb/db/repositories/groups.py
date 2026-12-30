@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 import json
-from sqlite3 import Connection
 from typing import Iterable
 
 from ..connection import created, now_iso, update_row, updated_sql
+from ..types import Connection
 from ... import uids
 
 _UPDATABLE = {"label", "description", "source", "external_id", "role", "enabled"}

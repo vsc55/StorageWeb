@@ -3,8 +3,7 @@ conectarse: dónde está cada carpeta, si existe, lo que ocupa (lo último medid
 estado, lo último que pasó dentro (la auditoría), los filtros de la lista, la banda y «Lo que ha pasado»."""
 from __future__ import annotations
 
-from sqlite3 import Connection
-
+from ...db.types import Connection
 from ...clock import parse_iso, utcnow, zone_of
 from ...i18n import _l
 from ...settings import location_types

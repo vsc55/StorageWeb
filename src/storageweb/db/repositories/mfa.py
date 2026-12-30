@@ -10,8 +10,8 @@ recuperación solo se guarda el hash. Las dos operaciones que deciden si un cód
 from __future__ import annotations
 
 import json
-from sqlite3 import Connection
 
+from ..types import Connection
 from ..connection import created, now_iso, updated_sql
 
 

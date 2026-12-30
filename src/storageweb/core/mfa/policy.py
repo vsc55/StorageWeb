@@ -3,9 +3,8 @@
 """
 from __future__ import annotations
 
-from sqlite3 import Connection
-
 from ... import providers
+from ...db.types import Connection
 from ...db.repositories import mfa as repo
 
 

@@ -2,9 +2,8 @@
 abrió, descargó, subió o editó desde la web. Las reglas, en ``core/recent.py``."""
 from __future__ import annotations
 
-from sqlite3 import Connection
-
 from ... import changes
+from ..types import Connection
 from ..connection import contains, created, owner_filter, subtree, updated_sql
 
 

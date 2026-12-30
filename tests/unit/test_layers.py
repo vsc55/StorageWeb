@@ -78,13 +78,8 @@ def test_flask_stays_in_web():
 
 # Los únicos que conocen el servidor web (ADR 0025): lo demás no se ata a él
 WAITRESS_FILES = {"cli/server.py", "cli/service_host.py", "web/body_check.py", "web/transfers.py"}
-# Los de fuera de db/ que usan SQLite más allá de anotar «Connection» o «Row» (ADR 0026): la lista solo puede bajar
-SQLITE_OUTSIDE_DB = {
-    "core/accounts/auth_methods.py", "core/backups/archive.py", "core/blocking/page.py", "core/diagnostics.py",
-    "core/mfa/passkeys.py", "core/monitoring/reads.py", "core/overview.py", "core/quota.py", "core/server_folders.py",
-    "core/tokens.py", "core/trash/checking.py", "core/trash/limits.py", "core/trash/page.py", "web/api/health.py",
-    "web/devtools/masking.py", "web/devtools/recorder.py", "web/devtools/sql_console.py",
-}
+# Los únicos que nombran sqlite3 (ADR 0026): los demás, también los repositorios, usan los nombres de db/types.py
+SQLITE_FILES = {"db/connection.py", "db/copies.py", "db/pool.py", "db/readonly.py", "db/shared.py", "db/types.py"}
 
 
 def test_the_web_server_is_named_in_its_own_files():
@@ -93,9 +88,8 @@ def test_the_web_server_is_named_in_its_own_files():
     assert found <= WAITRESS_FILES, f"Nombran Waitress fuera de su sitio: {sorted(found - WAITRESS_FILES)}"
 
 
-def test_nothing_new_outside_db_depends_on_sqlite():
+def test_sqlite_is_named_in_its_own_files():
     found = {p.relative_to(SRC).as_posix() for p in SRC.rglob("*.py")
-             if {m for m in _imports(p) if m.split(".")[0] == "sqlite3"} - {"sqlite3.Connection", "sqlite3.Row"}}
-    found = {name for name in found if not name.startswith("db/")}
-    assert found <= SQLITE_OUTSIDE_DB, f"Usan sqlite3 fuera de db/: {sorted(found - SQLITE_OUTSIDE_DB)}"
-    assert found == SQLITE_OUTSIDE_DB, f"Ya no lo usan: quítalos de la lista: {sorted(SQLITE_OUTSIDE_DB - found)}"
+             if "sqlite3" in {m.split(".")[0] for m in _imports(p)}}
+    assert found <= SQLITE_FILES, f"Usan sqlite3 en vez de db/types.py: {sorted(found - SQLITE_FILES)}"
+    assert found == SQLITE_FILES, f"Ya no lo usan: quítalos de la lista: {sorted(SQLITE_FILES - found)}"

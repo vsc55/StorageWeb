@@ -5,8 +5,8 @@ página, cómo de llenas están, las cuotas puestas a mano y «Probar con una pe
 from __future__ import annotations
 
 import shutil
-from sqlite3 import Connection
 
+from ..db.types import Connection
 from ..i18n import _l
 from ..settings import location_types
 from ..text import fold

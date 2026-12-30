@@ -8,8 +8,8 @@ from __future__ import annotations
 
 import os
 from datetime import timedelta
-from sqlite3 import Connection
 
+from ...db.types import Connection
 from ... import patterns
 from ...clock import iso, iso_ago, parse_iso, tz_offset, utcnow, zone_of
 from ...i18n import _, _l

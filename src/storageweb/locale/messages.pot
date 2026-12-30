@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-30 00:53+0100\n"
+"POT-Creation-Date: 2026-12-30 11:54+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -6590,12 +6590,12 @@ msgid "The last backup could not be sent outside the server"
 msgstr ""
 
 #: storageweb/core/backups/archive.py
-msgid "The database copy fails PRAGMA integrity_check"
+#, python-format
+msgid "The database %(path)s does not exist"
 msgstr ""
 
 #: storageweb/core/backups/archive.py
-#, python-format
-msgid "The database %(path)s does not exist"
+msgid "The database copy fails PRAGMA integrity_check"
 msgstr ""
 
 #: storageweb/core/backups/archive.py

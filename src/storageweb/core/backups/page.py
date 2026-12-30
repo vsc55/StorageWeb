@@ -9,8 +9,8 @@ from __future__ import annotations
 import shutil
 from datetime import date, datetime, timedelta
 from pathlib import Path
-from sqlite3 import Connection
 
+from ...db.types import Connection
 from ...clock import parse_iso, utcnow, zone_of
 from ...i18n import _, _l, format_list, ngettext
 from .. import audit, backends, maintenance, periods

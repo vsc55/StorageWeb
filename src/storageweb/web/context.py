@@ -5,7 +5,6 @@ la conexión y la configuración como argumentos.
 """
 from __future__ import annotations
 
-from sqlite3 import Connection
 from urllib.parse import quote, urlencode, urlsplit
 
 from flask import current_app, g, request, url_for
@@ -14,6 +13,7 @@ from .. import vsix, workload
 from ..core import alerts, maintenance, network, people
 from ..core.throttle import LoginThrottle
 from ..i18n import _, ngettext
+from ..db.types import Connection
 from ..db.pool import Pool
 from ..settings import RuntimeSettings
 

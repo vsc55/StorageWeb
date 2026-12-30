@@ -10,11 +10,11 @@ borra la tarea de mantenimiento ``audit_cleanup``, :func:`delete_before_days`) y
 from __future__ import annotations
 
 from collections.abc import Iterator
-from sqlite3 import Connection
 
 from .. import maintenance
 from ... import siem
 from ...clock import iso_ago
+from ...db.types import Connection
 from ...db.repositories import audit as repo
 from ...i18n import N_, _, _l
 from ..alerts import alert, source

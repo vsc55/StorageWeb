@@ -13,13 +13,12 @@ máximo de su dueño y vuelve a valer, con el mismo secreto, al activarlo.
 """
 from __future__ import annotations
 
-import sqlite3
 import secrets
 from datetime import date, datetime, timedelta
 from math import ceil
-from sqlite3 import Connection
 
 from ..db.connection import SYSTEM, write_lock
+from ..db.types import Connection, DatabaseError
 from ..db.repositories import api_tokens as repo
 from . import maintenance, people
 from .audit.details import detail_of
@@ -500,7 +499,7 @@ def _admin_tokens(ctx):
     try:
         with ctx.database() as conn:
             count = repo.count_admin(conn, now_iso())
-    except sqlite3.Error:
+    except DatabaseError:
         return []
     if not count:
         return []
@@ -521,7 +520,7 @@ def _unused_tokens(ctx):
     try:
         with ctx.database() as conn:
             count = repo.unused_for(conn, days)
-    except sqlite3.Error:
+    except DatabaseError:
         return []      # sin base de datos todavía: no hay nada que avisar
     if not count:
         return []

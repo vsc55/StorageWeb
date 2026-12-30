@@ -9,8 +9,8 @@ from __future__ import annotations
 import functools
 import os
 import shutil
-import sqlite3
 
+from ..db.types import DatabaseError
 from ..clock import iso_from_ts
 from ..i18n import _, ngettext
 from ..settings import server_paths
@@ -218,7 +218,7 @@ def _alerts(ctx: alerts.Context) -> list[dict]:
     try:
         with ctx.database() as conn:
             view = overview_once(ctx.memo, conn, ctx.cfg)
-    except sqlite3.Error:
+    except DatabaseError:
         return []
     outside = len(view["outside"])
     problems = sum(1 for r in view["rows"] if r["kind"] != "share" and problem(r))

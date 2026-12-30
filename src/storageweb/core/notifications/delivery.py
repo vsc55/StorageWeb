@@ -11,9 +11,9 @@ from __future__ import annotations
 import logging
 from dataclasses import replace
 from datetime import datetime, timedelta
-from sqlite3 import Connection
 
 from ...clock import iso, now_iso, utcnow
+from ...db.types import Connection
 from ...db.repositories import notifications as repo
 from .. import people
 from ...i18n import _

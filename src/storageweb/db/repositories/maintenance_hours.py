@@ -5,8 +5,8 @@ from __future__ import annotations
 
 import json
 from datetime import timezone
-from sqlite3 import Connection
 
+from ..types import Connection
 from ...clock import iso_ago, parse_iso
 
 KEEP_DAYS = 90               # de serie (el ajuste maintenance.summary_keep_days; 0 = siempre)

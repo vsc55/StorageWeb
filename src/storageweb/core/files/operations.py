@@ -13,10 +13,10 @@ import time
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
-from sqlite3 import Connection
 
 from ...clock import iso_ago
 from ...db.connection import connect, db_file, write_lock
+from ...db.types import Connection
 from ...db.repositories import pending_operations as repo
 from .. import audit, backends, favorites, links, people, quota, storage
 from ..audit.details import detail_of

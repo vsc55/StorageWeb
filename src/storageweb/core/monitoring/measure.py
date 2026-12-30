@@ -6,8 +6,8 @@ from __future__ import annotations
 import logging
 import threading
 import time
-from sqlite3 import Connection
 
+from ...db.types import Connection
 from ...clock import iso_from_ts
 from ...i18n import N_, _l
 from .. import locations, maintenance, quota, storage

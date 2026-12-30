@@ -3,10 +3,8 @@ entrar solo con una (``security.passkey_login_enabled``), y nombrarlas o quitarl
 """
 from __future__ import annotations
 
-import sqlite3
-from sqlite3 import Connection
-
 from ... import providers
+from ...db.types import Connection, IntegrityError
 from ...db.repositories import mfa as repo
 from .. import one_time, people
 from . import cbor, cose, webauthn
@@ -92,7 +90,7 @@ def register_passkey(conn: Connection, user, *, attestation_object: bytes, clien
         repo.add_passkey(conn, user["id"], credential_id=credential_id,
                          public_key=webauthn.b64u_encode(cred["public_key_raw"]), alg=cred["alg"],
                          sign_count=cred["sign_count"], label=label, aaguid=cred["aaguid"].hex())
-    except sqlite3.IntegrityError as exc:
+    except IntegrityError as exc:
         # Dos registros de la misma credencial a la vez (doble clic, dos pestañas): los dos pasaron
         # credential_taken y el UNIQUE decide. El segundo es un rechazo como cualquier otro, no un 500
         conn.rollback()

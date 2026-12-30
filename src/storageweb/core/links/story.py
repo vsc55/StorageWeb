@@ -5,8 +5,8 @@ los sucesos vienen de ``core/links`` (su puerta), el gráfico y los días de ``c
 from __future__ import annotations
 
 from collections import Counter
-from sqlite3 import Connection
 
+from ...db.types import Connection
 from ...clock import parse_iso, zone_of
 from ...i18n import _, _l, ngettext
 from .. import links, periods

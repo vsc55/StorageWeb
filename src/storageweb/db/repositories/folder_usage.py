@@ -3,8 +3,7 @@
 ``conn`` es de él. Los ``save_*`` y ``delete_*`` de una carpeta van juntos en la transacción de quien los llama."""
 from __future__ import annotations
 
-from sqlite3 import Connection
-
+from ..types import Connection
 from ..connection import touched_sql
 
 

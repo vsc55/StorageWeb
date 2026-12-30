@@ -2,7 +2,8 @@
 core/claims. Está en el archivo que comparten (``db/shared.py``), y ``conn`` es de él."""
 from __future__ import annotations
 
-from sqlite3 import Connection
+from ..types import Connection
+
 
 
 def claim(conn: Connection, claim_key: str, process_id: str) -> bool:

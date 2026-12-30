@@ -36,7 +36,7 @@ Las dependencias van en un solo sentido: `web → core → db / providers → se
 - **Solo `web/` importa Flask** (y `app.py`, que monta la aplicación).
 - **Los módulos sueltos** de `storageweb/` (`clock`, `text`, `uids`, `metrics`…) son herramientas: los usa cualquier capa y ellos no usan ninguna.
 - **El servidor web, en sus tres archivos** (`cli/server.py`, `cli/service_host.py`, `web/transfers.py`): nada más nombra Waitress ([ADR 0025](https://vsc55.github.io/StorageWeb/arquitectura/decisiones/0025-seguir-con-flask-y-waitress/)).
-- **SQLite, dentro de `db/`.** Fuera solo se anota `Connection` o `Row`; ni `PRAGMA` ni `sqlite3.Error` nuevos ([ADR 0026](https://vsc55.github.io/StorageWeb/arquitectura/decisiones/0026-otros-motores-de-base-de-datos/)).
+- **SQLite, dentro de `db/`, y solo en los archivos que abren la base de datos.** Los demás, también los repositorios, usan los nombres de `db/types.py` (`Connection`, `Row`, `DatabaseError`, `IntegrityError`): ni `sqlite3` ni `PRAGMA` ([ADR 0026](https://vsc55.github.io/StorageWeb/arquitectura/decisiones/0026-otros-motores-de-base-de-datos/)).
 - **Lo que va al revés está escrito**, con su porqué, en `EXCEPTIONS` de `tests/unit/test_layers.py`: los ajustes se guardan en la base de datos (`settings` importa `db`), las etiquetas de los permisos vienen de `core` y las órdenes que arrancan el servidor importan `web`. Añadir otra es cambiar una norma: se aprueba antes.
 - **Una puerta por dato.** Cada repositorio de `db/repositories/` se usa solo desde su módulo de `core` (`DOORS` en `tests/unit/test_data_doors.py`). Los usuarios, por `core/people`; los grupos, por `core/groups`. Fuera de `db/` no hay ningún `execute`.
 - **Solo `storageweb/httpclient.py` sale a internet**, salvo los protocolos propios que admite `tests/unit/test_network_boundary.py`.
@@ -395,7 +395,7 @@ Estas pruebas vigilan las normas de esta página:
 | Prueba | Falla cuando |
 |---|---|
 | `ruff check` | Hay un import o una variable sin usar, una clave repetida, un `except Exception` o un import dentro de una función sin su motivo, una fecha sin zona, o falta `from __future__ import annotations` |
-| `tests/unit/test_layers.py` | Una capa importa de otra que no tiene debajo, algo fuera de `web/` importa Flask, se nombra Waitress fuera de sus archivos o algo más usa SQLite fuera de `db/` |
+| `tests/unit/test_layers.py` | Una capa importa de otra que no tiene debajo, algo fuera de `web/` importa Flask, se nombra Waitress fuera de sus archivos o `sqlite3` fuera de los suyos |
 | `tests/unit/test_standards.py` | Estas normas o `agents/` citan un archivo o un nombre que ya no existe |
 | `tests/unit/test_code_rules.py` | Un error que ve la gente no es un `UserError` o se lee con `str(exc)`; un log está en español; un `result` no es `ok` ni `failed`; una URL lleva un número interno; una plantilla lleva `style=`, `onclick=` o `{% set _ %}`; se usa una ventana del navegador; hay una clase `js-*` nueva o más líneas largas |
 | `tests/unit/test_names.py` | Vuelve un nombre descartado, o una referencia no acaba en `_id` o `_uid` |

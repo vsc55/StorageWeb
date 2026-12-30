@@ -8,10 +8,9 @@ las caducadas y desactivar una cuenta o restaurar una copia las cierra todas. Lo
 borrar sin más reglas, así que aquí están las del repositorio con el mismo nombre, y la tarea que cierra las caducadas."""
 from __future__ import annotations
 
-from sqlite3 import Connection
-
 from .. import maintenance
 from ...clock import iso_ago
+from ...db.types import Connection
 from ...db.repositories import sessions as repo
 from ...i18n import N_, _l
 

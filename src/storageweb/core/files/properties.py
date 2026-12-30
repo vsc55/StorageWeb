@@ -13,9 +13,9 @@ from __future__ import annotations
 import json
 import time
 from collections.abc import Callable
-from sqlite3 import Connection
 
 from ...db.connection import write_lock
+from ...db.types import Connection
 from ...db.repositories import file_properties as repo
 from ...i18n import N_, _l
 from .. import backends, maintenance, people, storage

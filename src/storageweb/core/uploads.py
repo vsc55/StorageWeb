@@ -21,9 +21,8 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import BinaryIO
 
-from sqlite3 import Connection
-
 from ..clock import iso_ago
+from ..db.types import Connection
 from ..db.repositories import uploads as repo
 from ..fsutil import COPY_BLOCK, MB
 from ..i18n import N_, _, _l

@@ -8,9 +8,9 @@ import math
 import threading
 import time
 from collections import Counter
-from sqlite3 import Connection
 
 from .. import clock
+from ..db.types import Connection
 from ..db.repositories import login_failures as repo
 from . import blocking, processes, seats
 

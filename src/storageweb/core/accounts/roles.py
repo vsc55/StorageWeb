@@ -5,8 +5,8 @@
 from __future__ import annotations
 
 import logging
-from sqlite3 import Connection
 
+from ...db.types import Connection
 from ...db.connection import write_lock
 from ...providers import AuthMethod, Identity
 from .. import audit, people

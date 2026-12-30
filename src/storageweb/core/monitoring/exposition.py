@@ -6,10 +6,10 @@ ubicación remota, porque Prometheus lee cada pocos segundos y espera una respue
 from __future__ import annotations
 
 import logging
-from sqlite3 import Connection
 
 from ...clock import parse_iso
 from ... import __version__, metrics
+from ...db.types import Connection
 from ...db.connection import db_size
 from .. import (advisories, alerts, backends, backups, blocking, integrity, maintenance, notifications, people, quota,
                 sessions, storage, tokens)

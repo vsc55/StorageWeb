@@ -2,9 +2,8 @@
 ``expired_at``: migración 002) hasta que la limpieza lo quita, y no vuelve a valer."""
 from __future__ import annotations
 
-from sqlite3 import Connection
-
 from ...clock import iso_ago
+from ..types import Connection
 from ..connection import actor, created, now_iso, updated_sql
 
 # Los que no han terminado. Uno cuya fecha ya pasó cuenta aquí hasta que la tarea lo apunta: quien los lee mira también su

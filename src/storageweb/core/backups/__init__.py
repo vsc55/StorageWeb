@@ -12,8 +12,8 @@ import threading
 from collections.abc import Callable
 from datetime import datetime, timedelta
 from pathlib import Path
-from sqlite3 import Connection
 
+from ...db.types import Connection
 from .. import audit, maintenance, processes, sessions
 from ... import workload
 from . import archive, offsite, page, retention

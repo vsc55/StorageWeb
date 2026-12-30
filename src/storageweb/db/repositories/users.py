@@ -1,11 +1,11 @@
 """Repositorio de usuarios."""
 from __future__ import annotations
 
-from sqlite3 import Connection
 from typing import Iterable
 
 from ..connection import created, now_iso, update_row, updated_sql
 from ...text import clean_names, csv_names
+from ..types import Connection
 from ... import uids
 
 _UPDATABLE = {"display_name", "email", "effective_groups", "home_path", "enabled", "role", "password_hash",

@@ -9,8 +9,8 @@ consultarlo, y cambiarlo cambia su revisión, que se mira con la de los ajustes.
 from __future__ import annotations
 
 import json
-from sqlite3 import Connection
 
+from ...db.types import Connection
 from .. import alerts
 from ..audit.details import detail_of, detail_pairs
 from ...settings import store

@@ -9,11 +9,10 @@ al día (en ``state:maintenance``). Las cuotas salen de lo ya medido (``quota.le
 from __future__ import annotations
 
 import os
-import sqlite3
 from datetime import date, datetime, timedelta
 from pathlib import Path
-from sqlite3 import Connection
 
+from ..db.types import Connection, DatabaseError
 from ..clock import local_today, now_iso
 from ..i18n import N_, _, _l, format_size
 from ..settings import location_types, server_paths
@@ -92,7 +91,7 @@ def _alerts(ctx: alerts.Context) -> list[dict]:
     try:
         with ctx.database() as conn:
             listed = {d["name"] for d in server_folders.overview_once(ctx.memo, conn, ctx.cfg)["disks"]}
-    except sqlite3.Error:
+    except DatabaseError:
         listed = set()
     there = any(server_folders.disk_name(d["mount"]) in listed for d in full)
     return [alerts.alert("warn", "server_disk_space", _("Little space left on the server disk"), detail,

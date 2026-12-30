@@ -3,8 +3,8 @@ ejecución, las últimas de cada tarea (``maintenance.max_history_runs``). Las r
 from __future__ import annotations
 
 import json
-from sqlite3 import Connection
 
+from ..types import Connection
 from . import users
 
 RUNS_KEPT = 200          # las últimas de cada tarea, de serie (el ajuste maintenance.max_history_runs; 0 = todas)

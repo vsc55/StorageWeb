@@ -3,9 +3,9 @@ from __future__ import annotations
 
 import uuid
 from collections.abc import Callable
-from sqlite3 import Connection
 
 from .. import audit
+from ...db.types import Connection
 from ...db.repositories import trash as repo
 from ...i18n import _
 from ...text import fold

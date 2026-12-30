@@ -1,9 +1,8 @@
 """Favoritos del explorador (tabla ``favorites``) y lo reciente de cada usuario (de ``audit_log``)."""
 from __future__ import annotations
 
-from sqlite3 import Connection
-
 from ... import changes
+from ..types import Connection
 from ..connection import created, now_iso, owner_filter, subtree, updated_sql
 
 

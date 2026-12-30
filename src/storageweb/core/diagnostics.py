@@ -20,14 +20,14 @@ from pathlib import Path
 import platform
 import re
 import shutil
-import sqlite3
 import sys
 import time
 
 from .. import __version__, metrics, versions
 from . import alerts, processes
 from ..clock import iso_from_ts
-from ..db.connection import available_migrations, db_size, finder_path, journal_mode, schema_version
+from ..db.connection import available_migrations, db_size, finder_path, journal_mode, schema_version, sqlite_version
+from ..db.types import Connection, DatabaseError
 from ..i18n import _, _l, ngettext
 from ..settings import location_types
 
@@ -201,13 +201,13 @@ def network_disk(path: str) -> str:
     return kind if kind.removeprefix("fuse.") in _NETWORK_FILESYSTEMS else ""
 
 
-def database(conn: sqlite3.Connection, path: str) -> dict:
+def database(conn: Connection, path: str) -> dict:
     """El motor, la versión del esquema frente a las migraciones que trae esta versión, el modo, el tamaño y si está en
     un disco de red (:func:`network_disk`)."""
     wal = Path(f"{path}-wal")
     latest = _safe(lambda: available_migrations()[-1][0], default=0)
     schema = _safe(lambda: schema_version(conn), default=0)
-    return {"engine": f"SQLite {sqlite3.sqlite_version}", "path": path, "finder_path": finder_path(path),
+    return {"engine": f"SQLite {sqlite_version()}", "path": path, "finder_path": finder_path(path),
             "size": _safe(lambda: db_size(path), default=0),
             "wal_size": _safe(lambda: wal.stat().st_size, default=0),
             "schema_version": int(schema), "latest_migration": int(latest),
@@ -478,7 +478,7 @@ def _alerts(ctx: alerts.Context) -> list[dict]:
         try:
             with ctx.database() as conn:
                 have, want = int(schema_version(conn)), int(available_migrations()[-1][0])
-        except (sqlite3.Error, IndexError):
+        except (DatabaseError, IndexError):
             have = want = 0
         if have < want:
             out.append(alerts.alert("warn", "schema_behind", _("The database schema is behind"),

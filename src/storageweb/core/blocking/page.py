@@ -6,8 +6,8 @@ from __future__ import annotations
 
 import ipaddress
 from datetime import datetime, timedelta
-from sqlite3 import Connection
 
+from ...db.types import Connection, DatabaseError
 from .. import alerts, audit, periods
 from ..audit.details import detail_pairs, number_of, value_of
 from ...i18n import _, _l, format_duration, format_number, ngettext
@@ -299,8 +299,6 @@ def _alerts(ctx: alerts.Context) -> list[dict]:
     punto: el bloqueo automático apagado, un proxy que parece sin configurar (los fallos de 24 horas), bloqueos
     automáticos por revisar, cuentas bloqueadas o frenadas ahora y que sus avisos no le lleguen a nadie. Solo lee la
     base de datos y los ajustes."""
-    import sqlite3  # noqa: PLC0415
-
     from .. import notifications, people  # noqa: PLC0415 (solo para los avisos: no hacen falta para bloquear)
     from ..throttle import LoginThrottle  # noqa: PLC0415
     sec = (ctx.cfg or {}).get("security")
@@ -320,7 +318,7 @@ def _alerts(ctx: alerts.Context) -> list[dict]:
             throttled = len(LoginThrottle(conn, sec["ip_max_failures"], sec["block_minutes"] * 60,
                                         sec["account_max_failures"], sec["account_free_failures"],
                                         sec["account_max_wait_seconds"]).throttled()[1])
-    except (sqlite3.Error, KeyError):
+    except (DatabaseError, KeyError):
         return out
     if proxy:
         out.append(alerts.alert("info", "blocking_proxy", _("The failed sign-ins look like they come from a proxy"),

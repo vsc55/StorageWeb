@@ -18,11 +18,11 @@ import ipaddress
 import re
 import threading
 import time
-from sqlite3 import Connection
 
 from .. import audit
 from ..audit.details import detail_of
 from ... import changes
+from ...db.types import Connection
 from ...db.repositories import ip_rules as repo
 from ...i18n import N_, _, _l, ngettext
 from ...settings.errors import UserError

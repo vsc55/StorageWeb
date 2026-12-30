@@ -3,8 +3,7 @@ de alta: cuáles son, sus nombres del directorio y darlos de alta (``register_ex
 """
 from __future__ import annotations
 
-from sqlite3 import Connection
-
+from ...db.types import Connection
 from ...db.repositories import groups as repo
 from .. import people
 from .common import external_sources, split

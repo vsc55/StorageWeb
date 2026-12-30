@@ -14,8 +14,8 @@ import copy
 import logging
 import threading
 from pathlib import Path
-from sqlite3 import Connection
 
+from ..db.types import Connection
 from ..db.connection import LockedDatabaseError, UnknownSchemaError, begin_immediate, init_db
 from .. import fsutil
 from ..i18n import _

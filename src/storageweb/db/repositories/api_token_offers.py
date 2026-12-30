@@ -2,8 +2,7 @@
 fila no lleva ningún secreto: se genera al recogerlo, y entonces la fila se borra."""
 from __future__ import annotations
 
-from sqlite3 import Connection
-
+from ..types import Connection
 from ..connection import created, now_iso
 
 _SELECT = """SELECT o.id, o.user_id, u.uid AS user_uid, u.username, u.display_name, u.role, u.enabled, o.label, o.scope, o.expires_at,

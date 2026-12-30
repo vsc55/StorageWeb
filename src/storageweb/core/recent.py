@@ -19,9 +19,9 @@ from __future__ import annotations
 
 import time
 from datetime import date, datetime, timedelta
-from sqlite3 import Connection
 
 from ..clock import day_start, iso_ago, local_today, now_iso, tz_offset, zone_of
+from ..db.types import Connection
 from ..db.repositories import recent as repo
 from ..i18n import N_, _, _l, format_date
 from ..text import fold

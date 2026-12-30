@@ -10,8 +10,8 @@ from __future__ import annotations
 import json
 from dataclasses import dataclass
 from datetime import timedelta
-from sqlite3 import Connection
 
+from ..db.types import Connection
 from ..clock import iso_ago, now_iso, utcnow
 from . import audit
 from .audit.details import split_target

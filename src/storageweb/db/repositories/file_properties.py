@@ -2,8 +2,7 @@
 core/files."""
 from __future__ import annotations
 
-from sqlite3 import Connection
-
+from ..types import Connection
 from ..connection import inside, touched_sql
 
 

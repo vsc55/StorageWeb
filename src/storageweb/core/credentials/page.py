@@ -2,8 +2,7 @@
 cada ubicación, sin conectar), los números de *Ahora*, la banda y «Lo que ha pasado» (de la auditoría)."""
 from __future__ import annotations
 
-from sqlite3 import Connection
-
+from ...db.types import Connection
 from ...clock import local_today, zone_of
 from ...i18n import _, _l, format_date, ngettext
 from ...settings import credentials as kinds

@@ -7,12 +7,11 @@ Llegada su hora se activa sola: la tarea ``account_unblock`` (cada 5 minutos: ca
 si intenta entrar antes (contraseña, unidad de red, SSO, token), :func:`lift_if_due` en el momento. Activarla o desactivarla a mano (la ficha de la persona) borra el bloqueo."""
 from __future__ import annotations
 
-from sqlite3 import Connection
-
 from .. import audit, people, sessions, uploads
 from ..audit.details import detail_of
 from ..maintenance import task
 from ...clock import iso_in, now_iso
+from ...db.types import Connection
 from ...db.connection import write_lock
 from ...i18n import N_, _, _l, format_datetime
 from .common import AccountError

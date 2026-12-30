@@ -17,13 +17,13 @@ from collections.abc import Callable
 from contextlib import AbstractContextManager
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
-from sqlite3 import Connection
 
 from . import alerts, claims, state as state_core
 from .. import changes, registry, workload
 from ..clock import now_iso, parse_iso, utcnow, zone_of
 from ..db.connection import write_lock
 from ..db.repositories import maintenance_hours as hours_repo
+from ..db.types import Connection
 from ..db.repositories import maintenance_runs as runs_repo
 
 from ..i18n import _, format_number, ngettext

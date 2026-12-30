@@ -8,10 +8,10 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import date
-from sqlite3 import Connection
 
 from ..clock import iso_in, now_iso
 from ..db.connection import SYSTEM
+from ..db.types import Connection
 from ..db.repositories import api_token_offers as repo
 from ..i18n import _
 from . import people, tokens

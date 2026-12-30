@@ -24,8 +24,8 @@ import os
 import secrets
 from collections.abc import Callable
 from pathlib import Path
-from sqlite3 import Connection
 
+from ..db.types import Connection
 from ..i18n import _
 from . import credentials, location_types
 from .defaults import SECRET_FIELDS

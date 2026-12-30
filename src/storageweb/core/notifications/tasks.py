@@ -5,8 +5,8 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta
 from posixpath import basename
-from sqlite3 import Connection
 
+from ...db.types import Connection
 from ...clock import iso_ago, iso_in, now_iso, utcnow
 from ...i18n import N_, _, _l, ngettext
 from .. import alerts, links, maintenance

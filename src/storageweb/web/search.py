@@ -14,10 +14,10 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from sqlite3 import Connection
 
 from flask import url_for
 
+from ..db.types import Connection
 from ..i18n import _l, ngettext
 from ..settings import fields, get_path, is_secret
 from ..text import fold

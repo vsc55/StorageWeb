@@ -13,11 +13,11 @@ import time
 from collections.abc import Callable, Iterable
 from contextlib import contextmanager
 from contextvars import ContextVar
-from sqlite3 import Connection
 
 from ...clock import iso_in
 from ...db.connection import write_lock
 from ...db.repositories import file_locks as repo
+from ...db.types import Connection
 from ...db.repositories import pending_operations
 from ...i18n import _, format_time
 from ...settings.errors import UserError

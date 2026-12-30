@@ -11,9 +11,9 @@ import re
 import time
 from collections.abc import Iterable
 from datetime import timedelta
-from sqlite3 import Connection
 from urllib.parse import urlsplit
 
+from ..db.types import Connection
 from .. import httpclient, providers
 from ..clock import iso, iso_ago, iso_in, now_iso, parse_iso, tz_offset, zone_of
 from ..i18n import _, _l, ngettext

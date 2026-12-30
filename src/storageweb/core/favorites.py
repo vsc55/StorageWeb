@@ -9,8 +9,7 @@
 """
 from __future__ import annotations
 
-from sqlite3 import Connection
-
+from ..db.types import Connection
 from ..db.repositories import favorites as repo
 from ..i18n import _
 from . import backends, storage

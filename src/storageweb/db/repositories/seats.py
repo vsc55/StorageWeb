@@ -2,8 +2,7 @@
 el archivo que comparten (``db/shared.py``), y ``conn`` es de él. Los cambios van en la transacción de quien llama."""
 from __future__ import annotations
 
-from sqlite3 import Connection
-
+from ..types import Connection
 from ..connection import touched_sql
 
 

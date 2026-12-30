@@ -6,9 +6,9 @@ from __future__ import annotations
 
 import threading
 from datetime import datetime, timedelta
-from sqlite3 import Connection
 
 from ...clock import iso, parse_iso, utcnow, zone_of
+from ...db.types import Connection, DatabaseError
 from ...db.repositories import metrics_reads as repo
 from ...i18n import _, _l, format_datetime
 from .. import alerts, periods
@@ -117,13 +117,12 @@ def silent(last: dict | None) -> bool:
 def _alerts(ctx: alerts.Context) -> list[dict]:
     """Publicadas y nadie las lee desde hace un rato aunque antes sí (Prometheus parado, un token que cambió…): lo
     mismo que pone en naranja la banda de *Sistema → Monitorización*."""
-    import sqlite3  # noqa: PLC0415
     if not ctx.cfg.get("metrics") or not ctx.cfg.get("database") or not enabled(ctx.cfg):
         return []
     try:
         with ctx.database() as conn:
             last = last_read(conn)
-    except sqlite3.Error:
+    except DatabaseError:
         return []
     if not silent(last):
         return []

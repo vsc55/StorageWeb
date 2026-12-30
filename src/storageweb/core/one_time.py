@@ -13,10 +13,10 @@ Nada de esto va al registro, a la auditoría ni a las métricas.
 from __future__ import annotations
 
 import json
-from sqlite3 import Connection
 from typing import NamedTuple
 
 from ..clock import iso_from_ts, iso_in, now_iso
+from ..db.types import Connection
 from ..db.repositories import one_time_values as repo
 from ..i18n import N_, _l
 from ..settings import secretbox

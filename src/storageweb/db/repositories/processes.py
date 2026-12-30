@@ -3,8 +3,7 @@
 Están en su propio archivo (``db/shared.py``), y ``conn`` es de él."""
 from __future__ import annotations
 
-from sqlite3 import Connection
-
+from ..types import Connection
 from ..connection import touched_sql, write_lock
 
 

@@ -5,8 +5,7 @@ qué se busca en cada sitio (*Motor*). Sale del historial de la tarea (``mainten
 vueltas, unos días con la de serie) y de la auditoría; nunca recorre carpetas ni se conecta a una ubicación."""
 from __future__ import annotations
 
-from sqlite3 import Connection
-
+from ...db.types import Connection
 from ...clock import parse_iso, zone_of
 from ...i18n import _l
 from .. import audit, backends, maintenance, periods

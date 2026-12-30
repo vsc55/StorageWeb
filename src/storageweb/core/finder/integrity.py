@@ -14,9 +14,9 @@ from __future__ import annotations
 
 import time
 from contextlib import nullcontext
-from sqlite3 import Connection
 
 from ...clock import iso_ago, now_iso
+from ...db.types import Connection
 from ...db.repositories import finder_index as repo
 from ...i18n import N_, _l
 from .. import audit, backends, claims, integrity, maintenance, preview, processes

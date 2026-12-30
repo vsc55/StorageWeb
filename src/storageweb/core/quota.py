@@ -27,14 +27,12 @@ considera vieja al pedirla (sin la tarea, una hora).
 from __future__ import annotations
 
 import logging
-import sqlite3
 import threading
 import time
 import uuid
 from collections import deque
 
-from sqlite3 import Connection
-
+from ..db.types import Connection, DatabaseError
 from .. import metrics
 from ..fsutil import MB
 from ..i18n import N_, _, _l, format_age, format_size, ngettext
@@ -470,7 +468,7 @@ def _alerts(ctx: alerts.Context) -> list[dict]:
     try:
         with ctx.database() as conn:
             rows = levels(conn, ctx.cfg, ctx.memo)
-    except sqlite3.Error:
+    except DatabaseError:
         return []
     out = []
     for tone, key, title in (("bad", "quota_over", _("Some folder is over its quota")),

@@ -11,9 +11,9 @@ import threading
 from collections import Counter
 from dataclasses import dataclass, field
 from datetime import timedelta
-from sqlite3 import Connection
 
 from ..clock import iso, parse_iso, tz_offset, zone_of
+from ..db.types import Connection
 from ..db.connection import db_file
 from ..i18n import _l
 from . import audit, links, periods, vias

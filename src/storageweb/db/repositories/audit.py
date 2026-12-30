@@ -3,16 +3,15 @@ from __future__ import annotations
 
 import logging
 import re
-import sqlite3
 import threading
 from collections import deque
 from collections.abc import Callable, Iterator
 from concurrent.futures import Future
 from dataclasses import dataclass
-from sqlite3 import Connection
 
 from ..connection import contains, escape_like, folded_like, in_network_sql, now_iso
 from . import users
+from ..types import Connection, DatabaseError, IntegrityError, Row
 from ... import audit_levels, changes, metrics, siem, uids
 
 _log = logging.getLogger(__name__)
@@ -86,7 +85,7 @@ def _save_all(conn: Connection, batch: list[tuple[tuple, Future]]) -> None:
         conn.commit()
     except Exception as exc:  # noqa: BLE001 (cada uno recibe el suyo)
         conn.rollback()
-        if isinstance(exc, sqlite3.IntegrityError) and len(batch) > 1:       # el de una cuenta recién borrada: los demás, sí
+        if isinstance(exc, IntegrityError) and len(batch) > 1:       # el de una cuenta recién borrada: los demás, sí
             for each in batch:
                 _save_all(conn, [each])
             return
@@ -127,7 +126,7 @@ def log(conn: Connection, action: str, target: str | None = None, *, username: s
             user_id = found[0]["id"] if found else None
         if target_uid is None:
             target_uid = _affected(conn, action, target, detail)
-    except sqlite3.Error:
+    except DatabaseError:
         _log.exception("Could not read the account of an audit event")
     event = siem.event_of(at, username, action, target, ip, detail, level, user_uid=user_uid, target_uid=target_uid)
     siem.emit(event)   # a la cola del SIEM, si lo hay
@@ -137,7 +136,7 @@ def log(conn: Connection, action: str, target: str | None = None, *, username: s
         # La página de la auditoría y la «Mi actividad» de quien lo hizo y de a quién le pasa, abiertas, se ponen al
         # día solas (web/live.py)
         changes.bump(changes.AUDIT, *(changes.activity_of(u) for u in {user_uid, target_uid} if u))
-    except sqlite3.Error:
+    except DatabaseError:
         _log.exception("Could not write to audit_log")
     for listener in LISTENERS:
         try:
@@ -858,7 +857,7 @@ def _under(prefix: str) -> tuple[str, str]:
     return prefix, prefix[:-1] + chr(ord(prefix[-1]) + 1)
 
 
-def last_under(conn: Connection, prefixes) -> dict[str, sqlite3.Row]:
+def last_under(conn: Connection, prefixes) -> dict[str, Row]:
     """La última fila de la auditoría bajo cada uno de ``prefixes`` (``<raíz>:/``: lo último que pasó dentro de una
     carpeta compartida), con quién y qué: ``{prefijo: fila (target, at, username, user_uid, action)}``. Una consulta
     por prefijo, por el índice ``(target, at)``."""

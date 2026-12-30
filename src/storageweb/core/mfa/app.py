@@ -3,11 +3,10 @@ código, que vale una sola vez.
 """
 from __future__ import annotations
 
-from sqlite3 import Connection
-
 from werkzeug.security import check_password_hash
 
 from ... import qr
+from ...db.types import Connection
 from ...db.repositories import mfa as repo
 from ...settings import secretbox
 from . import totp

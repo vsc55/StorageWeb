@@ -17,7 +17,7 @@ Hay 508 sentencias SQL en 27 archivos, todas dentro de `db/`. Fuera se nombra `s
 - **Las pruebas pasan en todos los motores.** Un error en el SQL de uno solo se ve al ejecutarlo.
 - **Los controladores son extras opcionales:** quien usa SQLite no instala ninguno.
 - **El índice de *Buscar* se queda en SQLite,** en su propio archivo, con cualquier motor. Se puede rehacer.
-- **Desde ya**, nada nuevo fuera de `db/` depende de SQLite: ni `sqlite3`, ni `PRAGMA`, ni su manera de bloquear. Una prueba guarda la lista de los que ya lo hacen y no deja que crezca.
+- **Nada fuera de `db/` depende de SQLite:** ni `sqlite3`, ni `PRAGMA`, ni su manera de bloquear. Usan los nombres de `db/types.py`, y una prueba lo vigila.
 
 ## Alternativas consideradas
 

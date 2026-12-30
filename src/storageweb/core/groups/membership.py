@@ -4,10 +4,10 @@ a mano y no quedarse sin administrador.
 """
 from __future__ import annotations
 
-from sqlite3 import Connection
 from typing import Iterable
 
 from ...db.connection import write_lock
+from ...db.types import Connection
 from ...db.repositories import groups as repo
 from ...i18n import _, _l
 from .. import people

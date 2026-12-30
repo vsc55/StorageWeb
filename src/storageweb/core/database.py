@@ -7,11 +7,11 @@ from __future__ import annotations
 import time
 from datetime import date
 from pathlib import Path
-from sqlite3 import Connection
 
 from . import maintenance
 from .audit.details import detail_of, detail_pairs, number_of
 from ..clock import iso_ago, local_today, now_iso
+from ..db.types import Connection
 from ..db.connection import (count_before, count_by_month, db_file, db_size, file_size, finder_path, integrity_problems,
                              journal_mode, page_stats, row_counts, schema_version, sqlite_version, table_ages,
                              table_bytes, vacuum as compact)

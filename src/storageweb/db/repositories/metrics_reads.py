@@ -2,7 +2,8 @@
 dirección y cómo entraron. Las reglas, en ``core/monitoring/reads.py``."""
 from __future__ import annotations
 
-from sqlite3 import Connection
+from ..types import Connection
+
 
 
 def add(conn: Connection, hour: str, ip: str, access_method: str, reason: str, duration_seconds: float, size: int, user_agent: str,

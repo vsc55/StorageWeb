@@ -1,9 +1,8 @@
 """Repositorio de reglas de IP (bloqueadas y permitidas) e infracciones recientes."""
 from __future__ import annotations
 
-from sqlite3 import Connection
-
 from ..connection import now_iso, updated_sql
+from ..types import Connection
 from . import users
 
 

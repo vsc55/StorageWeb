@@ -1,8 +1,7 @@
 """Repositorio de los roles propios (tabla ``roles``). Las reglas, en ``core/roles.py``."""
 from __future__ import annotations
 
-from sqlite3 import Connection
-
+from ..types import Connection
 from ..connection import created, now_iso, updated_sql
 
 

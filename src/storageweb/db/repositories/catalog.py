@@ -7,10 +7,10 @@ quien llama en una transacción (``settings.runtime``).
 from __future__ import annotations
 
 import json
-from sqlite3 import Connection
 
 from ...settings.layers import ENTITY_ID
 from ..connection import now_iso, updated_sql
+from ..types import Connection
 from . import users
 
 SHARE_COLUMNS = ("label", "location_uid", "path", "read_only", "quota_mb", "trash_enabled")

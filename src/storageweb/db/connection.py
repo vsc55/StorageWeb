@@ -587,7 +587,7 @@ def sqlite_version() -> str:
 
 
 def ping(conn: sqlite3.Connection) -> None:
-    """Una consulta mínima: lanza :class:`sqlite3.Error` si la base de datos no responde (``/healthz``)."""
+    """Una consulta mínima: lanza ``types.DatabaseError`` si la base de datos no responde (``/healthz``)."""
     conn.execute("SELECT 1").fetchone()
 
 

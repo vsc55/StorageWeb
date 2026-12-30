@@ -6,9 +6,7 @@ limpieza en el último mes (*Limpieza*). Sale de la auditoría (``delete``, ``tr
 (``trash_usage``, :func:`limits.summary`) y del historial de las tareas; nunca recorre el almacenamiento."""
 from __future__ import annotations
 
-import sqlite3
-from sqlite3 import Connection
-
+from ...db.types import Connection, DatabaseError
 from ...clock import iso_ago, parse_iso, utcnow, zone_of
 from ...i18n import _, _l
 from .. import alerts, audit, maintenance, periods, roles, vias
@@ -178,7 +176,7 @@ def _only_admins_alert(ctx: alerts.Context) -> list[dict]:
     try:
         with ctx.database() as conn:
             alone = only_admins(who_sees(conn, ctx.cfg))
-    except sqlite3.Error:
+    except DatabaseError:
         return []
     if not alone:
         return []

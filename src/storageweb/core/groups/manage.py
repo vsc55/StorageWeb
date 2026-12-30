@@ -4,11 +4,11 @@ falten: ``set_manual_groups``).
 """
 from __future__ import annotations
 
-from sqlite3 import Connection
 from typing import Iterable
 
 from ...db.connection import write_lock
 from ...db.repositories import catalog
+from ...db.types import Connection
 from ...db.repositories import groups as repo
 from ...i18n import _
 from .. import people

@@ -11,9 +11,9 @@ from __future__ import annotations
 
 import os
 import secrets
-from sqlite3 import Connection
 
 from . import state
+from ..db.types import Connection
 from ..db.connection import write_lock
 from ..settings.env import env_name
 

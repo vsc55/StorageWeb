@@ -1,9 +1,8 @@
 """Repositorio de subidas por partes en curso."""
 from __future__ import annotations
 
-from sqlite3 import Connection
-
 from ..connection import created, now_iso, updated_sql
+from ..types import Connection
 from ...clock import iso_ago
 
 

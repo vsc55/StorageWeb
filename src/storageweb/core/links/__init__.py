@@ -18,10 +18,10 @@ from __future__ import annotations
 
 import secrets
 from datetime import datetime
-from sqlite3 import Connection
 
 from werkzeug.security import check_password_hash, generate_password_hash
 
+from ...db.types import Connection
 from ...db.repositories import share_links as repo
 from .. import people
 from ...i18n import N_, _, _l, ngettext

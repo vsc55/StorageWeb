@@ -15,8 +15,8 @@ from __future__ import annotations
 import posixpath
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
-from sqlite3 import Connection
 
+from ..db.types import Connection
 from ..clock import iso_ago, local_days, tz_offset, utcnow, zone_of
 from . import audit, periods, vias
 from .audit.details import number_of, split_target, value_of

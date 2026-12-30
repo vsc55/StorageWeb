@@ -2,9 +2,8 @@
 no han caducado."""
 from __future__ import annotations
 
-from sqlite3 import Connection
-
 from ... import uids
+from ..types import Connection
 from ..connection import inside, now_iso, touched_sql
 
 _SELECT = "SELECT l.*, u.username FROM file_locks l JOIN users u ON u.id = l.user_id"

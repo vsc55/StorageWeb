@@ -2,9 +2,9 @@
 from __future__ import annotations
 
 import json
-from sqlite3 import Connection
 
 from ..connection import now_iso
+from ..types import Connection
 from . import users
 
 

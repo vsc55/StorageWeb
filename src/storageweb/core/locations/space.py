@@ -11,8 +11,8 @@ from __future__ import annotations
 
 import time
 from datetime import date, timedelta
-from sqlite3 import Connection
 
+from ...db.types import Connection
 from ...clock import local_today, now_iso, utcnow
 from ...i18n import _, duration_since, format_duration, format_size
 from ...settings import location_types

@@ -4,8 +4,8 @@ dos pasos y las pestañas de cada método). Solo lee: las entradas de la auditor
 from __future__ import annotations
 
 from datetime import datetime, timedelta
-from sqlite3 import Connection
 
+from ...db.types import Connection
 from ... import providers
 from ...clock import iso, utcnow, zone_of
 from ...i18n import _, _l

@@ -18,9 +18,9 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass
-from sqlite3 import Connection
 from typing import Iterable
 
+from ..db.types import Connection
 from ..db.repositories import users as repo
 from ..i18n import _
 from ..text import fold, initials

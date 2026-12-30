@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 import uuid
-from sqlite3 import Connection
 
 from ..connection import created, now_iso, owner_filter, subtree, update_row, updated_sql
 from ... import changes
+from ..types import Connection
 from . import users
 
 _SELECT = """SELECT l.*, u.username AS owner, u.enabled AS owner_enabled

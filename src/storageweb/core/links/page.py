@@ -4,8 +4,8 @@ buzones, las contraseñas fallidas, lo de cada columna del gráfico, los que má
 from __future__ import annotations
 
 from datetime import timedelta, timezone
-from sqlite3 import Connection
 
+from ...db.types import Connection
 from ...clock import iso, parse_iso, utcnow, zone_of
 from ...i18n import _l
 from ...text import fold

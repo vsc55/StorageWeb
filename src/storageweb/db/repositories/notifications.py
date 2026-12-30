@@ -3,8 +3,8 @@ historial. Las reglas (qué se avisa, a quién, cómo se escribe y se envía), e
 from __future__ import annotations
 
 import json
-from sqlite3 import Connection
 
+from ..types import Connection
 from ..connection import now_iso, touched_sql
 
 STATES = ("pending", "sent", "failed", "skipped")

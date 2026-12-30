@@ -8,8 +8,8 @@ Lo propio de cada directorio (buscar, leer una persona, si sigue activa) está e
 from __future__ import annotations
 
 import logging
-from sqlite3 import Connection
 
+from ...db.types import Connection
 from ... import providers
 from .. import audit
 from .. import sessions

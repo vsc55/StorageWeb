@@ -3,7 +3,7 @@ core/throttle. Cada fila, un fallo de un contador (``key``: ``<entrada>:ip:<dire
 con su hora (``at``, segundos desde 1970)."""
 from __future__ import annotations
 
-from sqlite3 import Connection
+from ..types import Connection
 
 # Una clave que es ``wanted`` o acaba en «:<wanted>» (la misma dirección o cuenta en otra entrada), sin LIKE: una
 # dirección o un nombre con «%» o «_» no se escapa

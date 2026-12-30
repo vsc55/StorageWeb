@@ -13,8 +13,8 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import timedelta
-from sqlite3 import Connection
 
+from ..db.types import Connection
 from .. import changes, providers
 from . import audit, mfa
 from . import tokens

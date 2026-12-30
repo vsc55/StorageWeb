@@ -12,9 +12,9 @@ from __future__ import annotations
 from collections.abc import Callable, Iterable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
-from sqlite3 import Connection
 
 from .. import registry
+from ..db.types import Connection
 from ..db.connection import connect
 from ..i18n import _, ngettext
 

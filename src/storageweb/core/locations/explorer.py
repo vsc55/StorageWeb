@@ -12,8 +12,8 @@ from __future__ import annotations
 
 import posixpath
 from dataclasses import dataclass
-from sqlite3 import Connection
 
+from ...db.types import Connection
 from ...clock import now_iso
 from ...i18n import _, ngettext
 from ...settings.errors import UserError

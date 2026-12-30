@@ -19,9 +19,9 @@ from __future__ import annotations
 
 import threading
 import time
-from sqlite3 import Connection
 
 from ...clock import days_until, now_iso
+from ...db.types import Connection
 from ...db.connection import write_lock
 from .. import state
 from .. import people

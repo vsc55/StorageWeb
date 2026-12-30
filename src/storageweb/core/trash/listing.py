@@ -1,8 +1,7 @@
 """Quién ve qué en la papelera, cómo se enseña cada fila y lo de dentro de una carpeta borrada."""
 from __future__ import annotations
 
-from sqlite3 import Connection
-
+from ...db.types import Connection
 from ...db.repositories import trash as repo
 from .. import people
 from ...i18n import _

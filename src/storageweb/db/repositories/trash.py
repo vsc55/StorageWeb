@@ -8,10 +8,10 @@ Pensado para muchos elementos: nada lee la tabla entera. La página pide trozos 
 from __future__ import annotations
 
 from dataclasses import dataclass
-from sqlite3 import Connection
 
 from ... import changes
 from ..connection import contains, now_iso, owner_filter, subtree, updated_sql
+from ..types import Connection
 from . import users
 
 TRASH, PURGED = "trash", "purged"

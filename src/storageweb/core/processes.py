@@ -28,11 +28,11 @@ from collections import deque
 from collections.abc import Callable, Iterator
 from contextlib import AbstractContextManager, contextmanager
 from dataclasses import dataclass, field
-from sqlite3 import Connection
 
 from .. import changes, metrics, workload
 from ..clock import iso_in
 from ..db.repositories import processes as repo
+from ..db.types import Connection
 from ..db.shared import SharedFile
 
 _log = logging.getLogger(__name__)

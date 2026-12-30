@@ -5,8 +5,8 @@ y la entrada de prueba (``test_sso``, *Probar SSO*).
 from __future__ import annotations
 
 import dataclasses
-from sqlite3 import Connection
 
+from ...db.types import Connection
 from ... import providers
 from ...i18n import _
 from ...providers import AuthDenied, Identity, SSOError

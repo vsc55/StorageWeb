@@ -3,10 +3,10 @@ aviso de una papelera casi llena."""
 from __future__ import annotations
 
 import time
-from sqlite3 import Connection
 
 from ...clock import iso_ago
 from .. import audit
+from ...db.types import Connection, DatabaseError
 from ...db.repositories import trash as repo
 from .. import people
 from ...i18n import N_, _, ngettext, _l
@@ -135,7 +135,6 @@ def _near_limit(ctx) -> list[dict]:
     opts = ctx.cfg.get("trash") or {}
     if not (opts.get("max_mb") or opts.get("max_percent")) or not ctx.cfg.get("database"):
         return []
-    import sqlite3  # noqa: PLC0415
     try:
         with ctx.database() as conn:
             near = []
@@ -143,7 +142,7 @@ def _near_limit(ctx) -> list[dict]:
                 limit = _cheap_limit(conn, ctx.cfg, place)
                 if limit and int(place["size"] or 0) * 100 >= limit * NEAR_LIMIT:
                     near.append(listing.folder_label(ctx.cfg, place))
-    except (sqlite3.Error, backends.BackendError, OSError):
+    except (DatabaseError, backends.BackendError, OSError):
         return []
     if not near:
         return []

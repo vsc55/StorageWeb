@@ -2,8 +2,7 @@
 core/files. Una fila se borra al acabar; la que queda es de un servidor que se cortó a mitad."""
 from __future__ import annotations
 
-from sqlite3 import Connection
-
+from ..types import Connection
 from ..connection import inside, touched_sql
 
 

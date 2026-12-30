@@ -3,10 +3,9 @@ reglas (qué es un cambio fuera de StorageWeb, qué se bloquea, el aviso de camb
 única puerta."""
 from __future__ import annotations
 
-from sqlite3 import Connection
-
 from ... import changes
 from ..connection import created, inside, now_iso, subtree, updated_sql
+from ..types import Connection
 from . import users
 
 BLOCKING_KINDS = ("modified", "created", "mismatch", "review")   # los casos que bloquean su archivo mientras siguen abiertos

@@ -1,9 +1,8 @@
 """Restaurar (a su sitio o a otra carpeta) y eliminar para siempre."""
 from __future__ import annotations
 
-from sqlite3 import Connection
-
 from .. import audit
+from ...db.types import Connection
 from ...db.repositories import trash as repo
 from ...i18n import _
 from .. import backends, files, integrity, quota, recent, storage

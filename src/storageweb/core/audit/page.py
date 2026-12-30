@@ -6,8 +6,8 @@ Solo lee: la auditoría la escribe ``core/audit.log``."""
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
-from sqlite3 import Connection
 
+from ...db.types import Connection
 from ...clock import iso, iso_ago, utcnow, zone_of
 from ...i18n import _l
 from .. import audit, blocking, people, periods
