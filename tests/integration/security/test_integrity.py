@@ -751,7 +751,6 @@ def test_the_page_asks_for_no_untranslated_text_and_counts_once(setup, monkeypat
     """Tras «Comprobar ahora» (sus cifras salen en la línea de la tarea, ya traducidas por maintenance.history), la
     página no pide ningún texto que no esté en el catálogo, y no repite consultas: el total de abiertos y los de cada
     tipo, una vez."""
-    import sqlite3
     from storageweb import i18n
     app, shared, _ana, _t, admin, _admin_token = setup
     import shutil
@@ -759,14 +758,11 @@ def test_the_page_asks_for_no_untranslated_text_and_counts_once(setup, monkeypat
     _run(app, "integrity_check")
     missing = []
     monkeypatch.setattr(i18n, "_missing", missing.append)
-    queries = []
-    real_connect = sqlite3.connect
-
-    def traced(*args, **kwargs):
-        conn = real_connect(*args, **kwargs)
-        conn.set_trace_callback(queries.append)
-        return conn
-    monkeypatch.setattr(sqlite3, "connect", traced)
+    queries: list[str] = []
+    pool = app.extensions["storageweb.db_pool"]
+    conn = pool.take()
+    conn.set_trace_callback(queries.append)
+    pool.give_back(conn)                        # la petición coge la última que se devolvió: esta
     html = visible(admin.get("/admin/settings/integrity?view=list&state=open").get_data(as_text=True))
     assert "carpetas miradas" in html
     assert missing == [], missing
@@ -795,7 +791,7 @@ def test_being_an_admin_does_not_give_the_quarantine_permission_a_group_role_doe
 def test_nobody_waits_while_a_file_is_read(setup, monkeypatch):
     """Al leer un archivo para su huella, la base de datos está libre: otro proceso puede escribir. También en lo que se
     deja para otra vuelta (cambió, está excluido…) y al listar una carpeta con varios cambiados."""
-    import sqlite3
+    from storageweb.db import connect
 
     from storageweb.core.finder import index
     from storageweb.web.context import get_db, settings
@@ -808,9 +804,9 @@ def test_nobody_waits_while_a_file_is_read(setup, monkeypatch):
     read, digest = [], index._digest
 
     def digest_and_write(*args):
-        other = sqlite3.connect(database, timeout=0.2)
+        other = connect(database)
         try:
-            other.execute("UPDATE state SET updated_at = updated_at")      # «database is locked» si no
+            other.execute("UPDATE state SET updated_at = updated_at")      # BusyDatabaseError si no
             other.commit()
         finally:
             other.close()

@@ -66,12 +66,13 @@ def test_the_jobs_of_all_the_processes_have_one_limit(app, home):
         seen = []
 
         def ended() -> bool:
-            # El segundo, antes: si ya ha empezado, el primero tiene que haber acabado cuando se pregunte por él
+            # El segundo, antes: si ya ha empezado, del primero no puede quedar nada en el disco. Lo que dice el otro
+            # proceso del primero no sirve: se lo cuentan cada medio segundo
             jobs = [other.ask(client, path).json for path in (second, first)]
-            seen.append(tuple(job["done"] for job in jobs))
+            seen.append((jobs[0]["done"], sum((home / name).exists() for name in names[:30])))
             return all(job["state"] == "done" for job in jobs)
         until(ended, 30)
-    assert all(b == 0 or a == 30 for b, a in seen), f"iban a la vez: {seen}"
+    assert all(done == 0 or left == 0 for done, left in seen), f"iban a la vez: {seen}"
 
 
 # --------------------------------------------------------------------------- los sitios

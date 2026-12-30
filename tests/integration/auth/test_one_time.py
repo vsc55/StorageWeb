@@ -20,6 +20,7 @@ from storageweb.db.repositories import api_tokens, users
 from storageweb.db.repositories import one_time_values as repo
 from storageweb.web.context import get_db, runtime, settings
 from tests.helpers import add_user
+from tests.other_engine import only_sqlite
 
 THING = one_time.Kind("connect_code", 300)
 NAMES = [f"codigo-{n}" for n in range(40)]
@@ -32,10 +33,10 @@ import sys
 from storageweb.core import connect, one_time
 from storageweb.db import connect as open_db
 from storageweb.db.repositories import users
-from storageweb.settings import secretbox
+from storageweb.settings import load_config, secretbox
 from tests.integration.auth.test_one_time import NAMES, THING
-what, db, key = sys.argv[1], sys.argv[2], secretbox.parse_key(sys.argv[3])
-conn = open_db(db)
+what, config, key = sys.argv[1], sys.argv[2], secretbox.parse_key(sys.argv[3])
+conn = open_db(load_config(config)["database"])
 print("ready", flush=True)
 sys.stdin.readline()
 if what == "take":
@@ -54,7 +55,7 @@ def together(encryption_key: bytes, what: str, *more) -> list[list[str]]:
     """Cuatro procesos haciendo lo mismo a la vez: lo que ha conseguido cada uno."""
     key = base64.urlsafe_b64encode(encryption_key).decode()
     environment = {**os.environ, "PYTHONPATH": os.pathsep.join([str(ROOT / "src"), str(ROOT)])}
-    started = [subprocess.Popen([sys.executable, "-c", WORKER, what, settings()["database"], key, *map(str, more)],
+    started = [subprocess.Popen([sys.executable, "-c", WORKER, what, settings()["_config_path"], key, *map(str, more)],
                                 cwd=ROOT, env=environment, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                 stderr=subprocess.PIPE, text=True) for _number in range(PROCESSES)]
     for process in started:
@@ -118,6 +119,7 @@ def test_the_database_does_not_say_it(here, caplog):
     assert "el-codigo" not in caplog.text and "abcd" not in caplog.text
 
 
+@only_sqlite
 def test_it_is_gone_from_the_file_once_used(here):
     """Ni en el espacio libre: una copia de seguridad se lo llevaría, con la clave."""
     conn, key = here

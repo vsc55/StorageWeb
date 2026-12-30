@@ -10,6 +10,7 @@ from storageweb.db import connect, now_iso, pool
 from storageweb.web import transfers
 from storageweb.web.context import get_db
 from tests.helpers import signed_in
+from tests.other_engine import only_sqlite
 
 
 @pytest.fixture
@@ -22,7 +23,8 @@ def opened(app, monkeypatch):
 
 
 def _set(conn, value: str) -> None:
-    conn.execute("INSERT OR REPLACE INTO state (key, value, updated_at) VALUES ('probe', ?, ?)", (value, now_iso()))
+    conn.execute("INSERT INTO state (key, value, updated_at) VALUES ('probe', ?, ?) "
+                 "ON CONFLICT (key) DO UPDATE SET value = excluded.value", (value, now_iso()))
 
 
 def _get(conn) -> str | None:
@@ -45,6 +47,7 @@ def test_what_was_not_confirmed_is_undone(app, opened):
         assert _get(get_db()) is None
 
 
+@only_sqlite
 def test_a_query_left_halfway_does_not_freeze_the_data(app, opened):
     """Con una consulta a medias, SQLite sigue enseñando los datos de cuando empezó."""
     with app.app_context():
@@ -109,6 +112,7 @@ def test_after_emptying_it_none_comes_back(app, opened):
         assert get_db() is opened[1]
 
 
+@only_sqlite
 def test_another_file_in_its_place(app, tmp_path):
     """Alguien pone otra base de datos con el servidor en marcha: la conexión de antes seguiría en el archivo viejo.
     (Aquí cambia la ruta y no el archivo: Windows no deja sustituir uno abierto)."""

@@ -20,7 +20,8 @@ from storageweb.core import backends, files, people, storage, trash
 from storageweb.core.backends.local import LocalBackend
 from storageweb.core.files import operations
 from storageweb.core.trash import checking
-from storageweb.db import connect
+from storageweb.databases import SQLITE, engine_of
+from storageweb.db import connect, copies
 from storageweb.db.repositories import favorites, share_links
 from storageweb.web.context import settings
 
@@ -41,7 +42,7 @@ sys.addaudithook(_hook)
 
 
 def _watched(connect_):
-    """``sqlite3.connect``, que además avisa antes de cada confirmación."""
+    """Lo que abre una conexión, que además avisa antes de cada confirmación."""
     def opened(*args, **options):
         conn = connect_(*args, **options)
         conn.set_trace_callback(lambda sql: sql.startswith("COMMIT") and _on_step and _on_step("commit", ""))
@@ -53,20 +54,36 @@ def _copy(src: Path, dst: Path) -> None:
     shutil.copytree(src, dst, ignore=shutil.ignore_patterns("*-shm", "*.log"))
 
 
+SERVER_FILE = "server.db"       # la base de datos, si está en un servidor: no va con los archivos
+
+
 @contextmanager
-def _photos(world: Path, where: Path):
-    """Las copias de ``world`` en cada paso de lo que se haga dentro."""
+def _photos(world: Path, where: Path, database: str):
+    """Las copias de ``world``, con su base de datos, en cada paso de lo que se haga dentro."""
     global _on_step
     taken: list[tuple[str, Path]] = []
     busy = False
+    saved: Path | None = None            # la última de la base de un servidor: solo cambia al confirmar
+
+    def photo(to: Path) -> None:
+        nonlocal saved
+        _copy(world, to)
+        if engine_of(database) != SQLITE:
+            if saved is None:
+                copies.copy(database, to / SERVER_FILE)
+            else:
+                shutil.copyfile(saved, to / SERVER_FILE)
+            saved = to / SERVER_FILE
 
     def step(event: str, path: str) -> None:
-        nonlocal busy
+        nonlocal busy, saved
         if busy or (event != "commit" and not path.startswith(str(world))):
             return
         busy = True
         try:
-            _copy(world, where / str(len(taken)))
+            photo(where / str(len(taken)))
+            if event == "commit":
+                saved = None
             taken.append((f"{event} {path[len(str(world)):]}", where / str(len(taken))))
         finally:
             busy = False
@@ -75,7 +92,7 @@ def _photos(world: Path, where: Path):
         yield taken
     finally:
         _on_step = None
-    _copy(world, where / "end")
+    photo(where / "end")
     taken.append(("end", where / "end"))
 
 
@@ -122,6 +139,8 @@ def _resume(app, root: Path, photo: Path) -> None:
     app.extensions["storageweb.db_pool"].clear()        # en Windows, un archivo abierto no se puede borrar
     shutil.rmtree(root)
     _copy(photo, root)
+    if (photo / SERVER_FILE).exists():
+        copies.overwrite(photo / SERVER_FILE, app.config["SW"]["database"])
     conn = connect(app.config["SW"]["database"])
     try:
         conn.execute("UPDATE pending_operations SET created_at = '2026-01-01T00:00:00+00:00', updated_at = NULL")
@@ -138,7 +157,7 @@ def _resume(app, root: Path, photo: Path) -> None:
 def _nothing_dangles(conn, root: Path) -> None:
     where = {S("team"): root / "team", S("other"): root / "other", "home": root / "homes" / "ana"}
     assert conn.execute("SELECT COUNT(*) FROM pending_operations").fetchone()[0] == 0
-    for table, active in (("favorites", "1"), ("share_links", "revoked_at IS NULL")):
+    for table, active in (("favorites", "1 = 1"), ("share_links", "revoked_at IS NULL")):
         for row in conn.execute(f"SELECT root_key, rel FROM {table} WHERE {active}"):
             assert (where[row["root_key"]] / row["rel"]).exists(), f"{table}: {row['rel']}"
     for row in conn.execute("SELECT root_key, stored_rel, name FROM trash_items WHERE state = 'trash'"):
@@ -185,8 +204,12 @@ def test_a_cut_at_any_step_leaves_nothing_pointing_nowhere(world, tmp_path, monk
     client = app.test_client()
     assert client.open("/dav/team/", method="PROPFIND", headers={**auth, "Depth": "0"}).status_code == 207
     app.extensions["storageweb.db_pool"].clear()        # la que ya estaba abierta no avisa al confirmar
-    with monkeypatch.context() as patch, _photos(root, tmp_path / "photos") as photos:
+    database = app.config["SW"]["database"]
+    with monkeypatch.context() as patch, _photos(root, tmp_path / "photos", database) as photos:
         patch.setattr(sqlite3, "connect", _watched(sqlite3.connect))
+        if engine_of(database) != SQLITE:
+            from storageweb.db import postgresql
+            patch.setattr(postgresql, "PostgresConnection", _watched(postgresql.PostgresConnection))
         done = client.open(path, method=method, headers={**auth, **headers}, data=b"nuevo" if method == "PUT" else None)
     assert done.status_code in (201, 204), done.text
     assert len(photos) > (2 if method == "PUT" else 4), photos

@@ -49,6 +49,51 @@ jobs:
           # faltan Node o Chrome falla en vez de omitirlos; en Windows se hacen si están (suelen estar)
           STORAGEWEB_REQUIRE_BROWSER: ${{ matrix.os == 'ubuntu-latest' && '1' || '' }}
 
+  postgresql:
+    # La versión más antigua que se admite, con todas las pruebas; la última, con las que hablan con el servidor
+    name: Tests con PostgreSQL ${{ matrix.version }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - version: "16"
+            tests: ""
+          - version: "18"
+            tests: tests/unit/test_postgresql.py tests/unit/test_schema.py tests/unit/test_backup.py
+    services:
+      postgres:
+        image: postgres:${{ matrix.version }}
+        env:
+          POSTGRES_PASSWORD: solo-para-las-pruebas
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 2s --health-retries 30
+    env:
+      PGPASSWORD: solo-para-las-pruebas
+      STORAGEWEB_TEST_DATABASE: postgresql://postgres:solo-para-las-pruebas@127.0.0.1/pruebas
+      STORAGEWEB_TEST_POSTGRESQL: postgresql://postgres:solo-para-las-pruebas@127.0.0.1/esquema
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.15"
+          cache: pip
+          cache-dependency-path: requirements/dev.txt
+      - name: Instalar las dependencias fijadas (con hashes) y el paquete editable
+        run: python tools/deps.py sync
+      # Sin esperar al disco: aquí no hay nada que perder
+      - name: Preparar el servidor
+        run: |
+          for order in "ALTER SYSTEM SET fsync = off" "SELECT pg_reload_conf()" "CREATE DATABASE pruebas" "CREATE DATABASE esquema"; do
+            psql -h 127.0.0.1 -U postgres -c "$order"
+          done
+      # Las del navegador ya se hacen en «tests»: no cambian con el motor
+      - name: Pytest
+        run: >-
+          python -m pytest -q -x -o faulthandler_timeout=1200 -o faulthandler_exit_on_timeout=true
+          --ignore=tests/integration/web/test_browser.py ${{ matrix.tests }}
+
   scripts:
     name: Scripts de despliegue
     runs-on: ubuntu-latest
@@ -112,7 +157,7 @@ jobs:
           docker exec sw storageweb user-list | grep -q '^admin .* admin '
           test "$(docker exec sw id -u)" = 10001
           # Los extras de la imagen, instalados y con lo que necesitan del sistema (las miniaturas, en WebP)
-          docker exec sw python -c 'import azure.storage.blob, boto3, ldap3, lxml, msal, paramiko, pypdf, signxml, smbprotocol; from PIL import features; assert features.check("webp")'
+          docker exec sw python -c 'import azure.storage.blob, boto3, ldap3, lxml, msal, paramiko, psycopg, pypdf, signxml, smbprotocol; from PIL import features; assert features.check("webp")'
           # Al reiniciar no se duplica el admin ni se pierde la configuración
           docker restart sw
           sleep 5

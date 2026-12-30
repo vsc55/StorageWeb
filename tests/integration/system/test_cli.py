@@ -9,6 +9,7 @@ from storageweb.db import connect, connection
 from storageweb.settings import ConfigError
 from storageweb.settings.runtime import prepare_database
 from tests.helpers import run_cli
+from tests.other_engine import only_sqlite
 
 
 def test_user_lifecycle(cli, make_app):
@@ -50,6 +51,7 @@ def test_check_config_and_audit(cli):
     cli("audit-list", "--limit", "5")
 
 
+@only_sqlite
 def test_a_database_of_another_version_stops_everything_and_says_what_to_do(cli, tmp_path):
     """Con la de la 0.9.0 (sin ``state``) o la de una versión más nueva no arranca ni el servidor ni una orden: el motivo,
     sin traza, y el archivo como estaba."""
@@ -76,6 +78,7 @@ def test_a_database_of_another_version_stops_everything_and_says_what_to_do(cli,
     refused("es de una versión más nueva de StorageWeb (esquema 999")
 
 
+@only_sqlite
 def test_a_database_that_cannot_be_locked_says_so(cli, tmp_path, monkeypatch):
     """Lo que pasa en un disco SMB, o si otro programa la tiene cogida: el motivo, sin traza."""
     db = tmp_path / "data" / "storageweb.db"

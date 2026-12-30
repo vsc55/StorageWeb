@@ -21,6 +21,7 @@ from storageweb.cli.service_host import Runner, make_runner
 from storageweb.cli.supervisor import Supervisor
 from storageweb.db.shared import SharedFile
 from storageweb.settings import ConfigError
+from tests import other_engine
 from tests.helpers import api_token, basic_auth, cli_env, signed_in
 from tests.servers import Server, until
 
@@ -260,7 +261,7 @@ def _ask(port: int) -> None:
 def test_a_wrong_configuration_is_said_at_the_start(several):
     from storageweb.db import connect
     with closing(connect(several.config["SW"]["database"])) as conn:
-        conn.execute("PRAGMA user_version = 999")
+        other_engine.set_schema_version(conn, 999)
     supervisor = Supervisor(_config(several), COUNT, "127.0.0.1", 0)
     with pytest.raises(ConfigError, match="999"):
         supervisor.start()

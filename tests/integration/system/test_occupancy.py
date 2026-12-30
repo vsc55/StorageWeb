@@ -14,6 +14,7 @@ from storageweb.db import connect
 from storageweb.db.connection import write_lock
 from storageweb.web import occupancy
 from tests.helpers import signed_in
+from tests.other_engine import only_sqlite
 
 BACKGROUND = "/admin/settings/maintenance?tab=background"
 
@@ -91,6 +92,7 @@ def test_what_finds_no_room_is_counted(app):
     assert found["storageweb_no_room_total"] == [({"kind": "jobs"}, 1), ({"kind": "slow"}, 1)]
 
 
+@only_sqlite
 def test_what_a_change_waits_for_the_database(app):
     """Uno escribe y otro espera a que acabe: lo que esperó se suma, también si no usa ``write_lock``."""
     database = app.config["SW"]["database"]
