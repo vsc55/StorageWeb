@@ -35,8 +35,8 @@ Las dependencias van en un solo sentido: `web → core → db / providers → se
 
 - **Solo `web/` importa Flask** (y `app.py`, que monta la aplicación).
 - **Los módulos sueltos** de `storageweb/` (`clock`, `text`, `uids`, `metrics`…) son herramientas: los usa cualquier capa y ellos no usan ninguna.
-- **El servidor web, en sus tres archivos** (`cli/server.py`, `cli/service_host.py`, `web/transfers.py`): nada más nombra Waitress ([ADR 0025](docs/arquitectura/decisiones/0025-seguir-con-flask-y-waitress.md)).
-- **SQLite, dentro de `db/`.** Fuera solo se anota `Connection` o `Row`; ni `PRAGMA` ni `sqlite3.Error` nuevos ([ADR 0026](docs/arquitectura/decisiones/0026-otros-motores-de-base-de-datos.md)).
+- **El servidor web, en sus tres archivos** (`cli/server.py`, `cli/service_host.py`, `web/transfers.py`): nada más nombra Waitress ([ADR 0025](https://vsc55.github.io/StorageWeb/arquitectura/decisiones/0025-seguir-con-flask-y-waitress/)).
+- **SQLite, dentro de `db/`.** Fuera solo se anota `Connection` o `Row`; ni `PRAGMA` ni `sqlite3.Error` nuevos ([ADR 0026](https://vsc55.github.io/StorageWeb/arquitectura/decisiones/0026-otros-motores-de-base-de-datos/)).
 - **Lo que va al revés está escrito**, con su porqué, en `EXCEPTIONS` de `tests/unit/test_layers.py`: los ajustes se guardan en la base de datos (`settings` importa `db`), las etiquetas de los permisos vienen de `core` y las órdenes que arrancan el servidor importan `web`. Añadir otra es cambiar una norma: se aprueba antes.
 - **Una puerta por dato.** Cada repositorio de `db/repositories/` se usa solo desde su módulo de `core` (`DOORS` en `tests/unit/test_data_doors.py`). Los usuarios, por `core/people`; los grupos, por `core/groups`. Fuera de `db/` no hay ningún `execute`.
 - **Solo `storageweb/httpclient.py` sale a internet**, salvo los protocolos propios que admite `tests/unit/test_network_boundary.py`.
