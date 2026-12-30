@@ -526,7 +526,7 @@ Según el [ADR 0026](../arquitectura/decisiones/0026-otros-motores-de-base-de-da
 | `[x]` | 6.5 El esquema en los demás motores, con nuestras migraciones traducidas | L | Una base de la 0.12.0 se actualiza sin perder nada, y en cada motor sale el mismo esquema |
 | `[x]` | 6.6 PostgreSQL: su forma de cada pieza, ajustes, TLS, conexiones, copias, página *Base de datos* y CI con un servidor de verdad. También los bloqueos de filas donde hoy se bloquea la base entera | L | Toda la batería pasa con PostgreSQL |
 | `[x]` | 6.7 Pasar los datos de un motor a otro: comprobar, simular, copiar por lotes, verificar. El origen no se toca y el destino tiene que estar vacío | M | De ida y vuelta, los mismos datos |
-| `[~]` | 6.8 MySQL y MariaDB | L | Lo mismo que 6.6 |
+| `[x]` | 6.8 MySQL y MariaDB | L | Lo mismo que 6.6 |
 
 - **6.1, hecho** (`tests/unit/test_layers.py`): eran 17 archivos. Con la 6.3 no queda ninguno.
 - **6.2, hecha: SQL propio con piezas** (aprobado). Las dos formas contestan lo mismo que hoy en SQLite, PostgreSQL 17, MariaDB 11.8 y MySQL 8.4: 80 consultas de la auditoría con 60.000 filas, y añadir, mover y borrar favoritos. Las dos sirven; cambia lo que cuestan.
@@ -578,16 +578,18 @@ Según el [ADR 0026](../arquitectura/decisiones/0026-otros-motores-de-base-de-da
     - **Comprobado de ida y vuelta,** de SQLite a PostgreSQL y otra vez a SQLite: las tablas salen iguales, comparadas fila a fila con una suma.
     - **El origen no se toca:** se lee de una copia hecha al empezar. El destino tiene que estar vacío, y se mira antes si la cuenta puede crear tablas.
     - **Tarda poco:** 60.000 filas (30 MB), 7 s de ida y 8 s de vuelta, con el servidor en otra máquina de la red.
-- **6.8, en marcha** (`db/mysql.py`, `db/server.py`): `database` admite también `mysql://…` y `mariadb://…` ([cómo se usa](../instalacion/base-de-datos.md)).
+- **6.8, hecha** (`db/mysql.py`, `db/server.py`): `database` admite también `mysql://…` y `mariadb://…` ([cómo se usa](../instalacion/base-de-datos.md)).
     - **Toda la batería, con MySQL 8.4 y con MariaDB 11.8.** En MariaDB pasa entera (4.262 pruebas). En MySQL pasaron 4.245 y fallaron 17, ninguna por leer o guardar mal: casi todas eran pruebas escritas solo para SQLite o PostgreSQL. Corregidas, pasan. Con MariaDB 10.11 y 12 y con MySQL 9, las que hablan con el servidor.
     - **MySQL 9 ya no tiene `SHA1`,** y así salió: la usaba el bloqueo de las migraciones. Ahora es `SHA2`, que está en todas.
     - **Una migración cortada sigue por donde iba.** Comprobado parándola a la mitad en un MySQL con su configuración de serie. Si el servidor no deja crear los disparadores, se para y dice qué ajuste cambiar.
     - **Las consultas van bien sin decirle qué índice usar.** Con 60.000 filas en la auditoría y 20.000 en la papelera, casi todas tardan entre 2 y 60 ms, contando la red. La más lenta, lo último que ha pasado en 50 carpetas: 86 ms en MySQL, 163 en MariaDB y 74 en SQLite.
     - **`db-copy` tarda más que con PostgreSQL:** 80.000 filas, 36 s a MySQL y 44 s a MariaDB, y 19 s de vuelta. Casi la mitad es crear las tablas.
-    - **En el CI pasan MySQL 8.4 (toda la batería), MySQL 9 y MariaDB 12.** Con MariaDB 10.11 falló una prueba de 4.269, y no era del motor: con varios procesos, una búsqueda se podía quedar «en marcha» para siempre. Se marcaba como terminada antes de apuntar cuándo acabó, y entre medias se guarda el historial: si el proceso miraba justo entonces, la olvidaba. Con un servidor ese guardado tarda más, y por eso salió ahora. Corregido.
-    - **MariaDB 10.11 ya pasa entera en el CI.** En esa vuelta falló una de 4.272 con MySQL 8.4, que tampoco era del motor: la conexión de una ubicación SFTP es una para todos y, si se caía con tres operaciones en marcha, contaba como tres fallos seguidos y se la dejaba 30 segundos sin preguntar, aunque el servidor estuviera bien. Ahora cuenta como uno (fase 4.3), y la siguiente operación abre otra conexión.
-    - **Con ese arreglo fallaron otra vez los dos, en una prueba de S3 que no usa la base de datos.** Era la batería: guardaba en memoria la aplicación de cada prueba hasta el final. Con miles, el recolector de Python se paraba unos 10 segundos, y esa prueba mide lo que se tarda. Ahora se sueltan al acabar cada prueba. Buscándolo salió un defecto de verdad (fase 3.3): una descarga a medias, al cerrarse, podía soltar el sitio de otra petición del mismo hilo. También corregido.
-    - **Lo que falta:** ver pasar la batería con MySQL 8.4 y MariaDB 10.11 en el CI después de esos arreglos.
+    - **En el CI pasan enteras las baterías de MySQL 8.4 y MariaDB 10.11** (4.278 pruebas cada una), y las que hablan con el servidor en MySQL 9 y MariaDB 12.
+    - **Hasta que pasaron salieron tres defectos, ninguno del motor,** ya corregidos:
+        - Con varios procesos, una búsqueda se podía quedar «en marcha» para siempre: se marcaba como terminada antes de apuntar cuándo acabó.
+        - Una conexión SFTP o SMB que se caía con tres operaciones en marcha contaba como tres fallos seguidos, y se dejaba 30 segundos sin preguntar a una ubicación sana (4.3).
+        - Una descarga a medias, al cerrarse, podía soltar el sitio de otra petición del mismo hilo (3.3).
+    - **La batería guardaba en memoria la aplicación de cada prueba.** Con miles, el recolector de Python se paraba unos 10 segundos y fallaba una prueba que mide lo que se tarda. Ahora se sueltan al acabar cada una.
 
 **Antes de 6.6, hecho:** las descargas y los ZIP devuelven la conexión a la base de datos mientras se envían (`web/downloads.py`). La retenían hasta el final, y unas pocas lentas habrían agotado las disponibles.
 
