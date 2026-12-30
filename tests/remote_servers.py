@@ -21,6 +21,7 @@ class Seen:
         self.open: list[socket.socket] = []
         self.opened = 0
         self.hang_up_on = ""                            # lo siguiente que se pida con esto se queda sin respuesta
+        self.let_go = threading.Event()                 # hasta entonces, lo lento no contesta
         self.content = b"x"                             # lo que hay en cada archivo
 
     def drop(self) -> None:

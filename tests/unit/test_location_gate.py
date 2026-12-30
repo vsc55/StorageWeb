@@ -51,9 +51,9 @@ def in_thread(run):
 
 class Inside:
     """Alguien que está dentro, en su propio hilo, hasta :meth:`leave`. ``who``: de quién es su petición (sin él, algo
-    en segundo plano)."""
+    en segundo plano). ``error``: con qué falla al salir."""
 
-    def __init__(self, door: Gate, who: str = "", long: bool = False):
+    def __init__(self, door: Gate, who: str = "", long: bool = False, error: Exception | None = None):
         self._left, self._ready, self.error = threading.Event(), threading.Event(), None
 
         def body():
@@ -63,6 +63,8 @@ class Inside:
                 with door.operation(long=long):
                     self._ready.set()
                     self._left.wait(10)
+                    if error:
+                        raise error
             except BackendError as exc:
                 self.error = exc
             finally:
@@ -75,9 +77,12 @@ class Inside:
     def __enter__(self):
         return self
 
-    def __exit__(self, *_exc):
+    def leave(self) -> None:
         self._left.set()
         self._thread.join(10)
+
+    def __exit__(self, *_exc):
+        self.leave()
 
 
 def fail(door: Gate, exc: Exception) -> None:
@@ -85,8 +90,10 @@ def fail(door: Gate, exc: Exception) -> None:
         raise exc
 
 
-def silence() -> UnreachableError:
-    return UnreachableError("NAS", "no contesta")
+def silence(cause: Exception | None = None) -> UnreachableError:
+    found = UnreachableError("NAS", "no contesta")
+    found.__cause__ = cause
+    return found
 
 
 def test_short_long_and_background_leave_room_to_each_other():
@@ -148,6 +155,32 @@ def test_it_is_cut_after_several_failures_in_a_row_and_comes_back_alone(clock):
     assert door.cut_at is None
     with door.operation():
         pass
+
+
+def _fail_together(door: Gate, clock, cause: Exception) -> None:
+    """Tres operaciones que estaban en marcha y fallan por ``cause``, una detrás de otra."""
+    with ExitStack() as stack:
+        going = [stack.enter_context(Inside(door, who, error=silence(cause))) for who in ("ana", "luis", "eva")]
+        assert [each.error for each in going] == [None] * 3
+        clock[0] += 1
+        for each in going:
+            each.leave()
+            clock[0] += 1
+
+
+def test_a_connection_lost_by_several_is_one_failure(clock):
+    door = new(at_once=4)
+    for _ in range(2):
+        _fail_together(door, clock, ConnectionResetError())
+        assert door.cut_at is None
+    _fail_together(door, clock, EOFError())
+    assert door.cut_at                                       # tres caídas seguidas sí
+
+
+def test_a_silence_of_several_is_one_failure_each(clock):
+    door = new(at_once=4)
+    _fail_together(door, clock, TimeoutError())              # han esperado cada una lo suyo: no se hace esperar a más
+    assert door.cut_at
 
 
 def test_a_try_that_fails_cuts_it_again(clock):

@@ -6,12 +6,13 @@ from __future__ import annotations
 
 import re
 import socketserver
+import time
 from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
 from storageweb.core import backends
-from storageweb.core.backends import BackendError
+from storageweb.core.backends import BackendError, UnreachableError
 
 from tests.remote_servers import PEOPLE, Seen, ftp_handler, http_handler, location_of, serve
 
@@ -42,6 +43,8 @@ def _sftp(seen: Seen) -> type:
 
         def stat(self, path):
             seen.asked.append((self.server.name, path))
+            if path.startswith("slow"):
+                seen.let_go.wait(10)
             found = paramiko.SFTPAttributes()
             found.st_mode, found.st_size, found.st_mtime = 0o100644, 1, 951_782_400
             return found
@@ -128,3 +131,56 @@ def test_also_at_once_and_after_losing_the_connection(same_server):
             seen.drop()
     assert _mine(seen.asked) == {("ana", "ana"), ("luis", "luis")}
     assert set(seen.logins) <= set(PEOPLE.items())
+
+
+# --------------------------------------------------------------------------- una conexión para todos, y se cae
+
+@pytest.fixture
+def sftp(tmp_path):
+    seen = Seen()
+    server = serve(_sftp(seen), seen)
+    backends.clear_cache()
+    location = {**location_of("sftp", server.server_address[1], "ana"), "at_once": 8, "cut_after": 3}
+    yield backends.backend_for(location, "", tmp_path), seen
+    seen.let_go.set()
+    backends.clear_cache()
+    server.shutdown()
+    server.server_close()
+
+
+def test_a_healthy_server_is_not_left_alone_for_one_lost_connection(sftp):
+    backend, seen = sftp
+
+    def lose(number: int) -> None:
+        with pytest.raises(UnreachableError):
+            backend.stat(f"slow-{number}")
+    with ThreadPoolExecutor(4) as pool:
+        waiting = [pool.submit(lose, number) for number in range(4)]
+        until = time.monotonic() + 10
+        while len(seen.asked) < 4 and time.monotonic() < until:
+            time.sleep(0.01)
+        assert len(seen.asked) == 4 and seen.opened == 1
+        seen.drop()
+        for each in waiting:
+            each.result(10)
+    assert backend.gate.cut_at is None
+    assert backend.stat("a.txt").size == 1 and seen.opened == 2
+
+
+def test_after_losing_the_connection_the_next_question_opens_another(sftp, monkeypatch):
+    """paramiko avisa a quien espera antes de dar la conexión por perdida; aquí, bastante antes."""
+    import paramiko
+    backend, seen = sftp
+    unlink = paramiko.Channel._unlink
+
+    def slowly(channel):
+        unlink(channel)
+        time.sleep(0.3)
+    monkeypatch.setattr(paramiko.Channel, "_unlink", slowly)
+    with ThreadPoolExecutor(1) as pool:
+        waiting = pool.submit(lambda: (pytest.raises(UnreachableError, backend.stat, "slow"), backend.stat("a.txt")))
+        until = time.monotonic() + 10
+        while not seen.asked and time.monotonic() < until:
+            time.sleep(0.01)
+        seen.drop()
+        assert waiting.result(10)[1].size == 1 and seen.opened == 2

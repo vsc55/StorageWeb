@@ -61,6 +61,15 @@ def no_answer(exc: BaseException) -> bool:
     return not any(isinstance(each, ssl.SSLCertVerificationError) for each in found) and any(map(_is_silence, found))
 
 
+def lost_connection(exc: BaseException) -> bool:
+    """Si ``exc`` es que se ha caído una conexión que ya estaba abierta. No contestar a tiempo o no dejar conectar es
+    otra cosa."""
+    found = list(_chain(exc))
+    return (not any(isinstance(each, (TimeoutError, ConnectionRefusedError)) for each in found)
+            and any(isinstance(each, (ConnectionError, EOFError)) or type(each).__name__ == "SMBConnectionClosed"
+                    for each in found))
+
+
 def from_library(exc: BaseException) -> bool:
     """Si ``exc`` es de la biblioteca de un almacenamiento, y no un fallo de StorageWeb ni del disco del servidor."""
     return _library(type(exc)) in LIBRARIES

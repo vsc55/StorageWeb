@@ -585,7 +585,8 @@ Según el [ADR 0026](../arquitectura/decisiones/0026-otros-motores-de-base-de-da
     - **Las consultas van bien sin decirle qué índice usar.** Con 60.000 filas en la auditoría y 20.000 en la papelera, casi todas tardan entre 2 y 60 ms, contando la red. La más lenta, lo último que ha pasado en 50 carpetas: 86 ms en MySQL, 163 en MariaDB y 74 en SQLite.
     - **`db-copy` tarda más que con PostgreSQL:** 80.000 filas, 36 s a MySQL y 44 s a MariaDB, y 19 s de vuelta. Casi la mitad es crear las tablas.
     - **En el CI pasan MySQL 8.4 (toda la batería), MySQL 9 y MariaDB 12.** Con MariaDB 10.11 falló una prueba de 4.269, y no era del motor: con varios procesos, una búsqueda se podía quedar «en marcha» para siempre. Se marcaba como terminada antes de apuntar cuándo acabó, y entre medias se guarda el historial: si el proceso miraba justo entonces, la olvidaba. Con un servidor ese guardado tarda más, y por eso salió ahora. Corregido.
-    - **Lo que falta:** ver pasar la batería con MariaDB 10.11 en el CI.
+    - **MariaDB 10.11 ya pasa entera en el CI.** En esa vuelta falló una de 4.272 con MySQL 8.4, que tampoco era del motor: la conexión de una ubicación SFTP es una para todos y, si se caía con tres operaciones en marcha, contaba como tres fallos seguidos y se la dejaba 30 segundos sin preguntar, aunque el servidor estuviera bien. Ahora cuenta como uno (fase 4.3), y la siguiente operación abre otra conexión.
+    - **Lo que falta:** ver pasar la batería con MySQL 8.4 en el CI después de ese arreglo.
 
 **Antes de 6.6, hecho:** las descargas y los ZIP devuelven la conexión a la base de datos mientras se envían (`web/downloads.py`). La retenían hasta el final, y unas pocas lentas habrían agotado las disponibles.
 

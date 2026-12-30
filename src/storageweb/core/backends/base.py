@@ -23,7 +23,7 @@ from ... import changes
 from ...i18n import _
 from ...settings.location_types import LocationSchema
 from . import waits
-from .answers import from_library, no_answer
+from .answers import from_library, lost_connection, no_answer
 from .. import claims, slots
 from ..safe_paths import IS_WINDOWS, UPLOAD_TMP_PREFIX, PathError, check_short_names, check_windows_parts, is_internal_name
 from ...settings.defaults import DEFAULTS
@@ -704,6 +704,8 @@ class RemoteBackend(Backend):
             if isinstance(exc, (PathError, BusyError)):
                 raise
             if no_answer(exc):
+                if lost_connection(exc):
+                    self._connection_lost()
                 if waits.is_over():
                     raise TooSlowError(self.location_label,
                                        _("It did not finish in the longest time for a query.")) from exc
@@ -711,6 +713,9 @@ class RemoteBackend(Backend):
             if from_library(exc):
                 raise self._fail(exc) from exc
             raise
+
+    def _connection_lost(self) -> None:
+        """Se ha caído la conexión en este hilo. Para un tipo con una para todos: que lo siguiente ya no la use."""
 
     def _fail(self, exc: Exception) -> BackendError:
         """El error de la biblioteca, como :class:`BackendError` con un mensaje para quien administra."""

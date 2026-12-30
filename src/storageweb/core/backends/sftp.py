@@ -24,6 +24,7 @@ from . import waits
 from .base import (BackendError, Connecting, Entry, Limits, RemoteBackend, clean_rel, join_rel, limits_of, name_of,
                    remove_tree)
 
+LOST_SECONDS = 1             # lo que se espera a que paramiko dé por perdida una conexión que se ha caído
 KEEPALIVE_SECONDS = 30       # así se nota que el servidor se ha ido aunque no se le esté pidiendo nada
 # Cada fallo sale ya como el de su ubicación: sin esto, además, su traza en el registro cada vez que no contesta
 logging.getLogger("paramiko.transport").setLevel(logging.CRITICAL)
@@ -132,12 +133,21 @@ class SFTPSession:
             if self._transport is None or not self._transport.is_active():
                 self._transport = self._connect()
                 self._local = threading.local()
-            transport = self._transport
-        client = getattr(self._local, "client", None)
+            transport, mine = self._transport, self._local
+        mine.transport = transport
+        client = getattr(mine, "client", None)
         if client is None or client.sock.closed:
             kind = _client_class(self.paramiko, limits_of(self.location))
-            client = self._local.client = kind.from_transport(transport)
+            client = mine.client = kind.from_transport(transport)
         return client
+
+    def settle(self) -> None:
+        """Tras una caída en este hilo, espera a que paramiko dé la conexión por perdida: avisa antes a quien estaba
+        esperando, y lo siguiente que se pidiera iría por la misma. Si solo se ha cerrado el canal, la conexión sigue
+        para los demás."""
+        transport = getattr(self._local, "transport", None)
+        if transport is not None:
+            transport.join(LOST_SECONDS)
 
 
 class SFTPBackend(RemoteBackend):
@@ -217,6 +227,9 @@ class SFTPBackend(RemoteBackend):
 
     def _fail(self, exc: Exception) -> BackendError:
         return _error(exc)
+
+    def _connection_lost(self) -> None:
+        self.client.settle()
 
     def _p(self, rel: str) -> str:
         joined = join_rel(self.base, self._clean(rel))

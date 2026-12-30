@@ -5,7 +5,8 @@
   y lo que va en segundo plano no pasa de la mitad.
 - **Un corte:** si no responde varias veces seguidas (``storage.remote_cut_after``), sus operaciones fallan al momento
   durante ``storage.remote_cut_seconds``. Después pasa una sola; si contesta, todo vuelve a la normalidad. «No existe» o
-  «no tienes permiso» no cuentan: ha contestado.
+  «no tienes permiso» no cuentan: ha contestado. Una conexión que se cae con varias operaciones en marcha es un solo
+  fallo.
 
 Un hilo que ya está dentro no vuelve a pedir sitio: una operación hecha de otras, o leer un archivo mientras se mira algo
 más. Si sirven varios procesos, el límite es de todos (``seats.py``) y el corte también: en cuanto uno ve que no
@@ -25,6 +26,7 @@ from ... import metrics
 from ...clock import now_iso
 from ...i18n import _
 from .. import processes, seats, slots
+from .answers import lost_connection
 from .base import BackendError, BusyError, Limits, TooSlowError, UnreachableError
 
 _log = logging.getLogger(__name__)
@@ -47,6 +49,7 @@ class Gate:
         self._seat_ids: dict[int, str] = {}         # y el sitio que ocupa (``seats.py``)
         self._busy = threading.local()              # si este hilo está ya en una operación
         self._failures = 0
+        self._failed_at = 0.0                       # cuándo se contó el último
         self._cut_until = 0.0                       # 0: abierta
         self._trying: int | None = None             # el hilo que prueba si ha vuelto
         self._seen: dict[str, float] = {}
@@ -90,13 +93,14 @@ class Gate:
         thread = threading.get_ident()
         self._enter(thread, BACKGROUND if slots.here() is None else LONG if long else SHORT, forced)
         self._busy.yes = True
+        begun = time.monotonic()
         try:
             yield
         except BaseException as exc:
-            self._judge(exc)
+            self._judge(exc, begun)
             raise
         else:
-            self._judge(None)
+            self._judge(None, begun)
         finally:
             self._busy.yes = False
             self.give_back(thread)
@@ -203,13 +207,16 @@ class Gate:
             left = math.ceil(self._cut_until - time.monotonic())
             raise UnreachableError(self.label, self._reason, retry_after=max(left, 1))
 
-    def _judge(self, exc: BaseException | None) -> None:
-        """Lo que dice de la ubicación cómo ha acabado una operación. Un fallo del disco del servidor no dice nada."""
+    def _judge(self, exc: BaseException | None, begun: float) -> None:
+        """Lo que dice de la ubicación cómo ha acabado una operación, que empezó en ``begun``. Un fallo del disco del
+        servidor no dice nada."""
         if isinstance(exc, TooSlowError):           # ni responde ni deja de responder
             return
         with slots.changed:
             if isinstance(exc, UnreachableError):
-                self._failures += 1
+                if begun < self._failed_at and lost_connection(exc):
+                    return                          # la misma caída, que ya contó otra operación
+                self._failures, self._failed_at = self._failures + 1, time.monotonic()
                 self._reason = exc.detail
                 if self._cut_until or self._failures >= self.limits.cut_after:
                     self._cut()
