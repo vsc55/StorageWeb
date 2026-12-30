@@ -88,14 +88,26 @@ Vale cualquier otro [parámetro de conexión de PostgreSQL](https://www.postgres
 
 ## Pasar de SQLite a PostgreSQL, o al revés
 
-Las [copias de seguridad](../administracion/sistema/copias.md) llevan siempre los datos en el mismo formato, así que una hecha con un motor se restaura en el otro:
+La orden [`db-copy`](../referencia/cli.md#db-copy) copia la base de datos en uso a otra vacía y comprueba, tabla a tabla, que las dos son iguales. La de ahora solo se lee.
 
-1. Para StorageWeb y haz una copia: `sudo storageweb-admin backup-create`.
-2. Cambia `database` (y la contraseña) en la configuración.
-3. Restaura la copia: `sudo storageweb-admin backup-restore <la copia>.tar.gz`. Si la base de datos nueva ya se había usado, no la toca sin `--force`.
-4. Arranca StorageWeb: las cuentas, los ajustes y lo demás son los de la copia.
+1. Crea la cuenta y la base de datos nuevas y añade el extra, como en [Instalarla](#instalarla). No cambies aún la configuración.
+2. **Comprueba que se puede,** sin copiar nada. Pregunta la contraseña del servidor:
 
-La base de datos de antes no se toca: para volver atrás, deja la configuración como estaba. Lo que se haya hecho desde el cambio se queda en la nueva.
+    ```bash
+    sudo storageweb-admin db-copy --dry-run postgresql://storageweb@bd.ejemplo.com/storageweb
+    ```
+
+3. **Para StorageWeb** y repite la orden sin `--dry-run`. Lo que alguien cambiara después de copiar se quedaría en la base de antes.
+4. Pon la dirección nueva en `database`, y la contraseña, y arranca StorageWeb.
+
+Para ir de PostgreSQL a SQLite, el destino es la ruta de un archivo que no exista: `db-copy /var/lib/storageweb/storageweb.db`. También vale para cambiar de servidor.
+
+- **Si algo falla** (se corta la red, no hay sitio), se dice, y el destino no se usa. Se puede repetir.
+- **Hace falta sitio** en la carpeta de datos para una copia de la base mientras dura.
+- **Para volver atrás,** deja la configuración como estaba. Lo que se haya hecho desde el cambio se queda en la nueva.
+- **Los archivos de los usuarios y las claves** (`encryption.key`, `secret_key`) no se tocan: siguen en su sitio.
+
+También se puede con una [copia de seguridad](../administracion/sistema/copias.md): lleva los datos siempre en el mismo formato, y una hecha con un motor se restaura en el otro.
 
 ## Las copias
 

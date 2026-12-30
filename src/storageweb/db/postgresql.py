@@ -351,6 +351,11 @@ def table_bytes(conn: PostgresConnection) -> dict[str, int]:
         "WHERE relkind = 'r' AND relnamespace = current_schema()::regnamespace")}
 
 
+def can_create(conn: PostgresConnection) -> bool:
+    """Si la cuenta puede crear tablas donde le toca."""
+    return bool(conn.execute("SELECT COALESCE(has_schema_privilege(current_schema(), 'CREATE'), false)").fetchone()[0])
+
+
 def engine_name(conn: PostgresConnection) -> str:
     return "PostgreSQL " + conn.execute("SHOW server_version").fetchone()[0].split()[0]
 

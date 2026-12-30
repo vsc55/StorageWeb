@@ -41,4 +41,4 @@ Hay 508 sentencias SQL en 27 archivos, todas dentro de `db/`. Fuera se nombra `s
 - En PostgreSQL, un error a mitad de una transacción la deja inservible: quien lo captura y sigue tiene que deshacerla antes. Si no lo hace, confirmar falla en vez de perder los datos sin decirlo.
 - Una columna que no distingue mayúsculas (el nombre de una cuenta) usa en PostgreSQL la extensión `citext`, que viene con él pero hay que activar en cada base.
 - MySQL, con su registro binario activo (lo está de serie), no deja crear disparadores a una cuenta normal si no se permite (`log_bin_trust_function_creators`).
-- Hay que pasar los datos de un motor a otro con una orden que los compruebe.
+- Los datos pasan de un motor a otro con `db-copy`, por medio de un archivo de SQLite: con cada motor nuevo basta con que sepa leerse y llenarse desde ese archivo.

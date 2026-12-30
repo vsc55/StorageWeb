@@ -27,6 +27,7 @@ Dentro de `data_dir`, igual en todas las instalaciones:
 | `storageweb-shared.db` | Solo con [varios procesos](../instalacion/configuracion.md#varios-procesos): lo que se cuentan entre ellos. Se hace de nuevo en cada arranque | No |
 | `secret_key` | La clave que firma las sesiones, si no se fija en `config.json` | Sí |
 | `encryption.key` | La [clave que cifra los secretos](../administracion/seguridad/secretos.md), si no se fija en `STORAGEWEB_ENCRYPTION_KEY` | Sí |
+| `authorities.pem` | Solo en Windows y con la base de datos en un [servidor PostgreSQL](../instalacion/postgresql.md): los certificados de autoridades de Windows, para comprobar el suyo. Se rehace solo | No |
 | `backups/` | Las copias. Cada una lleva al lado su `<copia>.tar.gz.json`, con sus metadatos | — |
 | `branding/` | El logo y las fotos de *Sistema → Apariencia* | **No** |
 | `common_passwords.txt` | La lista propia de contraseñas comunes, si la hay | **No** |

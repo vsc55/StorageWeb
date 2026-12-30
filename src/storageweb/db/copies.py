@@ -3,13 +3,14 @@ copias de seguridad (``core/backups``). La copia es siempre un archivo de SQLite
 (``transfer.py``)."""
 from __future__ import annotations
 
+import hashlib
 import sqlite3
 from collections.abc import Callable
-from contextlib import closing
+from contextlib import closing, nullcontext
 from pathlib import Path
 
 from ..databases import SQLITE, engine_of
-from .connection import StorageConnection, connect, integrity_ok, schema_version
+from .connection import StorageConnection, connect, integrity_ok, schema_version, table_names
 
 READ_SECONDS, WRITE_SECONDS = 30, 60          # lo que se espera a quien la esté usando
 
@@ -47,6 +48,26 @@ def overwrite(source_path: Path, target_path: str) -> None:
     with closing(sqlite3.connect(source_path)) as source, \
             closing(sqlite3.connect(target_path, timeout=WRITE_SECONDS)) as target:
         source.backup(target)
+
+
+def different_tables(path: Path, database: str) -> list[str]:
+    """Las tablas de ``database`` que no tienen las mismas filas que las del archivo ``path``, en el orden que sea."""
+    with closing(connect(str(path))) as one, closing(connect(database)) as other:
+        columns = {name: [row["name"] for row in one.execute(f"PRAGMA table_info({name})")]
+                   for name in table_names(one)}
+        return [name for name, mine in columns.items() if _sum_of(one, name, mine) != _sum_of(other, name, mine)]
+
+
+def _sum_of(conn: StorageConnection, table: str, columns: list[str]) -> tuple[int, int]:
+    """Cuántas filas tiene y la suma de la huella de cada una."""
+    count = total = 0
+    with conn.frozen() if conn.engine != SQLITE else nullcontext():
+        rows = (conn.read_rows(table, columns) if conn.engine != SQLITE
+                else conn.execute(f"SELECT {', '.join(columns)} FROM {table}"))
+        for row in rows:
+            count += 1
+            total += int.from_bytes(hashlib.blake2b(repr(tuple(row)).encode(), digest_size=16).digest())
+    return count, total
 
 
 def is_healthy(path: Path) -> bool:

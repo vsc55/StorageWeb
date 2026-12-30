@@ -525,7 +525,7 @@ Según el [ADR 0026](../arquitectura/decisiones/0026-otros-motores-de-base-de-da
 | `[x]` | 6.4 Pasar los repositorios a SQL que valga en todos, con una pieza por diferencia | L | Las mismas pruebas pasan antes y después con SQLite |
 | `[x]` | 6.5 El esquema en los demás motores, con nuestras migraciones traducidas | L | Una base de la 0.12.0 se actualiza sin perder nada, y en cada motor sale el mismo esquema |
 | `[~]` | 6.6 PostgreSQL: su forma de cada pieza, ajustes, TLS, conexiones, copias, página *Base de datos* y CI con un servidor de verdad. También los bloqueos de filas donde hoy se bloquea la base entera | L | Toda la batería pasa con PostgreSQL |
-| `[ ]` | 6.7 Pasar los datos de un motor a otro: comprobar, simular, copiar por lotes, verificar. El origen no se toca y el destino tiene que estar vacío | M | De ida y vuelta, los mismos datos |
+| `[x]` | 6.7 Pasar los datos de un motor a otro: comprobar, simular, copiar por lotes, verificar. El origen no se toca y el destino tiene que estar vacío | M | De ida y vuelta, los mismos datos |
 | `[ ]` | 6.8 MySQL y MariaDB | L | Lo mismo que 6.6 |
 
 - **6.1, hecho** (`tests/unit/test_layers.py`): eran 17 archivos. Con la 6.3 no queda ninguno.
@@ -570,10 +570,14 @@ Según el [ADR 0026](../arquitectura/decisiones/0026-otros-motores-de-base-de-da
     - **Toda la batería pasa con PostgreSQL 17** (4.241 pruebas; se saltan las que son de un archivo de SQLite). Sacó tres fallos que solo pasaban con un servidor: la CLI sin la carpeta de datos, el arranque con varios procesos y la espera sin motivo entre dos StorageWeb de la misma base.
     - **La conexión se usa como la de SQLite,** así que no ha cambiado ninguno de los sitios que abren una, y de los repositorios, solo quien pide un bloqueo.
     - **Los bloqueos no son de filas, sino con nombre** (`pg_advisory_xact_lock`). Lo que se protege casi nunca es una fila: es «que quede un administrador» o «quién tiene este archivo», que a veces aún no tiene fila. Solo espera quien pide el mismo.
-    - **Las copias son siempre un archivo de SQLite,** y se restauran en cualquiera de los dos. Es casi toda la 6.7.
+    - **Las copias son siempre un archivo de SQLite,** y se restauran en cualquiera de los dos.
     - **Los certificados:** la biblioteca de PostgreSQL trae su propio OpenSSL y no encuentra las autoridades del sistema en Windows, en Docker ni con pip. Se le da el archivo (`tls.authorities_file`). Comprobado en Windows con una autoridad que el sistema conoce y con una que no.
     - **Buscar un texto en la auditoría** sigue sin índice: 140 ms con 60.000 filas.
     - **Lo que falta:** ver pasar el trabajo nuevo del CI, con PostgreSQL 16 y 18.
+- **6.7, hecha** (`core/database_copy.py`, `cli/database.py`): la orden `db-copy` ([cómo se usa](../instalacion/postgresql.md)).
+    - **Comprobado de ida y vuelta,** de SQLite a PostgreSQL y otra vez a SQLite: las tablas salen iguales, comparadas fila a fila con una suma.
+    - **El origen no se toca:** se lee de una copia hecha al empezar. El destino tiene que estar vacío, y se mira antes si la cuenta puede crear tablas.
+    - **Tarda poco:** 60.000 filas (30 MB), 7 s de ida y 8 s de vuelta, con el servidor en otra máquina de la red.
 
 **Antes de 6.6, hecho:** las descargas y los ZIP devuelven la conexión a la base de datos mientras se envían (`web/downloads.py`). La retenían hasta el final, y unas pocas lentas habrían agotado las disponibles.
 

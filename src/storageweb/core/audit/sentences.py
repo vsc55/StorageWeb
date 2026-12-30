@@ -141,6 +141,7 @@ SENTENCES = {
     "vscode_policies_downloaded": _l("downloaded the policy templates of the VS Code extension"),
     "activity_exported": _l("downloaded their activity"),
     "db_vacuumed": _l("compacted the database"),
+    "database_copied": _l("brought the database here from another place"),
     "finder_index_cleared": _l("emptied the search index"),
     "duplicates_resolved": _l("kept one copy of duplicated files"),
     "maintenance_ran": _l("ran the maintenance task %(target)s"),

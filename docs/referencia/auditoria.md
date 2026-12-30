@@ -197,6 +197,7 @@ El detalle son siempre pares `clave=valor` separados por espacios: `size=1532 vi
 | `vscode_extension_downloaded` | `info` | La extensión de VS Code descargada de StorageWeb (*target* = el archivo, `storageweb-sync-<versión>.vsix`) |  |
 | `vscode_policies_downloaded` | `info` | Las plantillas de directivas de la extensión descargadas (*Seguridad → VS Code*) | `count=`, los archivos del .zip |
 | `activity_exported` | `info` | Una persona exporta su *Mi actividad* (Mi perfil) | `format=` `count=` |
+| `database_copied` | `info` | La base de datos se ha traído aquí con [`db-copy`](cli.md#db-copy) (en la de destino) | `rows=` |
 | `db_vacuumed` | `info` | Base de datos compactada | `size_before=` `size_after=` |
 | `finder_index_cleared` | `info` | Se vació el índice de búsqueda (*Sistema → Buscador*, en segundo plano) | `count=`, las filas quitadas |
 | `duplicates_resolved` | `info` | «Quedarme con una» de *Buscar → Duplicados*: las otras copias de los archivos elegidos, a la papelera, o para siempre si su carpeta no tiene (en segundo plano; cada una deja además su `delete`) | `group_count=` `removed_count=` `trashed_count=` `error_count=` |

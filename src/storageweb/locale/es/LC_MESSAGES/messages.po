@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-30 13:50+0100\n"
+"POT-Creation-Date: 2026-12-30 15:10+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: es\n"
@@ -78,7 +78,7 @@ msgstr "Copia de seguridad de la base de datos, config.json y secret_key"
 msgid "--keep must be greater than 0"
 msgstr "--keep debe ser mayor que 0"
 
-#: storageweb/cli/backup.py
+#: storageweb/cli/backup.py storageweb/cli/database.py
 #, python-format
 msgid "Error: %(error)s"
 msgstr "Error: %(error)s"
@@ -290,6 +290,53 @@ msgid ""
 msgstr ""
 "Ajustes web del perfil %(profile)s descartados: vuelven los valores predeterminados, salvo lo que"
 " fijan config.json y el entorno (el servicio lo nota en la siguiente petición)."
+
+#: storageweb/cli/database.py
+msgid "Where to copy it: the path of a file or postgresql://user@server/database"
+msgstr "Adónde se copia: la ruta de un archivo o postgresql://usuario@servidor/base"
+
+#: storageweb/cli/database.py
+msgid "Only check that it can be done, without copying anything"
+msgstr "Solo comprueba que se puede, sin copiar nada"
+
+#: storageweb/cli/database.py
+msgid "Read the password of the server from the standard input"
+msgstr "Lee la contraseña del servidor de la entrada estándar"
+
+#: storageweb/cli/database.py
+msgid ""
+"Copy the database to another place, also from SQLite to PostgreSQL or back (with the service "
+"stopped)"
+msgstr ""
+"Copia la base de datos a otro sitio, también de SQLite a PostgreSQL o al revés (con el servicio "
+"parado)"
+
+#: storageweb/cli/database.py
+msgid "Password of the database server: "
+msgstr "Contraseña del servidor de base de datos: "
+
+#: storageweb/cli/database.py
+#, python-format
+msgid "It can be copied: %(num)s row. Nothing has been changed."
+msgid_plural "It can be copied: %(num)s rows. Nothing has been changed."
+msgstr[0] "Se puede copiar: %(num)s fila. No se ha cambiado nada."
+msgstr[1] "Se puede copiar: %(num)s filas. No se ha cambiado nada."
+
+#: storageweb/cli/database.py
+#, python-format
+msgid "Copied and checked: %(num)s row."
+msgid_plural "Copied and checked: %(num)s rows."
+msgstr[0] "Copiada y comprobada: %(num)s fila."
+msgstr[1] "Copiadas y comprobadas: %(num)s filas."
+
+#: storageweb/cli/database.py
+#, python-format
+msgid "To use it, set «database» to %(path)s in config.json and start StorageWeb."
+msgstr "Para usarla, pon %(path)s en «database», en config.json, y arranca StorageWeb."
+
+#: storageweb/cli/database.py
+msgid "The password goes in «database_password» or in the variable STORAGEWEB_DATABASE_PASSWORD."
+msgstr "La contraseña va en «database_password» o en la variable STORAGEWEB_DATABASE_PASSWORD."
 
 #: storageweb/cli/secrets.py
 msgid "The secret (if missing, it is asked without showing it)"
@@ -2255,6 +2302,44 @@ msgstr "KB liberados"
 #, python-format
 msgid "From %(before)s to %(after)s."
 msgstr "De %(before)s a %(after)s."
+
+#: storageweb/core/database_copy.py
+#, python-format
+msgid "The database is already there: %(path)s"
+msgstr "La base de datos ya está ahí: %(path)s"
+
+#: storageweb/core/database_copy.py storageweb/settings/runtime.py
+msgid "The library to connect to PostgreSQL is missing: install storageweb[postgresql]."
+msgstr "Falta la biblioteca para conectar con PostgreSQL: instala storageweb[postgresql]."
+
+#: storageweb/core/database_copy.py storageweb/settings/runtime.py
+#, python-format
+msgid "The database %(path)s cannot be used: %(error)s"
+msgstr "No se puede usar la base de datos %(path)s: %(error)s"
+
+#: storageweb/core/database_copy.py
+#, python-format
+msgid "%(path)s already has accounts: the copy only goes to an empty database."
+msgstr "%(path)s ya tiene cuentas: solo se copia a una base de datos vacía."
+
+#: storageweb/core/database_copy.py
+#, python-format
+msgid "The account cannot create tables in %(path)s: make it the owner of the database."
+msgstr "La cuenta no puede crear tablas en %(path)s: hazla dueña de la base de datos."
+
+#: storageweb/core/database_copy.py
+msgid "The database is damaged: restore a backup before copying it."
+msgstr "La base de datos está dañada: restaura una copia de seguridad antes de copiarla."
+
+#: storageweb/core/database_copy.py
+#, python-format
+msgid "The copy could not be made: %(error)s"
+msgstr "No se ha podido hacer la copia: %(error)s"
+
+#: storageweb/core/database_copy.py
+#, python-format
+msgid "The copy is not the same as the original (%(tables)s): do not use it."
+msgstr "La copia no es igual que la original (%(tables)s): no la uses."
 
 #: storageweb/core/diagnostics.py storageweb/core/features.py storageweb/core/preview/thumbnails.py
 #: storageweb/web/templates/admin/settings/preview.html
@@ -5575,6 +5660,10 @@ msgstr "descargó su actividad"
 #: storageweb/core/audit/sentences.py
 msgid "compacted the database"
 msgstr "compactó la base de datos"
+
+#: storageweb/core/audit/sentences.py
+msgid "brought the database here from another place"
+msgstr "trajo aquí la base de datos desde otro sitio"
 
 #: storageweb/core/audit/sentences.py
 msgid "emptied the search index"
@@ -12298,15 +12387,6 @@ msgstr ""
 "La base de datos %(path)s es de una versión más nueva de StorageWeb (esquema %(version)s; esta "
 "conoce hasta el %(latest)s). No se ha cambiado nada en ella. Vuelve a instalar esa versión o "
 "restaura una copia de seguridad hecha con esta."
-
-#: storageweb/settings/runtime.py
-msgid "The library to connect to PostgreSQL is missing: install storageweb[postgresql]."
-msgstr "Falta la biblioteca para conectar con PostgreSQL: instala storageweb[postgresql]."
-
-#: storageweb/settings/runtime.py
-#, python-format
-msgid "The database %(path)s cannot be used: %(error)s"
-msgstr "No se puede usar la base de datos %(path)s: %(error)s"
 
 #: storageweb/settings/runtime.py
 #, python-format

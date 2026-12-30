@@ -583,6 +583,11 @@ def erasing(conn: sqlite3.Connection):
         conn.execute(f"PRAGMA secure_delete = {'FAST' if before == 2 else int(before)}").fetchone()
 
 
+def can_create(conn: StorageConnection) -> bool:
+    """Si se pueden crear tablas. En un archivo que se ha podido abrir, sí."""
+    return conn.engine == SQLITE or server_engine().can_create(conn)
+
+
 def table_names(conn: sqlite3.Connection) -> list[str]:
     """Las tablas que hay, por orden alfabético (sin las que lleva el motor para lo suyo)."""
     if conn.engine != SQLITE:

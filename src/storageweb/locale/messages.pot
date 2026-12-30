@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-30 13:50+0100\n"
+"POT-Creation-Date: 2026-12-30 15:10+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -74,7 +74,7 @@ msgstr ""
 msgid "--keep must be greater than 0"
 msgstr ""
 
-#: storageweb/cli/backup.py
+#: storageweb/cli/backup.py storageweb/cli/database.py
 #, python-format
 msgid "Error: %(error)s"
 msgstr ""
@@ -283,6 +283,51 @@ msgstr ""
 msgid ""
 "Web settings of the profile %(profile)s discarded: the default values apply again, except what "
 "config.json and the environment set (the service notices on the next request)."
+msgstr ""
+
+#: storageweb/cli/database.py
+msgid "Where to copy it: the path of a file or postgresql://user@server/database"
+msgstr ""
+
+#: storageweb/cli/database.py
+msgid "Only check that it can be done, without copying anything"
+msgstr ""
+
+#: storageweb/cli/database.py
+msgid "Read the password of the server from the standard input"
+msgstr ""
+
+#: storageweb/cli/database.py
+msgid ""
+"Copy the database to another place, also from SQLite to PostgreSQL or back (with the service "
+"stopped)"
+msgstr ""
+
+#: storageweb/cli/database.py
+msgid "Password of the database server: "
+msgstr ""
+
+#: storageweb/cli/database.py
+#, python-format
+msgid "It can be copied: %(num)s row. Nothing has been changed."
+msgid_plural "It can be copied: %(num)s rows. Nothing has been changed."
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/cli/database.py
+#, python-format
+msgid "Copied and checked: %(num)s row."
+msgid_plural "Copied and checked: %(num)s rows."
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/cli/database.py
+#, python-format
+msgid "To use it, set «database» to %(path)s in config.json and start StorageWeb."
+msgstr ""
+
+#: storageweb/cli/database.py
+msgid "The password goes in «database_password» or in the variable STORAGEWEB_DATABASE_PASSWORD."
 msgstr ""
 
 #: storageweb/cli/secrets.py
@@ -2217,6 +2262,44 @@ msgstr ""
 #: storageweb/core/database.py
 #, python-format
 msgid "From %(before)s to %(after)s."
+msgstr ""
+
+#: storageweb/core/database_copy.py
+#, python-format
+msgid "The database is already there: %(path)s"
+msgstr ""
+
+#: storageweb/core/database_copy.py storageweb/settings/runtime.py
+msgid "The library to connect to PostgreSQL is missing: install storageweb[postgresql]."
+msgstr ""
+
+#: storageweb/core/database_copy.py storageweb/settings/runtime.py
+#, python-format
+msgid "The database %(path)s cannot be used: %(error)s"
+msgstr ""
+
+#: storageweb/core/database_copy.py
+#, python-format
+msgid "%(path)s already has accounts: the copy only goes to an empty database."
+msgstr ""
+
+#: storageweb/core/database_copy.py
+#, python-format
+msgid "The account cannot create tables in %(path)s: make it the owner of the database."
+msgstr ""
+
+#: storageweb/core/database_copy.py
+msgid "The database is damaged: restore a backup before copying it."
+msgstr ""
+
+#: storageweb/core/database_copy.py
+#, python-format
+msgid "The copy could not be made: %(error)s"
+msgstr ""
+
+#: storageweb/core/database_copy.py
+#, python-format
+msgid "The copy is not the same as the original (%(tables)s): do not use it."
 msgstr ""
 
 #: storageweb/core/diagnostics.py storageweb/core/features.py storageweb/core/preview/thumbnails.py
@@ -5478,6 +5561,10 @@ msgstr ""
 
 #: storageweb/core/audit/sentences.py
 msgid "compacted the database"
+msgstr ""
+
+#: storageweb/core/audit/sentences.py
+msgid "brought the database here from another place"
 msgstr ""
 
 #: storageweb/core/audit/sentences.py
@@ -12004,15 +12091,6 @@ msgid ""
 "The database %(path)s is from a newer StorageWeb version (schema %(version)s; this one knows up "
 "to %(latest)s). It has not been changed. Install that version again, or restore a backup made "
 "with this one."
-msgstr ""
-
-#: storageweb/settings/runtime.py
-msgid "The library to connect to PostgreSQL is missing: install storageweb[postgresql]."
-msgstr ""
-
-#: storageweb/settings/runtime.py
-#, python-format
-msgid "The database %(path)s cannot be used: %(error)s"
 msgstr ""
 
 #: storageweb/settings/runtime.py

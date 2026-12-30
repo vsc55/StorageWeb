@@ -2,6 +2,7 @@
 """
 from __future__ import annotations
 
+from pathlib import Path
 
 from ... import databases
 from ...i18n import _
@@ -36,21 +37,20 @@ def _startup(cfg, base_dir) -> None:
     cfg["data_dir"] = str(data_dir)
     if cfg["durability"] not in DURABILITIES:
         raise ConfigError(_("durability must be one of: %(options)s", options=", ".join(DURABILITIES)), "durability")
-    _database(cfg, base_dir, data_dir)
+    cfg["database"] = place_of_database(str(cfg.get("database") or ""), str(cfg.get("database_password") or ""),
+                                        data_dir, base_dir)
+    cfg["database_password"] = ""       # ya está donde se abren las conexiones: así no llega a ninguna página
 
 
-def _database(cfg, base_dir, data_dir) -> None:
-    """La ruta del archivo o la dirección del servidor. La contraseña se guarda donde se abren las conexiones y se quita
-    de los ajustes: así no llega a ninguna página."""
-    database = str(cfg.get("database") or "").strip()
+def place_of_database(database: str, password: str, data_dir, base_dir=".") -> str:
+    """La ruta del archivo o la dirección del servidor, que queda listo para conectar (``databases.configure``)."""
+    database = database.strip()
     if "://" not in database:
-        cfg["database"] = str(_resolve(base_dir, database or str(data_dir / "storageweb.db")))
-        return
+        return str(_resolve(base_dir, database or str(Path(data_dir) / "storageweb.db")))
     if databases.engine_of(database) == databases.SQLITE:
         raise ConfigError(_("database must be the path of a file or an address like %(example)s",
                             example="postgresql://storageweb@db.example.com/storageweb"), "database")
     if databases.has_password(database):
         raise ConfigError(_("database must not carry the password: put it in database_password"), "database")
-    cfg["database"] = database
-    databases.configure(database, str(cfg.get("database_password") or ""), str(data_dir))
-    cfg["database_password"] = ""
+    databases.configure(database, password, str(data_dir))
+    return database
