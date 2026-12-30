@@ -66,6 +66,7 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 - **Una carpeta de S3 o Azure ya no se queda partida** entre su sitio y la papelera si la conexión se corta al borrarla o al restaurarla: vuelve entera a donde estaba, y lo que no pueda volver sale en la papelera.
 - **Un corte al guardar ya no estropea el archivo que había.** En SMB, SFTP, FTP y WebDAV se escribe con otro nombre y se pone en su sitio cuando está entero. Al copiar o mover algo encima de otro, lo de antes no se quita hasta que lo nuevo está completo. La cuenta de la ubicación tiene que poder renombrar y borrar.
 - **La cuota se respeta también con muchas subidas a la vez**, por cualquier vía: el sitio se reserva mientras se guarda. Una ubicación que no responde ya no cuenta como vacía, y copiar o mover por la unidad de red suma al momento. Con la carpeta por encima de su cuota se puede mover dentro de ella y guardar algo más pequeño encima.
+- Una búsqueda que acababa justo cuando empezaba otra ya no puede desaparecer sin dar los resultados.
 - **Las tareas que acaban a la vez ya no se borran entre sí lo que apuntan** (cuándo se hicieron, lo que encontraron, las pruebas y el espacio de cada ubicación).
 - **Comprobar la integridad ya no deja esperando a los demás**: los archivos se leen con la base de datos libre, también al buscar lo que cambió por fuera.
 - **Dos carpetas que solo se distinguen por las mayúsculas** (`Docs` y `docs`, en Linux o en S3) ya no comparten favoritos, enlaces, papelera ni índice: borrar o mover una no toca lo de la otra.

@@ -188,10 +188,10 @@ def _tell_kind(conn: Connection, each: _Kind, known: dict[str, bool]) -> None:
             continue
         if known[one.id]:
             each.stop(one)
-        running = one.state == "running"         # lo primero: si acaba entre medias, se verá en la otra vuelta
+        # En este orden: si acaba entre medias, se verá en la otra vuelta. Terminado y sin todos los resultados, no
+        running, text = one.state == "running", json.dumps(each.dump(one))
         before, count = each.written.get(one.id, ("", 0))
         new = [json.dumps(item) for item in each.found(one, count)] if each.found else []
-        text = json.dumps(each.dump(one))
         if new or text != before:
             rows.append((one.id, text, running, count, new))
     if rows:

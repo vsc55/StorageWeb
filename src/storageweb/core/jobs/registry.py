@@ -197,9 +197,10 @@ def _mine() -> list[Job]:
 
 
 def _prune() -> None:
-    now = time.monotonic()
+    """Mira cuándo acabó y no ``state``, que se pone un poco antes."""
+    before = time.monotonic() - KEEP_SECONDS
     with _LOCK:
-        for key in [k for k, j in _JOBS.items() if j.state != RUNNING and now - j.finished_mono > KEEP_SECONDS]:
+        for key in [k for k, j in _JOBS.items() if j.finished_mono and j.finished_mono < before]:
             _JOBS.pop(key, None)
 
 

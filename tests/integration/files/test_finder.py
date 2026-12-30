@@ -8,6 +8,7 @@ from urllib.parse import parse_qs, urlsplit
 
 import pytest
 
+from storageweb.core.finder import runs
 from tests.helpers import S, api_token, signed_in, update_settings, visible
 
 
@@ -123,6 +124,22 @@ def test_a_search_belongs_to_its_person(setup):
     assert other.get(f"/search/runs/{run_id}").status_code == 404
     assert client.post(f"/search/runs/{run_id}/cancel", headers={"X-CSRF-Token": token}).status_code == 200
     assert client.post("/search/runs", json={"q": ""}, headers={"X-CSRF-Token": token}).status_code == 400
+
+
+def test_a_search_is_not_forgotten_while_it_saves_its_history(setup, monkeypatch):
+    """Ya está terminada, pero aún no se sabe cuándo acabó: con varios procesos, se olvidaba y los demás la veían «en
+    marcha» para siempre."""
+    _app, client, token, _home, _shared = setup
+    save = runs.history.found
+
+    def save_while_someone_looks(*args) -> None:
+        runs._mine()
+        save(*args)
+
+    monkeypatch.setattr(runs.history, "found", save_while_someone_looks)
+    monkeypatch.setattr(runs, "KEEP_SECONDS", 1)
+    run = client.post("/search/runs", json={"q": "presupuesto"}, headers={"X-CSRF-Token": token}).get_json()
+    assert client.get(f"/search/runs/{run['id']}").get_json()["state"] == "done"
 
 
 def _history_order(html: str, *queries: str) -> list[int]:

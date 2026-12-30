@@ -6,6 +6,7 @@ import re
 
 import pytest
 
+from storageweb.clock import now_iso
 from storageweb.core import jobs, storage
 from storageweb.core.audit import details
 from storageweb.core.safe_paths import TRASH_DIR
@@ -52,6 +53,21 @@ def test_delete_many_in_the_background(app, logged, home):
     assert [j["id"] for j in client.get("/jobs").get_json()["jobs"]] == [job["id"]]
     assert client.post(f"/jobs/{job['id']}/dismiss", headers={"X-CSRF-Token": token}).status_code == 200
     assert client.get("/jobs").get_json()["jobs"] == []
+
+
+def test_a_job_is_not_forgotten_while_it_ends(logged, home, monkeypatch):
+    """Ya está terminado, pero aún no se sabe cuándo acabó."""
+    client, token = logged
+    (home / "a.txt").write_text("a")
+
+    def now_while_someone_looks() -> str:
+        jobs.registry._mine()
+        return now_iso()
+
+    monkeypatch.setattr(jobs.items, "now_iso", now_while_someone_looks)
+    monkeypatch.setattr(jobs.registry, "KEEP_SECONDS", 1)
+    job = _start(client, token, action="delete", address="home", items=["a.txt"]).get_json()
+    assert client.get(f"/jobs/{job['id']}").get_json()["state"] == "done"
 
 
 def test_move_and_copy_many(app, logged, home, tmp_path):

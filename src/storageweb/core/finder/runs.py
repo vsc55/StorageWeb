@@ -95,8 +95,9 @@ def _mine() -> list[SearchRun]:
 
 
 def _forget_old() -> None:
-    now = time.monotonic()
-    for key in [k for k, r in _RUNS.items() if r.state != RUNNING and now - r.finished_mono > KEEP_SECONDS]:
+    """Mira cuándo acabó y no ``state``, que se pone antes: entre medias se guarda el historial."""
+    before = time.monotonic() - KEEP_SECONDS
+    for key in [k for k, r in _RUNS.items() if r.finished_mono and r.finished_mono < before]:
         _RUNS.pop(key, None)
 
 

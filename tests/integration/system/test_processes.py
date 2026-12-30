@@ -12,6 +12,8 @@ import pytest
 
 from storageweb import workload
 from storageweb.core import backups, jobs, processes
+from storageweb.core.finder import runs
+from storageweb.core.finder.query import parse
 from storageweb.db import shared
 from storageweb.db.repositories import processes as repo
 from storageweb.web.context import settings
@@ -97,6 +99,30 @@ def test_a_search_gives_the_same_to_both(app, two, ana, home):
     assert other.ask(client, f"{path}?after=11").json["html"] == ""
     assert other.ask(stranger, path).status == 404
     assert other.ask(client, f"{path}/cancel", token=token, data={}).status == 200
+
+
+def test_a_search_that_ends_while_it_is_told_is_not_told_as_done_without_the_rest(app, monkeypatch):
+    run = runs.SearchRun(id="una", user_id=1, parsed=parse("f1"))
+    row = {"root": None, "rel": "a", "in_trash": True}
+    run.items.append(row)
+    since = run.since
+
+    def ends_after_reading(after: int) -> list[dict]:
+        found = since(after)
+        if run.state == runs.RUNNING:
+            run.items.extend([row, row])
+            run.state = runs.DONE
+        return found
+
+    run.since = ends_after_reading
+    monkeypatch.setitem(runs._RUNS, run.id, run)
+    with one_of_many(app.config["SW"]["database"]):
+        processes.add_work(runs.KIND, run)
+        seen = []
+        for _ in range(2):
+            processes.tell_work()
+            seen.append((processes.other_work(runs.KIND, run.id)["state"], len(processes.results(run.id, 0))))
+    assert seen == [("running", 1), ("done", 3)]
 
 
 def test_a_page_notices_what_changes_through_the_other_process(two, ana, home):
