@@ -2,6 +2,7 @@
 cancelar una que espera."""
 from __future__ import annotations
 
+import re
 import threading
 import time
 
@@ -36,7 +37,12 @@ def bench():
     yield lane, started, submit
     for task in tasks.values():
         task.go.set()
-    _until(lambda: not lane.running and not lane.waiting)
+    _until(lambda: not lane.running and not lane.waiting and not _threads())
+
+
+def _threads() -> int:
+    """Los hilos que hacen estas tareas, que se llaman como ellas: no cuentan los que dejan otras pruebas."""
+    return sum(bool(re.fullmatch(r"storageweb-\d+", each.name)) for each in threading.enumerate())
 
 
 def _until(done) -> None:
@@ -48,13 +54,12 @@ def _until(done) -> None:
 
 def test_no_more_than_its_number_at_once(bench):
     lane, started, submit = bench
-    before = threading.active_count()
     first, second = submit("1", ANA), submit("2", ANA)
     for number in range(3, 40):
         submit(str(number), ANA)
     assert first.began.wait(10) and second.began.wait(10)
     assert (lane.running, lane.waiting) == (2, 37)
-    assert threading.active_count() == before + 2, "las que esperan no tienen hilo"
+    assert _threads() == 2, "las que esperan no tienen hilo"
     first.go.set()
     _until(lambda: len(started) == 3)
     assert started[2] == "3" and (lane.running, lane.waiting) == (2, 36), "entre las de una persona, la más antigua"
@@ -90,11 +95,10 @@ def test_a_cancelled_one_does_not_wait_for_its_turn(bench):
     busy = [submit("1", ANA), submit("2", ANA)]
     waiting = [submit(str(number), LUIS) for number in range(3, 8)]
     assert all(task.began.wait(10) for task in busy)
-    threads = threading.active_count()
     for task in waiting:
         lane.hurry(task)
     assert waiting[0].began.wait(10) and not lane.waiting
-    assert threading.active_count() == threads + 1 and lane.running == 2
+    assert _threads() == 3 and lane.running == 2
     for task in waiting:
         task.go.set()
     assert all(task.began.wait(10) for task in waiting)

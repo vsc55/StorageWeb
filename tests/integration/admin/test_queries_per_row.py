@@ -5,6 +5,7 @@ import re
 
 import pytest
 
+from storageweb.core import blocking
 from storageweb.core.uploads import part_path
 from storageweb.db.repositories import groups, mfa, share_links, uploads
 from storageweb.web.context import get_db
@@ -32,8 +33,10 @@ def _people(app, tmp_path, start: int) -> None:
 
 
 def _queries(app, ask) -> list[str]:
-    """Las consultas de ``ask()``, con la conexión de las peticiones."""
+    """Las consultas de ``ask()``, con la conexión de las peticiones. Las reglas de IP se recuerdan un tiempo: se leen
+    siempre, o saldría una de más si caducan entre dos medidas."""
     seen: list[str] = []
+    blocking.invalidate()
     pool = app.extensions["storageweb.db_pool"]
     conn = pool.take()
     conn.set_trace_callback(seen.append)
