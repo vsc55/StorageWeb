@@ -12,7 +12,7 @@ Hay 508 sentencias SQL en 27 archivos, todas dentro de `db/`. Fuera se nombra `s
 ## Decisión
 
 - **SQLite sigue siendo el de serie.** Después, por este orden: PostgreSQL, y MySQL y MariaDB.
-- **SQL propio, el mismo para todos, con una pieza por cada cosa que un motor escribe distinto** (el día en la zona de StorageWeb, comparar sin tildes, insertar si no está…). Los repositorios siguen siendo las mismas funciones.
+- **SQL propio, el mismo para todos, con una pieza por cada cosa que un motor escribe distinto** (el día en la zona de StorageWeb, comparar sin tildes, insertar si no está…). Los repositorios siguen siendo las mismas funciones. Las piezas están en `db/sql.py`.
 - **Alembic,** para el esquema y sus cambios. Usa SQLAlchemy, que nadie más necesita: antes de adoptarlo se mira si se puede evitar a quien usa SQLite.
 - **Las pruebas pasan en todos los motores.** Un error en el SQL de uno solo se ve al ejecutarlo.
 - **Los controladores son extras opcionales:** quien usa SQLite no instala ninguno.

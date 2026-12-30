@@ -184,6 +184,7 @@ Los nombres de otros (los claims de Entra ID, WebAuthn, SAML, la API de VS Code)
 - **Lo que no tiene valor es `NULL`**, nunca un texto vacío: `x or None` al guardar y `row["note"] or ""` al enseñarlo. Las excepciones están en `EMPTY_IS_A_VALUE` (`tests/unit/test_migrations.py`).
 - **Las fechas, en texto ISO y UTC.** Las listas de claves cortas, separadas por comas; lo demás con forma, JSON.
 - **Un repositorio son funciones sueltas** que reciben la conexión como primer argumento. Los valores van siempre como parámetros (`?`), nunca dentro del texto de la consulta.
+- **Una consulta vale en cualquier motor.** Se escribe de la manera común; lo que cada uno escribe a la suya (el día en una zona, comparar sin tildes, qué índice usar) sale de `db/sql.py`. Un `INSERT` del que hace falta el id, con `insert()` ([ADR 0026](https://vsc55.github.io/StorageWeb/arquitectura/decisiones/0026-otros-motores-de-base-de-datos/)).
 - **Una migración aplicada no se toca.** Se añade otra con el número siguiente en `db/migrations/`. El servidor de desarrollo las aplica al momento, así que también cuenta la que todavía no se ha publicado.
 
 | Mal | Bien |
@@ -395,7 +396,7 @@ Estas pruebas vigilan las normas de esta página:
 | Prueba | Falla cuando |
 |---|---|
 | `ruff check` | Hay un import o una variable sin usar, una clave repetida, un `except Exception` o un import dentro de una función sin su motivo, una fecha sin zona, o falta `from __future__ import annotations` |
-| `tests/unit/test_layers.py` | Una capa importa de otra que no tiene debajo, algo fuera de `web/` importa Flask, se nombra Waitress fuera de sus archivos o `sqlite3` fuera de los suyos |
+| `tests/unit/test_layers.py` | Una capa importa de otra que no tiene debajo, algo fuera de `web/` importa Flask, se nombra Waitress fuera de sus archivos o `sqlite3` fuera de los suyos, o un repositorio escribe SQL que solo vale en SQLite |
 | `tests/unit/test_standards.py` | Estas normas o `agents/` citan un archivo o un nombre que ya no existe |
 | `tests/unit/test_code_rules.py` | Un error que ve la gente no es un `UserError` o se lee con `str(exc)`; un log está en español; un `result` no es `ok` ni `failed`; una URL lleva un número interno; una plantilla lleva `style=`, `onclick=` o `{% set _ %}`; se usa una ventana del navegador; hay una clase `js-*` nueva o más líneas largas |
 | `tests/unit/test_names.py` | Vuelve un nombre descartado, o una referencia no acaba en `_id` o `_uid` |

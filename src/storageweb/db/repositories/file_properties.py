@@ -3,7 +3,8 @@ core/files."""
 from __future__ import annotations
 
 from ..types import Connection
-from ..connection import inside, touched_sql
+from ..connection import touched_sql
+from ..sql import inside
 
 
 def _at(key: str) -> tuple[str, tuple]:

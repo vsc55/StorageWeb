@@ -474,6 +474,7 @@ TABLES: dict[str, Table] = {
     }, "Hasta que se quita o se elimina el archivo."),
     "recent_items": Table("personal", "Lo último que cada persona abrió, descargó, subió, copió o editó en la web: una "
                                       "fila por archivo.", {
+        "id": "Su número, nuevo cada vez que se usa: dentro del mismo segundo, el mayor es lo último.",
         "user_id": "De quién es.",
         "root_key": _ROOT,
         "rel": "La ruta dentro de ella.",

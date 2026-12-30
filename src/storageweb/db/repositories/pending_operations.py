@@ -3,19 +3,21 @@ core/files. Una fila se borra al acabar; la que queda es de un servidor que se c
 from __future__ import annotations
 
 from ..types import Connection
-from ..connection import inside, touched_sql
+from ..connection import touched_sql
+from ..sql import inside, insert
 
 
 def add(conn: Connection, *, action: str, user_id: int, root_key: str, rel: str, new_root_key: str | None,
         new_rel: str | None, incoming_rel: str | None, aside_rel: str | None, place_key: str,
         new_place_key: str | None):
     """Apunta una operación que va a empezar y devuelve su fila."""
-    row_id = conn.execute(
+    row_id = insert(
+        conn,
         """INSERT INTO pending_operations (action, user_id, root_key, rel, new_root_key, new_rel, incoming_rel,
                                            aside_rel, place_key, new_place_key)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
         (action, user_id, root_key, rel, new_root_key, new_rel, incoming_rel, aside_rel, place_key,
-         new_place_key)).lastrowid
+         new_place_key))
     conn.commit()
     return conn.execute("SELECT * FROM pending_operations WHERE id = ?", (row_id,)).fetchone()
 

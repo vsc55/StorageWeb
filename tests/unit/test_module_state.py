@@ -33,7 +33,7 @@ STATE = {
         "core/diagnostics.py": "@_installed_state @network_disk _digests _installed_seen",
         "core/finder/duplicates.py": "@_base", "core/monitoring/measure.py": "_locations _lock",
         "core/notifications/m365.py": "_lock _tokens", "core/preview/thumbnails.py": "@_pillow @formats",
-        "core/trends.py": "_closed _lock", "db/connection.py": "@_latest_finder @_network",
+        "core/trends.py": "_closed _lock", "db/connection.py": "@_latest_finder", "db/sql.py": "@_network",
         "i18n.py": "@_datetime_format @_number_format @translations", "patterns.py": "@_compile",
         "providers/entraid/access_token.py": "_failed _fetching _keys _lock",
         "providers/entraid/directory.py": "_app_roles _assignments _info _lock _tokens",

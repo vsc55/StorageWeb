@@ -220,6 +220,28 @@ def test_schema_keeps_what_depends_on_it_in_step(tmp_path):
     conn.close()
 
 
+def test_recent_items_keep_their_order(tmp_path, monkeypatch):
+    """La 011 da un id a ``recent_items``: los del mismo segundo siguen en el orden en que se tocaron."""
+    mig_dir = tmp_path / "migrations"
+    mig_dir.mkdir()
+    *before, last = [path for number, path in connection.available_migrations() if number <= 11]
+    for path in before:
+        shutil.copy(path, mig_dir)
+    monkeypatch.setattr(connection, "MIGRATIONS_DIR", mig_dir)
+    conn = connect(str(tmp_path / "x.db"))
+    migrate(conn)
+    conn.execute("INSERT INTO users (id, uid, username, source) VALUES (3, 'u-ana', 'ana', 'local')")
+    for rel, at in (("a", "2"), ("b", "2"), ("c", "1"), ("a", "2")):
+        conn.execute("REPLACE INTO recent_items (user_id, root_key, rel, action, last_used_at, created_by) "
+                     "VALUES (3, 'home', ?, 'edit', ?, 'ana')", (rel, at))
+    conn.commit()
+    shutil.copy(last, mig_dir)
+    assert migrate(conn) == [11]
+    rows = conn.execute("SELECT * FROM recent_items ORDER BY last_used_at DESC, id DESC").fetchall()
+    assert [r["rel"] for r in rows] == ["a", "b", "c"] and {r["created_by"] for r in rows} == {"ana"}
+    conn.close()
+
+
 def test_the_tokens_of_before_the_history_stay_the_same(tmp_path, monkeypatch):
     """La 002 rehace ``api_tokens``: los que había siguen igual, sin terminar y con el nombre y el uid de su cuenta."""
     mig_dir = tmp_path / "migrations"

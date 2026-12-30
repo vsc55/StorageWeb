@@ -21,7 +21,8 @@ def add(conn: Connection, task: str, started_at: str, finished_at: str, duration
                   json.dumps(result)))
     if keep:
         conn.execute("""DELETE FROM maintenance_runs WHERE task = ? AND id <= (
-                            SELECT id FROM maintenance_runs WHERE task = ? ORDER BY id DESC LIMIT 1 OFFSET ?)""",
+                            SELECT id FROM (SELECT id FROM maintenance_runs WHERE task = ?
+                                            ORDER BY id DESC LIMIT 1 OFFSET ?) next)""",
                      (task, task, keep))
     conn.commit()
 
@@ -84,7 +85,7 @@ def recent_per_task(conn: Connection, per: int) -> list[dict]:
     ya leído: una consulta con ``ROW_NUMBER`` por el índice de tarea e id."""
     rows = conn.execute("""SELECT task, result FROM (
                                SELECT task, result, ROW_NUMBER() OVER (PARTITION BY task ORDER BY id DESC) AS n
-                               FROM maintenance_runs)
+                               FROM maintenance_runs) numbered
                            WHERE n <= ? ORDER BY task, n""", (per,)).fetchall()
     out = []
     for row in rows:

@@ -9,10 +9,10 @@ recuperación solo se guarda el hash. Las dos operaciones que deciden si un cód
 """
 from __future__ import annotations
 
-import json
 
 from ..types import Connection
 from ..connection import created, now_iso, updated_sql
+from ..sql import among, insert
 
 
 def factor(conn: Connection, user_id: int):
@@ -20,10 +20,9 @@ def factor(conn: Connection, user_id: int):
 
 
 def factors_of(conn: Connection, user_ids) -> list:
-    """Las apps de códigos de varias cuentas de una vez, sin la semilla. Los ids van como JSON: sin límite de
-    cuántos."""
-    return conn.execute("SELECT user_id, confirmed, updated_at FROM mfa_factors "
-                        "WHERE user_id IN (SELECT value FROM json_each(?))", (json.dumps(list(user_ids)),)).fetchall()
+    """Las apps de códigos de varias cuentas de una vez, sin la semilla."""
+    those, args = among("user_id", user_ids)
+    return conn.execute(f"SELECT user_id, confirmed, updated_at FROM mfa_factors WHERE {those}", args).fetchall()
 
 
 def begin(conn: Connection, user_id: int, sealed_secret: str) -> None:
@@ -32,7 +31,8 @@ def begin(conn: Connection, user_id: int, sealed_secret: str) -> None:
     now = now_iso()
     if not count_passkeys(conn, user_id):
         conn.execute("DELETE FROM mfa_recovery_codes WHERE user_id = ?", (user_id,))
-    conn.execute("INSERT OR REPLACE INTO mfa_factors (user_id, method, secret, confirmed, last_step, created_at, "
+    conn.execute("DELETE FROM mfa_factors WHERE user_id = ?", (user_id,))
+    conn.execute("INSERT INTO mfa_factors (user_id, method, secret, confirmed, last_step, created_at, "
                  "updated_at, created_by, created_by_id) VALUES (?, 'totp', ?, 0, -1, ?, ?, ?, ?)",
                  (user_id, sealed_secret, now, now, *created().values()))
     conn.commit()
@@ -88,8 +88,8 @@ def passkeys(conn: Connection, user_id: int) -> list:
 
 def passkeys_of(conn: Connection, user_ids) -> list:
     """Las passkeys de varias cuentas de una vez, cada fila con su ``user_id``."""
-    return conn.execute("SELECT * FROM mfa_passkeys WHERE user_id IN (SELECT value FROM json_each(?)) "
-                        "ORDER BY created_at, id", (json.dumps(list(user_ids)),)).fetchall()
+    those, args = among("user_id", user_ids)
+    return conn.execute(f"SELECT * FROM mfa_passkeys WHERE {those} ORDER BY created_at, id", args).fetchall()
 
 
 def count_passkeys(conn: Connection, user_id: int) -> int:
@@ -115,12 +115,13 @@ def credential_taken(conn: Connection, credential_id: str) -> bool:
 
 def add_passkey(conn: Connection, user_id: int, *, credential_id: str, public_key: str, alg: int, sign_count: int,
                 label: str, aaguid: str) -> int:
-    cur = conn.execute("INSERT INTO mfa_passkeys (user_id, credential_id, public_key, alg, sign_count, label, aaguid, "
-                       "created_at, created_by, created_by_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                       (user_id, credential_id, public_key, alg, sign_count, label, aaguid or None, now_iso(),
-                        *created().values()))
+    row_id = insert(
+        conn,
+        "INSERT INTO mfa_passkeys (user_id, credential_id, public_key, alg, sign_count, label, aaguid, "
+        "created_at, created_by, created_by_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        (user_id, credential_id, public_key, alg, sign_count, label, aaguid or None, now_iso(), *created().values()))
     conn.commit()
-    return cur.lastrowid
+    return row_id
 
 
 def note_passkey_use(conn: Connection, passkey_id: int, last_count: int, new_count: int) -> bool:
@@ -166,9 +167,9 @@ def recovery_unused(conn: Connection, user_id: int) -> list:
 
 def recovery_left_of(conn: Connection, user_ids) -> dict[int, int]:
     """Cuántos códigos sin usar le quedan a cada una de esas cuentas (a la que no sale, ninguno)."""
+    those, args = among("user_id", user_ids)
     return dict(tuple(row) for row in conn.execute(
-        "SELECT user_id, COUNT(*) FROM mfa_recovery_codes WHERE user_id IN (SELECT value FROM json_each(?)) "
-        "AND used_at IS NULL GROUP BY user_id", (json.dumps(list(user_ids)),)))
+        f"SELECT user_id, COUNT(*) FROM mfa_recovery_codes WHERE {those} AND used_at IS NULL GROUP BY user_id", args))
 
 
 def consume_recovery(conn: Connection, code_id: int) -> bool:

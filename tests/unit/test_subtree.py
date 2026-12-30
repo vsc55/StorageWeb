@@ -1,9 +1,9 @@
-"""«Una carpeta y lo que tiene dentro» en SQL (``db/connection.subtree`` e ``inside``)."""
+"""«Una carpeta y lo que tiene dentro» en SQL (``db/sql.subtree`` e ``inside``)."""
 from __future__ import annotations
 
 import pytest
 
-from storageweb.db.connection import inside, subtree
+from storageweb.db.sql import inside, subtree
 
 RELS = ["docs", "docs/a.txt", "docs/sub/b.txt", "Docs", "Docs/b.txt", "docs-viejos", "docs-viejos/c.txt", "docs0",
         "docs.txt", "otra/docs/a.txt", "100%/a", "100x/a", "a_b/c", "axb/c", "ñandú/é.txt", "ñandú/\U0001f600.txt"]

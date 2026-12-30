@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 
+from ..sql import insert
 from ..types import Connection
 from ..connection import now_iso, touched_sql
 
@@ -22,9 +23,11 @@ def watch(fn):
 
 def add(conn: Connection, event: str, channel: str, audience: str, payload: dict, *, user_id: int | None = None,
         dedupe_key: str | None = None, commit: bool = True) -> int:
-    cur = conn.execute("""INSERT INTO notifications (created_at, event, channel, audience, user_id, dedupe_key, payload)
-                          VALUES (?, ?, ?, ?, ?, ?, ?)""",
-                       (now_iso(), event, channel, audience, user_id, dedupe_key, json.dumps(payload, ensure_ascii=False)))
+    row_id = insert(
+        conn,
+        """INSERT INTO notifications (created_at, event, channel, audience, user_id, dedupe_key, payload)
+           VALUES (?, ?, ?, ?, ?, ?, ?)""",
+        (now_iso(), event, channel, audience, user_id, dedupe_key, json.dumps(payload, ensure_ascii=False)))
     if commit:
         conn.commit()
     for fn in WATCHERS:
@@ -32,7 +35,7 @@ def add(conn: Connection, event: str, channel: str, audience: str, payload: dict
             fn(event, channel, audience, user_id)
         except Exception:      # noqa: BLE001 (quien mira no rompe el envío)
             pass
-    return cur.lastrowid
+    return row_id
 
 
 def sent_since(conn: Connection, event: str, dedupe_key: str, since: str, user_id: int | None = None) -> bool:

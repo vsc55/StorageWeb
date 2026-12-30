@@ -2,6 +2,7 @@
 fila no lleva ningún secreto: se genera al recogerlo, y entonces la fila se borra."""
 from __future__ import annotations
 
+from ..sql import insert
 from ..types import Connection
 from ..connection import created, now_iso
 
@@ -13,13 +14,14 @@ _SELECT = """SELECT o.id, o.user_id, u.uid AS user_uid, u.username, u.display_na
 
 def create(conn: Connection, *, user_id: int, label: str, scope: str, expires_at: str | None, expiry_locked: bool, note: str | None,
            collect_until: str) -> int:
-    cur = conn.execute(
+    row_id = insert(
+        conn,
         """INSERT INTO api_token_offers (user_id, label, scope, expires_at, expiry_locked, note, collect_until, created_at, created_by,
                                          created_by_id)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
         (user_id, label, scope, expires_at, int(expiry_locked), note or None, collect_until, now_iso(), *created().values()))
     conn.commit()
-    return cur.lastrowid
+    return row_id
 
 
 def get_by_id(conn: Connection, offer_id: int):

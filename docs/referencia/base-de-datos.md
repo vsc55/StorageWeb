@@ -2,7 +2,7 @@
 
 # Base de datos
 
-Todas las tablas de `storageweb.db` (SQLite) y qué es cada columna. Es el esquema de la versión 10, la última migración (`PRAGMA user_version`). Las que empiezan por `finder_` están en otro archivo, `storageweb-finder.db`, con su propia cuenta de versiones. Cómo está pensado —nombres, vacíos, listas y quién cambió cada fila— está en [Datos](../arquitectura/datos.md).
+Todas las tablas de `storageweb.db` (SQLite) y qué es cada columna. Es el esquema de la versión 11, la última migración (`PRAGMA user_version`). Las que empiezan por `finder_` están en otro archivo, `storageweb-finder.db`, con su propia cuenta de versiones. Cómo está pensado —nombres, vacíos, listas y quién cambió cada fila— está en [Datos](../arquitectura/datos.md).
 
 !!! warning "No la cambies a mano"
     Mirarla no tiene riesgo si se abre en solo lectura (`sqlite3 -readonly storageweb.db`). Cambiarla por fuera se salta las comprobaciones, la auditoría y el cifrado: usa la web, la [línea de comandos](cli.md) o la [API](api.md).
@@ -857,15 +857,17 @@ Lo último que cada persona abrió, descargó, subió, copió o editó en la web
 
 | Columna | Tipo | Qué es |
 |---|---|---|
-| `user_id` | entero, clave, [`users`](#users) | De quién es. |
-| `root_key` | texto, clave | La carpeta de StorageWeb: `home` (la personal de cada uno) o el uid de la compartida. Nunca su dirección. |
-| `rel` | texto, clave | La ruta dentro de ella. |
+| `id` | entero, clave | Su número, nuevo cada vez que se usa: dentro del mismo segundo, el mayor es lo último. |
+| `user_id` | entero, obligatoria, [`users`](#users) | De quién es. |
+| `root_key` | texto, obligatoria | La carpeta de StorageWeb: `home` (la personal de cada uno) o el uid de la compartida. Nunca su dirección. |
+| `rel` | texto, obligatoria | La ruta dentro de ella. |
 | `rel_fold` | texto, obligatoria, `''` si no se dice otro | La ruta sin mayúsculas ni tildes, para buscar. |
 | `action` | texto, obligatoria | Lo último que hizo: `download`, `upload`, `edit` o `copy`. |
 | `last_used_at` | texto, obligatoria | Cuándo. |
 
 Y las [comunes](#columnas-comunes): `created_at`, `updated_at`, `created_by`, `created_by_id`, `updated_by`, `updated_by_id`.
 
+- **No se repite:** `user_id` + `root_key` + `rel`.
 - **Índices:** `idx_recent_items_last_used_at`, `idx_recent_items_root_rel`, `idx_recent_items_user_last_used_at`.
 - **Cuánto dura:** `storage.recent_keep_days` días; `0` = siempre.
 

@@ -108,7 +108,7 @@ def overview(conn: Connection, cfg: dict, period: str, found: list[dict]) -> dic
     quién entró, qué sesiones cerró alguien y los tokens creados, renovados, revocados y caducados."""
     zone = zone_of(cfg)
     frame = periods.frame(period, zone)
-    entries = audit.of_actions_since(conn, tuple(SERIES_ACTIONS), frame.since or "", limit=-1)
+    entries = audit.of_actions_since(conn, tuple(SERIES_ACTIONS), frame.since or "", limit=None)
     if frame.period == "all" and entries:
         frame = periods.frame(period, zone, oldest=min(row["at"] for row in entries))
     counts = [{key: 0 for key in SERIES} for _ in frame.starts]

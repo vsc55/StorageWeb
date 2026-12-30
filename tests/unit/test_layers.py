@@ -3,6 +3,7 @@ no sale de ``web/``. Se mira el código sin ejecutarlo, también los imports de 
 from __future__ import annotations
 
 import ast
+import re
 from functools import lru_cache
 from pathlib import Path
 
@@ -93,3 +94,22 @@ def test_sqlite_is_named_in_its_own_files():
              if "sqlite3" in {m.split(".")[0] for m in _imports(p)}}
     assert found <= SQLITE_FILES, f"Usan sqlite3 en vez de db/types.py: {sorted(found - SQLITE_FILES)}"
     assert found == SQLITE_FILES, f"Ya no lo usan: quítalos de la lista: {sorted(SQLITE_FILES - found)}"
+
+
+# Los repositorios cuyo archivo es de SQLite con cualquier motor: el índice de Buscar y lo que comparten los procesos de
+# un equipo (db/shared.py)
+ONLY_SQLITE = {"claims.py", "finder_index.py", "folder_usage.py", "processes.py", "seats.py", "written_paths.py"}
+# Lo que solo entiende SQLite: en otro motor falla o, peor, contesta otra cosa. Para cada una hay una forma común o una
+# pieza en db/sql.py
+SQLITE_WORDS = re.compile(r"\bOR (IGNORE|REPLACE)\b|\bREPLACE INTO\b|\bINDEXED BY\b|\bNOCASE\b|\bGLOB\b|\bPRAGMA\b"
+                          r"|\bsqlite_|\bjson_\w+\(|\b(strftime|date|datetime|julianday)\([a-z_.]+, \?"
+                          r"|\browid\b|\blastrowid\b"
+                          r"|\bLIMIT -1\b|\bIS (NOT )?\?|\bsubstr\([a-z_.]+, -|[ (]\+[a-z_]+ (=|IN)\b", re.IGNORECASE)
+
+
+def test_the_repositories_write_sql_for_any_engine():
+    files = [p for p in (SRC / "db" / "repositories").glob("*.py") if p.name not in ONLY_SQLITE]
+    found = {f"{p.name}:{n}: {m[0].strip()}" for p in files
+             for n, line in enumerate(p.read_text(encoding="utf-8").splitlines(), 1)
+             if (m := SQLITE_WORDS.search(line))}
+    assert not found, f"SQL que solo vale en SQLite: usa una forma común o una pieza de db/sql.py: {sorted(found)}"

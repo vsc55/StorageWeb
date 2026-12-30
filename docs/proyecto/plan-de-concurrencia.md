@@ -522,9 +522,9 @@ Según el [ADR 0026](../arquitectura/decisiones/0026-otros-motores-de-base-de-da
 | `[x]` | 6.1 Nada nuevo fuera de `db/` depende de SQLite. Vale **desde la fase 1** | S | Una prueba guarda la lista de lo que ya depende, y solo puede bajar |
 | `[x]` | 6.2 **Prueba**: dos repositorios, uno sencillo (favoritos) y el más difícil (auditoría), en SQLAlchemy Core contra los cuatro motores | M | Se decide **cómo** se hace, con medidas: líneas, tiempo por consulta y qué hay que escribir distinto. Si Core no sirve, se repite con SQL propio por motor |
 | `[x]` | 6.3 La conexión, propia de StorageWeb: `core` y `web` dejan de nombrar `sqlite3` (casi siempre, solo la anotación) | L | Ningún módulo fuera de `db/` importa `sqlite3` |
-| `[ ]` | 6.4 Pasar los repositorios, por grupos, a SQL que valga en todos, con una pieza por diferencia. Texto sin tildes ni mayúsculas en columnas ya preparadas, y bloqueos de filas donde hoy se bloquea la base entera | XL | Las mismas pruebas pasan antes y después con SQLite |
-| `[ ]` | 6.5 Esquema y migraciones con Alembic, desde la 005. Una base existente se marca solo si su esquema coincide | L | Una base de la 0.12.0 se actualiza sin perder nada |
-| `[ ]` | 6.6 PostgreSQL: ajustes, TLS, conexiones, copias, página *Base de datos* y CI con un servidor de verdad | L | Toda la batería pasa con PostgreSQL |
+| `[x]` | 6.4 Pasar los repositorios a SQL que valga en todos, con una pieza por diferencia | L | Las mismas pruebas pasan antes y después con SQLite |
+| `[ ]` | 6.5 Esquema y migraciones con Alembic, desde la última que haya. Una base existente se marca solo si su esquema coincide. Aquí van las columnas que no distinguen mayúsculas (usuarios, claves de los roles y direcciones de los favoritos) | L | Una base de la 0.12.0 se actualiza sin perder nada |
+| `[ ]` | 6.6 PostgreSQL: su forma de cada pieza, ajustes, TLS, conexiones, copias, página *Base de datos* y CI con un servidor de verdad. También los bloqueos de filas donde hoy se bloquea la base entera | L | Toda la batería pasa con PostgreSQL |
 | `[ ]` | 6.7 Pasar los datos de un motor a otro: comprobar, simular, copiar por lotes, verificar. El origen no se toca y el destino tiene que estar vacío | M | De ida y vuelta, los mismos datos |
 | `[ ]` | 6.8 MySQL y MariaDB | L | Lo mismo que 6.6 |
 
@@ -549,6 +549,13 @@ Según el [ADR 0026](../arquitectura/decisiones/0026-otros-motores-de-base-de-da
 
 - **6.3, hecho** (`db/types.py`): más de 120 archivos dejan de nombrar `sqlite3`, también los repositorios. Lo que solo sabe hacer SQLite (copiar una base que se está usando, abrirla para solo leer) está en `db/copies.py` y `db/readonly.py`.
     - Los errores son por ahora los de SQLite con otro nombre. La conexión de cada motor nuevo lanzará los suyos con esos nombres.
+
+- **6.4, hecho** (`db/sql.py`, `tests/unit/test_layers.py`): los repositorios usan SQL común, y lo que cada motor escribe distinto está en una pieza con nombre. Hoy cada pieza tiene solo la forma de SQLite; las otras llegan en 6.6 y 6.8, cuando el CI las pueda probar.
+    - **Comprobado en los cuatro motores:** las 674 consultas distintas que hacen las pruebas, ejecutadas en PostgreSQL 17, MariaDB 11.8 y MySQL 8.4 con cada pieza en la forma de ese motor. Las que buscan por una red de IP se probaron en la 6.2.
+    - **Siguen siendo solo de SQLite**, y la prueba guarda la lista: el índice de *Buscar* y los cinco repositorios del archivo que comparten los procesos de un equipo.
+    - ***Recientes* gana un `id`** (migración 011). El orden de lo usado en el mismo segundo dependía de `rowid`, que solo existe en SQLite.
+    - **Al buscar personas y grupos** ya no cuentan las tildes, y `%` y `_` son letras como las demás.
+    - **Los bloqueos de filas pasan a 6.6:** en SQLite no existen, así que hoy no se podrían probar.
 
 **MySQL y MariaDB van los últimos** porque cuestan más: no tienen índices parciales, no indexan una ruta larga entera, comparan sin distinguir mayúsculas y un cambio de esquema a medias no se deshace.
 
@@ -629,3 +636,4 @@ LOAD_TOKEN=… python tools/load.py --url https://files.example.com --user ana -
 | 30-12-2026 | Tarea nueva 5.9 | Con cuatro procesos, guardar iba peor que con uno: esperaban a la base de datos |
 | 30-12-2026 | Corregidas las medidas de Debian de la fase 5 | Las primeras se tomaron con otro programa gastando procesador en la máquina, y sin alternar |
 | 30-12-2026 | SQL propio con una pieza por diferencia, y no SQLAlchemy Core | Medido en la 6.2: el mismo resultado sin gastar más procesador ni escribir de nuevo los repositorios |
+| 30-12-2026 | Los bloqueos de filas pasan de la 6.4 a la 6.6, y las columnas que no distinguen mayúsculas, a la 6.5 | Con SQLite no se pueden probar los primeros, y las segundas son del esquema |

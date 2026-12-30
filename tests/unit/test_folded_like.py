@@ -1,8 +1,9 @@
-"""``db/connection.folded_like``: «contiene, sin tildes ni mayúsculas» igual que ``sw_fold(...) LIKE``, pero solo
+"""``db/sql.folded_like``: «contiene, sin tildes ni mayúsculas» igual que ``sw_fold(...) LIKE``, pero solo
 pasando por ``sw_fold`` (Python, lento) las filas que llevan algo fuera de ASCII."""
 from __future__ import annotations
 
-from storageweb.db.connection import connect, contains, folded_like
+from storageweb.db.connection import connect
+from storageweb.db.sql import contains, folded_like
 from storageweb.text import fold
 
 

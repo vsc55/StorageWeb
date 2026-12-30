@@ -1,8 +1,9 @@
-"""``db/connection.in_network_sql``: «la IP está en la red» igual que ``sw_in_net`` fila a fila, pero resuelto en SQL
+"""``db/sql.in_network_sql``: «la IP está en la red» igual que ``sw_in_net`` fila a fila, pero resuelto en SQL
 cuando se puede (IPv4 con prefijo de octetos enteros) y, si no, pasando por Python solo las que pueden estar."""
 from __future__ import annotations
 
-from storageweb.db.connection import connect, in_network_sql
+from storageweb.db.connection import connect
+from storageweb.db.sql import in_network_sql
 
 
 def test_it_finds_the_same_as_checking_every_row(tmp_path):

@@ -86,7 +86,7 @@ def test_the_door_offers_what_the_repository_has():
     from storageweb.db.repositories import users
     public = {name for name in vars(users) if not name.startswith("_") and callable(getattr(users, name))
               and getattr(getattr(users, name), "__module__", "") == users.__name__}
-    internal = {"account_of", "who_by"}                   # para los repositorios y para people mismo
+    internal = {"account_of", "who_by", "with_ui_prefs"}  # para los repositorios y para people mismo
     assert sorted(public - internal - set(vars(people))) == []
 
 

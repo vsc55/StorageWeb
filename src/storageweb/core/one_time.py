@@ -16,6 +16,7 @@ import json
 from typing import NamedTuple
 
 from ..clock import iso_from_ts, iso_in, now_iso
+from ..db.connection import has_table
 from ..db.types import Connection
 from ..db.repositories import one_time_values as repo
 from ..i18n import N_, _l
@@ -90,7 +91,7 @@ def void(conn: Connection) -> None:
 def leave_out(copy: Connection) -> None:
     """Lo quita de una copia de seguridad, que lleva también la clave: los códigos de recuperación de quien los
     estuviera creando en ese momento se podrían leer siempre."""
-    if repo.is_there(copy):
+    if has_table(copy, "one_time_values"):
         repo.delete_all(copy)
 
 

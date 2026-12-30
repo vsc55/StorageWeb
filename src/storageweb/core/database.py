@@ -12,6 +12,7 @@ from . import maintenance
 from .audit.details import detail_of, detail_pairs, number_of
 from ..clock import iso_ago, local_today, now_iso
 from ..db.types import Connection
+from ..db.sql import ALL
 from ..db.connection import (count_before, count_by_month, db_file, db_size, file_size, finder_path, integrity_problems,
                              journal_mode, page_stats, row_counts, schema_version, sqlite_version, table_ages,
                              table_bytes, vacuum as compact)
@@ -135,25 +136,25 @@ def growth(maint_state: dict, today: date, now: int | None = None, known: dict[s
 # (``noun``: n → «76.015 entradas») y en qué cuenta «se borraría» (``days`` u ``hours``, por su fecha; None: no
 # tiene sentido)
 AGES = {
-    "maintenance.audit_keep_days": ("audit_log", "at", "1", lambda n: ngettext("%(num)s entry", "%(num)s entries", n), "days"),
-    "links.keep_days": ("share_links", "created_at", "1", lambda n: ngettext("%(num)s link", "%(num)s links", n), None),
-    "links.history_keep_days": ("share_link_events", "at", "1", lambda n: ngettext("%(num)s event", "%(num)s events", n), "days"),
+    "maintenance.audit_keep_days": ("audit_log", "at", ALL, lambda n: ngettext("%(num)s entry", "%(num)s entries", n), "days"),
+    "links.keep_days": ("share_links", "created_at", ALL, lambda n: ngettext("%(num)s link", "%(num)s links", n), None),
+    "links.history_keep_days": ("share_link_events", "at", ALL, lambda n: ngettext("%(num)s event", "%(num)s events", n), "days"),
     "security.api_token_keep_days": ("api_tokens", "COALESCE(revoked_at, expired_at)", "COALESCE(revoked_at, expired_at) IS NOT NULL",
                                      lambda n: ngettext("%(num)s ended token", "%(num)s ended tokens", n), "days"),
-    "notifications.history_keep_days": ("notifications", "created_at", "1", lambda n: ngettext("%(num)s notification", "%(num)s notifications", n), "days"),
-    "integrity.activity_keep_days": ("integrity_activity", "bucket", "1", lambda n: ngettext("%(num)s interval", "%(num)s intervals", n), None),
+    "notifications.history_keep_days": ("notifications", "created_at", ALL, lambda n: ngettext("%(num)s notification", "%(num)s notifications", n), "days"),
+    "integrity.activity_keep_days": ("integrity_activity", "bucket", ALL, lambda n: ngettext("%(num)s interval", "%(num)s intervals", n), None),
     "integrity.closed_keep_days": ("integrity_events", "closed_at", "state != 'open'", lambda n: ngettext("%(num)s case", "%(num)s cases", n),
                               "days"),
-    "finder.moves_keep_days": ("finder_moves", "at", "1", lambda n: ngettext("%(num)s move", "%(num)s moves", n), "days"),
+    "finder.moves_keep_days": ("finder_moves", "at", ALL, lambda n: ngettext("%(num)s move", "%(num)s moves", n), "days"),
     "finder.gone_keep_hours": ("finder_files", "gone_at", "gone_at IS NOT NULL",
                                   lambda n: ngettext("%(num)s file gone", "%(num)s files gone", n), "hours"),
-    "storage.recent_keep_days": ("recent_items", "last_used_at", "1", lambda n: ngettext("%(num)s entry", "%(num)s entries", n), "days"),
-    "uploads.keep_unused_hours": ("uploads", "updated_at", "1",
+    "storage.recent_keep_days": ("recent_items", "last_used_at", ALL, lambda n: ngettext("%(num)s entry", "%(num)s entries", n), "days"),
+    "uploads.keep_unused_hours": ("uploads", "updated_at", ALL,
                                    lambda n: ngettext("%(num)s unfinished upload", "%(num)s unfinished uploads", n), "hours"),
-    "vulnerabilities.history_keep_days": ("advisory_checks", "at", "1", lambda n: ngettext("%(num)s check", "%(num)s checks", n), "days"),
-    "maintenance.max_history_runs": ("maintenance_runs", "started_at", "1", lambda n: ngettext("%(num)s run", "%(num)s runs", n), None),
-    "metrics.reads_keep_days": ("metrics_reads", "hour", "1", lambda n: ngettext("%(num)s hour and address", "%(num)s hours and addresses", n), "days"),
-    "maintenance.summary_keep_days": ("maintenance_hours", "hour", "1", lambda n: ngettext("%(num)s hour", "%(num)s hours", n), "days"),
+    "vulnerabilities.history_keep_days": ("advisory_checks", "at", ALL, lambda n: ngettext("%(num)s check", "%(num)s checks", n), "days"),
+    "maintenance.max_history_runs": ("maintenance_runs", "started_at", ALL, lambda n: ngettext("%(num)s run", "%(num)s runs", n), None),
+    "metrics.reads_keep_days": ("metrics_reads", "hour", ALL, lambda n: ngettext("%(num)s hour and address", "%(num)s hours and addresses", n), "days"),
+    "maintenance.summary_keep_days": ("maintenance_hours", "hour", ALL, lambda n: ngettext("%(num)s hour", "%(num)s hours", n), "days"),
 }
 
 
@@ -188,7 +189,7 @@ def retention_facts(conn: Connection, cfg: dict, maint_state: dict | None = None
         else:
             notice = None
         # Lo que ocupa: solo si este SQLite lo sabe y el límite es de toda la tabla
-        size = tables.get(table) if tables is not None and where == "1" else None
+        size = tables.get(table) if tables is not None and where == ALL else None
         out[path] = {"count": count, "text": noun(count), "oldest_at": oldest, "would": would, "notice": notice,
                      "size": size, "chart": unit == "days"}
     sizes = maint_state.get(SIZE_KEY) or []

@@ -10,7 +10,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from ... import changes
-from ..connection import contains, now_iso, owner_filter, subtree, updated_sql
+from ..connection import now_iso, updated_sql
+from ..sql import NONE, by_index, contains, insert, owner_filter, same, subtree
 from ..types import Connection
 from . import users
 
@@ -45,11 +46,12 @@ class Scope:
         if self.everyone:
             if self.root_key is None:
                 return [("all", "state = ?", [TRASH])]
-            return [("root", "root_key = ? AND owner_id IS ? AND state = ?",
-                     [self.root_key, self.owner_id if self.root_key == "home" else None, TRASH])]
+            owner, args = same("owner_id", self.owner_id if self.root_key == "home" else None)
+            return [("root", f"root_key = ? AND {owner} AND state = ?", [self.root_key, *args, TRASH])]
         out = []
         if self.include_home and self.root_key in (None, "home") and (self.root_key is None or self.owner_id == self.user_id):
-            out.append(("root", "root_key = ? AND owner_id IS ? AND state = ?", ["home", self.user_id, TRASH]))
+            owner, args = same("owner_id", self.user_id)
+            out.append(("root", f"root_key = ? AND {owner} AND state = ?", ["home", *args, TRASH]))
         shares = self.shares if self.root_key is None else tuple(n for n in self.shares if n == self.root_key)
         if shares:
             marks = ", ".join("?" for _ in shares)
@@ -60,19 +62,19 @@ class Scope:
         """Todo en una condición (por id, sin índice: vaciar)."""
         parts = self.branches()
         if not parts:
-            return "0", []
+            return NONE, []
         return "(" + " OR ".join(f"({w})" for _k, w, _a in parts) + ")", [x for _k, _w, a in parts for x in a]
 
 
 def _hint(kind: str, sort: str) -> str:
     if kind == "all":
-        return f"INDEXED BY {_ALL_INDEX[sort]}" if sort in _ALL_INDEX else "NOT INDEXED"
+        return by_index(_ALL_INDEX.get(sort))
     if kind == "root":
-        return f"INDEXED BY {_ROOT_INDEX.get(sort, 'idx_trash_items_root_name')}"
-    return "INDEXED BY idx_trash_items_deleted_by"
+        return by_index(_ROOT_INDEX.get(sort, "idx_trash_items_root_name"))
+    return by_index("idx_trash_items_deleted_by")
 
 
-_like = contains          # «contiene», con los comodines escapados (db/connection)
+_like = contains          # «contiene», con los comodines escapados (db/sql)
 
 
 def _select(scope: Scope, is_dir: int, sort: str, query: str, order: str = "", first: int = 0,
@@ -96,10 +98,10 @@ def _select(scope: Scope, is_dir: int, sort: str, query: str, order: str = "", f
             sql += " AND deleted_at < ?"
             args.append(until)
         if order and len(parts) > 1:
-            sql = f"SELECT * FROM ({sql} ORDER BY {order} LIMIT ?)"
+            sql = f"SELECT * FROM ({sql} ORDER BY {order} LIMIT ?) {kind}_part"
             args.append(first)
         selects.append(sql)
-    return (selects[0] if len(selects) == 1 else "SELECT * FROM (" + " UNION ALL ".join(selects) + ")"), args
+    return (selects[0] if len(selects) == 1 else "SELECT * FROM (" + " UNION ALL ".join(selects) + ") parts"), args
 
 
 def create(conn: Connection, *, uid: str, root_key: str, owner_id: int | None, owner: str | None, location_uid: str,
@@ -110,7 +112,8 @@ def create(conn: Connection, *, uid: str, root_key: str, owner_id: int | None, o
     """Apunta un elemento en la papelera y devuelve su id. Con ``state=PURGED`` queda ya como eliminado para siempre,
     por quien lo borró: solo su rastro. Los archivos los mueve quien llama."""
     now = now_iso()
-    cur = conn.execute(
+    item_id = insert(
+        conn,
         """INSERT INTO trash_items (uid, root_key, owner_id, owner, location_uid, base, rel, name, is_dir, size, deleted_at,
                               deleted_by, deleted_by_id, via, state, purged_at, purged_by, purged_by_id,
                               purge_reason, job_id, stored_rel, ext, name_fold, size_complete, created_by, created_by_id)
@@ -121,7 +124,7 @@ def create(conn: Connection, *, uid: str, root_key: str, owner_id: int | None, o
          stored_rel, ext, name_fold or name.lower(), int(bool(size_complete)), deleted_by, deleted_by_id))
     conn.commit()
     changes.bump(changes.TRASH)                 # la papelera abierta se pone al día
-    return int(cur.lastrowid)
+    return item_id
 
 
 def get_by_uid(conn: Connection, uid: str):
@@ -153,7 +156,7 @@ def page(conn: Connection, scope: Scope, *, query: str = "", sort: str = "name",
         before = offset + len(dirs)          # las carpetas se acabaron en este trozo
     else:
         sql, args = _select(scope, 1, "name", query, since=since, until=until)
-        before = conn.execute(f"SELECT COUNT(*) FROM ({sql})", args).fetchone()[0]
+        before = conn.execute(f"SELECT COUNT(*) FROM ({sql}) found", args).fetchone()[0]
     return dirs + part(0, limit - len(dirs), max(offset - before, 0))
 
 
@@ -162,8 +165,10 @@ def folders(conn: Connection, scope: Scope) -> list:
     ``items``, ``size``, ``partial_items``. Sin leer las filas: lo de las carpetas personales, de los totales de cada sitio;
     lo borrado por alguien en las compartidas, de su índice (que lleva lo que ocupa)."""
     if scope.everyone:
-        where, args = ("", []) if scope.root_key is None else \
-            (" WHERE root_key = ? AND owner_id IS ?", [scope.root_key, scope.owner_id if scope.root_key == "home" else None])
+        where, args = "", []
+        if scope.root_key is not None:
+            owner, mine = same("owner_id", scope.owner_id if scope.root_key == "home" else None)
+            where, args = f" WHERE root_key = ? AND {owner}", [scope.root_key, *mine]
         return conn.execute(f"""SELECT root_key, owner_id, MAX(owner) AS owner, SUM(items) AS items, SUM(size) AS size,
                                        SUM(partial_items) AS partial_items
                                 FROM trash_usage{where} GROUP BY root_key, owner_id""", args).fetchall()
@@ -176,8 +181,9 @@ def folders(conn: Connection, scope: Scope) -> list:
                                    GROUP BY root_key, owner_id""", (scope.user_id,)).fetchall()
         else:
             out += conn.execute(f"""SELECT root_key, NULL AS owner_id, NULL AS owner, COUNT(*) AS items,
-                                           SUM(size) AS size, SUM(size_complete = 0) AS partial_items
-                                    FROM trash_items INDEXED BY idx_trash_items_deleted_by WHERE {where} GROUP BY root_key""",
+                                           SUM(size) AS size,
+                                           SUM(CASE WHEN size_complete = 0 THEN 1 ELSE 0 END) AS partial_items
+                                    FROM trash_items {_hint(kind, '')} WHERE {where} GROUP BY root_key""",
                                 args).fetchall()
     return out
 
@@ -186,7 +192,7 @@ def after_id(conn: Connection, scope: Scope, last: int, limit: int = 200) -> lis
     """Lo de ``scope`` de id mayor que ``last``, por id (vaciar: por tandas, sin leerlo todo). Sin índice, en el
     orden de la tabla: entre todas las tandas se lee la tabla una sola vez."""
     where, args = scope.where()
-    return conn.execute(f"SELECT * FROM trash_items NOT INDEXED WHERE {where} AND id > ? ORDER BY id LIMIT ?",
+    return conn.execute(f"SELECT * FROM trash_items {by_index(None)} WHERE {where} AND id > ? ORDER BY id LIMIT ?",
                         (*args, int(last), int(limit))).fetchall()
 
 
@@ -317,13 +323,15 @@ def covering_many(conn: Connection, root_key: str, owner_id: int | None, rels) -
         wanted[rel] = ["/".join(parts[:n]) for n in range(1, len(parts) + 1)] or [rel]
     paths = sorted({p for ps in wanted.values() for p in ps})
     latest = {}
+    owner, args = same("owner_id", owner_id)
     for i in range(0, len(paths), COVERING_BATCH):
         chunk = paths[i:i + COVERING_BATCH]
         marks = ", ".join("?" for _ in chunk)
         for row in conn.execute(f"""SELECT * FROM (SELECT *, ROW_NUMBER() OVER (PARTITION BY rel
                                                    ORDER BY deleted_at DESC, id DESC) AS newest
-                                                   FROM trash_items WHERE root_key = ? AND owner_id IS ? AND rel IN ({marks}))
-                                    WHERE newest = 1""", (root_key, owner_id, *chunk)):
+                                                   FROM trash_items WHERE root_key = ? AND {owner}
+                                                     AND rel IN ({marks})) numbered
+                                    WHERE newest = 1""", (root_key, *args, *chunk)):
             latest[row["rel"]] = row
     found = {}
     for rel, ps in wanted.items():
@@ -365,11 +373,11 @@ def unstash_favorites(conn: Connection, trash_id: int, rel: str, sub: str | None
     vuelven (si alguien ya tenía una en ese sitio, se queda la suya)."""
     where, args = _stashed(sub)
     cut = len(sub) if sub else 0           # la parte de «sub» que ya es «rel»
-    conn.execute(f"""INSERT OR IGNORE INTO favorites (user_id, root_key, rel, is_dir, created_at, created_by, created_by_id)
+    conn.execute(f"""INSERT INTO favorites (user_id, root_key, rel, is_dir, created_at, created_by, created_by_id)
                      SELECT user_id, COALESCE(?, root_key),
                             CASE WHEN sub = ? THEN ? ELSE ? || '/' || SUBSTR(sub, ?) END, is_dir, created_at,
                             created_by, created_by_id
-                     FROM trash_favorites WHERE trash_id = ?{where}""",
+                     FROM trash_favorites WHERE trash_id = ?{where} ON CONFLICT DO NOTHING""",
                  (root_key, sub or "", rel, rel, cut + 2 if sub else 1, trash_id, *args))
     conn.execute(f"DELETE FROM trash_favorites WHERE trash_id = ?{where}", (trash_id, *args))
     conn.commit()
@@ -385,7 +393,8 @@ def drop_favorites(conn: Connection, trash_id: int, sub: str) -> None:
 def shrink(conn: Connection, item_id: int, size: int) -> None:
     """Salió algo de dentro (restaurado o eliminado): ocupa ``size`` menos."""
     stamp, values = updated_sql()
-    conn.execute(f"UPDATE trash_items SET size = MAX(size - ?, 0), {stamp} WHERE id = ?",
-                 (max(int(size or 0), 0), *values, item_id))
+    less = max(int(size or 0), 0)
+    conn.execute(f"UPDATE trash_items SET size = CASE WHEN size > ? THEN size - ? ELSE 0 END, {stamp} WHERE id = ?",
+                 (less, less, *values, item_id))
     conn.commit()
     changes.bump(changes.TRASH)                 # la papelera abierta se pone al día

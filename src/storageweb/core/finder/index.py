@@ -26,7 +26,7 @@ from datetime import datetime
 
 from ... import changes, patterns
 from ...clock import iso_ago, now_iso, utcnow
-from ...db.connection import contains
+from ...db.sql import contains
 from ...db.types import Connection
 from ...db.repositories import finder_index as repo, written_paths
 from ...fsutil import COPY_BLOCK

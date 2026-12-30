@@ -68,8 +68,8 @@ def save_share(conn: Connection, profile: str, share: dict, position: int, usern
                      "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                      (*values, profile, share["uid"], *values[-2:]))
     conn.execute("DELETE FROM share_access WHERE profile = ? AND share_uid = ?", (profile, share["uid"]))
-    conn.executemany("INSERT OR IGNORE INTO share_access (profile, share_uid, kind, ref, access_level, created_by, created_by_id) "
-                     "VALUES (?, ?, ?, ?, ?, ?, ?)",
+    conn.executemany("INSERT INTO share_access (profile, share_uid, kind, ref, access_level, created_by, "
+                     "created_by_id) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING",
                      [(profile, share["uid"], *row, *values[-2:]) for row in _access_rows(share)])
 
 

@@ -41,7 +41,6 @@ get_by_external = repo.get_by_external              # por su proveedor y su id e
 id_of = repo.id_of                                  # el id de la cuenta que se llama así ahora («cli», «system»: None)
 list_all = repo.list_all                            # todas, con búsqueda, estado, origen y orden
 with_own_home = repo.with_own_home                  # las que tienen carpeta personal propia
-with_ui_pref = repo.with_ui_pref                              # las que tienen algo propio en users.ui_prefs[clave]
 directory_candidates = repo.directory_candidates    # las que revisa la sincronización con el directorio
 names = repo.names                                  # id y nombre de todas (comprobar carpetas personales)
 counts = repo.counts                                # cuántas: en total, activas, de servicio…
@@ -109,6 +108,11 @@ def ui_pref(user, key: str):
     except ValueError:
         return None
     return data.get(key) if isinstance(data, dict) else None
+
+
+def with_ui_pref(conn: Connection, key: str) -> list:
+    """Las cuentas que tienen algo propio en ``users.ui_prefs[key]`` (las de serie, no), por su nombre."""
+    return [user for user in repo.with_ui_prefs(conn) if ui_pref(user, key) is not None]
 
 
 def update_ui(conn, user, key: str, change):

@@ -15,7 +15,7 @@ def as_dict(row) -> dict:
 
 
 def list_all(conn: Connection) -> list[dict]:
-    return [as_dict(r) for r in conn.execute("SELECT * FROM roles ORDER BY label COLLATE NOCASE")]
+    return [as_dict(r) for r in conn.execute("SELECT * FROM roles ORDER BY lower(label)")]
 
 
 def get(conn: Connection, key: str) -> dict | None:

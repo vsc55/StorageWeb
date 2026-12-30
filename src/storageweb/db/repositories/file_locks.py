@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from ... import uids
 from ..types import Connection
-from ..connection import inside, now_iso, touched_sql
+from ..connection import now_iso, touched_sql
+from ..sql import inside, insert
 
 _SELECT = "SELECT l.*, u.username FROM file_locks l JOIN users u ON u.id = l.user_id"
 
@@ -19,7 +20,7 @@ def affecting(conn: Connection, key: str, above: list[str], *, member: bool, wit
     de ella; con ``with_inside``, también los de lo que tiene dentro."""
     where, args = ["l.place_key = ?"], [key]
     if above:
-        where.append(f"(l.whole AND l.place_key IN ({_marks(above)}))")
+        where.append(f"(l.whole = 1 AND l.place_key IN ({_marks(above)}))")
         args += above
         if member:
             where.append("l.place_key = ?")
@@ -35,10 +36,11 @@ def affecting(conn: Connection, key: str, above: list[str], *, member: bool, wit
 def add(conn: Connection, *, place_key: str, root_key: str, rel: str, shared: bool, whole: bool, user_id: int,
         client_owner: str | None, expires_at: str):
     """Crea el bloqueo y devuelve su fila."""
-    row_id = conn.execute(
+    row_id = insert(
+        conn,
         """INSERT INTO file_locks (uid, place_key, root_key, rel, shared, whole, user_id, client_owner, expires_at)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
-        (uids.new(), place_key, root_key, rel, int(shared), int(whole), user_id, client_owner, expires_at)).lastrowid
+        (uids.new(), place_key, root_key, rel, int(shared), int(whole), user_id, client_owner, expires_at))
     conn.commit()
     return conn.execute(f"{_SELECT} WHERE l.id = ?", (row_id,)).fetchone()
 

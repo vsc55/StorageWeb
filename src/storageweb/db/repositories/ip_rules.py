@@ -17,11 +17,11 @@ def get(conn: Connection, rule_id: int):
 
 
 def add(conn: Connection, kind: str, network: str, *, note: str = "", automatic: bool = False,
-        created_by: str | None = None, expires_at: str | None = None, services: str = "") -> int:
+        created_by: str | None = None, expires_at: str | None = None, services: str = "") -> None:
     """Crea la regla o, si ya existe, la renueva (motivo, caducidad y servicios —``services``: vacío = todos—;
     renovada, vuelve a estar por revisar).
     ``created_by``: quién (su nombre; su cuenta se guarda en ``created_by_id``)."""
-    cur = conn.execute(
+    conn.execute(
         """INSERT INTO ip_rules (kind, network, note, automatic, created_at, created_by, created_by_id, expires_at,
                                  services)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
@@ -33,7 +33,6 @@ def add(conn: Connection, kind: str, network: str, *, note: str = "", automatic:
         (kind, network, note or None, 1 if automatic else 0, now_iso(), created_by, users.id_of(conn, created_by),
          expires_at, services))
     conn.commit()
-    return cur.lastrowid
 
 
 def mark_reviewed(conn: Connection, rule_id: int, by: str | None) -> bool:

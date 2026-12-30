@@ -6,7 +6,7 @@ from __future__ import annotations
 from array import array
 
 from ..connection import StorageConnection as Connection
-from ..connection import inside, subtree
+from ..sql import inside, subtree
 
 # --- carpetas por listar ---------------------------------------------------------------------------------------------
 

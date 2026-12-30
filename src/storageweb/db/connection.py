@@ -14,7 +14,6 @@ Reglas para añadir una migración:
 from __future__ import annotations
 
 import functools
-import ipaddress
 import logging
 import re
 import sqlite3
@@ -26,6 +25,7 @@ from pathlib import Path
 from .. import clock, metrics
 from ..fsutil import durable
 from ..text import fold
+from .sql import ALL, in_network
 
 _log = logging.getLogger(__name__)
 
@@ -116,47 +116,6 @@ def db_size(path: str) -> int:
     return file_size(path) + file_size(finder_path(path))
 
 
-def escape_like(text: str) -> str:
-    """``text`` para un ``LIKE`` con ``ESCAPE``: sus ``%``, ``_`` y barras invertidas no son comodines."""
-    return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-
-
-def contains(text: str) -> str:
-    """El patrón ``LIKE`` de «contiene ``text``» (con sus comodines escapados: :func:`escape_like`)."""
-    return "%" + escape_like(text) + "%"
-
-
-def folded_like(expr: str) -> str:
-    """La condición SQL de «``expr`` contiene el patrón, sin tildes ni mayúsculas» (``sw_fold(expr) LIKE ?``), con el
-    patrón dos veces (``?`` ``?``: :func:`contains` de un texto ya plegado). ``sw_fold`` es Python y pasarle cada fila
-    es lento (la auditoría entera, 2,7 s); ``LIKE`` ya no mira mayúsculas en ASCII y una fila solo ASCII queda igual al
-    plegarla, así que solo pasan por ``sw_fold`` las que llevan algo fuera de ASCII: su largo en caracteres y en bytes
-    (UTF-8) no coincide (más rápido que un ``GLOB``). El mismo resultado, unas diez veces antes."""
-    return (f"(({expr}) LIKE ? ESCAPE '\\' OR (length({expr}) <> length(CAST({expr} AS BLOB)) "
-            f"AND sw_fold({expr}) LIKE ? ESCAPE '\\'))")
-
-
-def subtree(column: str, rel: str) -> tuple[str, tuple]:
-    """``(condición, argumentos)`` SQL de «``rel`` y lo que tiene dentro» en la columna ``column`` (rutas
-    relativas: ``informes`` casa con ``informes`` e ``informes/2026/a.pdf``, no con ``informes-viejos`` ni con
-    ``Informes/a.pdf``)."""
-    cond, args = inside(column, rel)
-    return f"({column} = ? OR {cond})", (rel, *args)
-
-
-def inside(column: str, rel: str) -> tuple[str, tuple]:
-    """``(condición, argumentos)`` SQL de «lo que hay dentro de ``rel``» (sin ella). Por orden, no con ``LIKE``:
-    distingue mayúsculas de minúsculas (``Informes`` e ``informes`` son dos carpetas en Linux o en S3) y usa el índice.
-    Lo que empieza por ``rel/`` va entre ``rel/`` y ``rel0``: el ``0`` es el carácter que sigue a la barra."""
-    return f"({column} >= ? AND {column} < ?)", (rel + "/", rel + "0")
-
-
-def owner_filter(user_id: int | None, column: str = "user_id") -> tuple[str, tuple]:
-    """``(condición, argumentos)`` para quedarse con las filas de ``user_id`` (``None``: todas). En la carpeta
-    personal cada uno tiene la suya: lo que se mueve o se borra allí solo toca las filas de quien lo hace."""
-    return ("", ()) if user_id is None else (f" AND {column} = ?", (user_id,))
-
-
 def update_row(conn: sqlite3.Connection, table: str, row_id: int, fields: dict, allowed: set[str]) -> None:
     """``UPDATE <table> SET … WHERE id = ?`` con ``fields`` (ya preparados por el repositorio). Las columnas salen de
     ``allowed`` (nunca de quien llama: ``ValueError`` si pide otra); ``table`` es siempre un literal del repositorio.
@@ -197,47 +156,6 @@ def write_lock(conn: sqlite3.Connection):
         raise
     if conn.in_transaction:
         conn.commit()
-
-
-@functools.lru_cache(maxsize=64)
-def _network(text: str):
-    return ipaddress.ip_network(text, strict=False)
-
-
-def in_network_sql(column: str, network: str) -> tuple[str, list]:
-    """La condición SQL de «``column`` (una IP en texto) está en la red ``network``» y sus argumentos. ``sw_in_net`` es
-    Python y pasarle cada fila es lento (la auditoría entera, 0,65 s): en IPv4 con un prefijo de octetos enteros
-    (``/8``, ``/16``, ``/24``, ``/32``, lo habitual) basta con cómo empieza la dirección (``LIKE '192.168.%'``), sin
-    Python; con otro prefijo, primero los octetos que tienen en común todas las de la red y solo esas pasan por
-    ``sw_in_net``; en IPv6, solo las que llevan «:». Una red que no vale no casa con nada."""
-    try:
-        net = _network(network)
-    except ValueError:
-        return "0", []
-    if net.version == 4:
-        whole = net.prefixlen // 8
-        octets = str(net.network_address).split(".")[:whole]
-        if net.prefixlen % 8 == 0:
-            if whole == 4:
-                return f"{column} = ?", [str(net.network_address)]
-            # Solo cifras y puntos (una IPv4): un texto que no es una IP no casa, como con sw_in_net
-            ip_shape = f"{column} LIKE '%.%.%.%' AND {column} NOT GLOB '*[^0-9.]*'"
-            return (f"{column} LIKE ? ESCAPE '\\' AND {ip_shape}", [escape_like(".".join(octets) + ".") + "%"]) \
-                if whole else (ip_shape, [])
-        start = escape_like(".".join(octets) + ".") if whole else ""
-        return f"{column} LIKE ? ESCAPE '\\' AND sw_in_net({column}, ?)", [start + "%", network]
-    return f"instr({column}, ':') > 0 AND sw_in_net({column}, ?)", [network]
-
-
-def in_network(ip: str | None, network: str | None) -> int:
-    """``sw_in_net(ip, red)`` en SQL: 1 si la dirección está en la red (``203.0.113.0/24``, ``2001:db8::/32``); 0 si
-    no, si una de las dos no vale o son de familias distintas."""
-    if not ip or not network:
-        return 0
-    try:
-        return int(ipaddress.ip_address(ip) in _network(network))
-    except ValueError:
-        return 0
 
 
 # --------------------------------------------------------------------------- las conexiones
@@ -591,6 +509,23 @@ def ping(conn: sqlite3.Connection) -> None:
     conn.execute("SELECT 1").fetchone()
 
 
+@contextmanager
+def erasing(conn: sqlite3.Connection):
+    """Lo que se borra dentro se borra también del espacio libre del archivo (``secure_delete``): una copia de seguridad
+    se lo lleva."""
+    before = conn.execute("PRAGMA secure_delete").fetchone()[0]
+    conn.execute("PRAGMA secure_delete = 1").fetchone()
+    try:
+        yield
+    finally:
+        conn.execute(f"PRAGMA secure_delete = {'FAST' if before == 2 else int(before)}").fetchone()
+
+
+def has_table(conn: sqlite3.Connection, name: str) -> bool:
+    """Si la base de datos tiene esa tabla (una copia puede ser de antes de que la hubiera)."""
+    return conn.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?", (name,)).fetchone() is not None
+
+
 def _by_file(conn: StorageConnection, tables: list[str]) -> list[tuple[sqlite3.Connection, list[int]]]:
     """Qué posiciones de ``tables`` se preguntan a cada conexión (:func:`_of`)."""
     found: dict[int, tuple[sqlite3.Connection, list[int]]] = {}
@@ -628,7 +563,7 @@ def table_ages(conn: StorageConnection, specs: dict) -> dict[str, tuple[int, str
     return out
 
 
-def count_by_month(conn: StorageConnection, table: str, column: str, condition: str = "1") -> dict[str, int]:
+def count_by_month(conn: StorageConnection, table: str, column: str, condition: str = ALL) -> dict[str, int]:
     """Cuántas filas de ``table`` hay de cada mes (``"2026-11"`` → n) según la fecha ISO de ``column`` (nombres y
     condición fijos del código)."""
     rows = _of(conn, table).execute(f"SELECT substr({column}, 1, 7), COUNT(*) FROM {table} "
@@ -636,7 +571,7 @@ def count_by_month(conn: StorageConnection, table: str, column: str, condition: 
     return {str(month): int(n) for month, n in rows if month}
 
 
-def count_before(conn: StorageConnection, table: str, column: str, before: str, condition: str = "1") -> int:
+def count_before(conn: StorageConnection, table: str, column: str, before: str, condition: str = ALL) -> int:
     """Cuántas filas de ``table`` tienen ``column`` antes de ``before`` (y cumplen ``condition``): lo que borraría una
     limpieza (nombres y condición fijos del código)."""
     return _of(conn, table).execute(f"SELECT COUNT(*) FROM {table} WHERE ({condition}) AND {column} < ?",
