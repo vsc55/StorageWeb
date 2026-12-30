@@ -41,7 +41,8 @@ ECOSYSTEM_KINDS = {"PyPI": "Python", "npm": "JavaScript"}
 _TOOL_EXTRAS = frozenset({"dev", "docs"})
 # Lo que activa cada extra que no es un tipo de ubicación (esos dicen su nombre: location_types)
 EXTRA_FEATURES = {"thumbnails": _l("Thumbnails"), "search": _l("Search inside PDF files"), "saml": _l("SAML 2.0"),
-                  "ldap": _l("LDAP / AD"), "msal": _l("Entra ID with MSAL"), "postgresql": _l("Database in PostgreSQL")}
+                  "ldap": _l("LDAP / AD"), "msal": _l("Entra ID with MSAL"), "postgresql": _l("Database in PostgreSQL"),
+                  "mysql": _l("Database in MySQL or MariaDB")}
 
 
 def _safe(fn, default=""):

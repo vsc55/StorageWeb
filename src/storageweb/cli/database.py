@@ -11,13 +11,14 @@ from .common import _fail, command
 
 
 def _db_copy_args(p):
-    p.add_argument("target", help=_("Where to copy it: the path of a file or postgresql://user@server/database"))
+    p.add_argument("target", help=_("Where to copy it: the path of a file, postgresql://user@server/database or "
+                                     "mysql://user@server/database"))
     p.add_argument("--dry-run", action="store_true", help=_("Only check that it can be done, without copying anything"))
     p.add_argument("--password-stdin", action="store_true",
                    help=_("Read the password of the server from the standard input"))
 
 
-@command("db-copy", _l("Copy the database to another place, also from SQLite to PostgreSQL or back (with the service "
+@command("db-copy", _l("Copy the database to another place, also from SQLite to a server or back (with the service "
                        "stopped)"), _db_copy_args, order=21)
 def cmd_db_copy(cfg, conn, args):
     """``db-copy``: copia la base de datos en uso a una vacía y comprueba que es igual. No cambia la configuración ni

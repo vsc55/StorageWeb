@@ -23,7 +23,7 @@ from .common import (MASKED_TABLES, MAX_SQL, PACKAGE, PROFILE_ROWS, REPEATED, SL
 from .template_marks import keep
 
 
-CONNECTIONS = ("db/connection.py", "db/postgresql.py")
+CONNECTIONS = ("db/connection.py", "db/server.py", "db/postgresql.py", "db/mysql.py")
 _MASKED_SQL = re.compile(r"\b(" + "|".join(MASKED_TABLES) + r")\b", re.I)
 
 

@@ -23,7 +23,7 @@ dependencies = [
 [project.optional-dependencies]
 dev = ["pytest>=8,<10", "ruff>=0.17,<0.18", "pyyaml>=6", "Pillow>=11", "pypdf>=6", "signxml>=4,<5", "lxml>=5.2.1,<7",
        "ldap3>=2.9,<3",
-       "psycopg[binary]>=3.3,<4"]
+       "psycopg[binary]>=3.3,<4", "PyMySQL>=1.2,<2"]
 docs = ["mkdocs>=1.6,<2", "mkdocs-material>=9.5,<10", "pyyaml>=6"]
 # Almacenamiento externo nativo (docs/administracion/sistema/ubicaciones.md)
 s3 = ["boto3>=1.28"]
@@ -43,6 +43,8 @@ ldap = ["ldap3>=2.9,<3"]
 msal = ["msal>=1.28,<2"]
 # Guardar los datos en un servidor PostgreSQL («database»: «postgresql://…»); con SQLite no hace falta
 postgresql = ["psycopg[binary]>=3.3,<4"]
+# Lo mismo en un servidor MySQL o MariaDB («mysql://…»)
+mysql = ["PyMySQL>=1.2,<2"]
 
 [project.scripts]
 storageweb = "storageweb.cli:main"

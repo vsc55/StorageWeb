@@ -22,6 +22,7 @@ from storageweb.core.files import operations
 from storageweb.core.trash import checking
 from storageweb.databases import SQLITE, engine_of
 from storageweb.db import connect, copies
+from storageweb.db.connection import server_engine
 from storageweb.db.repositories import favorites, share_links
 from storageweb.web.context import settings
 
@@ -208,8 +209,8 @@ def test_a_cut_at_any_step_leaves_nothing_pointing_nowhere(world, tmp_path, monk
     with monkeypatch.context() as patch, _photos(root, tmp_path / "photos", database) as photos:
         patch.setattr(sqlite3, "connect", _watched(sqlite3.connect))
         if engine_of(database) != SQLITE:
-            from storageweb.db import postgresql
-            patch.setattr(postgresql, "PostgresConnection", _watched(postgresql.PostgresConnection))
+            engine = server_engine(engine_of(database))
+            patch.setattr(engine, "open_connection", _watched(engine.open_connection))
         done = client.open(path, method=method, headers={**auth, **headers}, data=b"nuevo" if method == "PUT" else None)
     assert done.status_code in (201, 204), done.text
     assert len(photos) > (2 if method == "PUT" else 4), photos

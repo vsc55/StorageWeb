@@ -8,7 +8,7 @@ from itertools import islice
 from pathlib import Path
 
 from .connection import StorageConnection, connect, migrate, much_memory, table_names
-from .postgresql import PostgresConnection
+from .server import ServerConnection
 
 # De quién son las filas de las demás tablas: van antes. ``trash_usage``, que se llena sola con ``trash_items``, después
 FIRST = ("users", "groups", "shares", "locations", "trash_items")
@@ -24,7 +24,7 @@ def _columns(conn: StorageConnection, table: str) -> list[str]:
     return [row["name"] for row in conn.execute(f"PRAGMA table_info({table})")]
 
 
-def save_to_file(server: PostgresConnection, path: Path) -> None:
+def save_to_file(server: ServerConnection, path: Path) -> None:
     """Las filas del servidor, como estaban en un mismo momento aunque alguien siga escribiendo, en un archivo nuevo."""
     target = connect(str(path))
     try:
@@ -44,7 +44,7 @@ def save_to_file(server: PostgresConnection, path: Path) -> None:
         target.close()
 
 
-def load_from_file(path: Path, server: PostgresConnection) -> None:
+def load_from_file(path: Path, server: ServerConnection) -> None:
     """Las filas del archivo, en lugar de las que haya en el servidor: todas o ninguna. Quien esté leyendo espera."""
     source = connect(str(path))
     try:

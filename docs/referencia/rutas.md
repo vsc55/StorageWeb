@@ -27,7 +27,7 @@ Dentro de `data_dir`, igual en todas las instalaciones:
 | `storageweb-shared.db` | Solo con [varios procesos](../instalacion/configuracion.md#varios-procesos): lo que se cuentan entre ellos. Se hace de nuevo en cada arranque | No |
 | `secret_key` | La clave que firma las sesiones, si no se fija en `config.json` | Sí |
 | `encryption.key` | La [clave que cifra los secretos](../administracion/seguridad/secretos.md), si no se fija en `STORAGEWEB_ENCRYPTION_KEY` | Sí |
-| `authorities.pem` | Solo en Windows y con la base de datos en un [servidor PostgreSQL](../instalacion/postgresql.md): los certificados de autoridades de Windows, para comprobar el suyo. Se rehace solo | No |
+| `authorities.pem` | Solo en Windows y con la base de datos en un [servidor PostgreSQL](../instalacion/base-de-datos.md): los certificados de autoridades de Windows, para comprobar el suyo. Se rehace solo | No |
 | `backups/` | Las copias. Cada una lleva al lado su `<copia>.tar.gz.json`, con sus metadatos | — |
 | `branding/` | El logo y las fotos de *Sistema → Apariencia* | **No** |
 | `common_passwords.txt` | La lista propia de contraseñas comunes, si la hay | **No** |
@@ -43,7 +43,7 @@ Dentro de `data_dir`, igual en todas las instalaciones:
 
 En un disco SMB montado en Linux, StorageWeb no arranca y dice por qué. En los demás arranca igual, pero lo avisa en el Resumen y en *Sistema → Información → Base de datos*. Para cambiarla de sitio: para el servicio, mueve los dos archivos, pon la ruta nueva en `database` y arráncalo. Las carpetas personales, las compartidas y las copias sí pueden estar en la red.
 
-Con la base de datos en [PostgreSQL](../instalacion/postgresql.md) no hay `storageweb.db`, pero el índice de *Buscar* y lo que comparten los [procesos](../instalacion/configuracion.md#varios-procesos) siguen en archivos de la carpeta de datos: vale lo mismo.
+Con la base de datos en [un servidor](../instalacion/base-de-datos.md) no hay `storageweb.db`, pero el índice de *Buscar* y lo que comparten los [procesos](../instalacion/configuracion.md#varios-procesos) siguen en archivos de la carpeta de datos: vale lo mismo.
 
 ## Archivos temporales
 

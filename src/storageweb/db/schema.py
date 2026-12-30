@@ -16,10 +16,9 @@ from collections.abc import Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from ..databases import POSTGRESQL
+from ..databases import MARIADB, MYSQL, POSTGRESQL
 
 MIGRATIONS_DIR = Path(__file__).with_name("migrations")
-MYSQL, MARIADB = "mysql", "mariadb"
 ENGINES = (POSTGRESQL, MYSQL, MARIADB)
 
 # Los textos sin tope que van en algún índice: «columna» o «tabla.columna»

@@ -126,12 +126,14 @@ def write_config(tmp_path: Path):
         deep_update(cfg, overrides or {})
         if other_engine.URL and "database" not in cfg:
             if cfg["data_dir"] not in made:
-                made[cfg["data_dir"]] = other_engine.new_database()
+                made[cfg["data_dir"]] = other_engine.new_database(with_tables=True)
             cfg |= made[cfg["data_dir"]]
         path = tmp_path / "config.json"
         path.write_text(json.dumps(cfg), encoding="utf-8")
         return path
-    return _write
+    yield _write
+    if made:
+        other_engine.give_back()
 
 
 class SharedBytecode:

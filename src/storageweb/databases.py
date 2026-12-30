@@ -1,6 +1,7 @@
-"""Dónde está la base de datos (ADR 0026). ``database`` es la ruta de un archivo de SQLite o la dirección de un
-servidor (``postgresql://storageweb@bd.ejemplo.com/storageweb``). La dirección no lleva la contraseña: así se puede
-enseñar. La contraseña y la carpeta de los archivos que siguen siendo de SQLite se apuntan aquí al leer los ajustes."""
+"""Dónde está la base de datos (ADR 0026). ``database`` es la ruta de un archivo de SQLite o la dirección de un servidor
+(``postgresql://storageweb@bd.ejemplo.com/storageweb``, ``mysql://…``). La dirección no lleva la contraseña: así se
+puede enseñar. La contraseña y la carpeta de los archivos que siguen siendo de SQLite se apuntan aquí al leer los
+ajustes."""
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -9,8 +10,10 @@ from urllib.parse import parse_qsl, unquote, urlsplit
 
 from .tls import authorities_file
 
-SQLITE, POSTGRESQL = "sqlite", "postgresql"
-SCHEMES = {"postgresql": POSTGRESQL, "postgres": POSTGRESQL}
+SQLITE, POSTGRESQL, MYSQL, MARIADB = "sqlite", "postgresql", "mysql", "mariadb"
+# El motor que dice una dirección. Si es MySQL o MariaDB se sabe al conectar: van por el mismo sitio (``db/mysql.py``)
+SCHEMES = {"postgresql": POSTGRESQL, "postgres": POSTGRESQL, "mysql": MYSQL, "mariadb": MYSQL}
+ENGINE_NAMES = {POSTGRESQL: "PostgreSQL", MYSQL: "MySQL / MariaDB"}
 _HERE = ("", "localhost", "127.0.0.1", "::1")
 
 
@@ -24,8 +27,8 @@ class Server:
 
     @property
     def options(self) -> dict[str, str]:
-        """Lo que se dice al conectar. A otro equipo se va siempre con TLS y mirando su certificado, si la dirección no
-        dice otra cosa (``?sslmode=…``)."""
+        """Lo que se dice al conectar, con los nombres de PostgreSQL. A otro equipo se va siempre con TLS y
+        mirando su certificado, si la dirección no dice otra cosa (``?sslmode=…``)."""
         at = urlsplit(self.url)
         found = {"host": at.hostname or "", "port": str(at.port or ""), "user": unquote(at.username or ""),
                  "dbname": unquote(at.path.strip("/")), "password": self.password}
@@ -36,7 +39,7 @@ class Server:
             if given.get("sslmode", "verify-full") != "verify-full":
                 del found["sslrootcert"]         # «system» solo vale mirando el certificado entero
         said = {name: value for name, value in {**found, **given}.items() if value}
-        if said.get("sslrootcert") == "system" and self.folder:
+        if said.get("sslrootcert") == "system" and self.folder and engine_of(self.url) == POSTGRESQL:
             said["sslrootcert"] = authorities_file(self.folder)
         return said
 

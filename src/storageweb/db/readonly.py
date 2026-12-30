@@ -18,7 +18,7 @@ def open_readonly(database: str, seconds: float, sql: str) -> StorageConnection:
         return _open_files(Path(database).resolve(), index, seconds)
     if re.search(r"\bfinder_", sql):
         return _open_files(index, None, seconds)
-    return server_engine().open_readonly(database, seconds)
+    return server_engine(engine_of(database)).open_readonly(database, seconds)
 
 
 def _open_files(path: Path, index: Path | None, seconds: float) -> StorageConnection:
@@ -39,7 +39,7 @@ def _open_files(path: Path, index: Path | None, seconds: float) -> StorageConnec
 def plan(conn: StorageConnection, sql: str) -> list[dict]:
     """Los pasos de una consulta tal como se apuntó (con sus ``?`` sin valor: el plan no depende de ellos)."""
     if conn.engine != SQLITE:
-        return server_engine().plan(conn, sql)
+        return server_engine(conn.engine).plan(conn, sql)
     params: tuple | dict = ()
     for _ in range(30):
         try:

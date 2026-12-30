@@ -141,13 +141,17 @@ Para una ejecución larga, `tools/run_tests.py` deja la salida en `.dev/logs/pyt
 
 ### Con otro motor de base de datos
 
-De serie, las pruebas usan SQLite. Las mismas se pueden pasar con [PostgreSQL](../instalacion/postgresql.md): con la dirección de un servidor de pruebas en `STORAGEWEB_TEST_DATABASE`, cada aplicación estrena allí un esquema, y se borra al acabar.
+De serie, las pruebas usan SQLite. Las mismas se pueden pasar con [PostgreSQL, MySQL o MariaDB](../instalacion/base-de-datos.md), con la dirección de un servidor de pruebas en `STORAGEWEB_TEST_DATABASE`:
 
 ```bash
 STORAGEWEB_TEST_DATABASE=postgresql://postgres:clave@127.0.0.1/pruebas python -m pytest -q
+STORAGEWEB_TEST_DATABASE=mysql://root:clave@127.0.0.1/pruebas python -m pytest -q
 ```
 
-La cuenta tiene que poder crear esquemas en esa base. Las pruebas propias de un archivo de SQLite se saltan. `tests/unit/test_schema.py`, que compara las tablas de cada motor con las de SQLite, tiene sus propias variables: `STORAGEWEB_TEST_POSTGRESQL`, `STORAGEWEB_TEST_MYSQL` y `STORAGEWEB_TEST_MARIADB`, cada una con una base vacía.
+- **En PostgreSQL,** cada aplicación estrena un esquema en esa base, y se borra al acabar. La cuenta tiene que poder crearlos.
+- **En MySQL y MariaDB,** crear las tablas tarda segundos. Por eso las pruebas se reparten unas pocas bases de datos, `test_…`, que se vacían antes de cada uso y se quedan en el servidor para la próxima vez. La cuenta tiene que poder crearlas.
+
+Las pruebas propias de un archivo de SQLite se saltan. `tests/unit/test_schema.py`, que compara las tablas de cada motor con las de SQLite, tiene sus propias variables: `STORAGEWEB_TEST_POSTGRESQL`, `STORAGEWEB_TEST_MYSQL` y `STORAGEWEB_TEST_MARIADB`, cada una con una base vacía.
 
 ### Cuánto aguanta
 
@@ -170,6 +174,6 @@ Lo que necesita Linux y programas de verdad (litmus, nginx, Caddy, un S3, discos
 - **`tests/integration/`:** la aplicación con el cliente de pruebas de Flask. Fixtures `make_app(overrides)`, `logged` (usuario `ana`) y `admin` (usuario `root`). Entra ID se simula sustituyendo `oauth2._http_post` (fixture `token_endpoint`).
 - **`tests/browser/`:** tests en un **navegador de verdad** (Edge o Chrome sin ventana, `*.test.mjs` con `node --test`), lanzados por `tests/integration/web/test_browser.py` contra un servidor real con sus datos: explorador y selección, el modal propio, cargar más al bajar y el filtro del servidor, el diagrama Mermaid en su marco aislado, el editor con Ctrl+S, el buscador Ctrl+K, la barra de guardar de los ajustes y que ninguna página se salga en un móvil o una tableta. **Cualquier error de la consola** (JavaScript o una violación de la CSP) los hace fallar. Manejan el navegador con `tools/cdp.mjs` (el mismo que usan las capturas de la documentación; sin dependencias, sin npm). Necesitan Node 18+ y Edge o Chrome (`STORAGEWEB_BROWSER` para elegir otro); sin ellos se omiten, salvo con `STORAGEWEB_REQUIRE_BROWSER=1`, que lo exige (la CI en Linux).
 - **Las normas se vigilan solas:** qué prueba comprueba cada una, en [Normas de código](CODING_STANDARDS.md#pruebas). Lo que falta por renombrar está en `names_pending.txt` y `hooks_pending.txt`, que **solo encogen**: al arreglar algo, `python -m tests.unit.test_names` (o `test_hooks`) quita sus líneas.
-- **CI:** los tests se ejecutan en Ubuntu y Windows con Python 3.15, otra vez en Ubuntu con PostgreSQL, y los de la extensión de VS Code, también en macOS. No se admiten versiones anteriores. El flujo *Comparar estilos*, que salta en los pull requests que tocan el CSS (informa, no impide nada) y también se lanza a mano en GitHub, hace las capturas de la demostración con el código de antes y con el de ahora y dice qué páginas y qué elementos cambian (`tools/screenshots/compare_css.py`): para un cambio de CSS que no debería notarse. Los tests con symlinks se omiten donde el sistema no permite crearlos.
+- **CI:** los tests se ejecutan en Ubuntu y Windows con Python 3.15, otra vez en Ubuntu con PostgreSQL, MySQL y MariaDB, y los de la extensión de VS Code, también en macOS. No se admiten versiones anteriores. El flujo *Comparar estilos*, que salta en los pull requests que tocan el CSS (informa, no impide nada) y también se lanza a mano en GitHub, hace las capturas de la demostración con el código de antes y con el de ahora y dice qué páginas y qué elementos cambian (`tools/screenshots/compare_css.py`): para un cambio de CSS que no debería notarse. Los tests con symlinks se omiten donde el sistema no permite crearlos.
 
 Siguiente: [Normas de código](CODING_STANDARDS.md) · [Añadir una función](funcion-nueva.md) · [Extender StorageWeb](extender.md) · [Pruebas en Linux](pruebas-en-linux.md) · [Documentación](documentacion.md) · [Releases](releases.md).

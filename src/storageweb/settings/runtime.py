@@ -435,8 +435,8 @@ def prepare_database(cfg: dict) -> list[int]:
                      "one.", path=cfg["database"], version=exc.version, latest=exc.latest)
         raise ConfigError(text, "database") from exc
     except NoDriverError as exc:
-        raise ConfigError(_("The library to connect to PostgreSQL is missing: install storageweb[postgresql]."),
-                          "database") from exc
+        raise ConfigError(_("The library to connect to %(engine)s is missing: install %(package)s.", engine=exc.name,
+                            package=exc.extra), "database") from exc
     except DatabaseError as exc:
         if engine_of(cfg["database"]) == SQLITE:
             raise

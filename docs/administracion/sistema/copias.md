@@ -15,7 +15,7 @@ sudo storageweb-admin backup-create
 sudo storageweb-admin backup-list
 ```
 
-- **Copia consistente** con el servicio en marcha: usa la API de backup en línea de SQLite y comprueba la integridad de la copia. Con la base de datos en [PostgreSQL](../../instalacion/postgresql.md#las-copias) se leen todas las filas como estaban en un mismo momento, y la copia es igual: se puede restaurar con un motor o con el otro. Copiar el archivo `.db` a mano mientras el servicio escribe puede dar una copia dañada.
+- **Copia consistente** con el servicio en marcha: usa la API de backup en línea de SQLite y comprueba la integridad de la copia. Con la base de datos en [un servidor](../../instalacion/base-de-datos.md#las-copias) se leen todas las filas como estaban en un mismo momento, y la copia es igual: se puede restaurar con cualquier motor. Copiar el archivo `.db` a mano mientras el servicio escribe puede dar una copia dañada.
 - **Contenido:** `manifest.json` (versión y esquema), `storageweb.db`, `storageweb-finder.db` (el [índice de *Buscar*](buscador.md), con las huellas que compara [*Integridad*](../seguridad/integridad.md)), `config.json`, `secret_key` y `encryption.key` (la [clave de cifrado](../seguridad/secretos.md) de los ajustes).
   Nada más: lo que se queda fuera está en [*Qué no lleva*](#que-no-lleva).
 - **Permisos `0600`:** contiene hashes de contraseñas y, con la clave, los secretos de los ajustes (el `client_secret`, contraseñas de ubicaciones), así que guárdala cifrada fuera del servidor.
@@ -219,7 +219,7 @@ sequenceDiagram
 1. El servicio se pone **en mantenimiento**: el resto de peticiones (web, unidad de red, API) reciben `503` con `Retry-After` durante el momento que dura.
 2. **Se para todo lo demás.** Lo que está en segundo plano (mover o borrar varios archivos, buscar, las tareas programadas) se cancela, y se espera a las peticiones que ya habían empezado. Si a los 30 segundos algo sigue en marcha, no se restaura nada y la página dice que se intente otra vez. Las descargas no lo impiden.
 3. Se hace una **copia de lo actual**, `storageweb-backup-before-restore-<fecha>.tar.gz`, para poder volver atrás (restaurándola igual).
-4. La base de datos se sustituye por la de la copia, entera o nada (en SQLite, con su API de copia; en PostgreSQL, en una transacción), y se aplican las migraciones si la copia es de una versión anterior. Las de una versión **más nueva**, y las anteriores a la 0.10.0 (su base de datos ya no es compatible), se rechazan.
+4. La base de datos se sustituye por la de la copia, entera o nada (en SQLite, con su API de copia; en un servidor, en una transacción), y se aplican las migraciones si la copia es de una versión anterior. Las de una versión **más nueva**, y las anteriores a la 0.10.0 (su base de datos ya no es compatible), se rechazan.
 5. Se **cierran todas las sesiones**, para que no revivan las que había cuando se hizo la copia. Quien restaura sigue dentro si su cuenta es un administrador activo en la copia; si no, vuelve a la página de inicio de sesión.
 6. Queda en la auditoría (de la base de datos restaurada) como `backup_restored`.
 

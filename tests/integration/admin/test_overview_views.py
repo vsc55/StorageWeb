@@ -9,6 +9,7 @@ from storageweb import clock
 from storageweb.core import disk_usage, maintenance, overview, trends
 from storageweb.db.repositories import audit
 from tests.helpers import PU, S, add_user, last_audit, visible
+from tests.other_engine import LAST_ENTRY
 
 
 def _page(client, url="/admin/"):
@@ -515,7 +516,7 @@ def test_the_growth_line_places_each_day():
 def _event(conn, action, days_ago, **kwargs):
     from storageweb.clock import iso_ago
     audit.log(conn, action, "home:/a.txt", username="ana", **kwargs)
-    conn.execute("UPDATE audit_log SET at = ? WHERE id = (SELECT MAX(id) FROM audit_log)", (iso_ago(days=days_ago),))
+    conn.execute(f"UPDATE audit_log SET at = ? WHERE id = {LAST_ENTRY}", (iso_ago(days=days_ago),))
 
 
 def test_trends_compare_with_the_days_before_and_keep_the_closed_ones(app, admin, monkeypatch):

@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-30 15:10+0100\n"
+"POT-Creation-Date: 2026-12-30 16:23+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: es\n"
@@ -292,8 +292,12 @@ msgstr ""
 " fijan config.json y el entorno (el servicio lo nota en la siguiente petición)."
 
 #: storageweb/cli/database.py
-msgid "Where to copy it: the path of a file or postgresql://user@server/database"
-msgstr "Adónde se copia: la ruta de un archivo o postgresql://usuario@servidor/base"
+msgid ""
+"Where to copy it: the path of a file, postgresql://user@server/database or "
+"mysql://user@server/database"
+msgstr ""
+"Adónde se copia: la ruta de un archivo, postgresql://usuario@servidor/base o "
+"mysql://usuario@servidor/base"
 
 #: storageweb/cli/database.py
 msgid "Only check that it can be done, without copying anything"
@@ -305,10 +309,10 @@ msgstr "Lee la contraseña del servidor de la entrada estándar"
 
 #: storageweb/cli/database.py
 msgid ""
-"Copy the database to another place, also from SQLite to PostgreSQL or back (with the service "
+"Copy the database to another place, also from SQLite to a server or back (with the service "
 "stopped)"
 msgstr ""
-"Copia la base de datos a otro sitio, también de SQLite a PostgreSQL o al revés (con el servicio "
+"Copia la base de datos a otro sitio, también de SQLite a un servidor o al revés (con el servicio "
 "parado)"
 
 #: storageweb/cli/database.py
@@ -2309,8 +2313,9 @@ msgid "The database is already there: %(path)s"
 msgstr "La base de datos ya está ahí: %(path)s"
 
 #: storageweb/core/database_copy.py storageweb/settings/runtime.py
-msgid "The library to connect to PostgreSQL is missing: install storageweb[postgresql]."
-msgstr "Falta la biblioteca para conectar con PostgreSQL: instala storageweb[postgresql]."
+#, python-format
+msgid "The library to connect to %(engine)s is missing: install %(package)s."
+msgstr "Falta la biblioteca para conectar con %(engine)s: instala %(package)s."
 
 #: storageweb/core/database_copy.py storageweb/settings/runtime.py
 #, python-format
@@ -2324,8 +2329,8 @@ msgstr "%(path)s ya tiene cuentas: solo se copia a una base de datos vacía."
 
 #: storageweb/core/database_copy.py
 #, python-format
-msgid "The account cannot create tables in %(path)s: make it the owner of the database."
-msgstr "La cuenta no puede crear tablas en %(path)s: hazla dueña de la base de datos."
+msgid "The account cannot create tables in %(path)s: it needs every permission on that database."
+msgstr "La cuenta no puede crear tablas en %(path)s: necesita todos los permisos en esa base de datos."
 
 #: storageweb/core/database_copy.py
 msgid "The database is damaged: restore a backup before copying it."
@@ -2367,6 +2372,10 @@ msgstr "Entra ID con MSAL"
 #: storageweb/core/diagnostics.py
 msgid "Database in PostgreSQL"
 msgstr "Base de datos en PostgreSQL"
+
+#: storageweb/core/diagnostics.py
+msgid "Database in MySQL or MariaDB"
+msgstr "Base de datos en MySQL o MariaDB"
 
 #: storageweb/core/diagnostics.py
 #, python-format

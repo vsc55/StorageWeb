@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-30 15:10+0100\n"
+"POT-Creation-Date: 2026-12-30 16:23+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -286,7 +286,9 @@ msgid ""
 msgstr ""
 
 #: storageweb/cli/database.py
-msgid "Where to copy it: the path of a file or postgresql://user@server/database"
+msgid ""
+"Where to copy it: the path of a file, postgresql://user@server/database or "
+"mysql://user@server/database"
 msgstr ""
 
 #: storageweb/cli/database.py
@@ -299,7 +301,7 @@ msgstr ""
 
 #: storageweb/cli/database.py
 msgid ""
-"Copy the database to another place, also from SQLite to PostgreSQL or back (with the service "
+"Copy the database to another place, also from SQLite to a server or back (with the service "
 "stopped)"
 msgstr ""
 
@@ -2270,7 +2272,8 @@ msgid "The database is already there: %(path)s"
 msgstr ""
 
 #: storageweb/core/database_copy.py storageweb/settings/runtime.py
-msgid "The library to connect to PostgreSQL is missing: install storageweb[postgresql]."
+#, python-format
+msgid "The library to connect to %(engine)s is missing: install %(package)s."
 msgstr ""
 
 #: storageweb/core/database_copy.py storageweb/settings/runtime.py
@@ -2285,7 +2288,7 @@ msgstr ""
 
 #: storageweb/core/database_copy.py
 #, python-format
-msgid "The account cannot create tables in %(path)s: make it the owner of the database."
+msgid "The account cannot create tables in %(path)s: it needs every permission on that database."
 msgstr ""
 
 #: storageweb/core/database_copy.py
@@ -2327,6 +2330,10 @@ msgstr ""
 
 #: storageweb/core/diagnostics.py
 msgid "Database in PostgreSQL"
+msgstr ""
+
+#: storageweb/core/diagnostics.py
+msgid "Database in MySQL or MariaDB"
 msgstr ""
 
 #: storageweb/core/diagnostics.py

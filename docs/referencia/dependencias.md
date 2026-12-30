@@ -20,7 +20,7 @@ Siempre se instalan.
 
 ## Extras opcionales
 
-Se instalan con `pip install 'storageweb[<extra>]'`; la imagen Docker lleva `s3`, `smb`, `sftp`, `azure`, `thumbnails`, `search`, `saml`, `ldap`, `msal`, `postgresql`. Cada uno se carga solo al usar lo que lo necesita.
+Se instalan con `pip install 'storageweb[<extra>]'`; la imagen Docker lleva `s3`, `smb`, `sftp`, `azure`, `thumbnails`, `search`, `saml`, `ldap`, `msal`, `postgresql`, `mysql`. Cada uno se carga solo al usar lo que lo necesita.
 
 ### `s3`
 
@@ -83,6 +83,12 @@ Se instalan con `pip install 'storageweb[<extra>]'`; la imagen Docker lleva `s3`
 |---|---|---|---|
 | [psycopg](https://pypi.org/project/psycopg/) | Guardar los datos en un servidor PostgreSQL en lugar de SQLite (y las pruebas con él). **Sin ella:** con `database` en un servidor, StorageWeb no arranca y dice qué falta; con SQLite no se usa. | `[binary]>=3.3,<4` | 3.3.10 |
 
+### `mysql`
+
+| Paquete | Para qué | Rango (`pyproject.toml`) | Fijada |
+|---|---|---|---|
+| [PyMySQL](https://pypi.org/project/PyMySQL/) | Guardar los datos en un servidor MySQL o MariaDB en lugar de SQLite (y las pruebas con ellos). **Sin ella:** con `database` en un servidor, StorageWeb no arranca y dice qué falta; con SQLite no se usa. | `>=1.2,<2` | 1.2.4 |
+
 ## Desarrollo, documentación y construcción
 
 Solo para trabajar en StorageWeb: `dev` (tests), `docs` (esta documentación) y lo que construye el paquete (`[build-system]`).
@@ -98,6 +104,7 @@ Solo para trabajar en StorageWeb: `dev` (tests), `docs` (esta documentación) y 
 | [lxml](https://pypi.org/project/lxml/) | Leer el XML de los proveedores SAML 2.0 (sus metadatos y sus respuestas, cuya firma comprueba signxml). **Sin ella:** los proveedores SAML salen como no disponibles; los OAuth2 / OIDC funcionan igual. | `>=5.2.1,<7` | 6.2.1 |
 | [ldap3](https://pypi.org/project/ldap3/) | Entrar con un directorio LDAP o Active Directory: enlazar con la cuenta de servicio y la de la persona, buscarla y leer sus grupos (LDAPS o StartTLS), importar personas y grupos y la revisión periódica. Usa pyasn1. **Sin ella:** los directorios LDAP salen como no disponibles; lo demás funciona igual. | `>=2.9,<3` | 2.9.1 |
 | [psycopg](https://pypi.org/project/psycopg/) | Guardar los datos en un servidor PostgreSQL en lugar de SQLite (y las pruebas con él). **Sin ella:** con `database` en un servidor, StorageWeb no arranca y dice qué falta; con SQLite no se usa. | `[binary]>=3.3,<4` | 3.3.10 |
+| [PyMySQL](https://pypi.org/project/PyMySQL/) | Guardar los datos en un servidor MySQL o MariaDB en lugar de SQLite (y las pruebas con ellos). **Sin ella:** con `database` en un servidor, StorageWeb no arranca y dice qué falta; con SQLite no se usa. | `>=1.2,<2` | 1.2.4 |
 | [mkdocs](https://pypi.org/project/mkdocs/) | Construir esta documentación. | `>=1.6,<2` | 1.6.1 |
 | [mkdocs-material](https://pypi.org/project/mkdocs-material/) | El tema de esta documentación. | `>=9.5,<10` | 9.8.3 |
 | [setuptools](https://pypi.org/project/setuptools/) | Construir el paquete (el wheel) y la instalación editable del entorno de desarrollo. | `>=77` | 84.2.1 |

@@ -333,7 +333,7 @@ La ficha de la base de datos:
   puede programar en *Programación*. Lo que encuentra sale en la ficha y en el historial de la tarea. *Compactar* es
   igual: la tarea *Compactar la base de datos*, que pregunta antes y abre la misma ventana.
 
-Con la base de datos en [PostgreSQL](../../instalacion/postgresql.md), compactar y comprobar son cosa del servidor: los
+Con la base de datos en [un servidor](../../instalacion/base-de-datos.md), compactar y comprobar son cosa del servidor: los
 dos botones, lo que se puede recuperar y la integridad son solo los del índice de *Buscar*, que sigue en un archivo. Lo
 que ocupa cada parte se ve siempre.
 

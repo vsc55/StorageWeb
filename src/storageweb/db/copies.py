@@ -23,7 +23,7 @@ def copy(source_path: str, target_path: Path, clean: Callable[[sqlite3.Connectio
     """Una copia de ``source_path`` tal como está en este momento. ``clean``: lo que se quita de ella. Devuelve la
     versión del esquema; :class:`DamagedDatabaseError` si la copia no está sana."""
     if engine_of(source_path) != SQLITE:
-        from . import transfer  # noqa: PLC0415 (carga la biblioteca de PostgreSQL)
+        from . import transfer  # noqa: PLC0415 (carga la biblioteca del servidor)
         with closing(connect(source_path)) as server:
             transfer.save_to_file(server, target_path)
     else:
@@ -41,7 +41,7 @@ def copy(source_path: str, target_path: Path, clean: Callable[[sqlite3.Connectio
 def overwrite(source_path: Path, target_path: str) -> None:
     """El contenido de una base de datos, en lugar del de otra que se está usando."""
     if engine_of(target_path) != SQLITE:
-        from . import transfer  # noqa: PLC0415 (carga la biblioteca de PostgreSQL)
+        from . import transfer  # noqa: PLC0415 (carga la biblioteca del servidor)
         with closing(connect(target_path)) as server:
             transfer.load_from_file(source_path, server)
         return

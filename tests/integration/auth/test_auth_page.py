@@ -8,6 +8,7 @@ from storageweb.core import audit
 from storageweb.core.accounts.page import two_step_of
 from storageweb.web.context import get_db, settings
 from tests.helpers import P, add_user, signed_in, update_settings, visible
+from tests.other_engine import LAST_ENTRY
 from tests.sso_helpers import ENTRAID_KEY, entraid_auth
 
 URL = "/admin/settings/auth"
@@ -332,11 +333,11 @@ def test_latest_sign_ins_as_a_timeline(app):
         for action, user, ip, ts in rows:
             audit.log(conn, action, None, username=user, ip=ip, detail="method=local" if action == "login" else "")
             # (la fila de esa acción y esa persona: el bloqueo automático puede añadir la suya detrás)
-            conn.execute("UPDATE audit_log SET at = ? WHERE id = (SELECT MAX(id) FROM audit_log WHERE action = ? "
-                         "AND username = ?)", (ts, action, user))
+            conn.execute("UPDATE audit_log SET at = ? WHERE id = (SELECT id FROM (SELECT MAX(id) AS id "
+                         "FROM audit_log WHERE action = ? AND username = ?) newest)", (ts, action, user))
         conn.execute("DELETE FROM audit_log WHERE action = 'ip_banned'")      # solo el de la prueba, a su hora
         audit.log(conn, "ip_banned", "203.0.113.9", username="system", detail="trigger=auto reason=login_failed count=3")
-        conn.execute("UPDATE audit_log SET at = ? WHERE id = (SELECT MAX(id) FROM audit_log)", (at(29),))
+        conn.execute(f"UPDATE audit_log SET at = ? WHERE id = {LAST_ENTRY}", (at(29),))
         conn.commit()
         items = [i for d in auth_page.overview(conn, {"timezone": "UTC"})["timeline"] for i in d["items"]]
     runs = [(i["kind"], i["username"], i["ip"], i["count"]) for i in items]

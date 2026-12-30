@@ -1,9 +1,18 @@
-"""``db/sql.in_network_sql``: «la IP está en la red» igual que ``sw_in_net`` fila a fila, pero resuelto en SQL
-cuando se puede (IPv4 con prefijo de octetos enteros) y, si no, pasando por Python solo las que pueden estar."""
+"""``db/sql.in_network_sql``: «la IP está en la red» igual que mirándolo fila a fila, pero resuelto en SQL cuando se
+puede (IPv4 con prefijo de octetos enteros) y, si no, pasando por Python solo las que pueden estar."""
 from __future__ import annotations
+
+import ipaddress
 
 from storageweb.db.connection import connect
 from storageweb.db.sql import in_network_sql
+
+
+def _is_inside(ip: str | None, net: str) -> bool:
+    try:
+        return ipaddress.ip_address(ip or "") in ipaddress.ip_network(net, strict=False)
+    except ValueError:
+        return False
 
 
 def test_it_finds_the_same_as_checking_every_row(tmp_path):
@@ -16,5 +25,5 @@ def test_it_finds_the_same_as_checking_every_row(tmp_path):
                 "0.0.0.0/0", "2001:db8::/32", "::1/128", "::/0", "10.1.16.4", "basura", "10.1.16.0/33"):
         sql, args = in_network_sql("ip", net)
         fast = {r[0] for r in conn.execute(f"SELECT ip FROM t WHERE {sql}", args)}
-        slow = {r[0] for r in conn.execute("SELECT ip FROM t WHERE sw_in_net(ip, ?)", (net,))}
+        slow = {ip for ip in ips if _is_inside(ip, net)}
         assert fast == slow, net

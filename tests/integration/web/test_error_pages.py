@@ -83,8 +83,7 @@ def test_a_database_that_gives_no_turn_is_a_503(make_app, monkeypatch, home):
     """Otro lleva demasiado escribiendo: no es un fallo, y a un programa se le dice cuándo volver."""
     monkeypatch.setattr(connection, "WAIT_SECONDS", 0.05)
     if other_engine.URL:
-        from storageweb.db import postgresql
-        monkeypatch.setattr(postgresql, "WAIT_SECONDS", 0.05)
+        monkeypatch.setattr(connection.server_engine(other_engine.ENGINE), "WAIT_SECONDS", 0.05)
     app = make_app()
     client, token = signed_in(app, "ana")
     (home / "nota.txt").write_text("hola")

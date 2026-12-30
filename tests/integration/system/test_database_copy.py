@@ -4,6 +4,7 @@ from __future__ import annotations
 import pytest
 
 from storageweb.core import database_copy
+from storageweb.databases import POSTGRESQL
 from storageweb.db import connect, copies, init_db
 from storageweb.db.repositories import audit, favorites, users
 from storageweb.settings import load_config, loader
@@ -100,7 +101,10 @@ def test_a_copy_that_is_not_the_same_is_said(source, tmp_path, monkeypatch):
 @pytest.mark.skipif(not other_engine.URL, reason="sin un servidor (STORAGEWEB_TEST_DATABASE)")
 def test_an_account_that_cannot_create_tables_is_said_before(source, tmp_path):
     made = other_engine.new_database()
-    nowhere = made["database"].partition("search_path%3D")[0] + "search_path%3Dnone_here"
+    if other_engine.ENGINE == POSTGRESQL:
+        nowhere = made["database"].partition("search_path%3D")[0] + "search_path%3Dnone_here"
+    else:
+        nowhere = made["database"].rpartition("/")[0] + "/information_schema"
     there = loader.place_of_database(nowhere, made["database_password"], tmp_path / "data")
     with pytest.raises(database_copy.CopyError, match="no puede crear tablas"):
         database_copy.check(load_config(str(source))["database"], there)

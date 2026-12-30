@@ -30,16 +30,17 @@ _contexts: dict[tuple, tuple[float, ssl.SSLContext]] = {}
 _contexts_lock = threading.Lock()
 
 
-def client_context(verify: bool = True, cafile: str | None = None) -> ssl.SSLContext:
+def client_context(verify: bool = True, cafile: str | None = None, *, any_name: bool = False) -> ssl.SSLContext:
     """El contexto de siempre (``ssl.create_default_context``) con ``cafile`` como CA propia; con ``verify=False``
-    acepta cualquier certificado (servidores internos con uno autofirmado: lo elige el administrador).
+    acepta cualquier certificado (servidores internos con uno autofirmado: lo elige el administrador). ``any_name``: que
+    lo firme esa autoridad, sin mirar a nombre de quién está (los que se hace MySQL solo no llevan el del equipo).
 
     Es compartido (:data:`CONTEXT_CACHE_SECONDS`): quien lo recibe no lo cambia."""
     try:
         stamp = os.stat(cafile).st_mtime_ns if cafile else None
     except OSError:
         stamp = None                    # que lo diga create_default_context, con su error de siempre
-    key = (bool(verify), cafile or None, stamp)
+    key = (bool(verify), cafile or None, any_name, stamp)
     now = time.monotonic()
     with _contexts_lock:
         found = _contexts.get(key)
@@ -49,7 +50,10 @@ def client_context(verify: bool = True, cafile: str | None = None) -> ssl.SSLCon
         if not verify:
             context.check_hostname = False
             context.verify_mode = ssl.CERT_NONE
-        for old in [k for k in _contexts if k[:2] == key[:2]]:
+        elif any_name:
+            context.check_hostname = False
+            context.verify_flags &= ~ssl.VERIFY_X509_STRICT
+        for old in [k for k in _contexts if k[:3] == key[:3]]:
             del _contexts[old]          # el de un fichero de CA que ya cambió
         _contexts[key] = (now, context)
         return context

@@ -54,7 +54,8 @@ FIELDS: dict[str, Field] = {
     "data_dir": Field(doc="Carpeta de datos del servicio (base de datos, `secret_key`, copias de seguridad)."),
     "database": Field(
         doc=("Dónde está la base de datos. Vacía = SQLite, en `<data_dir>/storageweb.db`; o la ruta de otro archivo. "
-             "Para PostgreSQL 16 o posterior, su dirección: `postgresql://usuario@servidor:5432/base`. A otro equipo "
+             "Para un servidor, su dirección: `postgresql://usuario@servidor:5432/base` (PostgreSQL 16 o posterior) o "
+             "`mysql://usuario@servidor:3306/base` (MySQL 8.4 o MariaDB 10.11, o posteriores). A otro equipo "
              "se conecta con TLS y comprobando su certificado; se cambia con `?sslrootcert=/ruta/ca.pem` (una "
              "autoridad propia) o `?sslmode=disable` (sin TLS). El índice de Buscar es siempre un archivo: va junto al "
              "de SQLite, o en `data_dir`, con `-finder` en el nombre.")),

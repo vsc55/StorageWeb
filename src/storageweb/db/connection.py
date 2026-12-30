@@ -1,4 +1,4 @@
-"""La conexión con la base de datos y sus migraciones. Aquí está la de SQLite; la de PostgreSQL, en ``postgresql.py``:
+"""La conexión con la base de datos y sus migraciones. Aquí está la de SQLite; las de los servidores, en ``server.py``:
 :func:`connect` abre una u otra según ``database`` (``databases.py``).
 
 Las migraciones son ficheros ``migrations/NNN_descripcion.sql`` que se aplican en orden, cada una
@@ -16,6 +16,7 @@ Reglas para añadir una migración:
 from __future__ import annotations
 
 import functools
+import importlib
 import logging
 import re
 import sqlite3
@@ -26,11 +27,11 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 from pathlib import Path
 from .. import clock, metrics
-from ..databases import SQLITE, engine_of, file_beside
+from ..databases import ENGINE_NAMES, MARIADB, MYSQL, SQLITE, engine_of, file_beside
 from ..fsutil import durable
 from ..text import fold
 from .schema import MIGRATIONS_DIR, split_statements
-from .sql import ALL, in_network
+from .sql import ALL, in_range
 
 _log = logging.getLogger(__name__)
 
@@ -118,7 +119,7 @@ def file_size(path: str) -> int:
 def size_of(conn: StorageConnection) -> int:
     """Lo que ocupa la base de datos, con el índice de Buscar."""
     if conn.engine != SQLITE:
-        return sum(server_engine().table_bytes(conn).values()) + file_size(finder_path(conn.db_path))
+        return sum(server_engine(conn.engine).table_bytes(conn).values()) + file_size(finder_path(conn.db_path))
     path = db_file(conn)
     return file_size(path) + file_size(finder_path(path)) if path else 0
 
@@ -345,7 +346,7 @@ def prepare(conn: sqlite3.Connection, synchronous: str) -> None:
     conn.row_factory = sqlite3.Row
     # Comparar sin tildes ni mayúsculas en SQL (text.fold), donde no hay una columna ya plegada (la auditoría)
     conn.create_function("sw_fold", 1, lambda v: fold(v) if v is not None else None, deterministic=True)
-    conn.create_function("sw_in_net", 2, in_network, deterministic=True)
+    conn.create_function("sw_in_net", 3, in_range, deterministic=True)
     conn.create_function("sw_free", 0, _nothing)
     _use_wal(conn)
     conn.execute(f"PRAGMA synchronous={synchronous}")
@@ -430,7 +431,7 @@ def connect(db_path: str, factory: type[StorageConnection] = StorageConnection, 
     conexión (en desarrollo, ``web/devtools.TimedConnection``, que apunta cada consulta; con un servidor, su ``note``).
     ``any_thread``: puede pasar de un hilo a otro, nunca en dos a la vez (``db/pool.py``); sin él, SQLite se niega."""
     if engine_of(db_path) != SQLITE:
-        conn = server_engine().PostgresConnection(db_path)
+        conn = server_engine(engine_of(db_path)).open_connection(db_path)
         conn.note = factory.note
         return conn
     Path(db_path).parent.mkdir(parents=True, exist_ok=True)
@@ -440,16 +441,20 @@ def connect(db_path: str, factory: type[StorageConnection] = StorageConnection, 
 
 
 class NoDriverError(Exception):
-    """Falta la biblioteca para hablar con el servidor de base de datos."""
+    """Falta la biblioteca para hablar con el servidor de base de datos. ``name``, cómo se llama el motor; ``extra``,
+    lo que hay que instalar."""
+
+    def __init__(self, engine: str):
+        super().__init__(f"The library for {ENGINE_NAMES[engine]} is missing")
+        self.name, self.extra = ENGINE_NAMES[engine], f"storageweb[{engine}]"
 
 
-def server_engine():
-    """``postgresql.py``, que carga su biblioteca: solo si se usa. :class:`NoDriverError` si no está instalada."""
+def server_engine(engine: str):
+    """El módulo de ``engine``, que carga su biblioteca: solo si se usa. :class:`NoDriverError` si no está instalada."""
     try:
-        from . import postgresql  # noqa: PLC0415
+        return importlib.import_module(f"{__package__}.{MYSQL if engine == MARIADB else engine}")
     except ImportError as exc:
-        raise NoDriverError(str(exc)) from exc
-    return postgresql
+        raise NoDriverError(engine) from exc
 
 
 def available_migrations(folder: Path | None = None) -> list[tuple[int, Path]]:
@@ -470,7 +475,7 @@ def available_migrations(folder: Path | None = None) -> list[tuple[int, Path]]:
 
 def schema_version(conn: sqlite3.Connection) -> int:
     if conn.engine != SQLITE:
-        return server_engine().schema_version(conn)
+        return server_engine(conn.engine).schema_version(conn)
     return conn.execute("PRAGMA user_version").fetchone()[0]
 
 
@@ -548,7 +553,7 @@ def table_bytes(conn: StorageConnection) -> dict[str, int] | None:
     de Linux sí. Recorre todas las páginas: quien lo llama lo recuerda un rato. Un servidor lo sabe siempre, y el índice
     cuenta entero."""
     if conn.engine != SQLITE:
-        return {**server_engine().table_bytes(conn), "finder_files": file_size(finder_path(conn.db_path))}
+        return {**server_engine(conn.engine).table_bytes(conn), "finder_files": file_size(finder_path(conn.db_path))}
     try:
         rows = [row for each in (conn, conn.finder()) for row in each.execute(
             "SELECT m.tbl_name, SUM(s.pgsize) FROM dbstat s JOIN sqlite_master m ON m.name = s.name "
@@ -559,8 +564,8 @@ def table_bytes(conn: StorageConnection) -> dict[str, int] | None:
 
 
 def engine_name(conn: sqlite3.Connection) -> str:
-    """El motor y su versión: ``SQLite 3.50.4``, ``PostgreSQL 17.2``."""
-    return f"SQLite {sqlite3.sqlite_version}" if conn.engine == SQLITE else server_engine().engine_name(conn)
+    """El motor y su versión: ``SQLite 3.50.4``, ``PostgreSQL 17.2``, ``MariaDB 11.8.2``."""
+    return f"SQLite {sqlite3.sqlite_version}" if conn.engine == SQLITE else server_engine(conn.engine).engine_name(conn)
 
 
 def ping(conn: sqlite3.Connection) -> None:
@@ -585,13 +590,13 @@ def erasing(conn: sqlite3.Connection):
 
 def can_create(conn: StorageConnection) -> bool:
     """Si se pueden crear tablas. En un archivo que se ha podido abrir, sí."""
-    return conn.engine == SQLITE or server_engine().can_create(conn)
+    return conn.engine == SQLITE or server_engine(conn.engine).can_create(conn)
 
 
 def table_names(conn: sqlite3.Connection) -> list[str]:
     """Las tablas que hay, por orden alfabético (sin las que lleva el motor para lo suyo)."""
     if conn.engine != SQLITE:
-        return server_engine().table_names(conn)
+        return server_engine(conn.engine).table_names(conn)
     return [name for name, in conn.execute(
         "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name")]
 
@@ -706,7 +711,7 @@ def migrate(conn: StorageConnection | FinderConnection, folder: Path | None = No
     aplicadas; las que se le adelante otro proceso, no. Una base de datos de otro esquema no se toca
     (:func:`check_schema`)."""
     if conn.engine != SQLITE:
-        return server_engine().migrate(conn)
+        return server_engine(conn.engine).migrate(conn)
     if folder is None:
         check_schema(conn)
     applied = []

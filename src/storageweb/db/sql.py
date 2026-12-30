@@ -11,7 +11,7 @@ import json
 import re
 from collections.abc import Iterable
 
-from ..databases import POSTGRESQL
+from ..databases import MARIADB, MYSQL, POSTGRESQL
 from .types import Connection
 
 ALL, NONE = "1 = 1", "1 = 0"         # las condiciones que cumplen todas las filas y ninguna
@@ -20,9 +20,9 @@ ALL, NONE = "1 = 1", "1 = 0"         # las condiciones que cumplen todas las fil
 _others: dict[str, dict[str, str]] = {}      # de cada pieza usada, en la forma de SQLite: {motor: la suya}
 
 
-def _piece(sqlite: str, *, postgresql: str) -> str:
-    """``sqlite``, y apuntado cómo se escribe en los demás."""
-    _others[sqlite] = {POSTGRESQL: postgresql}
+def _piece(sqlite: str, *, postgresql: str, mysql: str, mariadb: str | None = None) -> str:
+    """``sqlite``, y apuntado cómo se escribe en los demás. MariaDB, como MySQL si no se dice."""
+    _others[sqlite] = {POSTGRESQL: postgresql, MYSQL: mysql, MARIADB: mysql if mariadb is None else mariadb}
     return sqlite
 
 
@@ -45,34 +45,41 @@ def insert(conn: Connection, sql: str, values: Iterable) -> int:
 
 def day_of(column: str) -> str:
     """El día (``AAAA-MM-DD``) de una fecha guardada en UTC, en la zona que dice su parámetro (``+60 minutes``)."""
-    return _piece(f"date({column}, ?)", postgresql=f"to_char({_moved(column)}, 'YYYY-MM-DD')")
+    return _piece(f"date({column}, ?)", postgresql=f"to_char({_moved(column)}, 'YYYY-MM-DD')",
+                  mysql=f"DATE_FORMAT({_moved_mysql(column)}, '%Y-%m-%d')")
 
 
 def hour_of(column: str) -> str:
     """La hora (``AAAA-MM-DDTHH``), con el mismo parámetro que :func:`day_of`."""
     return _piece(f"strftime('%Y-%m-%dT%H', {column}, ?)",
-                  postgresql=f"to_char({_moved(column)}, 'YYYY-MM-DD\"T\"HH24')")
+                  postgresql=f"to_char({_moved(column)}, 'YYYY-MM-DD\"T\"HH24')",
+                  mysql=f"DATE_FORMAT({_moved_mysql(column)}, '%Y-%m-%dT%H')")
 
 
 def _moved(column: str) -> str:
     return f"CAST({column} AS timestamptz) AT TIME ZONE 'UTC' + CAST(? AS interval)"
 
 
+def _moved_mysql(column: str) -> str:
+    return f"DATE_ADD(CAST(SUBSTR({column}, 1, 19) AS DATETIME), INTERVAL CAST(? AS SIGNED) MINUTE)"
+
+
 def number_at_start(text: str) -> str:
     """El número por el que empieza ``text``, que tiene que empezar por una cifra: de ``123 via=webdav``, 123."""
-    return _piece(f"CAST({text} AS INTEGER)", postgresql=f"CAST(substring({text} from '^[0-9]+') AS BIGINT)")
+    return _piece(f"CAST({text} AS INTEGER)", postgresql=f"CAST(substring({text} from '^[0-9]+') AS BIGINT)",
+                  mysql=f"CAST({text} AS UNSIGNED)")
 
 
 # --------------------------------------------------------------------------- qué índice usa
 
 def by_index(name: str | None) -> str:
     """Detrás de la tabla: que use ese índice (``None``: ninguno). SQLite no siempre elige el bueno."""
-    return _piece(f"INDEXED BY {name}" if name else "NOT INDEXED", postgresql="")
+    return _piece(f"INDEXED BY {name}" if name else "NOT INDEXED", postgresql="", mysql="")
 
 
 def not_by_index(column: str) -> str:
     """``column``, sin que su índice cuente al elegir por cuál se busca."""
-    return _piece(f"+{column}", postgresql=column)
+    return _piece(f"+{column}", postgresql=column, mysql=column)
 
 
 # --------------------------------------------------------------------------- comparar
@@ -85,7 +92,8 @@ def same(column: str, value) -> tuple[str, tuple]:
 def among(column: str, ids: Iterable[int]) -> tuple[str, tuple]:
     """``(condición, argumentos)`` de «``column`` es uno de ``ids``», sin tope: van en un solo parámetro."""
     those = _piece("(SELECT value FROM json_each(?))",
-                   postgresql="(SELECT CAST(value AS BIGINT) FROM json_array_elements_text(CAST(? AS json)))")
+                   postgresql="(SELECT CAST(value AS BIGINT) FROM json_array_elements_text(CAST(? AS json)))",
+                   mysql="(SELECT value FROM JSON_TABLE(?, '$[*]' COLUMNS (value BIGINT PATH '$')) AS those)")
     return f"{column} IN {those}", (json.dumps([int(i) for i in ids]),)
 
 
@@ -105,10 +113,14 @@ def folded_like(expr: str) -> str:
     es lento (la auditoría entera, 2,7 s); ``LIKE`` ya no mira mayúsculas en ASCII y una fila solo ASCII queda igual al
     plegarla, así que solo pasan por ``sw_fold`` las que llevan algo fuera de ASCII: su largo en caracteres y en bytes
     (UTF-8) no coincide (más rápido que un ``GLOB``). El mismo resultado, unas diez veces antes."""
+    def compared(order: str) -> str:
+        """Sin tildes ni mayúsculas compara el propio motor. La «ß» son dos letras, y ``LIKE`` va de una en una."""
+        return f"(REPLACE({expr}, 'ß', 'ss') COLLATE {order} LIKE ? ESCAPE '\\' OR ? IS NULL)"
     return _piece(f"(({expr}) LIKE ? ESCAPE '\\' OR (length({expr}) <> length(CAST({expr} AS BLOB)) "
                   f"AND sw_fold({expr}) LIKE ? ESCAPE '\\'))",
                   postgresql=f"(lower({expr}) LIKE ? ESCAPE '\\' OR (length({expr}) <> octet_length({expr}) "
-                             f"AND sw_fold({expr}) LIKE ? ESCAPE '\\'))")
+                             f"AND sw_fold({expr}) LIKE ? ESCAPE '\\'))",
+                  mysql=compared("utf8mb4_0900_ai_ci"), mariadb=compared("utf8mb4_uca1400_ai_ci"))
 
 
 def subtree(column: str, rel: str) -> tuple[str, tuple]:
@@ -147,6 +159,7 @@ def in_network_sql(column: str, network: str) -> tuple[str, list]:
         net = _network(network)
     except ValueError:
         return NONE, []
+    ends = [str(net[0]), str(net[-1])]
     if net.version == 4:
         whole = net.prefixlen // 8
         octets = str(net.network_address).split(".")[:whole]
@@ -154,27 +167,34 @@ def in_network_sql(column: str, network: str) -> tuple[str, list]:
             if whole == 4:
                 return f"{column} = ?", [str(net.network_address)]
             # Solo cifras y puntos (una IPv4): un texto que no es una IP no casa, como con sw_in_net
-            shape = _piece(f"{column} NOT GLOB '*[^0-9.]*'", postgresql=f"{column} !~ '[^0-9.]'")
+            shape = _piece(f"{column} NOT GLOB '*[^0-9.]*'", postgresql=f"{column} !~ '[^0-9.]'",
+                           mysql=f"{column} NOT REGEXP '[^0-9.]'")
             ip_shape = f"{column} LIKE '%.%.%.%' AND {shape}"
             return (f"{column} LIKE ? ESCAPE '\\' AND {ip_shape}", [escape_like(".".join(octets) + ".") + "%"]) \
                 if whole else (ip_shape, [])
         start = escape_like(".".join(octets) + ".") if whole else ""
-        return f"{column} LIKE ? ESCAPE '\\' AND {_in_net(column)}", [start + "%", network]
-    return f"instr({column}, ':') > 0 AND {_in_net(column)}", [network]
+        return f"{column} LIKE ? ESCAPE '\\' AND instr({column}, ':') = 0 AND {_in_net(column)}", [start + "%", *ends]
+    return f"instr({column}, ':') > 0 AND {_in_net(column)}", ends
 
 
 def _in_net(column: str) -> str:
-    return _piece(f"sw_in_net({column}, ?)",
+    """Entre la primera dirección de la red y la última."""
+    return _piece(f"sw_in_net({column}, ?, ?)",
                   postgresql=f"CASE WHEN pg_input_is_valid({column}, 'inet') "
-                             f"THEN CAST({column} AS inet) <<= network(CAST(? AS inet)) ELSE FALSE END")
+                             f"THEN CAST({column} AS inet) BETWEEN CAST(? AS inet) AND CAST(? AS inet) ELSE FALSE END",
+                  mysql=f"COALESCE(INET6_ATON({column}) BETWEEN INET6_ATON(?) AND INET6_ATON(?), FALSE)")
 
 
-def in_network(ip: str | None, network: str | None) -> int:
-    """``sw_in_net(ip, red)`` en SQL: 1 si la dirección está en la red (``203.0.113.0/24``, ``2001:db8::/32``); 0 si
-    no, si una de las dos no vale o son de familias distintas."""
-    if not ip or not network:
-        return 0
+def in_range(ip: str | None, first: str, last: str) -> int:
+    """``sw_in_net(ip, primera, última)`` en SQL: 1 si la dirección está entre las dos; 0 si no, si no vale o si es
+    de otra familia."""
     try:
-        return int(ipaddress.ip_address(ip) in _network(network))
+        at = ipaddress.ip_address(ip or "")
+        return int(at.version == _address(first).version and _address(first) <= at <= _address(last))
     except ValueError:
         return 0
+
+
+@functools.lru_cache(maxsize=64)
+def _address(text: str):
+    return ipaddress.ip_address(text)

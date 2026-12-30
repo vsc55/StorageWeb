@@ -34,7 +34,8 @@ def check(source: str, target: str) -> int:
         finally:
             conn.close()
     except NoDriverError as exc:
-        raise CopyError(_("The library to connect to PostgreSQL is missing: install storageweb[postgresql].")) from exc
+        raise CopyError(_("The library to connect to %(engine)s is missing: install %(package)s.", engine=exc.name,
+                          package=exc.extra)) from exc
     except DatabaseError as exc:
         raise CopyError(_("The database %(path)s cannot be used: %(error)s", path=target, error=exc)) from exc
 
@@ -49,7 +50,7 @@ def _check_target(database: str) -> None:
         if schema_version(conn) and row_counts(conn, ["users"])["users"]:
             raise CopyError(_("%(path)s already has accounts: the copy only goes to an empty database.", path=database))
         if not can_create(conn):
-            raise CopyError(_("The account cannot create tables in %(path)s: make it the owner of the database.",
+            raise CopyError(_("The account cannot create tables in %(path)s: it needs every permission on that database.",
                               path=database))
     finally:
         conn.close()

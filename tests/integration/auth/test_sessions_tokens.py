@@ -9,6 +9,7 @@ from storageweb.db.repositories import api_tokens, audit, sessions, users
 from storageweb.clock import iso_ago
 from storageweb.web.context import get_db
 from tests.helpers import PASSWORD, U, add_user, get_csrf, login, signed_in, visible
+from tests.other_engine import LAST_ENTRY
 
 
 def _sessions(app, username=None):
@@ -226,7 +227,7 @@ def _open(app, session_id, username, agent=EDGE, ip="192.0.2.7", *, started=1.0,
                      (iso_ago(minutes=started * 60), iso_ago(minutes=used * 60), session_id))
         if login_detail is not None:
             audit.log(conn, "login", None, username=username, ip=ip, detail=login_detail)
-            conn.execute("UPDATE audit_log SET at = ? WHERE id = (SELECT MAX(id) FROM audit_log)", (iso_ago(minutes=started * 60),))
+            conn.execute(f"UPDATE audit_log SET at = ? WHERE id = {LAST_ENTRY}", (iso_ago(minutes=started * 60),))
         conn.commit()
 
 

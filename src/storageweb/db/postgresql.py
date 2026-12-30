@@ -1,20 +1,17 @@
-"""La conexión con PostgreSQL (ADR 0026). Se usa igual que la de SQLite: las mismas funciones, las mismas filas y los
-mismos errores. Es el único archivo que nombra ``psycopg``, que solo se instala si se usa (``storageweb[postgresql]``).
+"""La conexión con PostgreSQL (ADR 0026), que se usa como la de SQLite (``server.py``). Es el único archivo que nombra
+``psycopg``, que solo se instala si se usa (``storageweb[postgresql]``).
 
-- **Transacciones:** como en ``sqlite3``, una lectura no abre ninguna y la primera escritura sí. Así, una petición que
-  solo lee no deja nada abierto en el servidor.
-- **Errores:** en PostgreSQL, uno deja inservible la transacción. Si la orden que falla era la primera, se deshace sola.
-  Si no, quien captura el error tiene que deshacerla (``rollback``) para seguir.
-- **Bloqueos:** SQLite para a todos los que escriben. Aquí ``write_lock`` para solo a quien pide el mismo."""
+- **Errores:** uno a mitad de la transacción la deja inservible: quien lo captura tiene que deshacerla
+  (``rollback``) para seguir.
+- **Bloqueos:** ``pg_advisory_xact_lock``, que se suelta con el ``commit``."""
 from __future__ import annotations
 
 import functools
 import itertools
 import re
 import sqlite3
-import time
 import zlib
-from collections.abc import Callable, Iterable, Iterator
+from collections.abc import Iterable, Iterator
 from contextlib import contextmanager
 
 import psycopg
@@ -22,24 +19,16 @@ from psycopg import pq
 from psycopg.adapt import Dumper, Loader
 from psycopg.rows import tuple_row
 
-from .. import metrics
 from ..databases import POSTGRESQL, server_of
-from .connection import MIGRATING_SECONDS, WAIT_SECONDS, BusyDatabaseError, FinderConnection, UnknownSchemaError
-from .connection import finder_path, open_finder
+from .connection import MIGRATING_SECONDS, WAIT_SECONDS, BusyDatabaseError, UnknownSchemaError
 from .schema import translated
+from .server import CONNECT_SECONDS, OWN_TABLES, ROWS_AT_ONCE, OldServerError, ServerConnection
 from .sql import for_engine
 from .types import ServerRow
 
 OLDEST = 16                          # la versión más antigua del servidor que sirve
-CONNECT_SECONDS = 10
-ROWS_AT_ONCE = 2000                  # cuántas filas se traen en cada viaje al leer una tabla entera
-_WRITES = ("INSERT", "UPDATE", "DELETE", "REPLACE")
 _BUSY = ("55P03", "40P01", "40001", "53300")     # sin turno, dos que se esperan la una a la otra, sin conexiones libres
 _SAME_WORDS = {"57014": "interrupted", "25006": "attempt to write a readonly database"}      # las de SQLite
-
-
-class OldServerError(sqlite3.OperationalError):
-    """El servidor es más antiguo que :data:`OLDEST`."""
 
 
 # --------------------------------------------------------------------------- filas y valores
@@ -122,20 +111,11 @@ class _Cursor(psycopg.Cursor):
         return super().fetchall() if self.description else []
 
 
-class PostgresConnection:
-    """Una conexión con el servidor de ``url``, y la del índice de Buscar, que sigue siendo un archivo de SQLite."""
-
+class PostgresConnection(ServerConnection):
     engine = POSTGRESQL
-    file = "main"
-    finder_class: type[FinderConnection] = FinderConnection
 
     def __init__(self, url: str):
-        self.db_path = url
-        # Se le dice cada consulta: qué, con qué valores y desde cuándo
-        self.note: Callable[[str, object, float], None] | None = None
-        self.came_from: tuple = ()
-        self._finder: FinderConnection | None = None
-        self._trace: Callable[[str], object] | None = None
+        super().__init__(url)
         with _same_errors():
             self._raw = psycopg.connect(**{"connect_timeout": str(CONNECT_SECONDS), "application_name": "storageweb",
                                            "client_encoding": "UTF8", **server_of(url).options},
@@ -156,28 +136,8 @@ class PostgresConnection:
         with _same_errors():
             self._raw.execute(sql)
 
-    def _run(self, sql: str, values, call: Callable, times: int = 1):
-        """Ejecuta ``call`` y, antes, abre la transacción si ``sql`` escribe."""
-        for _ in range(times if self._trace is not None else 0):
-            self._trace(sql)
-        opened = not self.in_transaction and sql.lstrip()[:7].rstrip().upper() in _WRITES
-        if opened:
-            self.begin_to_write()
-        started = time.perf_counter()
-        try:
-            with _same_errors():
-                return call()
-        except sqlite3.Error:
-            if opened and self._raw.info.transaction_status == pq.TransactionStatus.INERROR:
-                self._raw.rollback()
-            raise
-        finally:
-            if self.note is not None:
-                self.note(sql, values, started)
-
-    def set_trace_callback(self, trace: Callable[[str], object] | None) -> None:
-        """A ``trace`` se le dice cada consulta, como en ``sqlite3`` (aquí, sin sus valores)."""
-        self._trace = trace
+    def _errors(self):
+        return _same_errors()
 
     def execute(self, sql: str, parameters: Iterable | dict = ()):
         values = parameters if isinstance(parameters, dict) else tuple(parameters)
@@ -194,47 +154,30 @@ class PostgresConnection:
     def in_transaction(self) -> bool:
         return self._raw.info.transaction_status in (pq.TransactionStatus.INTRANS, pq.TransactionStatus.INERROR)
 
-    def begin_to_write(self, lock: str = "") -> None:
-        """Empieza a escribir. Con ``lock``, y nadie más con el mismo hasta el ``commit``: :class:`BusyDatabaseError` si
-        no llega el turno."""
+    def _begin(self, lock: str) -> None:
         begin = "" if self.in_transaction else "BEGIN; "
         if not lock:
             self._send(begin or "SELECT 1")
             return
-        started = time.perf_counter()
         try:
             self._send(f"{begin}SELECT pg_advisory_xact_lock({_lock_key(lock)})")
         except sqlite3.Error:
             if begin:
                 self._raw.rollback()
             raise
-        finally:
-            metrics.inc("storageweb_db_wait_seconds_sum", time.perf_counter() - started, file=self.file)
-            metrics.inc("storageweb_db_wait_seconds_count", file=self.file)
 
-    def commit(self) -> None:
-        """Tras un error, PostgreSQL no guarda nada y no lo dice: aquí falla."""
-        if self._raw.info.transaction_status == pq.TransactionStatus.INERROR:
-            self.rollback()
-            raise sqlite3.OperationalError("nothing was saved: a statement of this transaction had failed")
-        if self._trace is not None and self.in_transaction:
-            self._trace("COMMIT")
-        with _same_errors():
-            self._raw.commit()
-        if self._finder is not None:
-            self._finder.commit()
+    def _is_broken(self) -> bool:
+        """Tras un error, PostgreSQL no guarda nada y no lo dice."""
+        return self._raw.info.transaction_status == pq.TransactionStatus.INERROR
 
-    def rollback(self) -> None:
+    def _end(self, saving: bool) -> None:
         with _same_errors():
-            self._raw.rollback()
-        if self._finder is not None:
-            self._finder.rollback()
+            (self._raw.commit if saving else self._raw.rollback)()
 
     # ---- todas las filas (transfer.py)
 
     @contextmanager
     def frozen(self) -> Iterator[None]:
-        """Lo que se lee dentro es de un mismo momento."""
         self._send("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY")
         try:
             yield
@@ -242,14 +185,12 @@ class PostgresConnection:
             self._raw.rollback()
 
     def read_rows(self, table: str, columns: list[str]) -> Iterator[tuple]:
-        """Las filas de una tabla, sin traerlas todas a la memoria. Dentro de :meth:`frozen`."""
         with _same_errors(), self._raw.cursor(name="all_rows", row_factory=tuple_row) as cursor:
             cursor.itersize = ROWS_AT_ONCE
             cursor.execute(f"SELECT {', '.join(columns)} FROM {table}")
             yield from cursor
 
     def replace_rows(self, tables: Iterable[tuple[str, list[str], Iterable[tuple]]]) -> None:
-        """Vacía la base de datos y la llena con ``tables`` (tabla, columnas y filas): todo o nada."""
         mine = ", ".join(table_names(self))
         self.begin_to_write("replace")
         try:
@@ -270,31 +211,12 @@ class PostgresConnection:
             raise
         self._send(f"ANALYZE {mine}")
 
-    # ---- el índice de Buscar
+    # ---- cerrar
 
-    def finder(self, *, writing: bool = False) -> FinderConnection:
-        """La conexión con el índice. Para escribir (``writing``), antes que en la base de datos, como en SQLite: el
-        archivo lo escribe uno solo cada vez, y dos se esperarían la una a la otra."""
-        if self._finder is None:
-            self._finder = open_finder(finder_path(self.db_path), self.finder_class, True)
-        if writing and self.in_transaction and not self._finder.in_transaction:
-            raise RuntimeError("Se escribe primero en el índice de Buscar y después en la base de datos")
-        return self._finder
-
-    def opened(self) -> list:
-        return [self] if self._finder is None else [self, self._finder]
-
-    def close_finder(self) -> None:
-        if self._finder is not None:
-            self._finder.close()
-            self._finder = None
-
-    def close(self) -> None:
-        self.close_finder()
+    def _close(self) -> None:
         self._raw.close()
 
     def is_alive(self) -> bool:
-        """Si el servidor sigue al otro lado, sin preguntárselo: si se ha ido, hay algo que leer y es su adiós."""
         try:
             self._raw.pgconn.consume_input()
         except psycopg.Error:
@@ -302,11 +224,15 @@ class PostgresConnection:
         return self._raw.info.status == pq.ConnStatus.OK
 
 
+def open_connection(url: str) -> PostgresConnection:
+    return PostgresConnection(url)
+
+
 # --------------------------------------------------------------------------- solo para leer (readonly.py)
 
 def open_readonly(url: str, seconds: float) -> PostgresConnection:
     """Una conexión que no puede escribir, y que para lo que tarde más de ``seconds``."""
-    conn = PostgresConnection(url)
+    conn = open_connection(url)
     conn._send(f"SET default_transaction_read_only = on; SET statement_timeout = {seconds * 1000:.0f}")
     conn._raw.prepare_threshold = 0          # preparadas, el servidor solo admite una orden cada vez
     return conn
@@ -341,7 +267,7 @@ def plan(conn: PostgresConnection, sql: str) -> list[dict]:
 
 def table_names(conn: PostgresConnection) -> list[str]:
     return [name for name, in conn.execute("SELECT tablename FROM pg_tables WHERE schemaname = current_schema() "
-                                           "AND tablename <> 'schema_version' ORDER BY tablename COLLATE \"C\"")]
+                                           "ORDER BY tablename COLLATE \"C\"") if name not in OWN_TABLES]
 
 
 def table_bytes(conn: PostgresConnection) -> dict[str, int]:

@@ -526,7 +526,7 @@ Según el [ADR 0026](../arquitectura/decisiones/0026-otros-motores-de-base-de-da
 | `[x]` | 6.5 El esquema en los demás motores, con nuestras migraciones traducidas | L | Una base de la 0.12.0 se actualiza sin perder nada, y en cada motor sale el mismo esquema |
 | `[~]` | 6.6 PostgreSQL: su forma de cada pieza, ajustes, TLS, conexiones, copias, página *Base de datos* y CI con un servidor de verdad. También los bloqueos de filas donde hoy se bloquea la base entera | L | Toda la batería pasa con PostgreSQL |
 | `[x]` | 6.7 Pasar los datos de un motor a otro: comprobar, simular, copiar por lotes, verificar. El origen no se toca y el destino tiene que estar vacío | M | De ida y vuelta, los mismos datos |
-| `[ ]` | 6.8 MySQL y MariaDB | L | Lo mismo que 6.6 |
+| `[~]` | 6.8 MySQL y MariaDB | L | Lo mismo que 6.6 |
 
 - **6.1, hecho** (`tests/unit/test_layers.py`): eran 17 archivos. Con la 6.3 no queda ninguno.
 - **6.2, hecha: SQL propio con piezas** (aprobado). Las dos formas contestan lo mismo que hoy en SQLite, PostgreSQL 17, MariaDB 11.8 y MySQL 8.4: 80 consultas de la auditoría con 60.000 filas, y añadir, mover y borrar favoritos. Las dos sirven; cambia lo que cuestan.
@@ -566,18 +566,26 @@ Según el [ADR 0026](../arquitectura/decisiones/0026-otros-motores-de-base-de-da
 
 **MySQL y MariaDB van los últimos** porque cuestan más: no tienen índices parciales, no indexan una ruta larga entera, comparan sin distinguir mayúsculas y un cambio de esquema a medias no se deshace.
 
-- **6.6, en marcha** (`databases.py`, `db/postgresql.py`, `db/transfer.py`): `database` admite `postgresql://…`, con la contraseña aparte ([cómo se usa](../instalacion/postgresql.md)).
+- **6.6, en marcha** (`databases.py`, `db/postgresql.py`, `db/transfer.py`): `database` admite `postgresql://…`, con la contraseña aparte ([cómo se usa](../instalacion/base-de-datos.md)).
     - **Toda la batería pasa con PostgreSQL 17** (4.241 pruebas; se saltan las que son de un archivo de SQLite). Sacó tres fallos que solo pasaban con un servidor: la CLI sin la carpeta de datos, el arranque con varios procesos y la espera sin motivo entre dos StorageWeb de la misma base.
     - **La conexión se usa como la de SQLite,** así que no ha cambiado ninguno de los sitios que abren una, y de los repositorios, solo quien pide un bloqueo.
     - **Los bloqueos no son de filas, sino con nombre** (`pg_advisory_xact_lock`). Lo que se protege casi nunca es una fila: es «que quede un administrador» o «quién tiene este archivo», que a veces aún no tiene fila. Solo espera quien pide el mismo.
     - **Las copias son siempre un archivo de SQLite,** y se restauran en cualquiera de los dos.
     - **Los certificados:** la biblioteca de PostgreSQL trae su propio OpenSSL y no encuentra las autoridades del sistema en Windows, en Docker ni con pip. Se le da el archivo (`tls.authorities_file`). Comprobado en Windows con una autoridad que el sistema conoce y con una que no.
     - **Buscar un texto en la auditoría** sigue sin índice: 140 ms con 60.000 filas.
-    - **Lo que falta:** ver pasar el trabajo nuevo del CI, con PostgreSQL 16 y 18.
-- **6.7, hecha** (`core/database_copy.py`, `cli/database.py`): la orden `db-copy` ([cómo se usa](../instalacion/postgresql.md)).
+    - **En el CI, las pruebas que hablan con el servidor pasan con PostgreSQL 18. La batería entera, con la 16, se paró al 23 %:** el contenedor de las pruebas tiene 64 MB de memoria compartida, y con más de mil esquemas no llegan. No es un fallo de StorageWeb; ahora se le da 1 GB.
+    - **Lo que falta:** ver pasar la batería entera con ese cambio.
+- **6.7, hecha** (`core/database_copy.py`, `cli/database.py`): la orden `db-copy` ([cómo se usa](../instalacion/base-de-datos.md)).
     - **Comprobado de ida y vuelta,** de SQLite a PostgreSQL y otra vez a SQLite: las tablas salen iguales, comparadas fila a fila con una suma.
     - **El origen no se toca:** se lee de una copia hecha al empezar. El destino tiene que estar vacío, y se mira antes si la cuenta puede crear tablas.
     - **Tarda poco:** 60.000 filas (30 MB), 7 s de ida y 8 s de vuelta, con el servidor en otra máquina de la red.
+- **6.8, en marcha** (`db/mysql.py`, `db/server.py`): `database` admite también `mysql://…` y `mariadb://…` ([cómo se usa](../instalacion/base-de-datos.md)).
+    - **Toda la batería, con MySQL 8.4 y con MariaDB 11.8.** En MariaDB pasa entera (4.262 pruebas). En MySQL pasaron 4.245 y fallaron 17, ninguna por leer o guardar mal: casi todas eran pruebas escritas solo para SQLite o PostgreSQL. Corregidas, pasan. Con MariaDB 10.11 y 12 y con MySQL 9, las que hablan con el servidor.
+    - **MySQL 9 ya no tiene `SHA1`,** y así salió: la usaba el bloqueo de las migraciones. Ahora es `SHA2`, que está en todas.
+    - **Una migración cortada sigue por donde iba.** Comprobado parándola a la mitad en un MySQL con su configuración de serie. Si el servidor no deja crear los disparadores, se para y dice qué ajuste cambiar.
+    - **Las consultas van bien sin decirle qué índice usar.** Con 60.000 filas en la auditoría y 20.000 en la papelera, casi todas tardan entre 2 y 60 ms, contando la red. La más lenta, lo último que ha pasado en 50 carpetas: 86 ms en MySQL, 163 en MariaDB y 74 en SQLite.
+    - **`db-copy` tarda más que con PostgreSQL:** 80.000 filas, 36 s a MySQL y 44 s a MariaDB, y 19 s de vuelta. Casi la mitad es crear las tablas.
+    - **Lo que falta:** ver pasar el trabajo nuevo del CI.
 
 **Antes de 6.6, hecho:** las descargas y los ZIP devuelven la conexión a la base de datos mientras se envían (`web/downloads.py`). La retenían hasta el final, y unas pocas lentas habrían agotado las disponibles.
 
@@ -620,7 +628,7 @@ Son tres cosas distintas, y se cuentan aparte: las **conexiones abiertas** (los 
 | Red real, con otro equipo de cliente | Pendiente | Dos equipos |
 | NFS y SMB | Hecho: los archivos, y el aviso si está ahí la base de datos. Sin medir la carga | La misma máquina |
 | S3 compatible (SeaweedFS) | Hecho: los archivos, colgado, caído y de vuelta. Sin medir la carga | Su binario, en la misma máquina |
-| PostgreSQL, MySQL y MariaDB | Pendiente, fase 6 | Un servidor de cada uno |
+| PostgreSQL, MySQL y MariaDB | Hecho: la batería con cada uno. Sin medir la carga | Un servidor de cada uno |
 
 Para lo pendiente, la herramienta ya trabaja contra un servidor instalado, con lo que tenga delante y detrás:
 

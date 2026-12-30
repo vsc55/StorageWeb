@@ -112,7 +112,7 @@ nav:
       - Gentoo: instalacion/gentoo.md
       - HTTPS y proxy inverso: instalacion/https.md
       - Primera configuración: instalacion/configuracion.md
-      - Base de datos en PostgreSQL: instalacion/postgresql.md
+      - Base de datos en un servidor: instalacion/base-de-datos.md
       - Actualizar y volver atrás: instalacion/actualizacion.md
       - Desinstalar: instalacion/desinstalar.md
   - Administración:

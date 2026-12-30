@@ -117,6 +117,7 @@ class _MySQL(_PostgreSQL):
                      CASE r.delete_rule WHEN 'CASCADE' THEN 'c' WHEN 'SET NULL' THEN 'n' ELSE 'a' END
               FROM information_schema.key_column_usage k JOIN information_schema.referential_constraints r
                 ON r.constraint_name = k.constraint_name AND r.constraint_schema = k.table_schema
+               AND r.table_name = k.table_name
               WHERE k.table_schema = DATABASE()"""
     indexes = "SELECT DISTINCT index_name FROM information_schema.statistics WHERE table_schema = DATABASE()"
 
