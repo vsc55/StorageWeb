@@ -520,7 +520,7 @@ Según el [ADR 0026](../arquitectura/decisiones/0026-otros-motores-de-base-de-da
 | | Tarea | Tamaño | Se acepta cuando |
 |---|---|---|---|
 | `[x]` | 6.1 Nada nuevo fuera de `db/` depende de SQLite. Vale **desde la fase 1** | S | Una prueba guarda la lista de lo que ya depende, y solo puede bajar |
-| `[ ]` | 6.2 **Prueba**: dos repositorios, uno sencillo (favoritos) y el más difícil (auditoría), en SQLAlchemy Core contra los cuatro motores | M | Se decide **cómo** se hace, con medidas: líneas, tiempo por consulta y qué hay que escribir distinto. Si Core no sirve, se repite con SQL propio por motor |
+| `[~]` | 6.2 **Prueba**: dos repositorios, uno sencillo (favoritos) y el más difícil (auditoría), en SQLAlchemy Core contra los cuatro motores | M | Se decide **cómo** se hace, con medidas: líneas, tiempo por consulta y qué hay que escribir distinto. Si Core no sirve, se repite con SQL propio por motor |
 | `[ ]` | 6.3 La conexión, propia de StorageWeb: `core` y `web` dejan de nombrar `sqlite3` (casi siempre, solo la anotación) | L | Ningún módulo fuera de `db/` importa `sqlite3` |
 | `[ ]` | 6.4 Pasar los repositorios, por grupos. Texto sin tildes ni mayúsculas en columnas ya preparadas, y bloqueos de filas donde hoy se bloquea la base entera | XL | Las mismas pruebas pasan antes y después con SQLite |
 | `[ ]` | 6.5 Esquema y migraciones con Alembic, desde la 005. Una base existente se marca solo si su esquema coincide | L | Una base de la 0.12.0 se actualiza sin perder nada |
@@ -529,6 +529,23 @@ Según el [ADR 0026](../arquitectura/decisiones/0026-otros-motores-de-base-de-da
 | `[ ]` | 6.8 MySQL y MariaDB | L | Lo mismo que 6.6 |
 
 - **6.1, hecho** (`tests/unit/test_layers.py`): son 17 archivos. La prueba falla con uno nuevo, y también si uno deja de usarlo y sigue en la lista.
+- **6.2, medida; falta decidir.** Las dos formas contestan lo mismo que hoy en SQLite, PostgreSQL 17, MariaDB 11.8 y MySQL 8.4: 80 consultas de la auditoría con 60.000 filas, y añadir, mover y borrar favoritos. Las dos sirven; cambia lo que cuestan.
+
+  | | SQLAlchemy Core | SQL propio, con una pieza por diferencia |
+  |---|---|---|
+  | Líneas de las consultas de la auditoría (hoy, 471) | 313, escritas de nuevo | Las mismas, con unas 50 cambiadas |
+  | Aparte, para todos los repositorios | 50 de piezas y las tablas | 80: piezas, filas y conexión |
+  | Procesador de más por consulta en SQLite | 0,2 ms; 0,03 si se construye una sola vez | Nada |
+  | En una página, con 16 a 33 consultas y 23 a 46 ms | Unos 6 ms más | Nada |
+  | Quien usa SQLite instala | SQLAlchemy | Nada nuevo |
+  | Quedan por pasar | 37 archivos, enteros | Los mismos, solo lo que cambia |
+
+    - **Propuesta: SQL propio con piezas.** El procesador es lo que limita a cada proceso, y las consultas ya están afinadas para SQLite. Se pasa archivo a archivo, sin escribir nada de nuevo. En contra: un error en el SQL de otro motor solo se ve al ejecutarlo, así que el CI tiene que pasar las pruebas en todos.
+    - **Lo que cada motor escribe distinto:** el día y la hora en la zona de StorageWeb, comparar sin tildes ni mayúsculas, si una IP está en una red, leer un número dentro de un texto, insertar si no está, y qué índice usar.
+    - **Lo que hay que cambiar para todos**, y vale también en SQLite: `UPDATE OR IGNORE` no existe en los demás; no se puede pedir una columna que no se agrupa, sumar una comparación ni dejar sin nombre una subconsulta.
+    - **PostgreSQL elige mal algunas consultas cuando las deja preparadas:** las direcciones de una persona pasan de 0,8 a 9 ms. Se arregla no preparándolas. Buscar un texto en la auditoría sigue en 140 ms y necesita su índice.
+    - **MySQL y MariaDB no indexan una ruta larga entera.** En la prueba, las de los favoritos se quedaron en 600 caracteres; de verdad hará falta una huella de la ruta.
+    - **Sin probar todavía:** en PostgreSQL, un error deja inservible la transacción hasta deshacerla. Hay que mirar dónde se captura un error y se sigue, como en la auditoría.
 
 **MySQL y MariaDB van los últimos** porque cuestan más: no tienen índices parciales, no indexan una ruta larga entera, comparan sin distinguir mayúsculas y un cambio de esquema a medias no se deshace.
 
