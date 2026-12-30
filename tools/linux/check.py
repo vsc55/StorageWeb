@@ -485,6 +485,7 @@ def systemd() -> None:
         text = text.replace(f"@{key}@", str(value))
     text = text.replace("[Service]\n", "[Service]\n" + "".join(f"Environment={k}={v}\n" for k, v in AS_SERVICE.items()))
     unit = Path("/run/systemd/system") / name             # ahí no queda nada al reiniciar
+    started = time.time()
 
     def shown(what: str) -> str:
         return subprocess.run(["systemctl", "show", "-P", what, name], capture_output=True, text=True,
@@ -502,12 +503,14 @@ def systemd() -> None:
               (shown("Result"), shown("ActiveState"), shown("ExecMainStatus")))
     finally:
         subprocess.run(["systemctl", "stop", name], check=False)
-        log = subprocess.run(["journalctl", "-u", name, "--no-pager", "-o", "cat", "-S", "-1h"], capture_output=True,
-                             text=True, check=False).stdout
+        # --merge: también si el equipo no tiene su número (/etc/machine-id vacío, en una plantilla)
+        log = subprocess.run(["journalctl", "--merge", "-u", name, "--no-pager", "-o", "cat", "-S", f"@{started:.0f}"],
+                             capture_output=True, text=True, check=False).stdout
         (RESULTS / "systemd.log").write_text(log, encoding="utf-8")
         unit.unlink(missing_ok=True)
         subprocess.run(["systemctl", "daemon-reload"], check=False)
         shutil.rmtree(base, ignore_errors=True)
+    check("su registro se puede leer", "StorageWeb" in log, log[-500:] or "vacío")
     check("no ha dejado errores en su registro", "Traceback" not in log, log[-1500:])
 
 
@@ -565,7 +568,9 @@ def disks():
                       f"log file = {samba}/log\n"
                       f"passdb backend = tdbsam:{samba}/passdb.tdb\n"
                       f"[disk]\npath = {source}/smb\nread only = no\nvalid users = {TEST_USER}\n", encoding="utf-8")
-    nfs_was_on = subprocess.run(["systemctl", "is-active", "-q", "nfs-server"], check=False).returncode == 0
+    # nfsdcld arranca con el servidor NFS, no se para con él y, sin él, gasta un procesador entero
+    were_off = [name for name in ("nfs-server", "nfsdcld")
+                if subprocess.run(["systemctl", "is-active", "-q", name], check=False).returncode]
     mounted = []
     server = None
     try:
@@ -593,8 +598,8 @@ def disks():
             server.terminate()
             server.wait(20)
         subprocess.run(["exportfs", "-u", f"127.0.0.1:{source}/nfs"], check=False)
-        if not nfs_was_on:
-            run("systemctl", "stop", "nfs-server")
+        if were_off:
+            run("systemctl", "stop", *were_off)
         shutil.rmtree(source, ignore_errors=True)
         shutil.rmtree(MOUNTS, ignore_errors=True)
 

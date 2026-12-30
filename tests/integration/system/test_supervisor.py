@@ -21,7 +21,7 @@ from storageweb.cli.service_host import Runner, make_runner
 from storageweb.cli.supervisor import Supervisor
 from storageweb.db.shared import SharedFile
 from storageweb.settings import ConfigError
-from tests.helpers import api_token, basic_auth, signed_in
+from tests.helpers import api_token, basic_auth, cli_env, signed_in
 from tests.servers import Server, until
 
 COUNT = 3
@@ -229,7 +229,8 @@ def test_if_who_starts_them_dies_they_stop(several):
             "if __name__ == '__main__':\n"
             "    one = Supervisor(sys.argv[1], 2, '127.0.0.1', 0)\n"
             "    one.start()\n    print(one.effective_port, os.getpid(), flush=True)\n    one.run()\n")
-    parent = subprocess.Popen([sys.executable, "-c", code, _config(several)], stdout=subprocess.PIPE, text=True)
+    parent = subprocess.Popen([sys.executable, "-c", code, _config(several)], stdout=subprocess.PIPE, text=True,
+                              env=cli_env())
     try:
         port, who = map(int, parent.stdout.readline().split())        # en Windows, el de un entorno arranca otro
         _ask(port)
