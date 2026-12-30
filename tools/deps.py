@@ -99,6 +99,10 @@ PURPOSE = {
               "buscarla y leer sus grupos (LDAPS o StartTLS), importar personas y grupos y la revisión periódica. Usa "
               "pyasn1.", "Los directorios LDAP salen como no disponibles; lo demás funciona igual."),
     "pytest": ("Los tests.", ""),
+    "sqlalchemy": ("La prueba de otros motores de base de datos: escribir una consulta que valga para todos. "
+                   "StorageWeb no la usa todavía.", ""),
+    "alembic": ("La prueba de otros motores: el esquema y sus cambios. StorageWeb no la usa todavía.", ""),
+    "psycopg": ("La prueba de otros motores: conectar con PostgreSQL. StorageWeb no la usa todavía.", ""),
     "ruff": ("Revisar el código (`ruff check`): imports y variables sin usar, nombres que no existen y errores comunes. "
              "No le da formato.", ""),
     "pyyaml": ("Leer la especificación OpenAPI (tools/gen_docs.py y los tests) y la configuración de MkDocs.", ""),
@@ -274,9 +278,13 @@ WHAT = {"dev": "desarrollo y CI: todo", "app": "la aplicación y los extras de l
 def via(name: str, packages: dict, found: dict, roots: list[str]) -> list[str]:
     """Quién pide ``name`` entre ``packages``: otros paquetes (solo lo que se aplica: no lo de un extra suyo que
     nadie pide) y, si es directa, «pyproject.toml»."""
+    asked: dict[str, set[str]] = {}               # los extras que pide pyproject.toml de cada una: psycopg[binary]
+    for root in map(Requirement, roots):
+        asked.setdefault(canonicalize_name(root.name), set()).update(root.extras)
     who = sorted(other for other in packages
-                 if other != name and any(canonicalize_name(Requirement(r).name) == name and applies(Requirement(r))
-                                          for r in found[other]["requires"]))
+                 if other != name and any(canonicalize_name(r.name) == name
+                                          and any(needs(r, env, asked.get(other, set())) for env in environments())
+                                          for r in map(Requirement, found[other]["requires"])))
     if any(canonicalize_name(Requirement(r).name) == name for r in roots):
         who.insert(0, "pyproject.toml")
     return who

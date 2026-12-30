@@ -91,6 +91,9 @@ Solo para trabajar en StorageWeb: `dev` (tests), `docs` (esta documentación) y 
 | [signxml](https://pypi.org/project/signxml/) | Comprobar la firma XML (XML-DSig) de las respuestas de los proveedores SAML 2.0 (AD FS…) al entrar. Usa lxml. **Sin ella:** los proveedores SAML salen como no disponibles; los OAuth2 / OIDC funcionan igual. | `>=4,<5` | 4.5.1 |
 | [lxml](https://pypi.org/project/lxml/) | Leer el XML de los proveedores SAML 2.0 (sus metadatos y sus respuestas, cuya firma comprueba signxml). **Sin ella:** los proveedores SAML salen como no disponibles; los OAuth2 / OIDC funcionan igual. | `>=5.2.1,<7` | 6.2.1 |
 | [ldap3](https://pypi.org/project/ldap3/) | Entrar con un directorio LDAP o Active Directory: enlazar con la cuenta de servicio y la de la persona, buscarla y leer sus grupos (LDAPS o StartTLS), importar personas y grupos y la revisión periódica. Usa pyasn1. **Sin ella:** los directorios LDAP salen como no disponibles; lo demás funciona igual. | `>=2.9,<3` | 2.9.1 |
+| [SQLAlchemy](https://pypi.org/project/SQLAlchemy/) | La prueba de otros motores de base de datos: escribir una consulta que valga para todos. StorageWeb no la usa todavía. | `>=2.1,<3` | 2.1.10 |
+| [alembic](https://pypi.org/project/alembic/) | La prueba de otros motores: el esquema y sus cambios. StorageWeb no la usa todavía. | `>=1.20,<2` | 1.20.1 |
+| [psycopg](https://pypi.org/project/psycopg/) | La prueba de otros motores: conectar con PostgreSQL. StorageWeb no la usa todavía. | `[binary]>=3.3,<4` | 3.3.10 |
 | [mkdocs](https://pypi.org/project/mkdocs/) | Construir esta documentación. | `>=1.6,<2` | 1.6.1 |
 | [mkdocs-material](https://pypi.org/project/mkdocs-material/) | El tema de esta documentación. | `>=9.5,<10` | 9.8.3 |
 | [setuptools](https://pypi.org/project/setuptools/) | Construir el paquete (el wheel) y la instalación editable del entorno de desarrollo. | `>=77` | 84.2.1 |
@@ -119,8 +122,9 @@ No las pide StorageWeb directamente: las necesita otra dependencia. También est
 | [itsdangerous](https://pypi.org/project/itsdangerous/) | 2.2.0 | flask | — |
 | [jinja2](https://pypi.org/project/jinja2/) | 3.1.6 | flask, mkdocs, mkdocs-material | — |
 | [jmespath](https://pypi.org/project/jmespath/) | 1.1.0 | boto3, botocore | — |
+| [mako](https://pypi.org/project/mako/) | 1.4.3 | alembic | — |
 | [markdown](https://pypi.org/project/markdown/) | 3.11.4 | mkdocs, mkdocs-material, pymdown-extensions | — |
-| [markupsafe](https://pypi.org/project/markupsafe/) | 3.0.4 | flask, jinja2, mkdocs, werkzeug | — |
+| [markupsafe](https://pypi.org/project/markupsafe/) | 3.0.4 | flask, jinja2, mako, mkdocs, werkzeug | — |
 | [mergedeep](https://pypi.org/project/mergedeep/) | 1.3.4 | mkdocs, mkdocs-get-deps | — |
 | [mkdocs-get-deps](https://pypi.org/project/mkdocs-get-deps/) | 0.2.2 | mkdocs | — |
 | [mkdocs-material-extensions](https://pypi.org/project/mkdocs-material-extensions/) | 1.3.1 | mkdocs-material | — |
@@ -129,6 +133,7 @@ No las pide StorageWeb directamente: las necesita otra dependencia. También est
 | [pathspec](https://pypi.org/project/pathspec/) | 1.1.1 | mkdocs | — |
 | [platformdirs](https://pypi.org/project/platformdirs/) | 4.16.0 | mkdocs-get-deps | — |
 | [pluggy](https://pypi.org/project/pluggy/) | 1.7.0 | pytest | — |
+| [psycopg-binary](https://pypi.org/project/psycopg-binary/) | 3.3.10 | psycopg | — |
 | [pyasn1](https://pypi.org/project/pyasn1/) | 0.6.5 | ldap3 | — |
 | [pycparser](https://pypi.org/project/pycparser/) | 3.12 | cffi | — |
 | [pygments](https://pypi.org/project/pygments/) | 2.21.0 | mkdocs-material, pytest | — |
@@ -141,7 +146,7 @@ No las pide StorageWeb directamente: las necesita otra dependencia. También est
 | [requests](https://pypi.org/project/requests/) | 2.34.2 | azure-core, mkdocs-material, msal | — |
 | [s3transfer](https://pypi.org/project/s3transfer/) | 0.19.4 | boto3 | — |
 | [sspilib](https://pypi.org/project/sspilib/) | 0.6.0 | pyspnego | Windows |
-| [typing-extensions](https://pypi.org/project/typing-extensions/) | 4.16.0 | azure-core, azure-storage-blob | — |
+| [typing-extensions](https://pypi.org/project/typing-extensions/) | 4.16.0 | alembic, azure-core, azure-storage-blob, sqlalchemy | — |
 | [urllib3](https://pypi.org/project/urllib3/) | 2.8.1 | botocore, requests | — |
 | [watchdog](https://pypi.org/project/watchdog/) | 7.1.1 | mkdocs | — |
 
