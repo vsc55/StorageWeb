@@ -7,7 +7,9 @@ import threading
 import pytest
 
 from storageweb.db import connect, now_iso, pool
+from storageweb.web import transfers
 from storageweb.web.context import get_db
+from tests.helpers import signed_in
 
 
 @pytest.fixture
@@ -56,6 +58,21 @@ def test_a_query_left_halfway_does_not_freeze_the_data(app, opened):
     with app.app_context():
         assert get_db() is not opened[0] and _get(get_db()) == "new"
     del halfway
+
+
+@pytest.mark.parametrize("path", ["/zip/home/", "/download/home/a.bin"])
+def test_a_download_does_not_keep_it(app, home, monkeypatch, path):
+    """Ni mientras se envía ni después de mirar si puede seguir: la que se coge para eso vuelve enseguida."""
+    client, _token = signed_in(app, "ana")
+    (home / "a.bin").write_bytes(b"x" * 300_000)
+    monkeypatch.setattr(transfers, "CHECK_SECONDS", 0)
+    waiting = app.extensions["storageweb.db_pool"]._idle
+    sent = client.get(path, buffered=False)
+    assert sent.status_code == 200, path
+    parts = sent.iter_encoded()
+    for _part in range(2):
+        assert next(parts) and len(waiting) == 1
+    sent.close()
 
 
 def test_two_at_once_do_not_share_it(app, opened):

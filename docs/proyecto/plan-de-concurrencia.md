@@ -566,7 +566,7 @@ Según el [ADR 0026](../arquitectura/decisiones/0026-otros-motores-de-base-de-da
 
 **MySQL y MariaDB van los últimos** porque cuestan más: no tienen índices parciales, no indexan una ruta larga entera, comparan sin distinguir mayúsculas y un cambio de esquema a medias no se deshace.
 
-**Antes de 6.6**, las descargas y los ZIP tienen que soltar la conexión a la base de datos: hoy la retienen hasta el final, y unas pocas lentas agotarían las disponibles.
+**Antes de 6.6, hecho:** las descargas y los ZIP devuelven la conexión a la base de datos mientras se envían (`web/downloads.py`). La retenían hasta el final, y unas pocas lentas habrían agotado las disponibles.
 
 **Volver atrás:** hasta 6.4, deshacer los commits. Desde 6.5, restaurar la copia que se hace antes de actualizar.
 

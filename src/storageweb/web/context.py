@@ -83,6 +83,7 @@ def db_pool() -> Pool:
 
 
 def close_db(_exc=None) -> None:
+    """Devuelve la conexión. Si hace falta otra vez en la misma petición, :func:`get_db` coge otra."""
     db = g.pop("db", None)
     if db is not None:
         db_pool().give_back(db)
