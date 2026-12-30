@@ -118,8 +118,8 @@ class Client:
         options = {"context": self.context} if self.context else {}
         conn = kind(self.parts.hostname, self.parts.port, timeout=60, **options)
         try:
-            conn.request(method, quote(path), body, {"Authorization": self.auth,
-                                                     **{k.replace("_", "-"): v for k, v in headers.items()}})
+            conn.request(method, quote(path, safe="/?="), body,
+                         {"Authorization": self.auth, **{k.replace("_", "-"): v for k, v in headers.items()}})
             answer = conn.getresponse()
             return answer.status, {k.lower(): v for k, v in answer.getheaders()}, answer.read()
         finally:
@@ -378,7 +378,7 @@ def network_disk() -> None:
             with storageweb(data_dir=str(data)) as server:
                 client = Client(server.url, "", "home")
                 cookie = load.session_cookie(server.url, "load", load.PASSWORD)
-                page = client.ask("GET", "/admin/", Cookie=cookie, Accept_Language="en")[2].decode()
+                page = client.ask("GET", "/admin/?view=pending", Cookie=cookie, Accept_Language="en")[2].decode()
                 check("el Resumen avisa de que la base de datos está ahí", "The database is on a network disk" in page)
         else:
             config = WORK / "config-smb.json"
@@ -593,7 +593,8 @@ def disks():
         yield
     finally:
         for each in reversed(mounted):
-            run("umount", str(each))
+            if subprocess.run(["umount", str(each)], check=False).returncode:       # algo lo usa todavía
+                run("umount", "-l", str(each))
         if server is not None:
             server.terminate()
             server.wait(20)
