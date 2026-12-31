@@ -6,12 +6,19 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 
 ## [Sin publicar]
 
+## [0.13.0] - 2026-12-31
+
+**StorageWeb atiende a más gente a la vez.** Las descargas ya no ocupan el servidor, puede trabajar con varios procesos y, si hace falta, con la base de datos en PostgreSQL, MySQL o MariaDB. También guarda con más cuidado: lo que se confirma aguanta un corte de luz, dos personas ya no se pisan, y Word y Excel reservan de verdad lo que abren por la unidad de red. **Conviene actualizar**: corrige varios fallos con los que se podía perder un archivo al guardarlo, al restaurarlo o si se cortaba la conexión. En Windows hace falta Python 3.15.
+
 ### Cambios incompatibles
 
 - **StorageWeb necesita Python 3.15.** Es la única versión con la que se desarrolla y se prueba; hasta ahora decía admitir desde la 3.9. En Windows y con el wheel, instálala antes de actualizar.
 
 ### Notas de actualización
 
+- **Desde la 0.12.0 se actualiza sola**: al arrancar aplica las migraciones 006 a 011 y pasa el índice de *Buscar* a su propio archivo. Los ajustes nuevos ya traen un valor. Desde una anterior, lee también las notas de las versiones de en medio.
+- **Haz antes una copia de seguridad**: para [volver a la 0.12.0](https://vsc55.github.io/StorageWeb/instalacion/actualizacion/#volver-a-la-version-anterior) hay que restaurarla.
+- **Si usas la extensión de VS Code, actualiza primero el servidor** y después la extensión, a la 0.8.20.
 - **Los paquetes `.deb` y `.rpm` usan el Python 3.15 del sistema y, si no lo tiene, descargan uno** en `/opt/storageweb/python`, solo para StorageWeb. El del sistema no se toca. En un servidor sin salida a Internet hay que [dejar el archivo a mano](https://vsc55.github.io/StorageWeb/instalacion/#python-315).
 - **El entorno se crea de nuevo** si cambia de Python: los [extras](https://vsc55.github.io/StorageWeb/instalacion/#extras-opcionales) que hubieras añadido hay que instalarlos otra vez.
 - **En Gentoo** hay que activar Python 3.15 antes de actualizar ([cómo](https://vsc55.github.io/StorageWeb/instalacion/gentoo/)).
@@ -19,15 +26,10 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 ### Añadido
 
 - **Varios procesos, para atender a más gente a la vez** ([`server.processes`](https://vsc55.github.io/StorageWeb/instalacion/configuracion/#varios-procesos)). Con cuatro, en un equipo con procesadores libres, se abren el triple de carpetas por segundo, y la unidad de red y la API contestan el triple. Si uno se cae, los demás siguen y se arranca otro. De serie sigue siendo uno.
-
 - **La base de datos puede estar en un servidor** PostgreSQL (16 o posterior), MySQL (8.4) o MariaDB (10.11), en lugar de en un archivo de SQLite, que sigue siendo lo de serie y lo recomendado casi siempre. La orden `db-copy` pasa los datos de uno a otro y comprueba que son iguales, y las copias de seguridad sirven para todos. [Cómo se pone](https://vsc55.github.io/StorageWeb/instalacion/base-de-datos/).
-
 - **Aviso si la base de datos está en un disco de red** (NFS, SMB…), donde [se puede estropear](https://vsc55.github.io/StorageWeb/referencia/rutas/#la-base-de-datos-en-un-disco-del-servidor). Sale en el Resumen y en *Sistema → Información*.
-
 - **Un tope para las descargas que sí ocupan el servidor**: los ZIP y los archivos de una ubicación remota ([`server.slow_threads`](https://vsc55.github.io/StorageWeb/referencia/configuracion/), la mitad de los hilos). Con todas en marcha la web sigue contestando, y a quien no le queda sitio se le dice que lo intente enseguida. Una persona sola no las ocupa todas, y un enlace con un máximo de descargas no gasta ninguna.
-
 - **Un tope para lo que se hace en segundo plano.** El servidor hace cuatro trabajos (copiar, mover, eliminar, mantenimiento) y cuatro búsquedas a la vez ([`server.jobs_at_once` y `server.searches_at_once`](https://vsc55.github.io/StorageWeb/referencia/configuracion/)). Los demás esperan su turno, y pasa antes el de quien menos tiene en marcha.
-
 - **Se ve cómo va de ocupado el servidor**: conexiones, peticiones, descargas, trabajos y lo que espera cada cosa, en *Sistema → Mantenimiento → En segundo plano* y en [las métricas](https://vsc55.github.io/StorageWeb/administracion/sistema/monitorizacion/). También cuántas peticiones se quedan sin sitio y lo que se espera a la base de datos.
 
 ### Cambiado
@@ -41,7 +43,7 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 - **Lo que se sube se comprueba antes de recibirlo.** Quien no puede subir, o sube algo que no cabe, recibe la respuesta enseguida, sin mandar el archivo. Lo que se está recibiendo se guarda en la carpeta de datos de StorageWeb y no en la temporal del sistema. Si entre todos no queda sitio, contesta `503` y cuándo volver a intentarlo.
 - **Lo que se confirma aguanta un corte de luz.** Cada archivo y cada cambio se lleva al disco antes de decir que está guardado. Guardar tarda unos milisegundos más, y un archivo de 100 MB, unas décimas; el ajuste [`durability`](https://vsc55.github.io/StorageWeb/referencia/configuracion/) del archivo de configuración permite cambiarlo.
 - **Parar o actualizar StorageWeb ya no corta lo que está en marcha.** Deja de aceptar conexiones, cancela lo que hay en segundo plano y espera hasta 7 segundos a lo demás ([`server.stop_seconds`](https://vsc55.github.io/StorageWeb/referencia/configuracion/)). Antes, en Linux y en Docker, se cortaba al momento.
-- **Restaurar una copia espera a que nadie esté escribiendo.** Cancela las tareas en segundo plano y, si algo sigue en marcha a los 30 segundos, no toca nada y lo dice.
+- **Restaurar una copia espera a que nadie esté escribiendo.** Cancela lo que hay en segundo plano y, si algo sigue en marcha a los 30 segundos, no toca nada y lo dice.
 - **Nadie espera a que se llene el índice de *Buscar*.** Está en su propio archivo, `storageweb-finder.db`, junto a la base de datos: guardar, entrar o compartir ya no se ponen a la cola detrás de él. Al actualizar pasa allí solo, con sus huellas, y va también en las copias de seguridad.
 - **Buscar personas y grupos no distingue tildes**, como los demás buscadores: `garcia` encuentra a *García*. Y un `%` o un `_` se buscan tal cual, en vez de valer por cualquier letra.
 - **Las páginas se preparan antes**, sobre todo la de una carpeta: con 100 archivos, en la mitad de tiempo.
@@ -82,7 +84,7 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 - **La web de un administrador ya no se vuelve lenta al añadir carpetas compartidas.** Con 30 en el disco del servidor, cada página tardaba más de medio segundo; ahora, una décima.
 - **Con la base de datos en una carpeta de red que no sabe bloquear archivos** (SMB, en Linux) StorageWeb no arranca y [dice por qué](https://vsc55.github.io/StorageWeb/referencia/rutas/#la-base-de-datos-en-un-disco-del-servidor). Antes acababa en un error de SQLite.
 - **En un S3 como SeaweedFS ya se pueden mover y borrar carpetas** sin que se queden a medias en el sitio de antes.
-- En Linux, una ubicación SMB que corta la conexión se dice como tal y se vuelve a conectar, en vez de dar un error sin explicar.
+- Una ubicación SMB que corta la conexión se dice como tal y se vuelve a conectar, en vez de dar un error sin explicar.
 - **Guardar un archivo grande por una línea lenta ya no se corta en Linux** en ubicaciones WebDAV, S3, FTP y SFTP: el sistema se quedaba con varios megas sin mandar y parecía que la ubicación no contestaba.
 - Los avisos de *Buscar* y de *Integridad* vuelven a verse como tales, y no como un texto más.
 - El `.rpm` y el `.deb` no llevaban todas las dependencias para Python 3.9 y 3.10, y al instalarse las descargaban de PyPI. Ahora, si falta alguna, el paquete no llega a construirse.
