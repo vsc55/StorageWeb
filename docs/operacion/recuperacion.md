@@ -120,6 +120,8 @@ flowchart LR
 
 La copia se restaura en el `data_dir` del `config.json` que haya **al restaurar**. Si el de la copia tenía otro `data_dir` o `database`, escribe los suyos en el `config.json` nuevo antes del paso 2.
 
+**Si la base de datos estaba en [un servidor](../instalacion/base-de-datos.md)** y se ha perdido con él, antes del paso 2 crea allí la cuenta y la base de datos, instala el extra y pon `database` y `database_password` en el `config.json`. La contraseña, sin cifrar: la clave que abre la de la copia llega al restaurar. También puedes dejar `database` vacío y seguir con SQLite: una copia vale para todos.
+
 Las carpetas compartidas guardan su ruta en el servidor. Si los archivos van ahora a otro sitio, cámbiala en *Acceso → Carpetas compartidas* o en `config.json`: su identificador no cambia, así que los enlaces y los favoritos siguen valiendo.
 
 ## Comprobar
@@ -141,7 +143,7 @@ Las carpetas compartidas guardan su ruta en el servidor. Si los archivos van aho
 - **PAM**: las cuentas del sistema, sus grupos y el permiso para leer `/etc/shadow` ([PAM](../administracion/personas/pam.md)).
 - **Cambios en la unidad de systemd** hechos con `systemctl edit` (rutas en `ReadWritePaths`…).
 
-Las miniaturas y el índice de búsqueda se rehacen solos.
+Las miniaturas se rehacen solas. El índice de *Buscar* viene en la copia, y su tarea lo pone al día.
 
 !!! note "Las sesiones de antes"
     Restaurar desde la línea de comandos no cierra las sesiones de la copia. Si recuperas el servidor porque alguien entró en él, ciérralas todas (`storageweb-admin sessions-close --all`, o en *Personas → Sesiones y tokens*), cambia las contraseñas y los tokens, y [cambia la clave de cifrado](../administracion/seguridad/secretos.md).

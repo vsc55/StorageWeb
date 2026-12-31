@@ -22,7 +22,7 @@ flowchart LR
     end
     subgraph Servidor
         P[Proxy HTTPS] --> S[StorageWeb<br/>usuario storageweb]
-        S --> F[(Archivos / SQLite)]
+        S --> F[(Archivos y<br/>base de datos)]
     end
     E[Proveedores de inicio de sesión]
     X[Ubicaciones, notificaciones y SIEM]
@@ -72,7 +72,9 @@ Qué se envía a cada servicio de fuera está en [Integraciones](integraciones.m
 | Clickjacking | `X-Frame-Options: DENY` y `frame-ancestors 'none'` | ídem |
 | Escalada de privilegios en la app | Permisos comprobados en el servidor en cada acción (también en cada parte de una subida); desde la administración nadie se quita su propio rol, y ni ella ni el rol que da un proveedor dejan el servidor sin administradores ([con dos excepciones](../administracion/personas/roles.md)) | `core/permissions.py`, `core/accounts/` |
 | Suplantación con SSO | `state`, `nonce`, PKCE; validación de `iss`, `aud`, `azp`, `exp`, `nbf` y `tid`; firma del id_token en OpenID Connect y de la respuesta en SAML; nunca se vincula a una cuenta local o PAM del mismo nombre | `providers/entraid/`, `providers/oidc/`, `providers/saml/`, `core/accounts/` |
-| Agotar disco o memoria | Límite por petición y por archivo; comprobación de espacio libre; streaming en subidas y descargas; limpieza de subidas abandonadas | `core/uploads.py` |
+| Agotar disco o memoria | Límite por petición y por archivo; lo que pasa de 1 MB se comprueba antes de recibirlo, con su sitio apartado en el disco; streaming en subidas y descargas; limpieza de subidas abandonadas | `core/uploads.py`, `web/receiving.py` |
+| Ocupar el servidor con muchas operaciones lentas | Las descargas del disco no ocupan un hilo; los ZIP, las ubicaciones remotas y las carpetas enormes tienen un tope, y los trabajos y las búsquedas esperan su turno. Sin sitio, 503 | `web/transfers.py`, `core/slots.py`, `core/workers.py`, `core/backends/gate.py` |
+| Leer o cambiar lo que va y viene de la base de datos, si está en otro equipo | TLS obligatorio y certificado comprobado con su nombre, salvo que se cambie en la dirección; la contraseña va aparte y puede ir cifrada | `databases.py`; [Base de datos en un servidor](../instalacion/base-de-datos.md#la-conexion-cifrada) |
 | Fuga de secretos | `client_secret` y los secretos de las ubicaciones (claves, contraseñas, claves privadas, tokens SAS) nunca se muestran en la web ni en `config-check`; las listas de objetos se muestran por su nombre; `config.json` en `0640`; copias en `0600` | `settings/`, `core/backups/archive.py` |
 | Compromiso del proceso | Usuario sin privilegios; systemd con `NoNewPrivileges`, `ProtectSystem=strict`, `ProtectHome`, `PrivateTmp`, `RestrictAddressFamilies` | `packaging/systemd/` |
 
@@ -115,6 +117,6 @@ Las **copias de seguridad automáticas** tampoco vienen programadas: se enciende
 - **Sin cifrado en reposo propio:** los archivos se guardan tal cual; cifra el disco o la ubicación. Solo van cifrados los secretos.
 - **La auditoría vive en el servidor:** quien tenga la base de datos puede cambiarla, y un administrador puede acortar cuánto se conserva. Para que no dependa de él, envíala a un SIEM.
 - **La baja de una persona tarda en llegar:** con Entra ID y LDAP, hasta la siguiente revisión de cuentas (cada hora). Con OpenID Connect, SAML y PAM no hay revisión: hay que desactivar su cuenta en StorageWeb para cortar su sesión y sus tokens.
-- **Un solo proceso:** sesiones y bloqueos se comparten en la base de datos, pero no está pensado para varias instancias a la vez.
+- **Un solo equipo:** puede servir con [varios procesos](../instalacion/configuracion.md#varios-procesos), que comparten sesiones, intentos fallidos y límites. Repartido entre varios equipos no: los límites de cada uno irían por su cuenta.
 
 Ver la [lista de producción](../operacion/produccion.md).

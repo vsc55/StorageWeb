@@ -67,6 +67,12 @@ Para quien administra el servidor. Los mensajes que ven las personas al usarlo, 
 **No arranca: «La base de datos … es de una versión anterior de StorageWeb y no se puede actualizar».**
 : Es de la 0.9.0 o anterior. Con el servicio parado, mueve `<data_dir>/storageweb.db` a otra carpeta y vuelve a arrancar: se crea una nueva, y hay que volver a crear las cuentas y los ajustes. Los archivos de las carpetas no se tocan.
 
+**No arranca: «La base de datos … está bloqueada y no se puede usar».**
+: La tiene abierta otro programa, o está en un disco de red que no sabe bloquear archivos. Muévela a un disco del servidor: [cómo](../referencia/rutas.md#la-base-de-datos-en-un-disco-del-servidor).
+
+**No arranca: «No se puede usar la base de datos postgresql://…» (o `mysql://…`).**
+: El mensaje acaba con el motivo que da el servidor: no contesta, la contraseña no vale, el certificado no se puede comprobar o es una versión que no se admite. Las direcciones, los permisos y los certificados están en [Base de datos en un servidor](../instalacion/base-de-datos.md). «Falta la biblioteca para conectar» pide instalar su [extra](../instalacion/index.md#extras-opcionales).
+
 **El índice de *Buscar* está dañado, o quieres empezarlo de cero.**
 : Si no se puede abrir, StorageWeb lo crea de nuevo al arrancar y lo dice en el registro (`The search index … cannot be used`). A mano: con el servicio parado, borra `storageweb-finder.db`, `storageweb-finder.db-wal` y `storageweb-finder.db-shm`, que están junto a la base de datos. La tarea *Índice de búsqueda* lo vuelve a llenar. Se pierden también las huellas de *Integridad*: las nuevas dan por bueno lo que haya en ese momento.
 
@@ -82,5 +88,11 @@ Para quien administra el servidor. Los mensajes que ven las personas al usarlo, 
 **Docker: el contenedor queda `unhealthy`.**
 : Revisa `docker logs`. Si cambiaste el puerto en `config.json`, define también `STORAGEWEB_PORT` para que el healthcheck use el mismo.
 
-**`database is locked`.**
-: Otro proceso tiene la base de datos bloqueada mucho tiempo, por ejemplo una copia manual con `sqlite3`. Usa `storageweb backup-create`, que no bloquea.
+**«El servidor está ocupado» (503).**
+: Algo ha llegado a su tope: los ZIP y las ubicaciones remotas, las carpetas enormes por la unidad de red o lo que espera en segundo plano. *Sistema → Mantenimiento → En segundo plano* dice cuál y cuántas peticiones se han quedado sin sitio. Si pasa a menudo y hay procesadores libres, pon [más procesos](../instalacion/configuracion.md#varios-procesos).
+
+**«La ubicación … no responde» (503).**
+: El otro servidor no contesta. Tras tres fallos seguidos se le deja de preguntar 30 segundos, y vuelve sola. *Sistema → Almacenamiento* dice cuál y por qué: [Si una no responde](../administracion/sistema/ubicaciones.md#si-una-no-responde).
+
+**«Demasiado que guardar a la vez» (503), o `database is locked` en el registro.**
+: Un cambio ha esperado 10 segundos a la base de datos. Suele ser otro programa que la tiene bloqueada, por ejemplo una copia manual con `sqlite3`: usa `storageweb backup-create`, que no bloquea. Si no, el disco es muy lento.

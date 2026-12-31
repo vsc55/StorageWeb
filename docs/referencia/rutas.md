@@ -32,7 +32,7 @@ Dentro de `data_dir`, igual en todas las instalaciones:
 | `branding/` | El logo y las fotos de *Sistema → Apariencia* | **No** |
 | `common_passwords.txt` | La lista propia de contraseñas comunes, si la hay | **No** |
 | `vsix/` | La extensión de VS Code que se ofrece para descargar | **No** |
-| `uploads/` | Subidas en curso a una ubicación remota | No |
+| `uploads/` | Lo que se está recibiendo, si pasa de 1 MB, y las subidas en curso a una ubicación remota | No |
 | `thumbnails/` | Las miniaturas: se rehacen solas | No |
 | `cache/` | Las plantillas compiladas: se rehacen solas | No |
 | `logs/` | El registro, solo como servicio de Windows | No |

@@ -4145,7 +4145,7 @@ Cuerpo (`application/json`):
 
 `POST /api/v1/admin/maintenance/vacuum`
 
-`VACUUM` de SQLite: recupera el espacio de lo borrado. Bloquea la base de datos mientras dura.
+`VACUUM` de SQLite: recupera el espacio de lo borrado. Bloquea la base de datos mientras dura. Con la base de datos en un servidor, compacta solo el índice de *Buscar*.
 
 Token: **administración**
 

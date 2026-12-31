@@ -40,10 +40,11 @@ Cada sesión es una fila de `sessions` (navegador, IP, última actividad) y la c
 <data_dir>/
   storageweb.db                  la base de datos (con -wal y -shm mientras el servicio está en marcha)
   storageweb-finder.db           el índice de Buscar (también con -wal y -shm)
+  storageweb-shared.db           lo que se cuentan los procesos, solo si hay varios
   secret_key                     firma las cookies de sesión
   encryption.key                 cifra los secretos (si no viene de STORAGEWEB_ENCRYPTION_KEY)
   backups/                       copias de seguridad, cada una con su ficha .json
-  uploads/                       subidas en curso hacia una ubicación remota
+  uploads/                       lo que se está recibiendo, y las subidas en curso hacia una ubicación remota
   branding/                      logo y fotos propias
   common_passwords.txt           lista propia de contraseñas comunes
   thumbnails/                    caché de miniaturas

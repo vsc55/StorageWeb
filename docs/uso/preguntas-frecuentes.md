@@ -60,6 +60,7 @@ intentando solo. Mejor aún, dales un [token](cuenta.md#sesiones-y-tokens-de-api
 | «No hay espacio suficiente en el servidor para este archivo» | Se está llenando el disco del servidor, no tu cuota | Avisa a un administrador |
 | «La subida ya no existe; vuelve a empezar» | Estuvo parada demasiado tiempo y se borró | Sube el archivo otra vez |
 | «Demasiadas subidas a medias: termina o cancela alguna antes.» | Tienes 20 a medias | Termínalas o descártalas con la pieza *Subidas a medias* de tu [Inicio](inicio.md#las-piezas) |
+| «Ahora mismo hay demasiadas operaciones lentas», «El servidor está recibiendo demasiados archivos ahora mismo» o «Demasiado que guardar a la vez» | Mucha gente usa el servidor en este momento | Espera unos segundos y repítelo. Si pasa a menudo, dilo a un administrador |
 | «Nombre de archivo no válido» o «Nombre reservado en Windows» | El nombre son solo puntos o espacios, o es uno que se guarda el sistema, como `CON` o `NUL`. Un carácter que no se admite (`:`, `?`, `*`…) no da error: se cambia por `_` | Cámbialo en tu equipo y vuelve a subirlo |
 | «Este archivo no se puede editar aquí: es demasiado grande, no es texto o no está en UTF-8.» | El editor es solo para textos normales | Descárgalo, edítalo en tu equipo y súbelo |
 | «Alguien cambió este archivo desde que lo abriste» | Otra persona guardó mientras escribías. Lo tuyo no se ha perdido | Compara las dos versiones antes de guardar: [cómo hacerlo](ejemplos.md#trabajar-varios-en-una-carpeta) |
@@ -72,6 +73,8 @@ intentando solo. Mejor aún, dales un [token](cuenta.md#sesiones-y-tokens-de-api
 | «Esta carpeta es de solo lectura.» | Se puede ver y descargar, nada más | Copia lo que necesites a *Mi carpeta* y trabaja allí |
 | «Este archivo está en cuarentena» | Cambió fuera de StorageWeb y nadie lo puede abrir hasta que se revise | Pide a un administrador que lo revise en *Seguridad → Integridad* |
 | «La carpeta configurada no existe en el servidor.» o «El servicio no tiene permisos para leer esta carpeta.» | Es un problema del servidor, no tuyo | Avisa a un administrador, con el nombre de la carpeta |
+| «… está en uso por … hasta las …, desde la unidad de red.» | Esa persona lo tiene abierto con Word, Excel u otro programa | Espera a que lo cierre, o pídeselo. Si ya nadie lo tiene abierto: [qué hacer](unidad-de-red.md#que-se-puede-hacer) |
+| «La ubicación … no responde» o «… está tardando demasiado en contestar» | La carpeta está en otro servidor, y ahora no contesta. No se ha borrado nada | Prueba en unos minutos. Si sigue, avisa a un administrador |
 | «Ya existe un elemento con ese nombre.» | Hay otro igual en esa carpeta | Elige otro nombre |
 | «… no se puede mover ni copiar dentro de sí misma.» | El destino está dentro de la carpeta que mueves | Elige otro destino |
 | «… tiene dentro elementos ocultos para todos…» | Lleva archivos que el administrador oculta | **Copia** la carpeta en vez de moverla: los ocultos no se copian |

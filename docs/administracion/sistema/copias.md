@@ -207,7 +207,7 @@ sequenceDiagram
     participant D as Base de datos
     A->>S: Restaurar (escribe RESTAURAR)
     S->>S: Mantenimiento: el resto de peticiones recibe 503
-    S->>S: Cancela las tareas en segundo plano y espera a lo que está en marcha
+    S->>S: Cancela lo que hay en segundo plano y espera a lo que está en marcha
     S->>D: Copia de lo actual («before-restore»)
     S->>D: Sustituye la base de datos y aplica las migraciones
     S->>D: Vuelve a cifrar los secretos con la clave de este servidor

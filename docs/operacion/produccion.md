@@ -8,6 +8,7 @@
 - [ ] El cortafuegos solo expone 443 (y 80 para la redirección). El 8080 no debe ser accesible desde fuera. Hacia fuera, solo lo que use el servidor: la lista está en [Integraciones](../arquitectura/integraciones.md#de-un-vistazo).
 - [ ] `/etc/storageweb/config.json` en `root:storageweb 0640`. Si pones secretos en él (el `client_secret`, contraseñas de ubicaciones), cífralos con `storageweb-admin secret-encrypt` o pásalos por variables de entorno.
 - [ ] `<data_dir>/encryption.key` y `<data_dir>/secret_key` solo legibles por el servicio (`0600`, los crea así).
+- [ ] La carpeta de datos, en un [disco del propio servidor](../referencia/rutas.md#la-base-de-datos-en-un-disco-del-servidor), no en uno de red. Si la base de datos está en [un servidor](../instalacion/base-de-datos.md), con TLS y su contraseña en una variable de entorno o cifrada.
 - [ ] Al menos un admin con una contraseña larga y **verificación en dos pasos** (`security.mfa_required = admins`), o solo admins de Entra ID con el MFA de Microsoft.
 - [ ] *Rechazar las contraseñas comunes* encendido (`security.password_reject_common`, de forma predeterminada).
 - [ ] *Seguridad → Estado de la seguridad* sin nada «A corregir», y la comprobación automática de *Seguridad → Vulnerabilidades* encendida (de forma predeterminada, cada 24 horas) o, en un servidor sin salida a internet, *Comprobar ahora* de vez en cuando desde otro que la tenga, y actualizar lo que salga con avisos.

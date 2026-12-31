@@ -21,7 +21,7 @@ class LocalMethod(AuthMethod):
     config = AuthConfig(
         key="local",
         defaults={"enabled": True},
-        fields={"enabled": Field(doc="Permitir el inicio de sesión de usuarios locales (guardados en SQLite).",
+        fields={"enabled": Field(doc="Permitir el inicio de sesión de usuarios locales (guardados en la base de datos).",
                                  label=_l("Local users"), page="auth", words="local contraseña password login")},
         order=10,
     )

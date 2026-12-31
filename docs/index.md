@@ -8,6 +8,7 @@ StorageWeb es un servidor web para **subir y descargar archivos** desde el naveg
 - **Inicio para cada persona:** su espacio, sus compartidas, sus enlaces, lo nuevo y la extensión de VS Code, en piezas que elige y ordena ([Tu Inicio](uso/inicio.md)).
 - **Archivos grandes:** subidas por partes reanudables y descargas reanudables, sin límite de tamaño.
 - **Operación:** auditoría de todas las acciones, copias de seguridad con un comando, `/healthz` para la monitorización y servicio endurecido con systemd.
+- **A la medida del servidor:** un proceso y SQLite, sin nada más que instalar; o [varios procesos](instalacion/configuracion.md#varios-procesos), para atender a más gente a la vez, y la base de datos en [PostgreSQL, MySQL o MariaDB](instalacion/base-de-datos.md).
 
 ## ¿Qué estás buscando?
 

@@ -65,7 +65,7 @@ flowchart TD
     E -- no --> D
     E -- sí --> F{¿Le toca?<br/>su hora fija o<br/>su intervalo desde la última vez}
     F -- no --> D
-    F -- sí --> G{¿Ya está en marcha<br/>en este proceso?}
+    F -- sí --> G{¿Ya está en marcha?}
     G -- sí --> D
     G -- no --> H[La ejecuta]
     H --> D
@@ -81,8 +81,9 @@ flowchart TD
   la comprobación de muchas papeleras) retrasa la vuelta siguiente, nunca se queda a medias por eso. Las de la
   papelera trabajan con un tiempo máximo por ejecución y siguen donde lo dejaron en la siguiente.
 - **Nunca dos veces a la vez.** Una tarea que ya está en marcha (por ejemplo, porque alguien pulsó *Ejecutar ahora*)
-  no se vuelve a lanzar: el programador la salta y la mira en la vuelta siguiente. Este bloqueo es del proceso: con
-  un solo servicio por carpeta de datos, que es lo normal con SQLite, basta.
+  no se vuelve a lanzar: el programador la salta y la mira en la vuelta siguiente. Vale para todos los
+  [procesos](../../instalacion/configuracion.md#varios-procesos) de este StorageWeb, y las tareas programadas las hace uno
+  de ellos: si se cae, sigue otro.
 - **Un fallo no para nada.** Si una tarea falla, queda registrado (con el error), cuenta como hecha y se reintenta
   en su siguiente intervalo; las demás siguen. Si falla la vuelta entera (por ejemplo, la base de datos no
   responde), el programador sigue con la siguiente.
@@ -171,7 +172,7 @@ sequenceDiagram
     alt ya está en marcha
         S-->>Web: 409: ya se está ejecutando
     else
-        S->>J: la lanza en su propio hilo
+        S->>J: la lanza, o espera su turno<br/>(server.jobs_at_once)
         S-->>Web: el id del trabajo
         loop cada poco
             Web->>S: ¿cómo va?

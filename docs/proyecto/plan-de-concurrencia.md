@@ -2,9 +2,10 @@
 
 Cómo va a atender StorageWeb muchas peticiones y transferencias a la vez, y cómo podrá usar otra base de datos. Está escrito para que cualquiera pueda seguirlo sin haber visto las conversaciones anteriores.
 
-- **Estado:** aprobado el 29 de diciembre de 2026, con las decisiones de más abajo. En marcha.
-- **Fecha:** 29 de diciembre de 2026, sobre la versión 0.12.0.
-- **Rama:** `refactor/consultas-concurrentes`. No se une a `master` ni se publica sin permiso expreso.
+- **Estado:** hechas 58 de las 61 tareas, que salen en la 0.13.0. Unido a `master` el 31 de diciembre de 2026.
+- **Queda:** la 1.10, abrir un documento con Office desde dos equipos y por HTTPS; la 3.7, decidir si se admiten más de 100 conexiones, y la 3.8, volver a mirar ASGI. Las tres necesitan otro equipo.
+- **Fecha:** aprobado el 29 de diciembre de 2026, sobre la versión 0.12.0, con las decisiones de más abajo.
+- **Lo comprobado,** con sus datos: [al final](#lo-comprobado).
 
 ## Para seguir este plan
 
@@ -36,7 +37,9 @@ El detalle de cada hallazgo, con su archivo, su línea y el script que lo reprod
 | Varios procesos, por elección | [ADR 0030](../arquitectura/decisiones/0030-varios-procesos.md) |
 | 100 conexiones a la vez, como hasta ahora, hasta la tarea 3.7 | `MAX_CONNECTIONS`, en `cli/server.py` |
 
-## Qué hay hoy
+## Qué había al empezar
+
+Es la 0.12.0. Cómo es ahora, en [Arquitectura](../arquitectura/index.md#procesos-y-concurrencia) y en [Flujos](../arquitectura/flujos.md).
 
 Un proceso con ocho hilos (`server.threads`) que comparten la web, la API y WebDAV.
 
@@ -635,11 +638,11 @@ Sin diseñar. Necesita las fases 5 y 6 y un almacenamiento común para los archi
 
 `python tools/load.py` mide cada operación por separado con 10, 25, 50, 100, 250 y 500 clientes: operaciones por segundo, p50, p95 y p99, primer byte, errores, tiempos agotados, procesador, memoria y disco temporal. Las conclusiones no se basan en `/login`: se mira WebDAV, la API y la página de una carpeta.
 
-Son tres cosas distintas, y se cuentan aparte: las **conexiones abiertas** (los clientes), las **operaciones en marcha** (como mucho, los hilos) y las **peticiones en espera**. Las dos últimas las dará el servidor con la 3.5.
+Son tres cosas distintas, y se cuentan aparte: las **conexiones abiertas** (los clientes), las **operaciones en marcha** (como mucho, los hilos) y las **peticiones en espera**. Las dos últimas las da el servidor desde la 3.5.
 
 | Dónde | Estado | Qué hace falta |
 |---|---|---|
-| Windows, disco local, sin HTTPS | En marcha | — |
+| Windows, disco local, sin HTTPS | Hecho: la batería, la carga con 1, 2, 4 y 8 procesos y una hora seguida | — |
 | Linux: Debian 13 | Hecho: la batería, litmus y la carga con 1, 2 y 4 procesos | [Cómo se repite](../desarrollo/pruebas-en-linux.md) |
 | Docker | Hecho, con tres procesos: arrancar, matar uno y parar. La carga no se ha medido aparte | Docker, dentro de esa máquina |
 | HTTPS y proxy inverso (Caddy y nginx) | Hecho, con archivos de 100 MB y 20 descargas lentas | La misma máquina |
@@ -653,6 +656,36 @@ Para lo pendiente, la herramienta ya trabaja contra un servidor instalado, con l
 ```bash
 LOAD_TOKEN=… python tools/load.py --url https://files.example.com --user ana --clients 10,50,100
 ```
+
+### Lo comprobado
+
+**La batería entera**, en el CI de `master`, el 31 de diciembre de 2026. Ninguna falla. Las que se saltan piden algo que ahí no hay: un servidor de base de datos en las de SQLite, o un archivo de SQLite en las demás.
+
+| Dónde | Base de datos | Pasan |
+|---|---|---|
+| Windows | SQLite | 4.277 |
+| Ubuntu | SQLite | 4.274 |
+| Ubuntu | PostgreSQL 16 | 4.288 |
+| Ubuntu | MySQL 8.4 | 4.291 |
+| Ubuntu | MariaDB 10.11 | 4.291 |
+
+Con PostgreSQL 18, MySQL 9 y MariaDB 12 pasan las que hablan con el servidor: 55, 44 y 44.
+
+**Con programas de verdad:**
+
+| Qué | Con qué | Resultado |
+|---|---|---|
+| Los bloqueos y la unidad de red | litmus, en Debian 13 | 104 de 104 |
+| Guardar por la unidad de red | Word, Excel y PowerPoint de Microsoft 365, en Windows 10 | Los enlaces y los favoritos siguen, y la papelera queda vacía |
+| Copiar por la unidad de red | El Explorador de Windows 10, ocho archivos y dos carpetas | Conserva las fechas y los atributos |
+| HTTPS | nginx y Caddy, con archivos de 100 MB y 20 descargas lentas | Bien |
+| Una ubicación S3 que se cuelga, se cae y vuelve | SeaweedFS | Bien |
+| Los archivos y la base de datos en un disco de red | NFS y SMB | En NFS avisa; en SMB no arranca y dice por qué |
+| Matar un proceso y parar el servicio | systemd y Docker, con tres procesos | Entra otro, y para en menos de 10 segundos |
+| Actualizar desde la 0.12.0 | Dos instalaciones de prueba, en Windows | Aplica las migraciones 006 a 011, y el índice de *Buscar* pasa con sus 500 huellas iguales |
+| Volver a la 0.12.0 | Una de ellas, con la copia hecha antes | Sin restaurarla no arranca y dice por qué; restaurada, funciona |
+
+Las medidas de tiempo y memoria están en cada fase.
 
 ## Orden recomendado
 

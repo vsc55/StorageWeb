@@ -2785,7 +2785,7 @@ paths:
       tags: [Sistema]
       x-scope: admin
       summary: Compactar la base de datos
-      description: "`VACUUM` de SQLite: recupera el espacio de lo borrado. Bloquea la base de datos mientras dura."
+      description: "`VACUUM` de SQLite: recupera el espacio de lo borrado. Bloquea la base de datos mientras dura. Con la base de datos en un servidor, compacta solo el índice de *Buscar*."
       responses:
         "200":
           description: "`before` y `after`, en bytes"

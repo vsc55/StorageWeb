@@ -4,7 +4,7 @@
 
 | Origen | Cómo entra | Quién lo crea |
 |---|---|---|
-| **Local** | Usuario y contraseña (hash scrypt en SQLite; mínimo 10 caracteres o los de `security.password_min_length`) | Un admin, desde la web o la CLI |
+| **Local** | Usuario y contraseña (hash scrypt en la base de datos; mínimo 10 caracteres o los de `security.password_min_length`) | Un admin, desde la web o la CLI |
 | **Sistema (PAM)** | Usuario y contraseña del sistema operativo | Automático en su primer login (`auth.pam.enabled`) |
 | **Entra ID** | Botón *Iniciar sesión con* y el nombre del proveedor | Automático (`auto_provision`) o un admin por adelantado |
 | **OpenID Connect** o **SAML** | El botón de su proveedor (Google, Keycloak, Okta, AD FS…; ver [OpenID Connect](oidc.md) y [SAML](saml.md)) | Automático en su primer inicio de sesión o un admin por adelantado |

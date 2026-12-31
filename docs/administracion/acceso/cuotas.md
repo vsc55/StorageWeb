@@ -24,10 +24,10 @@ las de las carpetas compartidas; las de las personas se guardan para cuando se e
 flowchart TD
     W["Subir, copiar o mover a una carpeta<br/>(web, API o unidad de red)"] --> Q{"¿Tiene cuota y<br/>quotas.enforce está activo?"}
     Q -- No --> OK[Se escribe]
-    Q -- Sí --> C{"¿Usado + lo que entra − lo que se libera<br/>cabe en la cuota?"}
-    C -- Sí --> OK
+    Q -- Sí --> C{"¿Usado + lo que otros están guardando<br/>+ lo que entra − lo que se libera<br/>cabe en la cuota?"}
+    C -- Sí --> A[Se aparta el sitio] --> OK
     C -- No --> X["Se rechaza: aviso en la web,<br/>507 en la unidad de red y la API"]
-    OK --> R[Se suma al uso guardado]
+    OK --> R["Se suma al uso guardado.<br/>Si falla, se devuelve el sitio"]
 ```
 
 - **Carpetas personales:** cuota predeterminada en *Acceso → Cuotas* (`quotas.home_quota_mb`, en MB; `0` = sin cuota).

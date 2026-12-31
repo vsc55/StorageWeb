@@ -28,7 +28,7 @@ El workflow `release.yml` hace el resto:
 | Job | Qué hace |
 |---|---|
 | `ci-previo` | Espera al CI de ese mismo commit, si lo hay: si terminó bien, no se repiten los tests; si falló, la release se para |
-| `tests` | Toda la CI, solo si ese commit no tenía ya un CI terminado: tests en Ubuntu y Windows (en macOS, los de la extensión), scripts, wheel, imagen Docker, extensión de VS Code, documentación y traducciones |
+| `tests` | Toda la CI, solo si ese commit no tenía ya un CI terminado: tests en Ubuntu y Windows (en macOS, los de la extensión), otra vez con PostgreSQL, MySQL y MariaDB, scripts, wheel, imagen Docker, extensión de VS Code, documentación y traducciones |
 | `build` | Wheel, zip y tar.gz, `.deb` y `.rpm` (amd64 y arm64), overlay de Gentoo y la extensión de VS Code (`storageweb-sync-<versión>.vsix`, con la suya). Instala el `.deb` en el runner y lo prueba |
 | `install` | Prueba que cada paquete se instala y arranca, como lo haría quien lo instala: el `.rpm` en Rocky Linux 9 y Fedora, el `.deb` en Debian 13 y en Ubuntu 26.04 ARM (arm64, con systemd), el wheel en Windows (instalado como **servicio de Windows**: `service install`, `start`, `status`, `stop`, `remove`) y el `.zip` de código fuente. En cada uno: contesta en `/login` (`tools/install_smoke.py`), se crea un administrador, se revisa la configuración y se desinstala. Si alguno falla, no se publica la release |
 | `docker` | Imagen multi-arquitectura en `ghcr.io/vsc55/storageweb` (`X.Y.Z`, `X.Y`, `latest`) |

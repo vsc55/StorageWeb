@@ -29,6 +29,7 @@ Todo lo de fuera con lo que habla StorageWeb: para qué, adónde se conecta, qu�
 | Ubicación FTP / FTPS | El servidor FTP: puerto 21 y los del modo pasivo | Ninguna | *Sistema → Almacenamiento* |
 | Ubicación WebDAV | La dirección del servidor (HTTPS o HTTP) | Ninguna | *Sistema → Almacenamiento* |
 | SIEM | El colector syslog: puerto 514 (UDP o TCP) o 6514 (TLS) | Apagado | *Seguridad → Auditoría → SIEM* |
+| Base de datos en un servidor | PostgreSQL: puerto 5432; MySQL y MariaDB: 3306 (TLS, si es otro equipo) | Apagado: un archivo de SQLite | [`database`](../instalacion/base-de-datos.md), en `config.json` |
 
 Los puertos son los predeterminados: todos se pueden cambiar en su ajuste. PAM y las cuentas locales no salen del servidor.
 
@@ -42,7 +43,7 @@ Las peticiones HTTP a un servicio pasan por **un solo cliente**, `storageweb/htt
 - **Respeta el proxy de salida** (`HTTPS_PROXY`, `HTTP_PROXY` y `NO_PROXY`, en las [variables de entorno](../referencia/rutas.md#del-servidor)).
 - **Se identifica** como `StorageWeb/<versión>`, sin ningún identificador de la instalación.
 
-Tres cosas usan su propio cliente porque hablan otro protocolo: las ubicaciones de almacenamiento, el SIEM y, de los proveedores, SMTP y LDAP (y MSAL, si se elige esa biblioteca para Entra ID). **SMTP, LDAP, SMB, SFTP, FTP y syslog no pasan por el proxy de salida**: necesitan llegar directamente.
+Cuatro cosas usan su propio cliente porque hablan otro protocolo: las ubicaciones de almacenamiento, el SIEM, la base de datos en un servidor y, de los proveedores, SMTP y LDAP (y MSAL, si se elige esa biblioteca para Entra ID). **SMTP, LDAP, SMB, SFTP, FTP, syslog y la base de datos no pasan por el proxy de salida**: necesitan llegar directamente.
 
 Una ubicación WebDAV tampoco sigue redirecciones: si el servidor redirige a otra dirección, da un error que lo dice, y el usuario y la contraseña no salen hacia allí. Escribe en `url` la definitiva, con `https://`.
 
