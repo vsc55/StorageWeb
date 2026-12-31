@@ -251,7 +251,7 @@ No cambia la arquitectura. Va antes que nada porque más hilos o más procesos m
 | `[x]` | 1.12 **Restaurar encima de algo sin poder perderlo** (crítica) | 1.3, 1.11 | `core/trash/`, `core/files/operations.py` | M | Si falla la cuota, el permiso, el espacio o la propia restauración, lo que había sigue en su sitio y lo borrado, en la papelera |
 | `[x]` | 1.13 Las propiedades que un cliente guarda por WebDAV (`PROPPATCH`) se guardan de verdad, o se contesta que no (alta) | 1.10 | `web/views/dav.py`, `core/files/`, `db/` | M | Nunca se confirma un cambio que no se ha hecho |
 | `[x]` | 1.14 Los avisos con `notice is-warn` no tienen estilo: usar la pieza común (baja) | — | plantillas de *Integridad* y *Buscar* | S | Se ven como los demás avisos |
-| `[ ]` | 1.15 Guardar con Word o Excel por la unidad de red no pierde los enlaces ni los favoritos del documento (alta) | 1.10 | `core/files/`, `web/views/dav.py` | M | Tras guardar, el enlace, los favoritos y *Recientes* siguen en el documento, y la papelera no se llena de versiones |
+| `[x]` | 1.15 Guardar con Word o Excel por la unidad de red no pierde los enlaces ni los favoritos del documento (alta) | 1.10 | `core/files/saving.py`, `web/views/dav.py` | M | Tras guardar, el enlace, los favoritos y *Recientes* siguen en el documento, y la papelera no se llena de versiones |
 
 **Cómo quedó la 1.11.** Lo que mueve, sustituye o borra se apunta en `pending_operations` antes de empezar y se quita al acabar. Lo que queda apuntado de un servidor que se cortó se termina según lo que haya en el almacenamiento (`core/files/operations.py`):
 
@@ -295,13 +295,13 @@ No cambia la arquitectura. Va antes que nada porque más hilos o más procesos m
 - **abrir el documento directamente en la unidad falla**: Word y Excel ven que es una dirección web, usan su propio cliente y no mandan las credenciales de la unidad (401). Microsoft 365 [no deja pedirlas con autenticación básica](https://learn.microsoft.com/DeployOffice/security/basic-authentication-prompts-blocked) si no se permite el servidor en una directiva. No se sabe aún si por HTTPS pasa lo mismo, ni si basta con la directiva. En la prueba se llegó por otra letra (`subst`);
 - **Falta por comprobar** el mismo documento desde dos equipos, y cómo abrirlo directamente.
 
-**Por qué hace falta la 1.15.** Word y Excel no escriben encima del documento: guardan uno nuevo, mueven el original a un `.tmp`, ponen el nuevo en su sitio y borran el `.tmp`. StorageWeb lo toma por un cambio de nombre y un borrado, y con la primera vez que se guarda:
+**Cómo quedó la 1.15.** Word y Excel no escriben encima del documento: guardan uno nuevo, mueven el original a un `.tmp`, ponen el nuevo en su sitio y borran el `.tmp`. StorageWeb lo tomaba por un cambio de nombre y un borrado, y con la primera vez que se guardaba:
 
-- los enlaces para compartir del documento se revocan: quien los tenía recibe un 410;
-- desaparecen sus favoritos, los de todos;
-- la versión anterior va a la papelera con un nombre como `4BCD3427.tmp`, una por cada vez que se guarda.
+- los enlaces para compartir del documento se revocaban: quien los tenía recibía un 410;
+- desaparecían sus favoritos, los de todos;
+- la versión anterior iba a la papelera con un nombre como `4BCD3427.tmp`, una por cada vez que se guardaba.
 
-Comprobado con los dos programas. Es anterior a este plan: la versión 0.12.0 mueve los enlaces igual.
+Es anterior a este plan. Ahora, al apartar un archivo a un `.tmp` se apunta de dónde era, durante 10 minutos. Al borrarlo, si en su sitio ya hay otro, los enlaces, los favoritos y *Recientes* vuelven al documento y el `.tmp` se quita sin papelera, como cualquier archivo sustituido. Si no, es un borrado como los demás. Las pruebas están en `tests/integration/files/test_webdav_saving.py`, y se ha comprobado con Word, Excel y PowerPoint de Microsoft 365, guardando dos veces con cada uno.
 
 **Cómo quedó la 1.8.** Un módulo, `workload.py`, lleva la cuenta de lo que este proceso tiene en marcha: peticiones, tareas y programador.
 

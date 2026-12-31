@@ -163,7 +163,8 @@ TABLES: dict[str, Table] = {
     # ----------------------------------------------------------------------- dos pasos
     "one_time_values": Table("access", "Lo que vale una sola vez y unos minutos: los códigos para conectar una "
                                        "aplicación, los inicios de sesión a medias, los retos de las passkeys, las "
-                                       "respuestas SAML ya usadas y los códigos de recuperación hasta que se enseñan. "
+                                       "respuestas SAML ya usadas, los códigos de recuperación hasta que se enseñan y "
+                                       "de dónde era lo que un programa aparta al guardar por la unidad de red. "
                                        "No va en las copias de seguridad.", {
         "id": _ROW,
         "kind": "Qué es.",

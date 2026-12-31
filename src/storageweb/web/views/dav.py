@@ -31,12 +31,12 @@ from flask import Blueprint, Response, abort, current_app, g, request
 
 from ... import patterns, uids, xmlsafe
 from ...core import backends, files as files_core, quota, storage, trash
-from ...core.files import properties
+from ...core.files import properties, saving
 from ...core.audit.details import detail_of, pair
 from ...core.safe_paths import NameNotAllowed, PathError, safe_filename
 from ...i18n import _
 from ..errors import storage_failed
-from ..context import get_db, settings
+from ..context import get_db, runtime, settings
 from .. import writing
 from ..downloads import SANDBOX, etag, send_entry
 from ..multistatus import (BIG_ENTRIES, SW_NAMESPACE, EntryXml, Wanted, empty_prop, multistatus, props_of,
@@ -472,10 +472,16 @@ def _existing(root: dict, rel: str):
 
 def _delete(root: dict, rel: str) -> Response:
     _require(root, "delete")
-    _existing(root, rel)
+    entry = _existing(root, rel)
     require_unblocked(root, rel, is_dir=True)
     try:
-        to_trash = trash.discard(get_db(), settings(), root, rel, g.user, via=request_via())
+        original = saving.original_of(get_db(), runtime().encryption_key, g.user, root, rel)
+        if original is not None:            # la versión de antes de un documento que se acaba de guardar
+            saving.finish(get_db(), g.user, root, rel, entry.size or 0, original)
+            _audit("delete", root, rel, detail_of(reason="replaced"))
+            return _empty(204)
+        to_trash = trash.discard(get_db(), settings(), root, rel, g.user, via=request_via(),
+                                 forever=saving.is_open_mark(entry))
     except (PathError, FileNotFoundError):
         abort(404)              # otro lo borró o lo movió entre mirarlo y borrarlo
     except (backends.BackendError, OSError) as exc:
@@ -586,6 +592,8 @@ def _copy_move(root: dict, rel: str, move: bool) -> Response:
             quota.invalidate(root)
     if move and same and backends.parent_rel(dst_rel) == backends.parent_rel(rel):
         _audit("rename", root, rel, pair("to", backends.name_of(dst_rel)))     # en su misma carpeta: renombrar
+        if not source.is_dir:
+            saving.set_aside(get_db(), runtime().encryption_key, g.user, root, rel, dst_rel)
     elif move:                             # «move»: donde estaba, y a dónde fue en el detalle
         _audit("move", root, rel, pair("to", f"{dst_root['address']}:/{dst_rel}"))
     else:                                  # «copy»: el archivo nuevo, y de dónde viene en el detalle
