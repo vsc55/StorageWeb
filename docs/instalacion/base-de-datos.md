@@ -17,8 +17,8 @@ De serie, StorageWeb guarda sus datos en un archivo de SQLite, dentro de la carp
 
 En la base de datos están las cuentas, los ajustes, los enlaces, la papelera y la auditoría. **Los archivos de los usuarios siguen en sus carpetas**, y el [índice de *Buscar*](../administracion/sistema/buscador.md) sigue en un archivo de la carpeta de datos.
 
-!!! warning "Un StorageWeb por base de datos"
-    Un servidor no sirve para repartir StorageWeb entre varios equipos: lo que está en marcha en uno (los trabajos, las cuotas, los límites) los demás no lo ven. Para atender a más gente, usa [varios procesos](configuracion.md#varios-procesos) en el mismo equipo.
+!!! warning "Todo, en un solo equipo"
+    Un servidor de base de datos no sirve para repartir StorageWeb entre varios equipos: lo que está en marcha en uno (los trabajos, las cuotas, los límites) los demás no lo ven. Para atender a más gente, usa [varios procesos](configuracion.md#varios-procesos) en el mismo equipo. También en el mismo equipo, dos StorageWeb pueden compartir la base de datos con [ajustes distintos](configuracion.md#varias-configuraciones-en-una-base-de-datos).
 
 ## Instalarla
 

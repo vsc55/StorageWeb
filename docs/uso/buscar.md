@@ -10,7 +10,7 @@ Escribe una o varias palabras y pulsa **Buscar** (o Intro): salen los nombres qu
 
 En el explorador, escribir en *Filtrar o buscar…* filtra la carpeta en la que estás; con **Intro** te trae aquí con lo escrito.
 
-Los resultados **van llegando** mientras busca, con lo que lleva mirado y **Detener**. Cada uno enlaza al archivo (se abre en el visor si se puede, si no se descarga) y a la carpeta donde está. Lo que está en la papelera sale marcado **En la papelera** y lleva a ella.
+Los resultados **van llegando** mientras busca, con lo que lleva mirado y **Detener**. Si el servidor está ocupado con las búsquedas de otras personas, dice *Esperando su turno* y empieza sola. Cada uno enlaza al archivo (se abre en el visor si se puede, si no se descarga) y a la carpeta donde está. Lo que está en la papelera sale marcado **En la papelera** y lleva a ella.
 
 ## Filtros
 

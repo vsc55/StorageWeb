@@ -5,7 +5,7 @@
 
 ## Contexto
 
-StorageWeb guarda sus datos en SQLite. Para instalaciones grandes, para varios equipos o porque la empresa ya tiene un servidor, tiene que poder usar PostgreSQL, MySQL o MariaDB. Es un requisito, no una mejora opcional.
+StorageWeb guarda sus datos en SQLite. Para instalaciones grandes o porque la empresa ya tiene un servidor, tiene que poder usar PostgreSQL, MySQL o MariaDB. Es un requisito, no una mejora opcional.
 
 Hay 508 sentencias SQL en 27 archivos, todas dentro de `db/`. Fuera se nombra `sqlite3` sobre todo en anotaciones: de las 997 funciones que reciben una conexión, 452 ejecutan SQL y 535 solo se la pasan a otra; 32 leen además del disco o de la red.
 
@@ -28,7 +28,7 @@ Hay 508 sentencias SQL en 27 archivos, todas dentro de `db/`. Fuera se nombra `s
 ## Alternativas consideradas
 
 - **`mysqlclient` o el conector de Oracle, en vez de PyMySQL:** el primero hay que compilarlo en Linux, y el segundo es GPL. Los dos leen antes las filas, pero StorageWeb pide pocas cada vez.
-- **Solo SQLite:** no cubre varios equipos.
+- **Solo SQLite:** no cubre a quien ya tiene un servidor con sus copias y su vigilancia, ni a mucha gente escribiendo a la vez.
 - **SQLAlchemy Core:** era la propuesta de partida. Se probó con los favoritos y la auditoría en los cuatro motores ([medidas](../../proyecto/plan-de-concurrencia.md#fase-6-otros-motores-de-base-de-datos)): contesta lo mismo y con menos líneas, pero construir cada consulta cuesta 0,2 ms de procesador, unos 6 por página, y es el procesador lo que limita a cada proceso. Obligaba además a escribir de nuevo los 37 repositorios.
 - **Alembic, para el esquema:** era también la propuesta de partida. No funciona sin SQLAlchemy: juntos son 11,6 MB, unas cinco veces lo que Flask, Jinja, Werkzeug y Waitress, y tardan de 1,4 a 2 segundos en cargarse en cada arranque. Usarlo solo con los otros motores obliga a escribir dos veces cada cambio. Y no resuelve lo que cuesta en MySQL: que un texto largo sea único hay que decírselo igual.
 - **SQLAlchemy ORM:** los repositorios ya son funciones que devuelven filas. Sería otra forma de hacer lo mismo.

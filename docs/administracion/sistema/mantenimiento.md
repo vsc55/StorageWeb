@@ -335,7 +335,7 @@ La ficha de la base de datos:
   igual: la tarea *Compactar la base de datos*, que pregunta antes y abre la misma ventana.
 
 Con la base de datos en [un servidor](../../instalacion/base-de-datos.md), compactar y comprobar son cosa del servidor: los
-dos botones, lo que se puede recuperar y la integridad son solo los del índice de *Buscar*, que sigue en un archivo. Lo
+dos botones, sus dos tareas, lo que se puede recuperar y la integridad son solo los del índice de *Buscar*, que sigue en un archivo. Lo
 que ocupa cada parte se ve siempre.
 
 ![Base de datos: lo que ocupa, lo que guarda cada parte, cómo ha crecido y compactar](../../img/admin/mantenimiento-base-de-datos.webp)

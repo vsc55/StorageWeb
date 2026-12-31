@@ -41,4 +41,4 @@ Python ejecuta un solo hilo a la vez en cada proceso: para servir más páginas 
 - Cada proceso gasta su memoria: unos 100 MB, y 120 con carga.
 - Con cuatro, en lo medido, se abren el triple de carpetas por segundo y la unidad de red contesta el triple. Guardar sube un 50 %: en la base de datos escribe uno solo cada vez ([medidas](../../proyecto/plan-de-concurrencia.md#varios-procesos-medidos)).
 - Algunas consultas van a un archivo en vez de a la memoria.
-- Con SQLite, los procesos tienen que estar en el mismo equipo que el archivo. Varios equipos necesitan otro motor ([0026](0026-otros-motores-de-base-de-datos.md)).
+- Los procesos tienen que estar en el mismo equipo, también con [otro motor](0026-otros-motores-de-base-de-datos.md): lo que comparten va en un archivo de la carpeta de datos.

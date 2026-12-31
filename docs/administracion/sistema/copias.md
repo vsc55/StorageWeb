@@ -351,7 +351,7 @@ La orden comprueba la integridad de la copia, restaura también el índice de *B
 | | Desde la web | Desde la línea de comandos |
 |---|---|---|
 | El servicio | En marcha: se pone solo en mantenimiento | Lo paras tú |
-| Lo que había antes | Una copia más de la lista (*antes de restaurar*), que se borra a los 90 días | `storageweb.db.before-restore-<fecha>`, junto a la base de datos: solo la base de datos, y **no la borra ninguna tarea** |
+| Lo que había antes | Una copia más de la lista (*antes de restaurar*), que se borra a los 90 días | `storageweb.db.before-restore-<fecha>`, junto a la base de datos (si está en un servidor, en la carpeta de datos, también como archivo de SQLite): solo la base de datos, y **no la borra ninguna tarea** |
 | `secret_key` | No se toca | La de la copia, salvo que `config.json` o el entorno fijen otra |
 | `config.json` | No se toca | Con `--config-to RUTA` se escribe aparte, para que la revises |
 | Las sesiones | Se cierran todas | **No se cierran**: las que había al hacer la copia vuelven a valer si no han caducado |

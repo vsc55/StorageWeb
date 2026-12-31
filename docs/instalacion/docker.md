@@ -129,6 +129,8 @@ Traefik solo envía tráfico a un contenedor cuando su *healthcheck* dice que es
   files/shared/        solo si creas carpetas compartidas ahí
 ```
 
+La base de datos puede ir en otro contenedor o en un servidor que ya tengas: [Con Docker Compose](base-de-datos.md#con-docker-compose) trae el ejemplo. El volumen `/data` hace falta igual.
+
 Para guardar los archivos en una carpeta del host:
 
 ```bash

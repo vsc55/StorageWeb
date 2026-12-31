@@ -6,6 +6,8 @@
 2. Haz una copia: `sudo storageweb-admin backup-create` ([en Docker](docker.md#operacion), `docker exec storageweb storageweb backup-create`). Es lo que permite [volver atrás](#volver-a-la-version-anterior).
 3. Apunta la versión que tienes (*Sistema → Información*) y guarda su paquete.
 
+Con la base de datos en [un servidor](base-de-datos.md) se hace igual: la copia lleva también sus datos. Si al actualizar cambia el Python de StorageWeb, instala otra vez el extra `postgresql` o `mysql`: sin él no arranca.
+
 ## Cómo actualizar
 
 === "deb / rpm"
@@ -60,7 +62,7 @@ Después, comprueba que ha arrancado (`/healthz` y el **Resumen**). Si no, mira 
 
 ## Migraciones de la base de datos
 
-Se aplican solas al arrancar, o con `storageweb-admin db-init`, en orden y cada una en una transacción. El log muestra `Applied migrations: 002, …`.
+Se aplican solas al arrancar, o con `storageweb-admin db-init`, en orden y cada una en una transacción: si una se corta, se deshace entera. En [MySQL y MariaDB](base-de-datos.md) no se puede deshacer, y al volver a arrancar sigue por donde iba. El log muestra `Applied migrations: 002, …`.
 
 Con una base de datos que esta versión no puede usar, StorageWeb **no arranca** y dice por qué, sin cambiarla: la de la **0.9.0 o anterior**, que no se puede actualizar, o la de una versión **más nueva** que la instalada. Qué hacer en cada caso, en [Solución de problemas](../operacion/solucion-problemas.md#servicio).
 

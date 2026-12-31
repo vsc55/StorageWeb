@@ -1,6 +1,6 @@
 # Desinstalar
 
-Desinstalar quita el programa y **conserva los datos**: la base de datos, las copias y los archivos de los usuarios se quedan donde están hasta que los borres tú.
+Desinstalar quita el programa y **conserva los datos**: la base de datos, las copias y los archivos de los usuarios se quedan donde están hasta que los borres tú. También la base de datos que esté en [un servidor](base-de-datos.md).
 
 ## Antes
 
@@ -110,6 +110,7 @@ El sitio del proxy (nginx, Apache o Caddy) y su certificado se quitan aparte.
 
 Lo que StorageWeb usaba en otros servicios sigue allí:
 
+- la **base de datos**, si estaba en [un servidor](base-de-datos.md), con su cuenta. Se borran desde él: en PostgreSQL, con `dropdb storageweb` y `dropuser storageweb`; en MySQL y MariaDB, con `DROP DATABASE storageweb;` y `DROP USER storageweb@'%';`. Tampoco se puede deshacer;
 - la aplicación registrada en **Microsoft Entra ID** o en otro proveedor de inicio de sesión, con su secreto;
 - las **copias enviadas** a una ubicación remota: llevan la base de datos y las claves;
 - las **cuentas y claves de acceso** de las ubicaciones (S3, SMB, SFTP…), del correo y de las notificaciones: revócalas;

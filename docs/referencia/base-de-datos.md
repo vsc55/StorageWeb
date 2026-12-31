@@ -4,8 +4,10 @@
 
 Todas las tablas de `storageweb.db` (SQLite) y qué es cada columna. Es el esquema de la versión 11, la última migración (`PRAGMA user_version`). Las que empiezan por `finder_` están en otro archivo, `storageweb-finder.db`, con su propia cuenta de versiones. Cómo está pensado —nombres, vacíos, listas y quién cambió cada fila— está en [Datos](../arquitectura/datos.md).
 
+Con la base de datos en [un servidor](../instalacion/base-de-datos.md) las tablas y las columnas son las mismas, con los tipos de cada uno. La versión está en la tabla `schema_version`, y MySQL y MariaDB llevan además `named_locks`, para los bloqueos, y unas columnas ocultas que acaban en `_print`: la huella de los textos largos que no se pueden repetir. El índice de *Buscar* y lo que comparten los procesos siguen en sus archivos.
+
 !!! warning "No la cambies a mano"
-    Mirarla no tiene riesgo si se abre en solo lectura (`sqlite3 -readonly storageweb.db`). Cambiarla por fuera se salta las comprobaciones, la auditoría y el cifrado: usa la web, la [línea de comandos](cli.md) o la [API](api.md).
+    Mirarla no tiene riesgo si se abre en solo lectura (`sqlite3 -readonly storageweb.db`; en un servidor, con una cuenta que solo pueda leer). Cambiarla por fuera se salta las comprobaciones, la auditoría y el cifrado: usa la web, la [línea de comandos](cli.md) o la [API](api.md).
 
 | Tema | Tablas |
 |---|---|
