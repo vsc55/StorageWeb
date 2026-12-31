@@ -45,9 +45,9 @@ falló. Office no usa la contraseña de la unidad: se conecta por su cuenta y ti
 [no la pide a ningún servidor](https://learn.microsoft.com/DeployOffice/security/basic-authentication-prompts-blocked)
 que no esté permitido.
 
-Quien administra los equipos lo permite con la directiva de Office *Allow specified hosts to show Basic Authentication
-prompts to Office apps* y el nombre del servidor (`files.empresa.es`). Desde entonces Office pide el usuario y el token la
-primera vez. Con una dirección `http://` no basta con eso, y no se recomienda: usa HTTPS.
+Quien administra los equipos tiene que permitirlo con una directiva de Office:
+[cómo se activa y se desactiva](../administracion/seguridad/aplicaciones.md#permitir-el-servidor-en-office). Desde entonces
+Office pide el usuario y el token al abrir el documento.
 
 Sin la directiva, copia el documento a tu equipo, edítalo y vuelve a copiarlo a la unidad.
 
