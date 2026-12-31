@@ -30,9 +30,9 @@ def _error(exc: Exception) -> BackendError:
 
 
 def _hung_up(exc: Exception) -> bool:
-    """El servidor ha cerrado: el hilo de la biblioteca cierra el socket y quien iba a escribir en él se encuentra, en
-    Linux, un descriptor que ya no existe (en Windows, un error de red, que ya se entiende)."""
-    return isinstance(exc, OSError) and exc.errno == errno.EBADF
+    """El servidor ha cerrado: el hilo de la biblioteca cierra el socket, y quien iba a escribir en él se encuentra un
+    descriptor que ya no existe (Linux) o que ya no es un socket (Windows)."""
+    return isinstance(exc, OSError) and exc.errno in (errno.EBADF, errno.ENOTSOCK)
 
 
 def _timed_out(exc: Exception) -> bool:
