@@ -2,7 +2,7 @@
    recuerda; cambiarlo renueva solo esta parte), de core/links/page.now: cuatro cifras, lo de cada día por serie, los que
    más se usan y lo que ha pasado #}
 {% from "admin/settings/_macros.html" import period_head with context %}
-{% from "_ui.html" import stacked_column, stat_tile with context %}
+{% from "_ui.html" import stacked_column, empty_state, stat_tile with context %}
 {% from "admin/settings/_timeline.html" import activity_timeline with context %}
 <div id="links-now" class="stack">
   {{ period_head('links', 'period', period_labels, link_now.period, '#links-now') }}
@@ -27,6 +27,7 @@
   <div class="stack">
     <figure class="mini-chart chart-card">
       <figcaption><strong>{{ _("Each day") if link_now.step != 'hour' else _("Each hour") }}</strong><span class="mini-chart-now">{{ (link_now.totals.values()|sum)|number }}</span></figcaption>
+      {% if link_now.totals.values()|sum %}
       <div class="mini-chart-bars chart-bars" role="img" aria-label="{{ _('What happened with the links') }}">
         {%- for c in link_now.columns %}
         {%- set head = (c.start|time) if c.step == 'hour' else c.start|date %}
@@ -39,6 +40,9 @@
       <ul class="chart-legend">
         {% for key, num in link_now.totals.items() %}<li class="is-{{ key }}{% if not num %} is-none{% endif %}"><span class="chart-key" aria-hidden="true"></span>{{ link_series[key] }} <strong>{{ num|number }}</strong></li>{% endfor %}
       </ul>
+      {% else %}
+      {{ empty_state('link', _("Nothing happened with the links in this period"), None, compact=True) }}
+      {% endif %}
     </figure>
 
     {#- Los que más se usan (core/links/page.most_used): un archivo por fila, de más a menos usado, con una barra frente al

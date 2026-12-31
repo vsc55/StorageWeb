@@ -54,6 +54,7 @@
   {#- Los últimos 30 días, por serie (las mismas piezas que la pestaña Ahora de Acceso → Enlaces) #}
   <figure class="mini-chart chart-card card">
     <figcaption><strong>{{ _("Last 30 days") }}</strong><span class="mini-chart-now">{{ (page_data.totals.values()|sum)|number }}</span></figcaption>
+    {% if page_data.totals.values()|sum %}
     <div class="mini-chart-bars chart-bars" role="img" aria-label="{{ _('What happened with the link, day by day') }}">
       {%- for c in page_data.columns %}{{ stacked_column(c, c.start|date, page_data.series) }}{% endfor %}
     </div>
@@ -63,6 +64,9 @@
     <ul class="chart-legend">
       {% for key, num in page_data.totals.items() %}<li class="is-{{ key }}{% if not num %} is-none{% endif %}"><span class="chart-key" aria-hidden="true"></span>{{ page_data.series[key] }} <strong>{{ num|number }}</strong></li>{% endfor %}
     </ul>
+    {% else %}
+    {{ empty_state('link', _("Nothing happened in these 30 days"), None, compact=True) }}
+    {% endif %}
   </figure>
 
   {#- Lo que ha pasado, por días, en una tarjeta más oscura que las de arriba: lo repetido seguido (misma IP y

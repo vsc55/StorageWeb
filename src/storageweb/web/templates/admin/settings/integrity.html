@@ -99,7 +99,10 @@
 <div id="integrity-task">
   <div class="integrity-task status-bar{% if task_state %} is-{{ task_state }}{% endif %}">
     <svg class="icon icon-sm" aria-hidden="true"><use href="#i-clock"></use></svg>
-    <span class="status-bar-text">{{ _("The task «Verify integrity» runs %(often)s; next: %(next)s.", often=integrity_page.task.often, next=integrity_page.task.next) }}
+    <span class="status-bar-text">
+      {%- if not integrity_page.active %}{{ _("The task «Verify integrity» is off: it needs the search index.") }}
+      {%- elif integrity_page.task.off %}{{ _("The task «Verify integrity» is off: it only checks when you ask for it.") }}
+      {%- else %}{{ _("The task «Verify integrity» runs %(often)s; next: %(next)s.", often=integrity_page.task.often, next=integrity_page.task.next) }}{% endif %}
       {% if integrity_page.task.last %}<span class="muted">{{ _("Last: %(when)s", when=integrity_page.task.last) }}{% for record_fig in integrity_page.task.figures %} · {{ record_fig.text }} {{ record_fig.label }}{% endfor %}</span>{% endif %}</span>
     {# Botón partido (btn-split, como el de Vulnerabilidades): «Comprobar ahora» y, en su flecha, cada cuánto se hace sola,
        la próxima y la Programación #}
@@ -108,7 +111,7 @@
       <details class="popover btn-split-menu">
         <summary class="btn btn-primary btn-small btn-split-more" title="{{ _('Automatic check') }}" aria-label="{{ _('Automatic check') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-down"></use></svg></summary>
         <div class="popover-body">
-          {% if integrity_page.task.often %}
+          {% if not integrity_page.task.off %}
           <span class="menu-label"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-calendar"></use></svg>{{ _("Checks by itself: %(when)s", when=integrity_page.task.often) }}</span>
           <span class="menu-label"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-clock"></use></svg>{{ _("Next: %(when)s", when=integrity_page.task.next) }}</span>
           {% endif %}

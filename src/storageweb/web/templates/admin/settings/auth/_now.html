@@ -3,7 +3,7 @@
    las entradas por hora, día o semana apiladas por forma de entrar (y las fallidas), cuántas personas entran por cada
    forma y las últimas entradas #}
 {% from "admin/settings/_macros.html" import period_head with context %}
-{% from "_ui.html" import stacked_column %}
+{% from "_ui.html" import stacked_column, empty_state %}
 {% from "admin/settings/_timeline.html" import activity_timeline with context %}
 {% set labels = {} %}{% for m in auth_methods() %}{% set _x = labels.update({m.key: m.label}) %}{% endfor %}
 {% set series = {} %}{% for m in auth_methods() %}{% set _x = series.update({m.key: 'series-' ~ loop.index}) %}{% endfor %}
@@ -23,6 +23,7 @@
   <div class="stack">
     <figure class="mini-chart chart-card">
       <figcaption><strong>{{ _("Sign-ins") }}</strong><span class="mini-chart-now">{{ (logins.logins_period + logins.failed_period)|number }}</span></figcaption>
+      {% if logins.logins_period or logins.failed_period %}
       <div class="mini-chart-bars chart-bars" role="img" aria-label="{{ _('Sign-ins per day and sign-in method') }}">
         {%- for c in logins.columns %}
         {%- set head = (c.start|time) if c.step == 'hour' else (_("week of %(date)s", date=c.start|date) if c.step == 'week' else c.start|date) %}
@@ -36,6 +37,9 @@
       <ul class="chart-legend">
         {% for k, n in logins.totals.items() if k == 'failed' or shown|selectattr('key', 'equalto', k)|list %}<li class="is-{{ series.get(k, 'failed') }}{% if not n %} is-none{% endif %}"><span class="chart-key" aria-hidden="true"></span>{{ labels.get(k, _('failed attempts')) }} <strong>{{ n|number }}</strong></li>{% endfor %}
       </ul>
+      {% else %}
+      {{ empty_state('list', _("No sign-ins in this period"), None, compact=True) }}
+      {% endif %}
     </figure>
     <section class="card stack" aria-labelledby="auth-people-title">
       <h3 class="card-title" id="auth-people-title">{{ _("How people sign in") }}</h3>

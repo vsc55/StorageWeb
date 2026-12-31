@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-30 16:23+0100\n"
+"POT-Creation-Date: 2026-12-31 21:04+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: es\n"
@@ -21832,6 +21832,11 @@ msgid "The folders that take most"
 msgstr "Las carpetas que más ocupan"
 
 #: storageweb/web/templates/admin/overview/_trends_each.html
+#: storageweb/web/templates/admin/settings/audit/_summary.html
+msgid "Nothing in this period."
+msgstr "Nada en este periodo."
+
+#: storageweb/web/templates/admin/overview/_trends_each.html
 #, python-format
 msgid "at most %(num)s"
 msgstr "máximo %(num)s"
@@ -21853,6 +21858,13 @@ msgstr "Los %(num)s días anteriores"
 #: storageweb/web/templates/admin/overview/_trends_one.html
 msgid "See them in Audit"
 msgstr "Ver en Auditoría"
+
+#: storageweb/web/templates/admin/overview/_trends_one.html
+#: storageweb/web/templates/admin/settings/apps/_now.html
+#: storageweb/web/templates/admin/settings/sessions/_now.html
+#: storageweb/web/templates/admin/settings/vscode/_now.html
+msgid "Nothing in this period"
+msgstr "Nada en este periodo"
 
 #: storageweb/web/templates/admin/overview/features.html
 #, python-format
@@ -23913,6 +23925,14 @@ msgstr "Ver en la auditoría"
 #: storageweb/web/templates/admin/settings/integrity.html
 msgid "It is not a problem"
 msgstr "No es un problema"
+
+#: storageweb/web/templates/admin/settings/integrity.html
+msgid "The task «Verify integrity» is off: it needs the search index."
+msgstr "La tarea «Verificar la integridad» está apagada: necesita el índice de búsqueda."
+
+#: storageweb/web/templates/admin/settings/integrity.html
+msgid "The task «Verify integrity» is off: it only checks when you ask for it."
+msgstr "La tarea «Verificar la integridad» está apagada: solo comprueba cuando se lo pides."
 
 #: storageweb/web/templates/admin/settings/integrity.html
 #, python-format
@@ -26607,6 +26627,10 @@ msgid "week of %(date)s"
 msgstr "semana del %(date)s"
 
 #: storageweb/web/templates/admin/settings/apps/_now.html
+msgid "No operations in this period"
+msgstr "No hubo operaciones en este periodo"
+
+#: storageweb/web/templates/admin/settings/apps/_now.html
 msgid "What people connect with"
 msgstr "Con qué se conectan"
 
@@ -26677,12 +26701,6 @@ msgstr "token activado: vuelve a valer"
 #: storageweb/web/templates/admin/settings/vscode/_now.html
 msgid "its expiry was changed"
 msgstr "se cambió su caducidad"
-
-#: storageweb/web/templates/admin/settings/apps/_now.html
-#: storageweb/web/templates/admin/settings/sessions/_now.html
-#: storageweb/web/templates/admin/settings/vscode/_now.html
-msgid "Nothing in this period"
-msgstr "Nada en este periodo"
 
 #: storageweb/web/templates/admin/settings/apps/_now.html
 msgid "What the programs do appears here as it happens."
@@ -27149,6 +27167,10 @@ msgid "Audit entries per day and level"
 msgstr "Entradas de la auditoría por día y nivel"
 
 #: storageweb/web/templates/admin/settings/audit/_summary.html
+msgid "No entries in this period"
+msgstr "No hay entradas en este periodo"
+
+#: storageweb/web/templates/admin/settings/audit/_summary.html
 msgid "The important things"
 msgstr "Lo importante"
 
@@ -27171,10 +27193,6 @@ msgstr "Quién hace más"
 #: storageweb/web/templates/admin/settings/audit/_summary.html
 msgid "From where"
 msgstr "Desde dónde"
-
-#: storageweb/web/templates/admin/settings/audit/_summary.html
-msgid "Nothing in this period."
-msgstr "Nada en este periodo."
 
 #: storageweb/web/templates/admin/settings/audit/_summary.html
 msgid ""
@@ -27654,6 +27672,10 @@ msgstr[1] "%(num)s inicios de sesión"
 #: storageweb/web/templates/admin/settings/blocking/_bans.html
 msgid "failed attempts"
 msgstr "intentos fallidos"
+
+#: storageweb/web/templates/admin/settings/auth/_now.html
+msgid "No sign-ins in this period"
+msgstr "Nadie inició sesión en este periodo"
 
 #: storageweb/web/templates/admin/settings/auth/_now.html
 msgid "How people sign in"
@@ -30355,6 +30377,10 @@ msgid "Backups made in %(period)s"
 msgstr "Copias hechas en %(period)s"
 
 #: storageweb/web/templates/admin/settings/backups/_now.html
+msgid "No backups were made in this period"
+msgstr "No se hizo ninguna copia en este periodo"
+
+#: storageweb/web/templates/admin/settings/backups/_now.html
 msgid "What each backup takes"
 msgstr "Lo que ocupa cada copia"
 
@@ -31969,6 +31995,10 @@ msgid "From:"
 msgstr "De dónde:"
 
 #: storageweb/web/templates/admin/settings/blocking/_now.html
+msgid "No failed sign-ins in this period"
+msgstr "Ningún intento fallido en este periodo"
+
+#: storageweb/web/templates/admin/settings/blocking/_now.html
 msgid "Why it blocks"
 msgstr "Por qué se bloquea"
 
@@ -32027,10 +32057,6 @@ msgid "shared · %(num)s person"
 msgid_plural "shared · %(num)s people"
 msgstr[0] "compartida · %(num)s persona"
 msgstr[1] "compartida · %(num)s personas"
-
-#: storageweb/web/templates/admin/settings/blocking/_now.html
-msgid "No failed sign-ins in this period"
-msgstr "Ningún intento fallido en este periodo"
 
 #: storageweb/web/templates/admin/settings/blocking/_now.html
 #, python-format
@@ -32366,6 +32392,10 @@ msgid "with refusals"
 msgstr "con rechazos"
 
 #: storageweb/web/templates/admin/settings/files/_now.html
+msgid "Nothing was uploaded in this period"
+msgstr "No se subió nada en este periodo"
+
+#: storageweb/web/templates/admin/settings/files/_now.html
 msgid "Why they are refused"
 msgstr "Por qué se rechazan"
 
@@ -32377,10 +32407,6 @@ msgstr "Quién sube más"
 #, python-format
 msgid "Drop boxes of %(name)s"
 msgstr "Buzones de %(name)s"
-
-#: storageweb/web/templates/admin/settings/files/_now.html
-msgid "Nothing was uploaded in this period"
-msgstr "No se subió nada en este periodo"
 
 #: storageweb/web/templates/admin/settings/files/_now.html
 #, python-format
@@ -33035,6 +33061,14 @@ msgid "What the index task did in %(period)s"
 msgstr "Lo que hizo la tarea del índice en %(period)s"
 
 #: storageweb/web/templates/admin/settings/finder/_now.html
+msgid "The task found nothing new in this period"
+msgstr "La tarea no encontró nada nuevo en este periodo"
+
+#: storageweb/web/templates/admin/settings/finder/_now.html
+msgid "The task did not run in this period"
+msgstr "La tarea no se ejecutó en este periodo"
+
+#: storageweb/web/templates/admin/settings/finder/_now.html
 #, python-format
 msgid "The history of the task keeps its last %(num)s runs: since %(date)s."
 msgstr "El historial de la tarea guarda sus últimas %(num)s ejecuciones: desde el %(date)s."
@@ -33527,6 +33561,29 @@ msgid "Changed outside StorageWeb, per day"
 msgstr "Cambiado fuera de StorageWeb, por día"
 
 #: storageweb/web/templates/admin/settings/integrity/_watch.html
+msgid "There is no data yet"
+msgstr "Todavía no hay datos"
+
+#: storageweb/web/templates/admin/settings/integrity/_watch.html
+msgid "With the search index on, what changes outside StorageWeb appears here."
+msgstr "Con el índice de búsqueda activado, aquí sale lo que cambie fuera de StorageWeb."
+
+#: storageweb/web/templates/admin/settings/integrity/_watch.html
+msgid "Nothing changed outside StorageWeb in this period"
+msgstr "En este periodo no cambió nada fuera de StorageWeb"
+
+#: storageweb/web/templates/admin/settings/integrity/_watch.html
+#, python-format
+msgid "%(num)s file was checked, and it matches its fingerprint."
+msgid_plural "%(num)s files were checked, and they all match their fingerprint."
+msgstr[0] "Se comprobó %(num)s archivo y coincide con su huella."
+msgstr[1] "Se comprobaron %(num)s archivos y todos coinciden con su huella."
+
+#: storageweb/web/templates/admin/settings/integrity/_watch.html
+msgid "No file was checked either."
+msgstr "Tampoco se comprobó ningún archivo."
+
+#: storageweb/web/templates/admin/settings/integrity/_watch.html
 #, python-format
 msgid "Changed outside StorageWeb per day, from %(first)s to %(last)s"
 msgstr "Cambiado fuera de StorageWeb por día, del %(first)s al %(last)s"
@@ -33564,10 +33621,6 @@ msgstr "Desaparecidos"
 #: storageweb/web/templates/admin/settings/integrity/_watch.html
 msgid "Did not match"
 msgstr "No coincidió"
-
-#: storageweb/web/templates/admin/settings/integrity/_watch.html
-msgid "Nothing changed outside StorageWeb and nothing was checked in this period."
-msgstr "En este periodo no cambió nada fuera de StorageWeb ni se comprobó nada."
 
 #: storageweb/web/templates/admin/settings/links/_band.html
 msgid "Share links are off"
@@ -33645,6 +33698,10 @@ msgstr "Cada hora"
 #: storageweb/web/templates/admin/settings/links/_now.html
 msgid "What happened with the links"
 msgstr "Lo que ha pasado con los enlaces"
+
+#: storageweb/web/templates/admin/settings/links/_now.html
+msgid "Nothing happened with the links in this period"
+msgstr "No pasó nada con los enlaces en este periodo"
 
 #: storageweb/web/templates/admin/settings/links/_now.html
 msgid "The most used"
@@ -34914,6 +34971,10 @@ msgid "Reads of /metrics in %(period)s"
 msgstr "Lecturas de /metrics en %(period)s"
 
 #: storageweb/web/templates/admin/settings/monitoring/_now.html
+msgid "Nobody has read them in this period"
+msgstr "Nadie las ha leído en este periodo"
+
+#: storageweb/web/templates/admin/settings/monitoring/_now.html
 msgid "What Prometheus will see now"
 msgstr "Lo que verá Prometheus ahora"
 
@@ -34987,10 +35048,6 @@ msgstr "Ver las direcciones rechazadas en Bloqueos"
 #: storageweb/web/templates/admin/settings/monitoring/_now.html
 msgid "A wrong token counts for the blocking of IPs."
 msgstr "Un token equivocado cuenta para el bloqueo de IPs."
-
-#: storageweb/web/templates/admin/settings/monitoring/_now.html
-msgid "Nobody has read them in this period"
-msgstr "Nadie las ha leído en este periodo"
 
 #: storageweb/web/templates/admin/settings/monitoring/_now.html
 msgid "When Prometheus reads them, it appears here: from where, how and when."
@@ -36166,6 +36223,10 @@ msgid "What opens in the viewer in %(period)s"
 msgstr "Lo que se abre en el visor en %(period)s"
 
 #: storageweb/web/templates/admin/settings/preview/_now.html
+msgid "Nothing was opened in this period"
+msgstr "No se abrió nada en este periodo"
+
+#: storageweb/web/templates/admin/settings/preview/_now.html
 msgid "Most downloaded that cannot be seen"
 msgstr "Lo más descargado que no se puede ver"
 
@@ -36192,10 +36253,6 @@ msgstr "Todo lo descargado en este periodo se podía ver en el visor."
 #: storageweb/web/templates/admin/settings/preview/_now.html
 msgid "Most opened"
 msgstr "Lo más abierto"
-
-#: storageweb/web/templates/admin/settings/preview/_now.html
-msgid "Nothing was opened in this period"
-msgstr "No se abrió nada en este periodo"
 
 #: storageweb/web/templates/admin/settings/preview/_now.html
 msgid "Who uses the viewer the most"
@@ -36647,6 +36704,10 @@ msgstr[1] "Ver los %(num)s tokens de API"
 #: storageweb/web/templates/admin/settings/sessions/_now.html
 msgid "Sessions started and tokens created"
 msgstr "Sesiones iniciadas y tokens creados"
+
+#: storageweb/web/templates/admin/settings/sessions/_now.html
+msgid "No session was started and no token was created in this period"
+msgstr "No se inició ninguna sesión ni se creó ningún token en este periodo"
 
 #: storageweb/web/templates/admin/settings/sessions/_now.html
 msgid "With which browser"
@@ -37283,6 +37344,10 @@ msgid "What comes in and goes out of the trash in %(period)s"
 msgstr "Lo que entra y sale de la papelera en %(period)s"
 
 #: storageweb/web/templates/admin/settings/trash/_now.html
+msgid "Nothing came in or went out in this period"
+msgstr "No entró ni salió nada en este periodo"
+
+#: storageweb/web/templates/admin/settings/trash/_now.html
 msgid "Why it leaves the trash"
 msgstr "Por qué sale de la papelera"
 
@@ -37758,6 +37823,10 @@ msgstr "Lo que hizo la extensión"
 #: storageweb/web/templates/admin/settings/vscode/_now.html
 msgid "Operations of the VS Code extension by type"
 msgstr "Operaciones de la extensión de VS Code por tipo"
+
+#: storageweb/web/templates/admin/settings/vscode/_now.html
+msgid "The extension did nothing in this period"
+msgstr "La extensión no hizo nada en este periodo"
 
 #: storageweb/web/templates/admin/settings/vscode/_now.html
 msgid "What they connect with"
@@ -41010,6 +41079,10 @@ msgstr "de %(num)s permitidas"
 #: storageweb/web/templates/links/activity.html
 msgid "What happened with the link, day by day"
 msgstr "Lo que ha pasado con el enlace, día a día"
+
+#: storageweb/web/templates/links/activity.html
+msgid "Nothing happened in these 30 days"
+msgstr "No pasó nada en estos 30 días"
 
 #: storageweb/web/templates/links/activity.html
 #, python-format

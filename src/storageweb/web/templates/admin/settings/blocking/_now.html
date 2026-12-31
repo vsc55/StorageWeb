@@ -6,7 +6,7 @@
    A la derecha, la cronología: los fallos seguidos con lo que provocaron y cada bloqueo que se puso o quitó.
    core/blocking/page (activity, story, why_blocked, by_service), el limitador de intentos y web/views/settings/blocking.py #}
 {% from "admin/settings/_macros.html" import period_head with context %}
-{% from "_ui.html" import stacked_column %}
+{% from "_ui.html" import stacked_column, empty_state %}
 {% from "admin/settings/_timeline.html" import activity_timeline with context %}
 {% set services = by_service.rows %}
 {% set now_swap = "#blk-band, #blk-now, #blk-ip-rules, #blk-account-blocks" %}
@@ -74,6 +74,7 @@
        el desglose, al pasar el ratón, y en la leyenda, cuántos de cada tipo #}
     <figure class="mini-chart chart-card is-compact">
       <figcaption><strong>{{ _("Failed sign-ins by type") }}</strong><span class="mini-chart-now">{{ blocking.failed }}</span></figcaption>
+      {% if blocking.failed or blocking.blocked_columns %}
       <div class="mini-chart-bars chart-bars" role="img" aria-label="{{ _('Failed sign-ins by type in %(period)s', period=blk_labels.periods[blocking.period]) }}">
         {%- for c in blocking.columns %}
         {{ stacked_column(c, c.start|datetime ~ ' · ' ~ ngettext('%(num)s failed sign-in', '%(num)s failed sign-ins', c.total), blk_labels.failure,
@@ -92,6 +93,9 @@
         {% for key, n in blocking.origins.items() %}<li class="is-{{ key }}{% if not n %} is-none{% endif %}"><span class="chart-key" aria-hidden="true"></span>{{ blk_labels.origins[key] }} <strong>{{ n }}</strong></li>{% endfor %}
       </ul>
       {%- endif %}
+      {% else %}
+      {{ empty_state('shield', _("No failed sign-ins in this period"), None, compact=True) }}
+      {% endif %}
     </figure>
     {#- Por qué se bloquea y lo de cada servicio: dos tarjetas pequeñas, lado a lado, con una barra por fila #}
     <div class="now-pair">

@@ -214,6 +214,8 @@ def test_activity_is_kept_for_traceability(app, sharer, home):
     data = _share(client, token, "Docs", password="una-clave-larga", max_downloads="1")[1]
     t, uid = _token(data["url"]), data["uid"]
     anon = app.test_client()
+    page = client.get(f"/links/{uid}/activity").get_data(as_text=True)
+    assert "No pasó nada en estos 30 días" in page and "chart-bars" not in page       # nadie lo ha abierto: sin gráfica
     ua = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0) Firefox/140.0"}
     anon.get(f"/s/{t}", headers=ua)                                                  # pide la contraseña
     csrf = get_csrf(anon, f"/s/{t}")
@@ -233,6 +235,7 @@ def test_activity_is_kept_for_traceability(app, sharer, home):
     assert ips == {"127.0.0.1"} and any("Firefox" in (a or "") for a in agents)
     page = client.get(f"/links/{uid}/activity").get_data(as_text=True)
     assert "Contraseña equivocada" in page and "Docs/plan.txt" in page and "Firefox" in page
+    assert "chart-bars" in page and "No pasó nada en estos 30 días" not in page
     csv = client.get(f"/links/{uid}/activity/export?format=csv")
     assert csv.mimetype == "text/csv" and "password_failed" in csv.get_data(as_text=True)
     # Revocarlo: deja de funcionar, se ve como revocado y el historial sigue

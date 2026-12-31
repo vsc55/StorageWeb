@@ -509,6 +509,44 @@ def test_a_whole_folder_can_be_released(setup):
     assert last_audit(app, "integrity_accepted")["username"] == "jefa"
 
 
+def test_the_chart_says_when_there_is_nothing_to_draw(setup):
+    """Sin cambios fuera no hay gráfica en blanco: se dice, y cuánto se comprobó; con uno, vuelve la gráfica."""
+    app, shared, _ana, _t, admin, _admin_token = setup
+
+    def chart():
+        page = admin.get("/admin/settings/integrity").get_data(as_text=True)
+        return page[page.index('id="integrity-evo"'):page.index('id="integrity-review"')]
+    empty = chart()
+    assert "En este periodo no cambió nada fuera de StorageWeb" in empty and "Tampoco se comprobó" in empty
+    assert "integrity-chart" not in empty and "integrity-legend" not in empty
+    with app.app_context():
+        from storageweb.web.context import get_db
+        get_db().finder(writing=True).execute("UPDATE finder_files SET verified_at = '2000-01-01T00:00:00+00:00'")
+        get_db().commit()
+    _run(app, "integrity_check")
+    assert re.search(r"Se comprobaron \d+ archivos y todos coinciden", chart())
+    _change_outside(shared / "otro.txt", b"otro, cambiado")
+    _run(app, "finder_index")
+    drawn = chart()
+    assert "integrity-chart" in drawn and "integrity-legend" in drawn and "no cambió nada" not in drawn
+
+
+def test_without_the_index_the_page_does_not_say_that_nothing_changed(make_app):
+    """Sin el índice no se vigila: la gráfica dice que no hay datos, y la tarea, por qué está apagada."""
+    admin, _token = signed_in(make_app({"finder": {"engine": "live"}}), "jefa", role="admin")
+    page = visible(admin.get("/admin/settings/integrity").get_data(as_text=True))
+    assert "Todavía no hay datos" in page and "no cambió nada" not in page
+    assert "está apagada: necesita el índice de búsqueda" in page and "se ejecuta apagada" not in page
+
+
+def test_a_task_that_is_off_is_said_in_a_sentence(make_app):
+    """Con el índice y la tarea desactivada: solo comprueba cuando se lo pides."""
+    app = make_app({"finder": {"engine": "index"}, "maintenance": {"schedule": {"integrity_check": 0}}})
+    admin, _token = signed_in(app, "jefa", role="admin")
+    page = visible(admin.get("/admin/settings/integrity").get_data(as_text=True))
+    assert "está apagada: solo comprueba cuando se lo pides" in page and "la próxima:" not in page
+
+
 def test_the_folders_view_shows_the_tree_and_accepts_a_folder(setup):
     """Vista *Carpetas* (diseño C2): el árbol de las carpetas con algo (cada una con lo de dentro), los archivos de la
     elegida, «Aceptar esta carpeta» (todo lo de dentro) y, ya vacía, la de arriba que aún tenga algo."""

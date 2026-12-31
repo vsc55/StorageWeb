@@ -1,5 +1,6 @@
 {# integrity.html, pestaña «Now»: la incluye la página (con su contexto) #}
 {% from "admin/settings/_macros.html" import period_segments with context %}
+{% from "_ui.html" import empty_state with context %}
 <fieldset class="tab-panel">
   <legend>{{ _("Now") }}</legend>
   <div id="integrity-evolution">
@@ -49,11 +50,19 @@
   </section>
   {% endif %}
 
-  <div class="integrity-evo-head">
-    <b>{{ _("Changed outside StorageWeb, per day") }}</b>
+  <div class="now-head integrity-evo-head">
+    <b class="now-left">{{ _("Changed outside StorageWeb, per day") }}</b>
     {{ period_segments('settings.page', integrity_page.period_labels, integrity_page.period, {'page_key': 'integrity'}, anchor='integrity-evo') }}
   </div>
   <div class="integrity-evo" id="integrity-evo">
+    {# Sin nada que dibujar, se dice en el sitio de la gráfica; sin el índice no se vigila: no se puede decir que nada cambió #}
+    {% if not integrity_page.active and evolution.empty %}
+    {{ empty_state('list', _("There is no data yet"), _("With the search index on, what changes outside StorageWeb appears here."), compact=True) }}
+    {% elif evolution.empty %}
+    {{ empty_state('shield', _("Nothing changed outside StorageWeb in this period"),
+                   ngettext("%(num)s file was checked, and it matches its fingerprint.", "%(num)s files were checked, and they all match their fingerprint.",
+                            evolution.verified_count, num=evolution.totals.verified) if evolution.verified_count else _("No file was checked either."), compact=True) }}
+    {% else %}
     <svg class="integrity-chart" viewBox="0 0 {{ evolution.width }} {{ evolution.height }}" preserveAspectRatio="none" role="img"
          aria-label="{{ _('Changed outside StorageWeb per day, from %(first)s to %(last)s', first=evolution.first, last=evolution.last) }}">
       {% for b in evolution.bars %}
@@ -71,6 +80,7 @@
       <li><span class="integrity-key is-mismatch"></span>{{ _("Did not match") }} · {{ evolution.totals.mismatch }}</li>
       <li>{{ _("Checked") }} · {{ evolution.totals.verified }}</li>
     </ul>
+    {% endif %}
   </div>
   {% if evolution.places %}
   <div class="table-scroll">
@@ -79,6 +89,6 @@
     <tbody>{% for p in evolution.places %}<tr><td>{{ p.label }}</td>{% for key in ('modified', 'created', 'removed', 'verified', 'mismatch') %}<td class="num" data-sort-value="{{ p[key] }}">{{ p[key]|number }}</td>{% endfor %}</tr>{% endfor %}</tbody>
   </table>
   </div>
-  {% else %}<p class="muted small">{{ _("Nothing changed outside StorageWeb and nothing was checked in this period.") }}</p>{% endif %}
+  {% endif %}
 </div>
 </fieldset>

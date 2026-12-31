@@ -22,6 +22,7 @@
     <a class="small" href="{{ chosen.url }}">{{ _("See them in Audit") if measure not in ('space', 'visits') else _("Share links") if measure == 'visits' else _("Space") }} →</a></div>
   {% if measure == 'space' %}
   {% if growth %}<div class="is-tall">{{ growth_chart(growth) }}</div>{% else %}<p class="muted small">{{ _("There is no history yet: the daily task «Storage space» notes it every day.") }}</p>{% endif %}
+  {% elif not shown.total and not shown.previous %}{{ empty_state('list', _("Nothing in this period"), None, compact=True) }}
   {% else %}
   <div class="ov-chart">
     <div class="ov-chart-plot chart-bars" role="img" aria-label="{{ chosen.chart }}: {{ shown.total|number }}">

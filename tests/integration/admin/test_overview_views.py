@@ -556,7 +556,7 @@ def test_trends_and_space_remember_how_they_are_shown(admin):
     html = _page(client, "/admin/?view=trends&layout=each")
     assert 'id="tr-failed"' in html and 'id="tr-chart"' not in html
     assert 'id="tr-failed"' in _page(client, "/admin/?view=trends")
-    assert "ov-chart-plot" in _page(client, "/admin/?view=trends&layout=one&measure=failed")
+    assert 'id="tr-chart"' in _page(client, "/admin/?view=trends&layout=one&measure=failed")
     assert "Intentos fallidos" in re.search(r'<h2 class="ov-h3" id="tr-chart">(.*?)</h2>', _page(client, "/admin/?view=trends"))[1]
     assert 'id="tr-chart"' in _page(client, "/admin/?view=trends&measure=space")
     for layout, own in (("list", "space-backups"), ("forecast", "space-left"), ("usage", "space-parts")):

@@ -150,7 +150,7 @@
 .integrity-done .is-bad, .integrity-latest .is-bad { color: var(--danger); }
 .integrity-latest .is-warn { color: var(--warn-fg); }
 .integrity-latest .is-info { color: var(--muted); }
-.integrity-evo-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.integrity-evo-head { margin-bottom: 10px; }
 .integrity-evo { padding: 14px 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); margin-bottom: 14px; }
 .integrity-chart { display: block; width: 100%; height: 160px; }
 .integrity-bar-bg { fill: transparent; }

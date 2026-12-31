@@ -306,7 +306,8 @@ def _watch(conn, cfg: dict, stats: dict, counts: dict, open_total: int, cycle_da
 
 def _evolution(period: str, roots: dict[str, dict]) -> dict:
     """Lo contado por día (cambiado fuera: modificado, creado, borrado; comprobado y lo que no coincidía) y por
-    carpeta, para la pestaña Ahora: las barras salen en un SVG (sin estilos en línea: la CSP)."""
+    carpeta, para la pestaña Ahora: las barras salen en un SVG (sin estilos en línea: la CSP). ``empty``: nada que
+    dibujar (ni cambios ni huellas que no coincidan), aunque se haya comprobado (``verified_count``)."""
     today = utcnow().date()
     days = periods.PERIOD_DAYS.get(period)
     rows = integrity.activity(get_db(), days)
@@ -347,6 +348,7 @@ def _evolution(period: str, roots: dict[str, dict]) -> dict:
     totals = {w: sum(per_day[d][w] for d in day_keys) for w in (*integrity.OUTSIDE_KINDS, "verified", "mismatch")}
     return {"bars": bars, "width": len(day_keys) * (bar + gap), "height": height, "places": places,
             "totals": {k: format_number(v) for k, v in totals.items()}, "peak": format_number(peak),
+            "empty": not any(v for k, v in totals.items() if k != "verified"), "verified_count": totals["verified"],
             "first": format_date(day_keys[0]), "last": format_date(day_keys[-1])}
 
 
@@ -396,7 +398,8 @@ def context(cfg: dict) -> dict:
         "stats": {**stats, "files_text": format_number(stats["files"]), "outside": format_number(
             integrity.outside_since(conn, 7)), "mismatch": format_number(counts.get("mismatch", 0)),
                   "pending": format_number(sum(counts.values()))},
-        "task": {"often": _lower_first(how_often(task, cfg)) if task else "", "next": next_text(task, cfg, last[0]["finished_at"]
+        "task": {"off": not (task and task.hours(cfg)),
+                 "often": _lower_first(how_often(task, cfg)) if task else "", "next": next_text(task, cfg, last[0]["finished_at"]
                  if last else None) if task else "",
                  "last": _when(last[0]["finished_at"]) if last else "",
                  # (ya traducidas por maintenance.history; en minúscula, dentro de la frase)

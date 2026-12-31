@@ -7,6 +7,7 @@
 .now-left { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-right: auto; }   /* Actualizar (y los botones de la página), a la izquierda; el periodo, a la derecha */
 @media (max-width: 760px) { .now-head > .muted { display: none; } }   /* «Periodo»: los botones ya lo dicen (y su aria-label) */
 .chart-bars { gap: 4px; }
+.chart-card > .empty-state { margin: auto; }   /* sin nada que dibujar, en el sitio de la gráfica; centrado si la tarjeta es más alta */
 .chart-col { flex: 1; min-width: 2px; height: 0; display: flex; flex-direction: column-reverse; gap: 2px; border-radius: 2px 2px 0 0; overflow: hidden; }
 .chart-col.is-bad { border-top: 3px solid var(--danger); }   /* encima de los tramos (una sombra interior quedaría debajo) */
 .chart-seg { flex: 0 0 0; min-height: 2px; background: var(--muted); }

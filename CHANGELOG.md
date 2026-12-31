@@ -18,6 +18,8 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 
 - **Una ubicación SMB en un puerto distinto del 445 ya se puede usar.** Al listar una carpeta, los archivos se buscaban en el 445. Lo arregla smbprotocol 1.18: si añadiste el extra `smb` a mano, [actualízalo](https://vsc55.github.io/StorageWeb/instalacion/#extras-opcionales).
 - Una ubicación SMB con un recurso que no existe da su error, en vez de quedarse esperando sin fin.
+- Una gráfica sin nada que dibujar lo dice en su sitio, en vez de quedarse en blanco: las pestañas *Ahora*, *Resumen → Tendencias*, *Integridad* y la actividad de un enlace.
+- *Integridad*, sin el índice de búsqueda, ya no afirma que «no cambió nada», porque entonces no se vigila. Y si su tarea está apagada, dice por qué.
 
 ## [0.13.0] - 2026-12-31
 

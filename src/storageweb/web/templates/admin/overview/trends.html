@@ -3,6 +3,7 @@
    (_trends_each.html); debajo, en las dos, quién más la usa y desde dónde #}
 {% from "admin/overview/_macros.html" import layout_switch, change_text, day_columns, growth_chart with context %}
 {% from "admin/settings/_macros.html" import period_segments with context %}
+{% from "_ui.html" import empty_state with context %}
 {% set m = trends.measures %}
 {% macro audit_log(action) %}{{ url_for('settings.page', page_key='audit', _anchor='audit-log', action=action) }}{% endmacro %}
 {% set grown %}{% if grew is not none %}{{ _("%(sign)s%(size)s in %(num)s days", sign='+' if grew >= 0 else '−', size=(grew|abs)|filesize, num=trends.days) }}{% endif %}{% endset %}

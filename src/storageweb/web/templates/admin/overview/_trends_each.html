@@ -8,6 +8,7 @@
     <p class="ov-headline"><strong>{{ f.value }}</strong> <span class="muted small">{{ f.detail }}</span></p>
     {% if key == 'space' %}
     {% if growth %}{{ growth_chart(growth) }}{% else %}<p class="muted small">{{ _("There is no history yet: the daily task «Storage space» notes it every day.") }}</p>{% endif %}
+    {% elif not m[key].total %}<p class="muted small">{{ _("Nothing in this period.") }}</p>
     {% else %}
     <div class="mini-chart-bars chart-bars ov-day-bars" role="img" aria-label="{{ f.chart }}: {{ m[key].total|number }}">{{ day_columns(m[key], m[key].columns) }}</div>
     <div class="mini-chart-axis muted small"><span>{{ m[key].columns[0].start|day }}</span>
