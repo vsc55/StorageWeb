@@ -2,9 +2,13 @@
 pestañas *Ahora*, *Resumen → Tendencias* y la actividad de un enlace); en cuanto hay algo, se dibujan."""
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 
 from tests.helpers import signed_in
+
+TEMPLATES = Path(__file__).resolve().parents[3] / "src" / "storageweb" / "web" / "templates" / "admin" / "settings"
 
 # Lo que dice la gráfica de cada página de ajustes, vacía
 PAGES = {
@@ -49,6 +53,12 @@ def test_a_chart_with_nothing_says_so(admin, page_key):
     figure = _figure(admin, page_key)
     assert PAGES[page_key] in figure
     assert "chart-bars" not in figure and "chart-legend" not in figure and "mini-chart-axis" not in figure
+
+
+def test_every_settings_page_with_a_chart_is_here():
+    """Una página nueva con gráfica entra en ``PAGES``. Mantenimiento no: sin vueltas, su *Ahora* entero es el aviso."""
+    pages = {p.parent.name for p in TEMPLATES.glob("*/_*.html") if 'chart-card' in p.read_text(encoding="utf-8")}
+    assert pages - {"maintenance"} == {key.partition("?")[0] for key in PAGES}
 
 
 def test_a_chart_with_something_is_drawn(admin):

@@ -240,7 +240,7 @@ Las macros que usan la sesión o la petición se importan con `with context`. Y 
 - **Los periodos salen de `core/periods.py`**: 24 horas, 7 días, 30 días y todo (`PERIODS`) o 30 días, 6 meses, 1 año y todo (`LONG_PERIODS`). Una página puede ofrecer menos, nunca otros. Las listas de cada persona van por fechas, con `date_filter`.
 - **Filtros, vista y periodo se recuerdan** (`forms.remembered`).
 - **Páginas** con `pager`, arriba y abajo. Una lista que sigue al bajar es `[data-more-list]`.
-- **Vacía**: la tabla o la lista entera, `empty_state(…, compact=True)` (en una tabla, en su `tr.row-empty`); una página entera, `empty_state` con su botón; un dato dentro de una tarjeta, `p.muted.small`.
+- **Vacía**: la tabla o la lista entera, `empty_state(…, compact=True)` (en una tabla, en su `tr.row-empty`); una página entera, `empty_state` con su botón; un dato dentro de una tarjeta, `p.muted.small`. Una gráfica sin nada que dibujar lleva `empty_state(…, compact=True)` en el sitio de las barras, las fechas y la leyenda; en una tarjeta pequeña, `p.muted.small`.
 
 ```jinja
 {# Mal: una tabla que se queda en blanco, o un texto distinto en cada página #}
@@ -369,6 +369,7 @@ Las que más se confunden:
 | `tests/unit/test_code_rules.py` | Se usa una ventana del navegador, un `<dialog>` sin la clase común, o `style=` en una plantilla |
 | `tests/unit/test_words.py`, `test_cited_pages.py` | Un texto usa una palabra descartada, o manda a una página que no se llama así |
 | `tests/integration/admin/test_page_header.py` | Una página de la administración no lleva la cabecera común, con su icono y su Ayuda |
+| `tests/integration/web/test_empty_charts.py` | Una gráfica sin datos se queda en blanco, o una página de ajustes con gráfica no está en su lista |
 | `tests/browser/accessibility.test.mjs` | Falta un nombre, el foco no se ve o la letra no tiene contraste, en los dos temas |
 | `tests/browser/narrow-screens.test.mjs` | Algo se sale de la pantalla a 390 o a 768 px |
 | `tests/browser/live-pages.test.mjs` | Una página que se pone al día sola rehace más de lo que cambia |
