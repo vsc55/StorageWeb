@@ -2,17 +2,20 @@
 acepta la conexión y no dice nada, que la cierra o que no está. Siempre es el mismo error, y enseguida."""
 from __future__ import annotations
 
+import errno
 import http.server
 import socket
 import threading
 import time
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
 from storageweb.core import backends, slots
 from storageweb.core.backends import UnreachableError
 from storageweb.core.backends.base import TooSlowError
+from storageweb.core.backends.smb import SMBBackend, SMBClient
 from storageweb.core.storage import roots
 from tests.helpers import L, S, add_user, api_token, basic_auth, signed_in
 
@@ -87,6 +90,19 @@ def test_a_location_that_does_not_answer(kind, what, server, tmp_path):
         assert time.monotonic() - started < 8, f"{kind}: {name}"
         assert "NAS" in found.value.message and found.value.detail and found.value.status == 503
         assert "127.0.0.1" not in found.value.message              # a quien usa la carpeta no se le dice dónde está
+
+
+@pytest.mark.parametrize("code", [errno.EBADF, errno.ENOTSOCK], ids=["linux", "windows"])
+@pytest.mark.parametrize("when", ["register_session", "stat"])
+def test_smb_hangs_up_just_before_writing(when, code, tmp_path):
+    """La biblioteca cierra el socket en otro hilo, y al escribir en él el error cambia con el sistema."""
+    def hangs_up(*_args, **_options):
+        raise OSError(code, "closed")
+    library = SimpleNamespace(**{"register_session": lambda *_args, **_options: None, "stat": hangs_up, when: hangs_up})
+    where = location("smb", 445)
+    nas = SMBBackend.create(SMBClient(library, where), where, "", tmp_path)
+    with pytest.raises(UnreachableError):
+        nas.stat("a.txt")
 
 
 # --------------------------------------------------------------------------- qué se contesta
