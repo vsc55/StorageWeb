@@ -678,7 +678,7 @@ def main(argv: list[str] | None = None) -> int:
         if not token or not args.user:
             parser.error("Con --url hacen falta --user y la variable LOAD_TOKEN")
         target = Target(args.url.rstrip("/"), args.user, token, "", args.large_mb, args.timeout)
-        password = os.environ.get("STORAGEWEB_LOAD_PASSWORD", "")
+        password = os.environ.get("LOAD_PASSWORD", "")
         if password:
             target.cookie = session_cookie(target.url, args.user, password)
     else:
