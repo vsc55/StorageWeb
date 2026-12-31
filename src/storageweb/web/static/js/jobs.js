@@ -60,6 +60,7 @@
   // Cuánto lleva: «3/10»; en mantenimiento, el porcentaje (sus pasos son internos: sitios × trozos…) o, si no se
   // sabe el total, cuántos lleva
   function countOf(job) {
+    if (job.waiting) return t("Waiting for its turn");
     if (job.action !== "maintenance") return (job.done + job.failed) + "/" + job.total;
     if (job.percent !== null) return job.percent + " %";
     return job.done ? String(job.done) : "";
@@ -161,13 +162,13 @@
     card.el.className = "job-card is-" + (run ? "running" : o.tone);
     card.el.hidden = !!(modal && modal.id === job.id);        // con su ventana abierta, la línea sobra
     p.state.textContent = "";
-    p.state.appendChild(SW.icon(run ? "sync" : (o.tone === "ok" ? "check-circle" : "alert"), "icon-sm" + (run ? " is-spinning" : "")));
+    p.state.appendChild(SW.icon(run ? (job.waiting ? "clock" : "sync") : (o.tone === "ok" ? "check-circle" : "alert"), "icon-sm" + (run && !job.waiting ? " is-spinning" : "")));
     p.title.textContent = titleOf(job);
     p.count.textContent = run ? countOf(job) : o.headline;
     p.close.hidden = run;
-    var indeterminate = run && job.percent === null;
+    var indeterminate = run && !job.waiting && job.percent === null;
     p.line.hidden = !run;
-    p.line.style.width = (indeterminate ? 100 : job.percent) + "%";
+    p.line.style.width = (indeterminate ? 100 : job.percent || 0) + "%";
     p.line.classList.toggle("is-indeterminate", indeterminate);
     if (modal && modal.id === job.id) paintModal(card);
   }
@@ -251,12 +252,12 @@
     var o = run ? null : outcome(job);
     modal.el.className = "sw-modal job-modal is-" + (run ? "running" : o.tone);
     p.title.textContent = titleOf(job);
-    p.pct.textContent = run && job.percent !== null ? job.percent + " %" : "";
+    p.pct.textContent = run && !job.waiting && job.percent !== null ? job.percent + " %" : "";
     p.where.textContent = whereOf(job);
     p.where.hidden = !run || !p.where.textContent;
     p.bar.hidden = !run;
-    var indeterminate = run && job.percent === null;
-    p.fill.style.width = (indeterminate ? 100 : job.percent) + "%";
+    var indeterminate = run && !job.waiting && job.percent === null;
+    p.fill.style.width = (indeterminate ? 100 : job.percent || 0) + "%";
     p.fill.classList.toggle("is-indeterminate", indeterminate);
     // Una tarea que dice sus pasos de antemano (job.plan: la copia de seguridad): todos, los hechos con ✓, el de ahora
     // girando (si falló, ✗) y los que faltan, apagados; también al acabar. Si no, lo último que hizo (✓) y lo de ahora
@@ -357,7 +358,7 @@
       }
     }
     p.report.hidden = run || !p.report.childNodes.length;
-    p.time.textContent = run
+    p.time.textContent = run && job.waiting ? countOf(job) : run
       ? [job.action === "maintenance" ? "" : countOf(job), t("Running…"), duration(job.duration_seconds)].filter(Boolean).join(" · ")
       : t("Took %(time)s", { time: duration(job.duration_seconds) });
     p.stop.hidden = !run || job.cancellable === false;

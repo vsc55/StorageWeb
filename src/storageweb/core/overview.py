@@ -9,11 +9,10 @@ al día (en ``state:maintenance``). Las cuotas salen de lo ya medido (``quota.le
 from __future__ import annotations
 
 import os
-import sqlite3
 from datetime import date, datetime, timedelta
 from pathlib import Path
-from sqlite3 import Connection
 
+from ..db.types import Connection, DatabaseError
 from ..clock import local_today, now_iso
 from ..i18n import N_, _, _l, format_size
 from ..settings import location_types, server_paths
@@ -92,7 +91,7 @@ def _alerts(ctx: alerts.Context) -> list[dict]:
     try:
         with ctx.database() as conn:
             listed = {d["name"] for d in server_folders.overview_once(ctx.memo, conn, ctx.cfg)["disks"]}
-    except sqlite3.Error:
+    except DatabaseError:
         listed = set()
     there = any(server_folders.disk_name(d["mount"]) in listed for d in full)
     return [alerts.alert("warn", "server_disk_space", _("Little space left on the server disk"), detail,
@@ -219,12 +218,13 @@ def _sample(conn: Connection, cfg: dict, run) -> None:
             found[loc["uid"]]["ours"] = location_space.measure_own(conn, cfg, loc)
         run.step(None)
     server = disk_usage.measure(conn, cfg)      # recorre las carpetas del disco: antes de escribir nada
-    state = maintenance.state(conn).get(SPACE_KEY) or {}
-    today = local_today(cfg).isoformat()
-    history = [h for h in state.get("history") or [] if h.get("date") != today]
-    history.append({"date": today, "used": sum(d["used"] for d in disks)})
-    maintenance.put_state(conn, SPACE_KEY, {**state, "at": now_iso(), "history": location_space.keep_days(history, cfg),
-                                            disk_usage.SERVER_KEY: server})
+    today = {"date": local_today(cfg).isoformat(), "used": sum(d["used"] for d in disks)}
+
+    def with_today(before: dict | None) -> dict:
+        history = [*(h for h in (before or {}).get("history") or [] if h.get("date") != today["date"]), today]
+        return {**(before or {}), "at": now_iso(), "history": location_space.keep_days(history, cfg),
+                disk_usage.SERVER_KEY: server}
+    maintenance.change_state(conn, SPACE_KEY, with_today)
     location_space.note(conn, cfg, found)    # cada ubicación, con su historia y lo último bueno
     from . import database  # noqa: PLC0415 (lo que ocupa hoy la base de datos: «Cómo ha crecido», en Mantenimiento)
     database.note_size(conn, cfg)

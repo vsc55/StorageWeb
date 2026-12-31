@@ -3,9 +3,8 @@
 """
 from __future__ import annotations
 
-from sqlite3 import Connection
-
 from ... import providers
+from ...db.types import Connection
 from ...db.repositories import mfa as repo
 
 
@@ -49,11 +48,24 @@ def enrolled(conn: Connection, user) -> bool:
 
 def status(conn: Connection, user) -> dict:
     """Lo que necesitan el perfil y la administración, y nada más: nunca la semilla, ni cifrada."""
-    row = repo.factor(conn, user["id"])
-    totp_on = bool(row and row["confirmed"])
-    keys = [{"id": k["id"], "label": k["label"], "created_at": k["created_at"], "last_used_at": k["last_used_at"]}
-            for k in repo.passkeys(conn, user["id"])]
-    active = totp_on or bool(keys)
-    return {"enrolled": active, "totp": totp_on, "pending": bool(row and not row["confirmed"]),
-            "totp_since": row["updated_at"] if totp_on else "", "passkeys": keys,
-            "recovery_left": repo.count_recovery_left(conn, user["id"]) if active else 0}
+    return status_of(conn, [user])[user["id"]]
+
+
+def status_of(conn: Connection, users) -> dict[int, dict]:
+    """Lo de :func:`status` para varias cuentas a la vez: ``{id: …}``, con tres consultas en total."""
+    ids = [user["id"] for user in users]
+    factors = {row["user_id"]: row for row in repo.factors_of(conn, ids)}
+    left = repo.recovery_left_of(conn, ids)
+    keys: dict[int, list[dict]] = {n: [] for n in ids}
+    for k in repo.passkeys_of(conn, ids):
+        keys[k["user_id"]].append({"id": k["id"], "label": k["label"], "created_at": k["created_at"],
+                                   "last_used_at": k["last_used_at"]})
+    out = {}
+    for n in ids:
+        row = factors.get(n)
+        totp_on = bool(row and row["confirmed"])
+        active = totp_on or bool(keys[n])
+        out[n] = {"enrolled": active, "totp": totp_on, "pending": bool(row and not row["confirmed"]),
+                  "totp_since": row["updated_at"] if totp_on else "", "passkeys": keys[n],
+                  "recovery_left": left.get(n, 0) if active else 0}
+    return out

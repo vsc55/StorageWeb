@@ -3,9 +3,8 @@ contraseña, grupos, carpeta personal; nunca quedarse sin administrador (``_guar
 """
 from __future__ import annotations
 
-from sqlite3 import Connection
-
 from ... import providers
+from ...db.types import Connection
 from ...db.connection import write_lock
 from ...i18n import _
 from ...providers import USERNAME_RE
@@ -176,7 +175,7 @@ def update_account(conn: Connection, user, actor, *, role: str, enabled: bool, d
             raise AccountError(_("The quota must be a whole number of MB (0 = no quota; empty = the default one)."),
                                form_field="home_quota_mb")
         fields["home_quota_mb"] = home_quota_mb
-    with write_lock(conn):          # comprobar que queda otro administrador y guardar, sin nadie entre medias
+    with write_lock(conn, "accounts"):  # comprobar que queda otro administrador y guardar, sin nadie entre medias
         _guard_last_admin(conn, user, role, enabled)
         people.update(conn, user["id"], **fields)
     if groups is not None:
@@ -208,7 +207,7 @@ def set_role(conn: Connection, user, actor, role: str) -> None:
     if actor is not None:
         if user["id"] == actor["id"] and role != ADMIN:
             raise AccountError(str(group_core.NOT_YOURSELF))
-        with write_lock(conn):
+        with write_lock(conn, "accounts"):
             _guard_last_admin(conn, user, role, bool(user["enabled"]))
             people.update(conn, user["id"], role=role)
         return
@@ -225,7 +224,7 @@ def set_enabled(conn: Connection, user, actor, enabled: bool) -> None:
     if actor is not None:
         if user["id"] == actor["id"] and not enabled:
             raise AccountError(_("You cannot disable your own account."))
-    with write_lock(conn):
+    with write_lock(conn, "accounts"):
         if actor is not None:
             _guard_last_admin(conn, user, user["role"], enabled)
         people.update(conn, user["id"], enabled=enabled, **BLOCK_CLEARED)
@@ -240,7 +239,7 @@ def delete_account(conn: Connection, user, actor) -> list[str]:
     if actor is not None:
         if user["id"] == actor["id"]:
             raise AccountError(_("You cannot delete your own account."))
-        with write_lock(conn):
+        with write_lock(conn, "accounts"):
             # Desactivada a la vez que se comprueba: desde ya no cuenta como administradora (la eliminación de
             # abajo hace antes otras escrituras)
             _guard_last_admin(conn, user, USER, False)

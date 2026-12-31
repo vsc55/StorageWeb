@@ -20,7 +20,7 @@ Siempre se instalan.
 
 ## Extras opcionales
 
-Se instalan con `pip install 'storageweb[<extra>]'`; la imagen Docker lleva `s3`, `smb`, `sftp`, `azure`, `thumbnails`, `search`, `saml`, `ldap`, `msal`. Cada uno se carga solo al usar lo que lo necesita.
+Se instalan con `pip install 'storageweb[<extra>]'`; la imagen Docker lleva `s3`, `smb`, `sftp`, `azure`, `thumbnails`, `search`, `saml`, `ldap`, `msal`, `postgresql`, `mysql`. Cada uno se carga solo al usar lo que lo necesita.
 
 ### `s3`
 
@@ -77,6 +77,18 @@ Se instalan con `pip install 'storageweb[<extra>]'`; la imagen Docker lleva `s3`
 |---|---|---|---|
 | [msal](https://pypi.org/project/msal/) | Inicio de sesión con Microsoft Entra ID con la biblioteca de Microsoft (un Entra ID con `sso_library` = `msal`). La implementación de serie (`oauth2`) no la necesita. **Sin ella:** un Entra ID con `msal` sale como no disponible; con `oauth2` funciona igual. | `>=1.28,<2` | 1.40.0 |
 
+### `postgresql`
+
+| Paquete | Para qué | Rango (`pyproject.toml`) | Fijada |
+|---|---|---|---|
+| [psycopg](https://pypi.org/project/psycopg/) | Guardar los datos en un servidor PostgreSQL en lugar de SQLite (y las pruebas con él). **Sin ella:** con `database` en un servidor, StorageWeb no arranca y dice qué falta; con SQLite no se usa. | `[binary]>=3.3,<4` | 3.3.10 |
+
+### `mysql`
+
+| Paquete | Para qué | Rango (`pyproject.toml`) | Fijada |
+|---|---|---|---|
+| [PyMySQL](https://pypi.org/project/PyMySQL/) | Guardar los datos en un servidor MySQL o MariaDB en lugar de SQLite (y las pruebas con ellos). **Sin ella:** con `database` en un servidor, StorageWeb no arranca y dice qué falta; con SQLite no se usa. | `>=1.2,<2` | 1.2.4 |
+
 ## Desarrollo, documentación y construcción
 
 Solo para trabajar en StorageWeb: `dev` (tests), `docs` (esta documentación) y lo que construye el paquete (`[build-system]`).
@@ -91,6 +103,8 @@ Solo para trabajar en StorageWeb: `dev` (tests), `docs` (esta documentación) y 
 | [signxml](https://pypi.org/project/signxml/) | Comprobar la firma XML (XML-DSig) de las respuestas de los proveedores SAML 2.0 (AD FS…) al entrar. Usa lxml. **Sin ella:** los proveedores SAML salen como no disponibles; los OAuth2 / OIDC funcionan igual. | `>=4,<5` | 4.5.1 |
 | [lxml](https://pypi.org/project/lxml/) | Leer el XML de los proveedores SAML 2.0 (sus metadatos y sus respuestas, cuya firma comprueba signxml). **Sin ella:** los proveedores SAML salen como no disponibles; los OAuth2 / OIDC funcionan igual. | `>=5.2.1,<7` | 6.2.1 |
 | [ldap3](https://pypi.org/project/ldap3/) | Entrar con un directorio LDAP o Active Directory: enlazar con la cuenta de servicio y la de la persona, buscarla y leer sus grupos (LDAPS o StartTLS), importar personas y grupos y la revisión periódica. Usa pyasn1. **Sin ella:** los directorios LDAP salen como no disponibles; lo demás funciona igual. | `>=2.9,<3` | 2.9.1 |
+| [psycopg](https://pypi.org/project/psycopg/) | Guardar los datos en un servidor PostgreSQL en lugar de SQLite (y las pruebas con él). **Sin ella:** con `database` en un servidor, StorageWeb no arranca y dice qué falta; con SQLite no se usa. | `[binary]>=3.3,<4` | 3.3.10 |
+| [PyMySQL](https://pypi.org/project/PyMySQL/) | Guardar los datos en un servidor MySQL o MariaDB en lugar de SQLite (y las pruebas con ellos). **Sin ella:** con `database` en un servidor, StorageWeb no arranca y dice qué falta; con SQLite no se usa. | `>=1.2,<2` | 1.2.4 |
 | [mkdocs](https://pypi.org/project/mkdocs/) | Construir esta documentación. | `>=1.6,<2` | 1.6.1 |
 | [mkdocs-material](https://pypi.org/project/mkdocs-material/) | El tema de esta documentación. | `>=9.5,<10` | 9.8.3 |
 | [setuptools](https://pypi.org/project/setuptools/) | Construir el paquete (el wheel) y la instalación editable del entorno de desarrollo. | `>=77` | 84.2.1 |
@@ -129,6 +143,7 @@ No las pide StorageWeb directamente: las necesita otra dependencia. También est
 | [pathspec](https://pypi.org/project/pathspec/) | 1.1.1 | mkdocs | — |
 | [platformdirs](https://pypi.org/project/platformdirs/) | 4.16.0 | mkdocs-get-deps | — |
 | [pluggy](https://pypi.org/project/pluggy/) | 1.7.0 | pytest | — |
+| [psycopg-binary](https://pypi.org/project/psycopg-binary/) | 3.3.10 | psycopg | — |
 | [pyasn1](https://pypi.org/project/pyasn1/) | 0.6.5 | ldap3 | — |
 | [pycparser](https://pypi.org/project/pycparser/) | 3.12 | cffi | — |
 | [pygments](https://pypi.org/project/pygments/) | 2.21.0 | mkdocs-material, pytest | — |

@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 import uuid
-from sqlite3 import Connection
 
-from ..connection import created, now_iso, owner_filter, subtree, update_row, updated_sql
+from ..connection import created, now_iso, update_row, updated_sql
+from ..sql import day_of, insert, owner_filter, subtree
 from ... import changes
+from ..types import Connection
 from . import users
 
 _SELECT = """SELECT l.*, u.username AS owner, u.enabled AS owner_enabled
@@ -16,7 +17,8 @@ _SELECT = """SELECT l.*, u.username AS owner, u.enabled AS owner_enabled
 def create(conn: Connection, *, owner_id: int, token_hash: str, token_enc: str, root_key: str, rel: str, is_dir: bool,
            mode: str, password_hash: str | None, expires_at: str | None, max_downloads: int | None,
            note: str | None) -> int:
-    cur = conn.execute(
+    link_id = insert(
+        conn,
         """INSERT INTO share_links (uid, owner_id, token_hash, token_enc, root_key, rel, is_dir, mode, password_hash,
                                     expires_at, max_downloads, note, created_at, created_by, created_by_id)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
@@ -24,7 +26,7 @@ def create(conn: Connection, *, owner_id: int, token_hash: str, token_enc: str, 
          expires_at, max_downloads, note, now_iso(), *created().values()))
     conn.commit()
     _around(root_key, rel, owner_id)
-    return int(cur.lastrowid)
+    return link_id
 
 
 def _around(root_key: str, rel: str, owner_id: int) -> None:
@@ -138,7 +140,7 @@ def latest_events(conn: Connection, uids: list[str], limit: int) -> list:
     marks = ",".join("?" * len(uids))
     return conn.execute(
         f"""SELECT * FROM (SELECT e.*, ROW_NUMBER() OVER (PARTITION BY link_uid ORDER BY at DESC, id DESC) AS n
-                           FROM share_link_events e WHERE link_uid IN ({marks}))
+                           FROM share_link_events e WHERE link_uid IN ({marks})) numbered
             WHERE n <= ? ORDER BY at DESC, id DESC""", (*uids, limit)).fetchall()
 
 
@@ -162,7 +164,7 @@ def all_events_since(conn: Connection, since: str | None, limit: int) -> list:
 def events_per_day(conn: Connection, tz_offset: str, since: str) -> list:
     """Lo que ha pasado con todos los enlaces desde ``since``, por día (``date``, en la zona de ``tz_offset``) y suceso
     (``event``), con cuántos (``count``): *Resumen → Tendencias*."""
-    return conn.execute("SELECT date(at, ?) AS date, event, COUNT(*) AS count FROM share_link_events WHERE at >= ? "
+    return conn.execute(f"SELECT {day_of('at')} AS date, event, COUNT(*) AS count FROM share_link_events WHERE at >= ? "
                         "GROUP BY date, event", (tz_offset, since)).fetchall()
 
 

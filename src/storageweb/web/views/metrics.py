@@ -19,6 +19,7 @@ from ...core import blocking, monitoring
 from ...core.monitoring import reads
 from ..context import boot_config, get_db, settings
 from ..guards import client_ip
+from ..receiving import current_check
 
 bp = Blueprint("metrics", __name__)
 CONTENT_TYPE = "text/plain; version=0.0.4; charset=utf-8"
@@ -75,6 +76,9 @@ def start_timer() -> None:
 def note_request(response):
     """Cuenta la petición para ``/metrics``: cuántas y lo que tardan, por ruta. En desarrollo, también lo dice en la
     cabecera ``Server-Timing``."""
+    check = current_check()
+    if check is not None and check.accepted:
+        return response          # aún no es la petición: solo se ha mirado si se recibe su cuerpo
     started = g.pop("sw_started", None)
     if started is not None and current_app.debug:
         # En desarrollo, lo que tardó el servidor también en las herramientas del navegador (pestaña Red → Tiempos)

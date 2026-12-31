@@ -3,11 +3,11 @@ core/throttle. Cada fila, un fallo de un contador (``key``: ``<entrada>:ip:<dire
 con su hora (``at``, segundos desde 1970)."""
 from __future__ import annotations
 
-from sqlite3 import Connection
+from ..types import Connection
 
 # Una clave que es ``wanted`` o acaba en «:<wanted>» (la misma dirección o cuenta en otra entrada), sin LIKE: una
 # dirección o un nombre con «%» o «_» no se escapa
-_SAME = "(key = :w OR (length(key) > length(:w) AND substr(key, -length(:w) - 1) = ':' || :w))"
+_SAME = "(key = ? OR (length(key) > length(?) AND substr(key, length(key) - length(?)) = ':' || ?))"
 
 
 def add(conn: Connection, keys: list[str], at: float) -> None:
@@ -30,6 +30,9 @@ def recent(conn: Connection, since: float) -> dict[str, list[float]]:
 
 
 def forget(conn: Connection, key: str) -> None:
+    """Sin ninguno no se escribe nada: la unidad de red pasa por aquí en cada petición."""
+    if conn.execute("SELECT 1 FROM login_failures WHERE key = ? LIMIT 1", (key,)).fetchone() is None:
+        return
     conn.execute("DELETE FROM login_failures WHERE key = ?", (key,))
     conn.commit()
 
@@ -37,9 +40,9 @@ def forget(conn: Connection, key: str) -> None:
 def forget_same(conn: Connection, wanted: str, since: float) -> int:
     """Borra los fallos de ``wanted`` (``ip:<dirección>`` o ``user:<cuenta>``) en todas las entradas: cuántos
     contadores con fallos desde ``since`` había (0 = no estaba frenada)."""
-    found = conn.execute(f"SELECT COUNT(DISTINCT key) FROM login_failures WHERE {_SAME} AND at > :since",
-                         {"w": wanted, "since": since}).fetchone()[0]
-    conn.execute(f"DELETE FROM login_failures WHERE {_SAME}", {"w": wanted})
+    found = conn.execute(f"SELECT COUNT(DISTINCT key) FROM login_failures WHERE {_SAME} AND at > ?",
+                         (*[wanted] * 4, since)).fetchone()[0]
+    conn.execute(f"DELETE FROM login_failures WHERE {_SAME}", [wanted] * 4)
     conn.commit()
     return found
 

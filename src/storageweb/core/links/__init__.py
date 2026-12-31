@@ -18,10 +18,10 @@ from __future__ import annotations
 
 import secrets
 from datetime import datetime
-from sqlite3 import Connection
 
 from werkzeug.security import check_password_hash, generate_password_hash
 
+from ...db.types import Connection
 from ...db.repositories import share_links as repo
 from .. import people
 from ...i18n import N_, _, _l, ngettext
@@ -382,6 +382,11 @@ def revoke(conn: Connection, uid: str, actor, *, is_admin: bool = False, ip: str
     repo.revoke(conn, link["id"], actor["username"], reason)
     record(conn, link, "revoked", ip=ip, user_agent=user_agent, detail=detail_of(reason=reason, by=actor["username"]))
     return dict(link)
+
+
+def rels_under(conn: Connection, user, root_key: str, rel: str) -> set[str]:
+    """Las rutas de ``rel`` y de lo que tiene dentro que tienen un enlace sin revocar."""
+    return {link["rel"] for link in repo.matching(conn, root_key, rel, storage.home_owner(user, root_key))}
 
 
 def moved(conn: Connection, user, root_key: str, rel: str, new_root_key: str, new_rel: str) -> None:

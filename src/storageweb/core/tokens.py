@@ -13,13 +13,12 @@ máximo de su dueño y vuelve a valer, con el mismo secreto, al activarlo.
 """
 from __future__ import annotations
 
-import sqlite3
 import secrets
 from datetime import date, datetime, timedelta
 from math import ceil
-from sqlite3 import Connection
 
-from ..db.connection import SYSTEM
+from ..db.connection import SYSTEM, write_lock
+from ..db.types import Connection, DatabaseError
 from ..db.repositories import api_tokens as repo
 from . import maintenance, people
 from .audit.details import detail_of
@@ -111,6 +110,13 @@ def create(conn: Connection, user, *, label: str, scope: str, days: int, max_day
     """Crea un token y devuelve (token en claro, id). El token en claro no se vuelve a poder ver. Con política
     (``max_days``), no se puede crear sin caducidad ni más largo que el máximo; ``max_scope``: lo más que puede pedir
     uno que no es de administración; ``per_user``: cuántos vigentes puede tener cada persona (0 = sin límite)."""
+    with write_lock(conn, "tokens"):    # contar los que tiene y crearlo, de una vez: dos a la vez no pasan del máximo
+        return _create(conn, user, label=label, scope=scope, days=days, max_days=max_days, max_scope=max_scope,
+                       per_user=per_user)
+
+
+def _create(conn: Connection, user, *, label: str, scope: str, days: int, max_days: int, max_scope: str,
+            per_user: int) -> tuple[str, int]:
     label = clean_label(label)
     if scope == "admin":
         if not is_admin(user):
@@ -131,8 +137,9 @@ def issue(conn: Connection, user, cfg: dict, *, label: str, scope: str, expires_
     """Como :func:`create`, con el día en que caduca ya decidido por un administrador (:func:`pick_expiry`): el de una
     cuenta de servicio o uno por recoger (``core/token_offers``). Nunca de administración. ``limited``: cuenta para el
     máximo de tokens por persona."""
-    label = check_new(conn, user, cfg, label=label, scope=scope, limited=limited)
-    return _store(conn, user, label, scope, expires_at, locked)
+    with write_lock(conn, "tokens"):
+        label = check_new(conn, user, cfg, label=label, scope=scope, limited=limited)
+        return _store(conn, user, label, scope, expires_at, locked)
 
 
 def check_new(conn: Connection, user, cfg: dict, *, label: str, scope: str, limited: bool = True) -> str:
@@ -422,8 +429,16 @@ def check(conn: Connection, plain: str, ip: str | None = None, max_days: int = 0
         user = lift_if_due(conn, user)          # bloqueada y ya pasó su hora: entra sin esperar a la tarea
         if not user["enabled"]:
             return None, "account_disabled"
-    repo.touch(conn, token["id"], ip, (user_agent or "")[:200] or None)
+    _note_use(conn, token, ip, (user_agent or "")[:200] or None)
     return (user, token), ""
+
+
+def _note_use(conn: Connection, token, ip: str | None, user_agent: str | None) -> None:
+    """Apunta el último uso, como en las sesiones: una vez por minuto, o si cambia desde dónde o con qué. La unidad de
+    red y la extensión piden cosas sin parar, y cada escritura espera al disco."""
+    before = (token["last_used_at"] or "")[:16], token["last_ip"], token["last_user_agent"]
+    if before != (now_iso()[:16], ip or None, user_agent or token["last_user_agent"]):
+        repo.touch(conn, token["id"], ip, user_agent)
 
 
 def authenticate(conn: Connection, plain: str, ip: str | None = None, max_days: int = 0):
@@ -484,7 +499,7 @@ def _admin_tokens(ctx):
     try:
         with ctx.database() as conn:
             count = repo.count_admin(conn, now_iso())
-    except sqlite3.Error:
+    except DatabaseError:
         return []
     if not count:
         return []
@@ -505,7 +520,7 @@ def _unused_tokens(ctx):
     try:
         with ctx.database() as conn:
             count = repo.unused_for(conn, days)
-    except sqlite3.Error:
+    except DatabaseError:
         return []      # sin base de datos todavía: no hay nada que avisar
     if not count:
         return []

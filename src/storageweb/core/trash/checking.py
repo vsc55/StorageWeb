@@ -2,13 +2,12 @@
 que al borrarlo no dio tiempo (tarea ``trash_measure``)."""
 from __future__ import annotations
 
-import sqlite3
 import time
-from sqlite3 import Connection
 
 from ...i18n import N_, _l
 from ...clock import iso_ago, now_iso
 from .. import audit
+from ...db.types import Connection, IntegrityError
 from ...db.repositories import trash as repo
 from .. import people
 from ...text import fold
@@ -93,7 +92,7 @@ def check(conn: Connection, cfg: dict, seconds: float | None = None, start: tupl
             _skip(run)
             continue                        # nada apuntado ni nada en el disco
         found["places"] += 1
-        for prefix in PREFIXES:
+        for n, prefix in enumerate(PREFIXES):
             if start and key == start[0] and prefix < start[1]:
                 _skip(run, 1)
                 continue
@@ -102,7 +101,16 @@ def check(conn: Connection, cfg: dict, seconds: float | None = None, start: tupl
                 return found
             try:
                 _check_part(conn, root, prefix, names, local, found)
-            except (backends.BackendError, OSError, sqlite3.IntegrityError):
+            except backends.UnreachableError as exc:
+                _log.warning("Could not check the trash of %s: %s", root.get("quota_key"), exc.detail)
+                if isinstance(exc, backends.TooSlowError):       # solo este trozo: los demás pueden caber
+                    _skip(run, 1)
+                    continue
+                found["skipped"] += 1                # ha dejado de contestar: lo que queda, la vez siguiente
+                _skip(run, len(PREFIXES) - n)
+                break
+            except (backends.BackendError, OSError, IntegrityError):
+                conn.rollback()
                 _log.warning("Could not check the trash of %s", root.get("quota_key"), exc_info=True)
             _skip(run, 1)
     days = int((cfg.get("maintenance") or {}).get("audit_keep_days") or 0)
@@ -198,7 +206,7 @@ def _adopt(conn: Connection, root: dict, stored_rel: str) -> int:
                     rel=child.name, name=child.name, is_dir=child.is_dir, size=size, deleted_by=None,
                     deleted_by_id=None, via="check", stored_rel=stored_rel, ext=kind_of(child.name, child.is_dir),
                     name_fold=fold(child.name), size_complete=size_complete)
-    except sqlite3.IntegrityError:
+    except IntegrityError:
         conn.rollback()
         return 0                                # lo acaba de apuntar su borrado
     audit.log(conn, "trash_adopted", f"{root['address']}:/{child.name}", username="system", detail=detail_of(uid=uid))

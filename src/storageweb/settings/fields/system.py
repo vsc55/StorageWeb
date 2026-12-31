@@ -275,6 +275,37 @@ FIELDS: dict[str, Field] = {
         label=_l("Maximum size per file (MB)"),
         page="files",
         words="tamaño límite subida upload size limit"),
+    "storage.remote_connect_seconds": Field(
+        doc=("Segundos que se espera a que una ubicación acepte la conexión, si la suya no dice otra cosa (de 1 a "
+             "600).")),
+    "storage.remote_query_seconds": Field(
+        doc=("Segundos sin recibir nada de una ubicación al ver una carpeta, mirar un archivo o crear una carpeta "
+             "mientras alguien espera, si la suya no dice otra cosa (de 1 a 600).")),
+    "storage.remote_total_seconds": Field(
+        doc=("Segundos que puede durar entera una de esas consultas, aunque la ubicación vaya contestando, si la suya "
+             "no dice otra cosa (de 1 a 600). No vale para leer ni guardar archivos, ni en segundo plano.")),
+    "storage.remote_read_seconds": Field(
+        doc=("Segundos sin recibir nada de una ubicación al leer un archivo o al consultar en segundo plano, si la "
+             "suya no dice otra cosa (de 1 a 600). Es del silencio, no del total: una descarga larga que avanza no se "
+             "corta.")),
+    "storage.remote_write_seconds": Field(
+        doc=("Segundos sin que avance lo que se guarda, se mueve o se borra en una ubicación, si la suya no dice otra "
+             "cosa (de 1 a 600). Es del silencio, no del total. Hay servidores que no dicen nada hasta que acaban: por "
+             "eso es más que lo demás.")),
+    "storage.remote_attempts": Field(
+        doc=("Cuántas veces se intenta una petición que falla, en S3 y Azure, si la ubicación no dice otra cosa (de 1 "
+             "a 5). A quien no contesta a una consulta o a una descarga no se le repite.")),
+    "storage.remote_at_once": Field(
+        doc=("Cuántas operaciones se le piden a la vez a cada ubicación, si la suya no dice otra cosa (hasta 100). `0` "
+             "= las que caben entre todas, que son `server.slow_threads`. Descargar y guardar dejan sitio para ver "
+             "carpetas, y lo que va en segundo plano no pasa de la mitad. Quien no encuentra sitio espera un momento "
+             "y, si no, recibe un 503.")),
+    "storage.remote_cut_after": Field(
+        doc=("Tras cuántas veces seguidas sin responder se deja de preguntar a una ubicación, si la suya no dice otra "
+             "cosa (de 1 a 50). Mientras, sus carpetas fallan al momento y no frenan a nadie.")),
+    "storage.remote_cut_seconds": Field(
+        doc=("Segundos que se deja sin preguntar a una ubicación que no responde, si la suya no dice otra cosa (de 1 a "
+             "600). Después se prueba una vez: si contesta, vuelve sola.")),
     "storage.locations": Field(
         doc="Almacenamientos remotos, que eligen las carpetas por su `uid` (ver *Tipos de ubicación*, abajo). Los "
             "de config.json o del entorno se ven en la web de solo lectura, junto a los creados desde la web (que "

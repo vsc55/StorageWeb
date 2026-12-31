@@ -16,13 +16,75 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 - **El entorno se crea de nuevo** si cambia de Python: los [extras](https://vsc55.github.io/StorageWeb/instalacion/#extras-opcionales) que hubieras añadido hay que instalarlos otra vez.
 - **En Gentoo** hay que activar Python 3.15 antes de actualizar ([cómo](https://vsc55.github.io/StorageWeb/instalacion/gentoo/)).
 
+### Añadido
+
+- **Varios procesos, para atender a más gente a la vez** ([`server.processes`](https://vsc55.github.io/StorageWeb/instalacion/configuracion/#varios-procesos)). Con cuatro, en un equipo con procesadores libres, se abren el triple de carpetas por segundo, y la unidad de red y la API contestan el triple. Si uno se cae, los demás siguen y se arranca otro. De serie sigue siendo uno.
+
+- **La base de datos puede estar en un servidor** PostgreSQL (16 o posterior), MySQL (8.4) o MariaDB (10.11), en lugar de en un archivo de SQLite, que sigue siendo lo de serie y lo recomendado casi siempre. La orden `db-copy` pasa los datos de uno a otro y comprueba que son iguales, y las copias de seguridad sirven para todos. [Cómo se pone](https://vsc55.github.io/StorageWeb/instalacion/base-de-datos/).
+
+- **Aviso si la base de datos está en un disco de red** (NFS, SMB…), donde [se puede estropear](https://vsc55.github.io/StorageWeb/referencia/rutas/#la-base-de-datos-en-un-disco-del-servidor). Sale en el Resumen y en *Sistema → Información*.
+
+- **Un tope para las descargas que sí ocupan el servidor**: los ZIP y los archivos de una ubicación remota ([`server.slow_threads`](https://vsc55.github.io/StorageWeb/referencia/configuracion/), la mitad de los hilos). Con todas en marcha la web sigue contestando, y a quien no le queda sitio se le dice que lo intente enseguida. Una persona sola no las ocupa todas, y un enlace con un máximo de descargas no gasta ninguna.
+
+- **Un tope para lo que se hace en segundo plano.** El servidor hace cuatro trabajos (copiar, mover, eliminar, mantenimiento) y cuatro búsquedas a la vez ([`server.jobs_at_once` y `server.searches_at_once`](https://vsc55.github.io/StorageWeb/referencia/configuracion/)). Los demás esperan su turno, y pasa antes el de quien menos tiene en marcha.
+
+- **Se ve cómo va de ocupado el servidor**: conexiones, peticiones, descargas, trabajos y lo que espera cada cosa, en *Sistema → Mantenimiento → En segundo plano* y en [las métricas](https://vsc55.github.io/StorageWeb/administracion/sistema/monitorizacion/). También cuántas peticiones se quedan sin sitio y lo que se espera a la base de datos.
+
 ### Cambiado
 
+- **Las descargas ya no ocupan el servidor.** Con ocho lentas a la vez (`server.threads`), la web y la unidad de red dejaban de contestar hasta que terminaba alguna. Ahora los archivos del disco del servidor se mandan aparte: con decenas en marcha, los demás no lo notan. Se siguen cortando si quien descarga pierde el acceso. Los ZIP y los archivos de ubicaciones remotas todavía ocupan un hilo cada uno.
+- **La extensión de VS Code sincroniza mucho más deprisa** (versión 0.8.20): pide la carpeta del servidor de una vez, en lugar de una consulta por cada subcarpeta. Necesita este servidor: actualízalo antes que la extensión.
+- **La unidad de red da una carpeta entera en una consulta** (`PROPFIND` con `Depth: infinity`), si está en el disco del servidor y no pasa de 50.000 archivos y carpetas. [Cómo se usa](https://vsc55.github.io/StorageWeb/uso/unidad-de-red/).
 - Los paquetes `.deb` y `.rpm` solo llevan las dependencias para Python 3.15, y ocupan menos. `install.sh` también busca o descarga esa versión.
 - La web de la documentación ya no pide nada a servidores de otros: ni las letras a Google Fonts, ni Mermaid a unpkg.com, ni Scalar a jsDelivr. Usa las letras de cada sistema y las bibliotecas de StorageWeb.
+- **Quien abre un documento por la unidad de red lo tiene para él.** Mientras Word o Excel lo tengan abierto, nadie más lo cambia: ni por la unidad de red, ni en la web, ni con la API. Antes la unidad contestaba que lo reservaba, pero otra persona podía cambiarlo. El explorador marca lo que está en uso y dice quién lo tiene y hasta cuándo; quien lo tiene o un administrador puede liberarlo. Con Microsoft 365, para abrir documentos desde la unidad hay que [permitir el servidor en Office](https://vsc55.github.io/StorageWeb/administracion/seguridad/aplicaciones/#permitir-el-servidor-en-office). Dura como mucho una hora sin renovarse (`security.webdav_lock_minutes`). La API lo dice en `in_use` y lo libera con `DELETE /api/v1/locks/…`.
+- **Lo que se sube se comprueba antes de recibirlo.** Quien no puede subir, o sube algo que no cabe, recibe la respuesta enseguida, sin mandar el archivo. Lo que se está recibiendo se guarda en la carpeta de datos de StorageWeb y no en la temporal del sistema. Si entre todos no queda sitio, contesta `503` y cuándo volver a intentarlo.
+- **Lo que se confirma aguanta un corte de luz.** Cada archivo y cada cambio se lleva al disco antes de decir que está guardado. Guardar tarda unos milisegundos más, y un archivo de 100 MB, unas décimas; el ajuste [`durability`](https://vsc55.github.io/StorageWeb/referencia/configuracion/) del archivo de configuración permite cambiarlo.
+- **Parar o actualizar StorageWeb ya no corta lo que está en marcha.** Deja de aceptar conexiones, cancela lo que hay en segundo plano y espera hasta 7 segundos a lo demás ([`server.stop_seconds`](https://vsc55.github.io/StorageWeb/referencia/configuracion/)). Antes, en Linux y en Docker, se cortaba al momento.
+- **Restaurar una copia espera a que nadie esté escribiendo.** Cancela las tareas en segundo plano y, si algo sigue en marcha a los 30 segundos, no toca nada y lo dice.
+- **Nadie espera a que se llene el índice de *Buscar*.** Está en su propio archivo, `storageweb-finder.db`, junto a la base de datos: guardar, entrar o compartir ya no se ponen a la cola detrás de él. Al actualizar pasa allí solo, con sus huellas, y va también en las copias de seguridad.
+- **Buscar personas y grupos no distingue tildes**, como los demás buscadores: `garcia` encuentra a *García*. Y un `%` o un `_` se buscan tal cual, en vez de valer por cualquier letra.
+- **Las páginas se preparan antes**, sobre todo la de una carpeta: con 100 archivos, en la mitad de tiempo.
+- **Cada petición empieza antes.** La conexión con la base de datos se reutiliza en vez de abrirse cada vez: unos 5 ms menos.
+- **Con muchas peticiones a la vez se espera menos al disco.** Lo que apuntan en la auditoría se guarda junto, sin contestar antes de tenerlo en el disco. En un disco lento se descarga el triple de deprisa, y guardar y la API van al doble.
+- **Las copias de seguridad se hacen y se restauran antes**: comprobar que la base de datos está bien, lo más largo, tarda la octava parte.
+- **La unidad de red y la API escriben menos**: entrar con un token bueno ya no apunta nada, y su último uso se apunta una vez por minuto, como el de las sesiones.
+- **La unidad de red lista las carpetas grandes en la cuarta parte de tiempo**, y sin llenar la memoria: antes, varias carpetas de 100.000 archivos a la vez gastaban cerca de 1 GB y dejaban la web sin contestar. Las de más de 5.000 van con un tope ([`server.listing_threads`](https://vsc55.github.io/StorageWeb/referencia/configuracion/), uno de cada cuatro hilos).
+- **El índice de *Buscar* se llena tres veces más deprisa**. Con muchos archivos, tampoco se frena al pasar por los últimos resultados ni al enseñar la columna *Copias* de una carpeta.
+- **Las ubicaciones FTP y WebDAV contestan en la mitad de tiempo**: la conexión se reutiliza en vez de abrirse para cada cosa.
+- *Personas* y *Enlaces* ya no tardan más cuanta más gente haya con cuenta. Activar o desactivar un grupo cambia a todos sus miembros de una vez.
 
 ### Corregido
 
+- **Una ubicación que no responde ya no parece una carpeta borrada.** La unidad de red y la API contestaban 404, y un programa que sincroniza podía entender que se había eliminado. Ahora es un 503 que dice cuándo volver a intentarlo.
+- **Se deja de esperar enseguida a una ubicación que no responde.** Con S3 y Azure eran cuatro o cinco minutos, y SMB y SFTP podían no acabar nunca. Ahora quien abre una carpeta espera como mucho unos 15 segundos, en los seis tipos. Lo que se espera al conectar, al ver carpetas, al leer y al guardar va por separado, una transferencia larga que avanza no se corta, y todo [se puede cambiar](https://vsc55.github.io/StorageWeb/administracion/sistema/ubicaciones/#si-una-no-responde) en general o en cada una.
+- **Una ubicación que no responde ya no frena el servidor, ni a las demás.** Las operaciones remotas ocupan como mucho la mitad de los hilos, repartidas entre ellas, y el resto queda para la web y el disco local. Tras tres fallos seguidos se deja de preguntar a esa ubicación 30 segundos, y vuelve sola cuando contesta. Una conexión que se cae cuenta como un fallo, aunque la usaran varios. [Se ajusta](https://vsc55.github.io/StorageWeb/administracion/sistema/ubicaciones/#si-una-no-responde) en general o en cada una. Mientras tanto sale en rojo en *Sistema → Almacenamiento*, con el motivo, y en las métricas. Tener una carpeta abierta ya no la consulta cada 5 segundos.
+- **Un corte a mitad de mover, sustituir o borrar ya no deja enlaces ni favoritos que no llevan a nada.** Minutos después de volver, StorageWeb mira en qué quedó y lo termina. También borra los archivos a medio recibir.
+- **Dos que guardan a la vez ya no se pisan.** Subir dos archivos con el mismo nombre en el mismo momento conserva los dos, y de dos cambios sobre la misma versión de un archivo solo entra uno: el otro recibe el aviso de que cambió. Vale para la web, la API, la unidad de red, los enlaces y el editor. Una parte de una subida que se manda dos veces se añade una.
+- **Restaurar encima de algo ya no puede perderlo.** Con *Reemplazar*, si lo restaurado no cabía o fallaba al volver, lo que había se quedaba en la papelera, y con la papelera apagada se perdía. Ahora se comprueba todo antes y, si algo falla, lo de antes sigue en su sitio. Tampoco se reemplaza lo que está en cuarentena.
+- **La unidad de red guarda las propiedades que le pone un programa** (`PROPPATCH`): Windows, las fechas y los atributos de lo que copia. Antes contestaba que las guardaba y no lo hacía. Siguen al archivo al moverlo, al copiarlo y en la papelera, y [las que no se pueden cambiar](https://vsc55.github.io/StorageWeb/uso/unidad-de-red/#para-programas) reciben su error.
+- **Guardar con Word, Excel o PowerPoint por la unidad de red ya no revoca los enlaces del documento ni quita sus favoritos.** Esos programas apartan el documento, ponen otro en su sitio y borran el primero, y StorageWeb lo tomaba por un borrado. Tampoco deja ya en la papelera una versión por cada vez que se guarda, ni los `~$…` que Office crea al abrir.
+- **Una carpeta de S3 o Azure ya no se queda partida** entre su sitio y la papelera si la conexión se corta al borrarla o al restaurarla: vuelve entera a donde estaba, y lo que no pueda volver sale en la papelera.
+- **Un corte al guardar ya no estropea el archivo que había.** En SMB, SFTP, FTP y WebDAV se escribe con otro nombre y se pone en su sitio cuando está entero. Al copiar o mover algo encima de otro, lo de antes no se quita hasta que lo nuevo está completo. La cuenta de la ubicación tiene que poder renombrar y borrar.
+- **La cuota se respeta también con muchas subidas a la vez**, por cualquier vía: el sitio se reserva mientras se guarda. Una ubicación que no responde ya no cuenta como vacía, y copiar o mover por la unidad de red suma al momento. Con la carpeta por encima de su cuota se puede mover dentro de ella y guardar algo más pequeño encima.
+- Una búsqueda que acababa justo cuando empezaba otra ya no puede desaparecer sin dar los resultados.
+- **Las tareas que acaban a la vez ya no se borran entre sí lo que apuntan** (cuándo se hicieron, lo que encontraron, las pruebas y el espacio de cada ubicación).
+- **Comprobar la integridad ya no deja esperando a los demás**: los archivos se leen con la base de datos libre, también al buscar lo que cambió por fuera.
+- **Dos carpetas que solo se distinguen por las mayúsculas** (`Docs` y `docs`, en Linux o en S3) ya no comparten favoritos, enlaces, papelera ni índice: borrar o mover una no toca lo de la otra.
+- **El límite de intentos es el mismo aunque lleguen muchos a la vez**, en la web, la verificación en dos pasos, la unidad de red y los enlaces. También el máximo de tokens por persona. Varias personas que entran a la vez desde la misma oficina no se estorban.
+- Reanudar una descarga de una ubicación WebDAV que no sabe empezar por la mitad ya no carga en memoria todo lo anterior.
+- **Reiniciar StorageWeb ya no corta lo que estaba a medias**: conectar VS Code, entrar con la cuenta de otro servicio o crear los códigos de recuperación. Lo que vale una sola vez está ahora en la base de datos, cifrado o como hash, y no va en las copias de seguridad.
+- Usar un comando de la consola mientras el servidor arranca por primera vez, o tras actualizar, ya no falla porque los dos preparan la base de datos a la vez.
+- **Con mucho que guardar a la vez, a todos les llega el turno.** Alguien podía esperar 10 segundos mientras los demás guardaban muchas veces, y acabar en un error. Si aun así no hay sitio, la respuesta es un 503 que dice cuándo volver a intentarlo.
+- La tarea que revisa la papelera deja para la vez siguiente una ubicación que deja de contestar, en vez de insistir y llenar el registro.
+- Una regla de dirección recién puesta se aplica al momento.
+- **Cada ubicación SMB mantiene su propia conexión**, con sus datos y su puerto, también al volver a conectar. Una ubicación que tarda en conectar ya no hace esperar a las demás.
+- **La web de un administrador ya no se vuelve lenta al añadir carpetas compartidas.** Con 30 en el disco del servidor, cada página tardaba más de medio segundo; ahora, una décima.
+- **Con la base de datos en una carpeta de red que no sabe bloquear archivos** (SMB, en Linux) StorageWeb no arranca y [dice por qué](https://vsc55.github.io/StorageWeb/referencia/rutas/#la-base-de-datos-en-un-disco-del-servidor). Antes acababa en un error de SQLite.
+- **En un S3 como SeaweedFS ya se pueden mover y borrar carpetas** sin que se queden a medias en el sitio de antes.
+- En Linux, una ubicación SMB que corta la conexión se dice como tal y se vuelve a conectar, en vez de dar un error sin explicar.
+- **Guardar un archivo grande por una línea lenta ya no se corta en Linux** en ubicaciones WebDAV, S3, FTP y SFTP: el sistema se quedaba con varios megas sin mandar y parecía que la ubicación no contestaba.
+- Los avisos de *Buscar* y de *Integridad* vuelven a verse como tales, y no como un texto más.
 - El `.rpm` y el `.deb` no llevaban todas las dependencias para Python 3.9 y 3.10, y al instalarse las descargaban de PyPI. Ahora, si falta alguna, el paquete no llega a construirse.
 
 ## [0.12.0] - 2026-12-28

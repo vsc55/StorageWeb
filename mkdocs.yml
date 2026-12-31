@@ -112,6 +112,7 @@ nav:
       - Gentoo: instalacion/gentoo.md
       - HTTPS y proxy inverso: instalacion/https.md
       - Primera configuración: instalacion/configuracion.md
+      - Base de datos en un servidor: instalacion/base-de-datos.md
       - Actualizar y volver atrás: instalacion/actualizacion.md
       - Desinstalar: instalacion/desinstalar.md
   - Administración:
@@ -206,6 +207,13 @@ nav:
           - 0022 Ubicaciones con uid: arquitectura/decisiones/0022-ubicaciones-con-uid.md
           - 0023 Grupos por uid: arquitectura/decisiones/0023-grupos-por-uid.md
           - 0024 Carpetas compartidas por uid: arquitectura/decisiones/0024-carpetas-compartidas-por-uid.md
+          - 0025 Seguir con Flask y Waitress: arquitectura/decisiones/0025-seguir-con-flask-y-waitress.md
+          - 0026 Otros motores de base de datos: arquitectura/decisiones/0026-otros-motores-de-base-de-datos.md
+          - 0027 Lo confirmado no se pierde: arquitectura/decisiones/0027-lo-confirmado-no-se-pierde.md
+          - 0028 Bloqueos de WebDAV: arquitectura/decisiones/0028-bloqueos-de-webdav.md
+          - 0029 Límites de las ubicaciones: arquitectura/decisiones/0029-limites-de-las-ubicaciones-remotas.md
+          - 0030 Varios procesos: arquitectura/decisiones/0030-varios-procesos.md
+          - 0031 El índice en su archivo: arquitectura/decisiones/0031-indice-en-su-archivo.md
           - Plantilla: arquitectura/decisiones/plantilla.md
   - Desarrollo:
       - desarrollo/index.md
@@ -214,11 +222,13 @@ nav:
       - Normas de código: desarrollo/CODING_STANDARDS.md
       - Sistema de diseño: desarrollo/DESIGN_SYSTEM.md
       - Las palabras de StorageWeb: desarrollo/TERMINOLOGY.md
+      - Pruebas en Linux: desarrollo/pruebas-en-linux.md
       - Documentación: desarrollo/documentacion.md
       - Releases: desarrollo/releases.md
   - Proyecto:
       - Cambios: proyecto/changelog.md
       - Hoja de ruta: proyecto/hoja-de-ruta.md
+      - Plan de concurrencia: proyecto/plan-de-concurrencia.md
       - Informar de una vulnerabilidad: proyecto/seguridad.md
       - Contribuir: proyecto/contribuir.md
       - Licencia: proyecto/licencia.md

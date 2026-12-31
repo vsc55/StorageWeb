@@ -2,9 +2,9 @@
 ``expired_at``: migración 002) hasta que la limpieza lo quita, y no vuelve a valer."""
 from __future__ import annotations
 
-from sqlite3 import Connection
-
 from ...clock import iso_ago
+from ..sql import insert
+from ..types import Connection
 from ..connection import actor, created, now_iso, updated_sql
 
 # Los que no han terminado. Uno cuya fecha ya pasó cuenta aquí hasta que la tarea lo apunta: quien los lee mira también su
@@ -23,14 +23,15 @@ _SELECT = """SELECT t.id, t.user_id, COALESCE(u.username, t.username) AS usernam
 
 def create(conn: Connection, *, user, label: str, token_hash: str, prefix: str, scope: str,
            expires_at: str | None, expiry_locked: bool = False) -> int:
-    cur = conn.execute(
+    row_id = insert(
+        conn,
         """INSERT INTO api_tokens (user_id, username, user_uid, label, token_hash, prefix, scope, created_at, expires_at,
                                    expiry_locked, created_by, created_by_id)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
         (user["id"], user["username"], user["uid"], label, token_hash, prefix, scope, now_iso(), expires_at, int(expiry_locked),
          *created().values()))
     conn.commit()
-    return cur.lastrowid
+    return row_id
 
 
 def get_by_hash(conn: Connection, token_hash: str):

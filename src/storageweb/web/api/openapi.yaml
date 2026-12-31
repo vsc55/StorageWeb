@@ -124,6 +124,7 @@ components:
         address: {type: string, description: Su carpeta de StorageWeb, example: "home"}
         path: {type: string, description: Su ruta dentro de ella, example: "Proyectos/informe.pdf"}
         etag: {type: string, description: "La versión del archivo (solo en archivos): para `If-Match` al escribirlo, o `If-None-Match` al descargarlo", example: "1805103000000-48213"}
+        in_use: {type: [object, "null"], description: "Quién lo tiene en uso desde la unidad de red (`username`) y hasta cuándo (`expires_at`); `null` si nadie. Mientras tanto no se puede cambiar (`423`). En los resultados de una búsqueda no sale", example: null}
     Folder:
       type: object
       description: "Una carpeta: sus datos (como `Entry`) y además…"
@@ -205,6 +206,7 @@ components:
         id: {type: string, description: "Su identificador", example: "bbe21247e74046deb4cd51788ab5cece"}
         action: {type: string, description: "`empty`, `maintenance`, `delete`, `move`, `copy`…", example: "copy"}
         state: {type: string, enum: [running, done, cancelled, stopped, failed], description: "`running` (en curso), `done` (acabó), `cancelled` (se canceló), `stopped` (se paró sola) o `failed` (falló)", example: "running"}
+        waiting: {type: boolean, description: "`true` = `running`, pero aún espera su turno: el servidor hace unos cuantos a la vez", example: false}
         total: {type: integer, description: "Cuántos elementos son", example: 40}
         done: {type: integer, description: "Cuántos van", example: 12}
         percent: {type: [integer, "null"], description: "`null` = no se sabe cuánto falta", example: 30}
@@ -224,7 +226,7 @@ components:
           example: null
           description: "Al acabar una de mantenimiento, lo que encontró"
           oneOf: [{$ref: "#/components/schemas/MaintenanceResult"}, {type: "null"}]
-        started_at: {type: string, description: "Cuándo empezó", example: "2027-03-15T09:30:00+00:00"}
+        started_at: {type: string, description: "Cuándo empezó; si espera su turno, cuándo se pidió", example: "2027-03-15T09:30:00+00:00"}
         finished_at: {type: [string, "null"], description: "Cuándo acabó; `null` = sigue", example: null}
         duration_seconds: {type: integer, description: Segundos, example: 8}
     User:
@@ -527,8 +529,16 @@ components:
     Conflict:
       description: Ya hay algo con ese nombre, o falta la carpeta donde iría
       content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
+    InUse:
+      description: "Ahora no se puede cambiar: alguien lo tiene en uso desde la unidad de red (`in_use`; el texto dice quién y hasta cuándo) o está en cuarentena por Integridad (`integrity_blocked`)"
+      content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
     StorageError:
       description: El almacenamiento (disco, S3, SMB…) falló
+      content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
+    Busy:
+      description: |
+        El servidor está recibiendo o enviando demasiado a la vez y no le queda sitio para esto. `Retry-After` dice
+        cuántos segundos esperar.
       content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
     NoSpace:
       description: No cabe en la cuota de la carpeta o en el almacenamiento
@@ -711,7 +721,10 @@ paths:
         "404": {$ref: "#/components/responses/NotFound"}
         "409": {$ref: "#/components/responses/Conflict"}
         "413": {description: "La petición supera `server.max_request_mb`"}
+        "423": {$ref: "#/components/responses/InUse"}
         "502": {$ref: "#/components/responses/StorageError"}
+        "503": {$ref: "#/components/responses/Busy"}
+        "507": {$ref: "#/components/responses/NoSpace"}
     patch:
       operationId: updateItem
       tags: [Cambiar]
@@ -746,6 +759,7 @@ paths:
         "403": {$ref: "#/components/responses/Forbidden"}
         "404": {$ref: "#/components/responses/NotFound"}
         "409": {$ref: "#/components/responses/Conflict"}
+        "423": {$ref: "#/components/responses/InUse"}
         "502": {$ref: "#/components/responses/StorageError"}
     delete:
       operationId: deleteItem
@@ -775,6 +789,7 @@ paths:
         "401": {$ref: "#/components/responses/Unauthorized"}
         "403": {$ref: "#/components/responses/Forbidden"}
         "404": {$ref: "#/components/responses/NotFound"}
+        "423": {$ref: "#/components/responses/InUse"}
         "502": {$ref: "#/components/responses/StorageError"}
 
   /api/v1/content/{address}/{path}:
@@ -803,6 +818,7 @@ paths:
         "403": {$ref: "#/components/responses/Forbidden"}
         "404": {$ref: "#/components/responses/NotFound"}
         "416": {description: El `Range` está fuera del archivo}
+        "503": {$ref: "#/components/responses/Busy"}
     put:
       operationId: writeFile
       tags: [Cambiar]
@@ -841,8 +857,43 @@ paths:
         "409": {$ref: "#/components/responses/Conflict"}
         "412": {description: "No se cumple `If-Match` o `If-None-Match`"}
         "413": {description: "Supera `uploads.max_file_size_mb` o `server.max_request_mb`"}
+        "423": {$ref: "#/components/responses/InUse"}
         "502": {$ref: "#/components/responses/StorageError"}
         "507": {$ref: "#/components/responses/NoSpace"}
+
+  /api/v1/locks/{address}/{path}:
+    parameters:
+      - $ref: "#/components/parameters/Address"
+      - $ref: "#/components/parameters/Path"
+    delete:
+      operationId: releaseLock
+      tags: [Cambiar]
+      x-scope: write
+      summary: Liberar lo que está en uso
+      description: |
+        Lo que un programa tiene abierto por la unidad de red (Word, Excel…) está **en uso** y nadie más lo cambia
+        (`in_use` en sus datos). Aquí se libera sin esperar a que caduque: lo tuyo; un administrador, con un token de
+        administración, lo de cualquiera. Quien lo tenía abierto puede no poder guardar lo que estaba haciendo. Queda en
+        la auditoría.
+      responses:
+        "200":
+          description: Liberado
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  address: {type: string, description: "Su carpeta de StorageWeb", example: "equipo"}
+                  path: {type: string, description: "Su ruta", example: "Proyectos/informe.docx"}
+                  released: {type: integer, description: "Cuántos lo tenían y ya no", example: 1}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403":
+          description: "Lo tiene otra persona (`no_permission`), o el token solo lee"
+          content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
+        "404":
+          description: "No existe, no la ves o no está en uso"
+          content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
+        "502": {$ref: "#/components/responses/StorageError"}
 
   /api/v1/transfers:
     post:
@@ -901,6 +952,7 @@ paths:
         "401": {$ref: "#/components/responses/Unauthorized"}
         "403": {$ref: "#/components/responses/Forbidden"}
         "404": {$ref: "#/components/responses/NotFound"}
+        "503": {$ref: "#/components/responses/Busy"}
 
   /api/v1/zip:
     post:
@@ -926,6 +978,7 @@ paths:
         "401": {$ref: "#/components/responses/Unauthorized"}
         "403": {$ref: "#/components/responses/Forbidden"}
         "404": {description: Alguno de los elementos no existe}
+        "503": {$ref: "#/components/responses/Busy"}
 
   /api/v1/search:
     get:
@@ -1001,6 +1054,7 @@ paths:
         "413":
           description: El archivo supera `uploads.max_file_size_mb`
           content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
+        "423": {$ref: "#/components/responses/InUse"}
         "429":
           description: Ya tienes 20 subidas a medias; termina o cancela alguna
           content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
@@ -1062,6 +1116,8 @@ paths:
         "413":
           description: La parte supera `server.max_request_mb`
           content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
+        "503": {$ref: "#/components/responses/Busy"}
+        "507": {$ref: "#/components/responses/NoSpace"}
     delete:
       operationId: uploadCancel
       tags: [Subidas por partes]
@@ -1103,6 +1159,7 @@ paths:
         "409":
           description: Faltan bytes por recibir
           content: {application/json: {schema: {$ref: "#/components/schemas/OffsetError"}}}
+        "423": {$ref: "#/components/responses/InUse"}
         "507": {$ref: "#/components/responses/NoSpace"}
 
   /api/v1/trash:
@@ -1192,6 +1249,7 @@ paths:
         "401": {$ref: "#/components/responses/Unauthorized"}
         "403": {$ref: "#/components/responses/Forbidden"}
         "404": {$ref: "#/components/responses/NotFound"}
+        "503": {$ref: "#/components/responses/Busy"}
 
   /api/v1/trash/{uid}/restore:
     parameters:
@@ -1237,6 +1295,7 @@ paths:
         "409":
           description: "Ya hay algo con ese nombre (`error` y `name`): repite con `on_conflict`"
           content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
+        "423": {$ref: "#/components/responses/InUse"}
 
   /api/v1/trash/empty:
     post:
@@ -1259,11 +1318,12 @@ paths:
       responses:
         "202":
           description: El trabajo, empezado
-          content: {application/json: {schema: {$ref: "#/components/schemas/Job"}, example: {"id": "bbe21247e74046deb4cd51788ab5cece", "action": "empty", "state": "done", "total": 1, "done": 1, "percent": 100, "current_item": "", "failed": 0, "errors": [], "reason": "", "trashed": 0, "skipped": 0, "source_label": "Papelera", "destination_label": "", "cancellable": true, "summary": "", "tasks": [], "plan": [], "result": null, "started_at": "2027-03-15T09:30:00+00:00", "finished_at": "2027-03-15T09:30:00+00:00", "duration_seconds": 0}}}
+          content: {application/json: {schema: {$ref: "#/components/schemas/Job"}, example: {"id": "bbe21247e74046deb4cd51788ab5cece", "action": "empty", "state": "done", "waiting": false, "total": 1, "done": 1, "percent": 100, "current_item": "", "failed": 0, "errors": [], "reason": "", "trashed": 0, "skipped": 0, "source_label": "Papelera", "destination_label": "", "cancellable": true, "summary": "", "tasks": [], "plan": [], "result": null, "started_at": "2027-03-15T09:30:00+00:00", "finished_at": "2027-03-15T09:30:00+00:00", "duration_seconds": 0}}}
         "400": {description: No hay nada que vaciar}
         "401": {$ref: "#/components/responses/Unauthorized"}
         "403": {$ref: "#/components/responses/Forbidden"}
         "429": {description: Ya tienes demasiados trabajos en marcha}
+        "503": {description: "Ya hay demasiados esperando su turno: vuelve a intentarlo en un momento"}
 
   /api/v1/links:
     get:
@@ -1409,7 +1469,7 @@ paths:
       responses:
         "200":
           description: El trabajo (acabará como `cancelled`)
-          content: {application/json: {schema: {$ref: "#/components/schemas/Job"}, example: {"id": "bbe21247e74046deb4cd51788ab5cece", "action": "copy", "state": "cancelled", "total": 40, "done": 12, "percent": 30, "current_item": "", "failed": 0, "errors": [], "reason": "", "trashed": 0, "skipped": 0, "source_label": "Mi carpeta", "destination_label": "Equipo", "cancellable": true, "summary": "", "tasks": [], "plan": [], "result": null, "started_at": "2027-03-15T09:30:00+00:00", "finished_at": "2027-03-15T09:30:00+00:00", "duration_seconds": 8}}}
+          content: {application/json: {schema: {$ref: "#/components/schemas/Job"}, example: {"id": "bbe21247e74046deb4cd51788ab5cece", "action": "copy", "state": "cancelled", "waiting": false, "total": 40, "done": 12, "percent": 30, "current_item": "", "failed": 0, "errors": [], "reason": "", "trashed": 0, "skipped": 0, "source_label": "Mi carpeta", "destination_label": "Equipo", "cancellable": true, "summary": "", "tasks": [], "plan": [], "result": null, "started_at": "2027-03-15T09:30:00+00:00", "finished_at": "2027-03-15T09:30:00+00:00", "duration_seconds": 8}}}
         "401": {$ref: "#/components/responses/Unauthorized"}
         "404": {$ref: "#/components/responses/NotFound"}
 
@@ -2710,12 +2770,14 @@ paths:
       responses:
         "202":
           description: El trabajo en segundo plano
-          content: {application/json: {schema: {$ref: "#/components/schemas/Job"}, example: {"id": "bbe21247e74046deb4cd51788ab5cece", "action": "maintenance", "state": "done", "total": 0, "done": 0, "percent": 100, "current_item": "", "failed": 0, "errors": [], "reason": "", "trashed": 0, "skipped": 0, "source_label": "Cerrar las sesiones caducadas", "destination_label": "", "cancellable": false, "summary": "1 cambio hecho. Sesiones caducadas cerradas: 1", "tasks": ["session_cleanup"], "plan": [], "result": {"headline": "1 cambio hecho", "tone": "ok", "figures": [{"key": "closed", "label": "Sesiones caducadas cerradas", "value": 1, "text": "1", "kind": "fixed"}], "notes": [], "details": {"label": "Sesiones y tokens", "url": "/admin/settings/sessions"}, "tasks": [{"details": {"label": "Sesiones y tokens", "url": "/admin/settings/sessions"}}]}, "started_at": "2027-03-15T09:30:00+00:00", "finished_at": "2027-03-15T09:30:00+00:00", "duration_seconds": 0}}}
+          content: {application/json: {schema: {$ref: "#/components/schemas/Job"}, example: {"id": "bbe21247e74046deb4cd51788ab5cece", "action": "maintenance", "state": "done", "waiting": false, "total": 0, "done": 0, "percent": 100, "current_item": "", "failed": 0, "errors": [], "reason": "", "trashed": 0, "skipped": 0, "source_label": "Cerrar las sesiones caducadas", "destination_label": "", "cancellable": false, "summary": "1 cambio hecho. Sesiones caducadas cerradas: 1", "tasks": ["session_cleanup"], "plan": [], "result": {"headline": "1 cambio hecho", "tone": "ok", "figures": [{"key": "closed", "label": "Sesiones caducadas cerradas", "value": 1, "text": "1", "kind": "fixed"}], "notes": [], "details": {"label": "Sesiones y tokens", "url": "/admin/settings/sessions"}, "tasks": [{"details": {"label": "Sesiones y tokens", "url": "/admin/settings/sessions"}}]}, "started_at": "2027-03-15T09:30:00+00:00", "finished_at": "2027-03-15T09:30:00+00:00", "duration_seconds": 0}}}
         "400": {$ref: "#/components/responses/BadRequest"}
         "401": {$ref: "#/components/responses/Unauthorized"}
         "403": {$ref: "#/components/responses/AdminForbidden"}
         "404": {description: Alguna tarea no existe}
         "409": {description: Alguna ya está en marcha}
+        "429": {description: Ya tienes demasiados trabajos en marcha}
+        "503": {description: "Ya hay demasiados esperando su turno: vuelve a intentarlo en un momento"}
 
   /api/v1/admin/maintenance/vacuum:
     post:

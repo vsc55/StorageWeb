@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
+from typing import NamedTuple
 
 from ..i18n import _
 from ..settings.auth_methods import AuthConfig
@@ -61,6 +62,14 @@ class AuthDenied(UserError):
         self.code = code
 
 
+class SSOProof(NamedTuple):
+    """Una respuesta del proveedor que solo se acepta una vez (el ID de una aserción de SAML): cuándo empezó la entrada
+    a la que contesta y hasta cuándo valdría."""
+    name: str
+    issued_ts: float
+    until_ts: float
+
+
 @dataclass
 class Identity:
     """Quién es, según el proveedor. ``role`` solo si el proveedor lo decide (PAM: grupos de admins)."""
@@ -87,6 +96,8 @@ class Identity:
     # Lo que mandó el proveedor (atributos de SAML: nombre → valores), para enseñarlo en su pestaña («Lo que manda el
     # proveedor»: de cuál sale cada cosa); ``None`` si no lo cuenta
     seen: dict | None = None
+    # La respuesta con la que ha entrado, si repetirla serviría de algo: quien la recibe la gasta (core/accounts/sso.py)
+    once: SSOProof | None = None
 
 
 # Los claims de un token que no dicen nada de la persona (quién lo firmó, para quién, cuándo, comprobaciones): fuera de
@@ -274,14 +285,6 @@ class AuthMethod:
     def logout_url(self, section: dict, post_logout_redirect_uri: str) -> str:
         """Cierre de sesión también en el proveedor (vacío = no)."""
         return ""
-
-    def remember(self, pending: dict) -> None:
-        """Guarda en el servidor el inicio de sesión que empieza (``{"method", "flow", "next"}``), para una vuelta sin
-        la cookie de la sesión (``post_callback``)."""
-
-    def recall(self, args: dict) -> dict | None:
-        """El inicio de sesión guardado con :meth:`remember` al que responde ``args`` (una sola vez), o ``None``."""
-        return None
 
     def sp_metadata(self, section: dict, entity_id: str, callback: str) -> str | None:
         """Los metadatos de StorageWeb para registrarlo en el proveedor (SAML), o ``None`` si no tiene."""

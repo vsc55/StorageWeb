@@ -12,8 +12,8 @@ from __future__ import annotations
 
 import posixpath
 from dataclasses import dataclass
-from sqlite3 import Connection
 
+from ...db.types import Connection
 from ...clock import now_iso
 from ...i18n import _, ngettext
 from ...settings.errors import UserError
@@ -141,18 +141,20 @@ def sizes(maint_state: dict, uid: str) -> dict[str, dict]:
 
 def _note_sizes(conn: Connection, uid: str, found: dict[str, dict], keep: int = MAX_SIZES) -> None:
     from .. import maintenance  # noqa: PLC0415
-    every = dict(maintenance.state(conn).get(SIZES_KEY) or {})
-    mine = {**every.get(uid, {}), **found}
-    every[uid] = dict(sorted(mine.items(), key=lambda item: item[1].get("at") or "")[-keep:])
-    maintenance.put_state(conn, SIZES_KEY, every)
+
+    def with_found(every: dict | None) -> dict:
+        mine = {**(every or {}).get(uid, {}), **found}
+        return {**(every or {}), uid: dict(sorted(mine.items(), key=lambda item: item[1].get("at") or "")[-keep:])}
+    maintenance.change_state(conn, SIZES_KEY, with_found)
 
 
 def _forget_sizes(conn: Connection, uid: str, rel: str) -> None:
     from .. import maintenance  # noqa: PLC0415
-    every = dict(maintenance.state(conn).get(SIZES_KEY) or {})
-    mine = {k: v for k, v in (every.get(uid) or {}).items() if not (k == rel or k.startswith(rel + "/"))}
-    every[uid] = mine
-    maintenance.put_state(conn, SIZES_KEY, every)
+
+    def without(every: dict | None) -> dict:
+        mine = (every or {}).get(uid) or {}
+        return {**(every or {}), uid: {k: v for k, v in mine.items() if not (k == rel or k.startswith(rel + "/"))}}
+    maintenance.change_state(conn, SIZES_KEY, without)
 
 
 def known_size(cfg: dict, maint_state: dict, loc: dict, m: Map, rel: str) -> dict | None:

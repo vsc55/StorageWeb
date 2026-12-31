@@ -15,6 +15,7 @@ from storageweb.core.throttle import LoginThrottle
 from storageweb.db.repositories import ip_rules
 from storageweb.web.context import get_db, login_limiter, settings
 from tests.helpers import U, add_user, api_token, get_csrf, last_audit, last_detail, login, update_settings, visible
+from tests.other_engine import LAST_ENTRY
 
 
 def test_the_page(admin, app):
@@ -292,7 +293,7 @@ def test_stats_history_tells_each_block(admin, app):
         def at(days_ago, action, **kw):
             audit.log(conn, action, "203.0.113.70", ip="203.0.113.70" if action == "ip_banned" else "127.0.0.1", **kw)
             ts = (utcnow() - timedelta(days=days_ago)).isoformat(timespec="seconds")
-            conn.execute("UPDATE audit_log SET at = ? WHERE id = (SELECT MAX(id) FROM audit_log)", (ts,))
+            conn.execute(f"UPDATE audit_log SET at = ? WHERE id = {LAST_ENTRY}", (ts,))
 
         at(10, "ip_banned", detail="trigger=auto reason=login_failed count=20")
         at(8, "ip_unbanned", username="admin")
@@ -322,7 +323,7 @@ def test_stats_periods(admin, app):
         for days_ago in (700, 400, 100, 3):                 # un nombre que no es trampa: no la bloquea al momento
             audit.log(conn, "login_failed", None, username="pepe", ip="203.0.113.80")
             ts = (utcnow() - timedelta(days=days_ago)).isoformat(timespec="seconds")
-            conn.execute("UPDATE audit_log SET at = ? WHERE id = (SELECT MAX(id) FROM audit_log)", (ts,))
+            conn.execute(f"UPDATE audit_log SET at = ? WHERE id = {LAST_ENTRY}", (ts,))
         conn.commit()
         month, half, year, every = (blocking_page.stats(conn, settings(), "203.0.113.80", p) for p in ("30d", "6m", "1y", "all"))
     assert (month["step"], len(month["columns"]), month["failed"]) == (1, 30, 1)

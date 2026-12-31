@@ -13,7 +13,9 @@ sobra, comprobar la papelera, hacer la copia automática, revisar las cuentas co
 |---|---|---|---|---|
 | Cerrar las sesiones caducadas | Quita las sesiones que pasaron de su duración: sin actividad (`session.idle_hours`) o desde que se iniciaron (`session.max_hours`) | cada hora | | *Personas → Sesiones y tokens* |
 | Tokens de API caducados | Apunta los tokens que han caducado, retira los que nadie [recogió](../personas/sesiones.md#para-una-persona) a tiempo y borra del histórico los que terminaron hace más de `security.api_token_keep_days` días | cada hora | | *Personas → Sesiones y tokens → Tokens* |
+| Códigos de un solo uso caducados | Quita los códigos y los inicios de sesión a medias que ya no valen. Dejan de valer a su hora aunque la tarea no se haga | cada 15 minutos | | |
 | Subidas a medias | Borra los trozos de las subidas grandes que nunca se terminaron | cada hora | | |
+| Propiedades de archivos eliminados | Quita lo que los programas apuntaron por la [unidad de red](../../uso/unidad-de-red.md#para-programas) sobre archivos que ya no están, porque se borraron fuera de StorageWeb | cada día | | |
 | Recientes antiguos | Quita de los *Recientes* de todos lo de hace más de `storage.recent_keep_days` días (los archivos no se tocan) | cada día | `storage.recent_keep_days` no es 0 | |
 | Lista de contraseñas comunes | Vuelve a descargar la lista de contraseñas comunes de `security.password_common_urls` (sale a internet) | nunca | la comprobación de contraseñas comunes está activa y hay direcciones | *Seguridad → Contraseñas* |
 | Revisar las cuentas | Desactiva las cuentas borradas o desactivadas donde inician sesión, las vuelve a activar cuando vuelven y actualiza sus grupos y su rol | cada hora | hay un método de inicio de sesión con directorio activado ([Entra ID](../personas/entra-id.md#cuentas-al-dia-con-entra-id) o [LDAP](../personas/ldap.md#importar-y-revisar)) | *Personas → Usuarios* |
@@ -273,10 +275,15 @@ El pulso del servicio, de lo que corre ahora en él:
 - **Vueltas del programador**: una raya por minuto de la última hora, alta si hizo alguna tarea (al pasar el ratón,
   cuáles), baja si miró y no tocaba nada, y vacía si no hubo vuelta. Se guarda en memoria: tras reiniciar empieza de
   cero;
+- **En uso ahora**: cuántas conexiones, peticiones, descargas, trabajos y búsquedas hay, de cuántas puede haber, y lo
+  que espera. Arriba, cuántas peticiones se han quedado sin sitio desde que arrancó y lo que espera de media un cambio
+  a la base de datos. Lo mismo sale en las [métricas](monitorizacion.md);
 - los **trabajos en segundo plano** de todas las personas (eliminar, mover o copiar varios, restaurar o vaciar la
-  papelera, *Ejecutar ahora*), con quién, su barra de avance, cómo van y cuándo empezaron;
+  papelera, *Ejecutar ahora*), con quién, su barra de avance, cómo van y cuándo empezaron. El servidor hace unos
+  cuantos a la vez ([`server.jobs_at_once`](../../referencia/configuracion.md)); los demás salen *Esperando su turno*;
 - los **hilos del servicio**: el programador, el envío de las notificaciones, el reenvío de la auditoría al SIEM con
-  su cola, las mediciones de cuotas, la comprobación de vulnerabilidades.
+  su cola, las mediciones de cuotas, la comprobación de vulnerabilidades y, si hay descargas en marcha, el que
+  comprueba que pueden seguir.
 
 Si el programador no está en marcha (por ejemplo, la web corre en un servidor de otro tipo sin `storageweb serve`),
 las tareas solo se hacen a mano.
@@ -325,6 +332,10 @@ La ficha de la base de datos:
   lee el archivo entero), con la misma ventana de progreso que *Ejecutar ahora*; de forma predeterminada no se ejecuta sola, pero se
   puede programar en *Programación*. Lo que encuentra sale en la ficha y en el historial de la tarea. *Compactar* es
   igual: la tarea *Compactar la base de datos*, que pregunta antes y abre la misma ventana.
+
+Con la base de datos en [un servidor](../../instalacion/base-de-datos.md), compactar y comprobar son cosa del servidor: los
+dos botones, lo que se puede recuperar y la integridad son solo los del índice de *Buscar*, que sigue en un archivo. Lo
+que ocupa cada parte se ve siempre.
 
 ![Base de datos: lo que ocupa, lo que guarda cada parte, cómo ha crecido y compactar](../../img/admin/mantenimiento-base-de-datos.webp)
 

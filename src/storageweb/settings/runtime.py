@@ -14,9 +14,11 @@ import copy
 import logging
 import threading
 from pathlib import Path
-from sqlite3 import Connection
 
-from ..db.connection import UnknownSchemaError, begin_immediate, init_db
+from ..databases import SQLITE, engine_of
+from ..db.types import Connection, DatabaseError
+from ..db.connection import LockedDatabaseError, NoDriverError, UnknownSchemaError, begin_immediate, init_db
+from .. import fsutil
 from ..i18n import _
 from .defaults import SECRET_FIELDS
 from .env import env_name
@@ -347,7 +349,7 @@ class RuntimeSettings:
         want_entities = self._web_entities(runtime)
         base_entities = self._web_entities(base) if base is not None else None
 
-        begin_immediate(conn)  # nadie más escribe ajustes entre leer y guardar
+        begin_immediate(conn, "settings")  # nadie más escribe ajustes entre leer y guardar
         try:
             raw = store.read_doc(conn, self.profile)
             current = store.flatten(secretbox.decrypt_doc(self.encryption_key, raw, lenient=True))
@@ -418,7 +420,8 @@ class RuntimeSettings:
 
 def prepare_database(cfg: dict) -> list[int]:
     """Crea la base de datos de la configuración o aplica sus migraciones pendientes (devuelve cuáles). Si es de una
-    versión de StorageWeb que esta no puede usar, :class:`ConfigError` con lo que hay que hacer, y no la cambia."""
+    versión de StorageWeb que esta no puede usar, no se puede bloquear o el servidor no contesta, :class:`ConfigError`
+    con lo que hay que hacer, y no la cambia."""
     try:
         return init_db(cfg["database"])
     except UnknownSchemaError as exc:
@@ -431,6 +434,18 @@ def prepare_database(cfg: dict) -> list[int]:
                      "%(latest)s). It has not been changed. Install that version again, or restore a backup made with this "
                      "one.", path=cfg["database"], version=exc.version, latest=exc.latest)
         raise ConfigError(text, "database") from exc
+    except NoDriverError as exc:
+        raise ConfigError(_("The library to connect to %(engine)s is missing: install %(package)s.", engine=exc.name,
+                            package=exc.extra), "database") from exc
+    except DatabaseError as exc:
+        if engine_of(cfg["database"]) == SQLITE:
+            raise
+        raise ConfigError(_("The database %(path)s cannot be used: %(error)s", path=cfg["database"], error=exc),
+                          "database") from exc
+    except LockedDatabaseError as exc:
+        raise ConfigError(_("The database %(path)s is locked and cannot be used. If it is on a network disk, move it to a "
+                            "disk of this server. If it is not, another program has it open.", path=cfg["database"]),
+                          "database") from exc
 
 
 def open_runtime(config_path=None, *, create_key: bool = True) -> tuple[RuntimeSettings, dict]:
@@ -440,6 +455,7 @@ def open_runtime(config_path=None, *, create_key: bool = True) -> tuple[RuntimeS
     from .loader import decrypted_layers  # noqa: PLC0415
     file_cfg, config_path, env_cfg, key = decrypted_layers(config_path, create_key=create_key, always_key=True)
     cfg = normalize(file_cfg, config_path, env_cfg=env_cfg)
+    fsutil.configure(cfg["durability"])
     runtime = RuntimeSettings(file_cfg, config_path, env_cfg, cfg["settings_profile"])
     runtime.encryption_key = key
     return runtime, cfg

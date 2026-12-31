@@ -18,14 +18,23 @@ DOORS = {                                     # repositorio -> la única puerta 
     "api_tokens": "core/tokens.py",
     "api_token_offers": "core/token_offers.py",
     "mfa": "core/mfa/",
+    "one_time_values": "core/one_time.py",
     "ip_rules": "core/blocking/",
     "login_failures": "core/throttle.py",
     "notifications": "core/notifications/",
     "share_links": "core/links/",
     "uploads": "core/uploads.py",
+    "pending_operations": "core/files/",
+    "file_locks": "core/files/",
+    "file_properties": "core/files/",
     "trash": "core/trash/",
     "sessions": "core/sessions/",
     "audit": "core/audit/",
+    "processes": "core/processes.py",
+    "folder_usage": "core/quota_ledger.py",
+    "claims": "core/claims.py",
+    "written_paths": "core/finder/index.py",
+    "seats": "core/seats.py",
     "state": "core/state.py",                     # el estado interno (clave → JSON), no los ajustes
     "settings_values": "settings/store.py",       # los ajustes guardados: solo la capa de ajustes
     "catalog": "core/groups/",                    # carpetas, ubicaciones y cuotas de grupo: la capa de ajustes y las
@@ -77,7 +86,7 @@ def test_the_door_offers_what_the_repository_has():
     from storageweb.db.repositories import users
     public = {name for name in vars(users) if not name.startswith("_") and callable(getattr(users, name))
               and getattr(getattr(users, name), "__module__", "") == users.__name__}
-    internal = {"account_of", "who_by"}                   # para los repositorios y para people mismo
+    internal = {"account_of", "who_by", "with_ui_prefs"}  # para los repositorios y para people mismo
     assert sorted(public - internal - set(vars(people))) == []
 
 

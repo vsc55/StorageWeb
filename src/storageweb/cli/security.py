@@ -135,10 +135,10 @@ def cmd_mfa_status(cfg, conn, args):
     from ..core import mfa
     from ..core import people
 
-    for user in people.list_all(conn):
-        if not mfa.applies(user):
-            continue
-        state = mfa.status(conn, user)
+    users = [user for user in people.list_all(conn) if mfa.applies(user)]
+    everyone = mfa.status_of(conn, users)
+    for user in users:
+        state = everyone[user["id"]]
         if state["enrolled"]:
             how = ([_("app")] if state["totp"] else []) + (
                 [ngettext("%(num)s passkey", "%(num)s passkeys", len(state["passkeys"]))] if state["passkeys"] else [])

@@ -23,8 +23,8 @@ from . import bp
 REFERENCE = nav.DOCS_URL + "referencia/configuracion/"
 ENCRYPTED = "enc:v1:…"          # lo que se enseña de un secreto: cómo se escribe, cifrado
 # Lo que tampoco se enseña nunca, aunque no sea un secreto de los ajustes web (no se cifra: solo va en config.json o
-# en el entorno): la clave que firma las cookies de sesión
-UNSHOWN = {"secret_key"}
+# en el entorno): la clave que firma las cookies de sesión y la contraseña de la base de datos
+UNSHOWN = {"secret_key", "database_password"}
 
 
 def _events_shape(value, default) -> dict:

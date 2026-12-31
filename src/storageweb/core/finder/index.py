@@ -1,5 +1,5 @@
 """El índice de Buscar (``finder.engine = "index"``): lo que hay en cada carpeta (nombre, extensión, tamaño,
-fecha) y, si se permite, su texto, en la base de datos (la única puerta a ``finder_index``).
+fecha) y, si se permite, su texto, en su propio archivo (la única puerta a ``finder_index``).
 
 - **Sitios** (:func:`place_of`): cada almacenamiento una vez (``tipo|descripción``, como ``changes.folder_key``), así
   la carpeta personal de cada persona y cada compartida está una sola vez aunque lleguen varias personas a ella.
@@ -23,16 +23,16 @@ import hashlib
 import threading
 import time
 from datetime import datetime
-from sqlite3 import Connection
 
 from ... import changes, patterns
 from ...clock import iso_ago, now_iso, utcnow
-from ...db.connection import contains
-from ...db.repositories import finder_index as repo
+from ...db.sql import contains
+from ...db.types import Connection
+from ...db.repositories import finder_index as repo, written_paths
 from ...fsutil import COPY_BLOCK
 from ...i18n import N_, _, _l, duration_since, format_size
 from ...text import fold
-from .. import alerts, backends, maintenance, people, preview, storage
+from .. import alerts, backends, claims, maintenance, people, preview, processes, storage
 from ..safe_paths import UPLOAD_TMP_PREFIX, PathError
 from . import content
 from .query import KIND_EXTENSIONS, Query
@@ -115,6 +115,9 @@ def _touched(backend, rel: str) -> None:
         return
     place = f"{backend.type}|{backend.describe()}"
     now = time.monotonic()
+    if not processes.alone():
+        processes.surely(lambda: _tell_written(place, backends.clean_rel(rel) if rel else "", now))
+        return
     with _DIRTY_LOCK:
         if len(_DIRTY) < MAX_DIRTY:
             _DIRTY.add((place, backends.parent_rel(rel)))
@@ -125,11 +128,23 @@ def _touched(backend, rel: str) -> None:
             _WRITTEN[(place, backends.clean_rel(rel) if rel else "")] = now
 
 
+def _tell_written(place: str, rel: str, now: float) -> None:
+    with processes.open_shared() as conn:
+        written_paths.add(conn, place, rel, now)
+
+
 def written(place: str, rel: str) -> bool:
     """Si StorageWeb escribió ``rel`` (o una carpeta que lo contiene: borrar o copiar una carpeta) en las últimas
-    :data:`WRITTEN_SECONDS` (en la memoria de este proceso)."""
+    :data:`WRITTEN_SECONDS` (en la memoria de este proceso o, si son varios, en lo que comparten)."""
     now = time.monotonic()
     path = rel
+    if not processes.alone():
+        paths = [path]
+        while path:
+            path = backends.parent_rel(path)
+            paths.append(path)
+        with processes.open_shared() as conn:
+            return written_paths.any_since(conn, place, paths, now - WRITTEN_SECONDS)
     with _DIRTY_LOCK:
         while True:
             at = _WRITTEN.get((place, path))
@@ -141,10 +156,12 @@ def written(place: str, rel: str) -> bool:
 
 
 # Quien quiere saber qué cambió al listar (core/finder/integrity): fn(conn, cfg, root, place, rel, listed_at,
-# cambios), con cada cambio ``{kind: modified|created|removed, rel, old (fila o None), new (lo listado o None)}``; lo
-# movido, fn(conn, place, rel, new_rel); la huella calculada de un archivo, fn(conn, place, rel, sha256); y al acabar cada
-# vuelta de la tarea, fn(conn, cfg, roots)
+# cambios), con cada cambio ``{kind: modified|created|removed, rel, old (fila o None), new (lo listado o None), digest
+# (las huellas de ahora de uno modificado, si se leyeron)}``; si quiere esas huellas, fn(conn, cfg, root, place, rel,
+# listed_at) → bool; lo movido, fn(conn, place, rel, new_rel); la huella calculada de un archivo, fn(conn, place, rel,
+# sha256); y al acabar cada vuelta de la tarea, fn(conn, cfg, roots)
 _ON_LISTED: list = []
+_WANTS_DIGEST: list = []
 _ON_MOVED: list = []
 _ON_HASHED: list = []
 _AFTER_RUN: list = []
@@ -153,6 +170,11 @@ _AFTER_RUN: list = []
 def on_listed(fn) -> None:
     if fn not in _ON_LISTED:
         _ON_LISTED.append(fn)
+
+
+def wants_digest(fn) -> None:
+    if fn not in _WANTS_DIGEST:
+        _WANTS_DIGEST.append(fn)
 
 
 def on_moved(fn) -> None:
@@ -178,10 +200,20 @@ def _hashed(conn: Connection, cfg: dict, place: str, rel: str, hash: str) -> Non
 changes.on_touch(_touched)
 
 
-def _flush_dirty(conn: Connection, place: str | None = None) -> None:
+def _take_dirty(place: str | None = None) -> set[tuple[str, str]]:
+    """Las carpetas por repasar (las de ``place``, o todas), que dejan de estarlo."""
+    if not processes.alone():
+        with processes.open_shared() as conn:
+            rows = written_paths.take_pending(conn, place, time.monotonic() - WRITTEN_SECONDS)
+        return {(row["place"], backends.parent_rel(row["rel"])) for row in rows}
     with _DIRTY_LOCK:
         taken = {d for d in _DIRTY if place is None or d[0] == place}
         _DIRTY.difference_update(taken)
+    return taken
+
+
+def _flush_dirty(conn: Connection, place: str | None = None) -> None:
+    taken = _take_dirty(place)
     for p, rel in taken:
         repo.dirty(conn, p, rel)
     if taken:
@@ -289,6 +321,8 @@ def _list_folder(conn: Connection, cfg: dict, root: dict, place: str, rel: str, 
         conn.commit()
         return 0, 0, 0
     known = repo.children(conn, place, rel)
+    # Lo que haga falta leer, antes de escribir nada: con la base de datos bloqueada, los demás esperarían a que acabe
+    digests = _read_changed(conn, cfg, root, place, listed_at, children, known) if known_folder else {}
     service = bool(cfg["finder"].get("service_hashes", True))
     changed = removed = moved = 0
     seen = set()
@@ -318,15 +352,15 @@ def _list_folder(conn: Connection, cfg: dict, root: dict, place: str, rel: str, 
                     repo.fresh(conn, place, child["rel"])
             else:
                 found.append({"kind": "created", "rel": child["rel"], "old": None, "new": child})
-        if old is not None and bool(old["is_dir"]) == is_dir and old["size"] == size and (
-                old["mtime"] == mtime or (etag and old["etag"] == etag)):
+        if old is not None and _unchanged(old, child):
             if (old["etag"], old["storage_id"], old["mtime"]) != (etag, storage_id, mtime):
                 repo.set_facts(conn, old["id"], etag, storage_id, mtime)
             if own[0] and old["hash_kind"] != "sha256" and (old["hash"], old["hash_kind"]) != own:
                 repo.set_service_hash(conn, old["id"], *own)
             continue
         if old is not None and not is_dir and not old["is_dir"]:
-            found.append({"kind": "modified", "rel": child["rel"], "old": old, "new": child})
+            found.append({"kind": "modified", "rel": child["rel"], "old": old, "new": child,
+                          "digest": digests.get(child["rel"])})
         if old is not None and old["text_state"] == "done":
             repo.drop_text(conn, old["id"])
         if old is not None and bool(old["is_dir"]) != is_dir:
@@ -348,6 +382,35 @@ def _list_folder(conn: Connection, cfg: dict, root: dict, place: str, rel: str, 
             fn(conn, cfg, root, place, rel, listed_at, found)
     conn.commit()
     return changed, removed, moved
+
+
+def _unchanged(old, child: dict) -> bool:
+    """Si ``child`` (lo listado) sigue siendo ``old`` (lo que se sabía)."""
+    etag = child["etag"] or ""
+    return bool(old["is_dir"]) == bool(child["is_dir"]) and old["size"] == int(child["size"] or 0) and bool(
+        old["mtime"] == child["mtime"] or (etag and old["etag"] == etag))
+
+
+def _read_changed(conn: Connection, cfg: dict, root: dict, place: str, listed_at: str | None, children: list[dict],
+                  known: dict) -> dict[str, tuple[str, str]]:
+    """Las huellas (:func:`_digest`) de los archivos que han cambiado y que alguien pide (:func:`wants_digest`), si se
+    pueden leer al momento: en el disco del servidor y hasta :data:`MAX_NOW_BYTES`."""
+    out: dict[str, tuple[str, str]] = {}
+    if not enabled(cfg) or root.get("location_uid"):
+        return out
+    for child in children:
+        old, rel, size = known.get(child["rel"]), child["rel"], int(child["size"] or 0)
+        if old is None or old["is_dir"] or child["is_dir"] or size > MAX_NOW_BYTES or _unchanged(old, child):
+            continue
+        if not any(fn(conn, cfg, root, place, rel, listed_at) for fn in _WANTS_DIGEST):
+            continue
+        try:
+            got = _digest(root["backend"], rel, size, True, lambda: False)
+        except (backends.BackendError, PathError, OSError):
+            continue
+        if got and got[1]:
+            out[rel] = got
+    return out
 
 
 def _came_back(conn: Connection, place: str, child: dict, parent: str):
@@ -442,8 +505,7 @@ def _hash_files(conn: Connection, cfg: dict, roots: dict[str, dict], deadline: f
                     break
                 head, full = got
                 if full:
-                    repo.set_hash(conn, row["id"], head, full, now_iso())
-                    _hashed(conn, cfg, row["place"], row["rel"], full)
+                    set_digest(conn, cfg, row, got)
                 elif whole:
                     repo.set_head_hash(conn, row["id"], "!")    # no se pudo leer entero
                 else:
@@ -469,16 +531,22 @@ def fingerprint_now(conn: Connection, cfg: dict, root: dict, rel: str, force: bo
         return True
     if not force and (root.get("location_uid") or row["size"] > MAX_NOW_BYTES):
         return False
+    conn.commit()                    # lo que estuviera a medias, antes de leer: nadie espera a que acabe
     try:
         got = _digest(root["backend"], rel, row["size"], True, lambda: False)
     except (backends.BackendError, PathError, OSError):
         return False
     if not got or not got[1]:
         return False
-    repo.set_hash(conn, row["id"], got[0], got[1], now_iso())
-    _hashed(conn, cfg, row["place"], rel, got[1])
+    set_digest(conn, cfg, row, got)
     conn.commit()
     return True
+
+
+def set_digest(conn: Connection, cfg: dict, row, got: tuple[str, str]) -> None:
+    """Guarda las huellas recién leídas (:func:`_digest`) del archivo ``row`` y avisa a quien las espera."""
+    repo.set_hash(conn, row["id"], got[0], got[1], now_iso())
+    _hashed(conn, cfg, row["place"], row["rel"], got[1])
 
 
 def _read_texts(conn: Connection, cfg: dict, roots: dict[str, dict], deadline: float, run) -> int:
@@ -504,13 +572,13 @@ def _read_texts(conn: Connection, cfg: dict, roots: dict[str, dict], deadline: f
     return read
 
 
-_LISTING = threading.Lock()        # una vuelta de listado a la vez (la tarea del índice o «Verificar la integridad»)
+LISTING = "index|listing"          # una vuelta de listado a la vez (la tarea del índice o «Verificar la integridad»)
 
 
 def list_round(conn: Connection, cfg: dict, roots: dict[str, dict], deadline: float, run) -> tuple[int, int, int, int]:
     """Lista lo cambiado primero y luego las carpetas que hace más que se listaron, hasta ``deadline`` o hasta dar la
     vuelta: lo nuevo, lo cambiado y lo que ya no está (los avisos de ``on_listed``). Devuelve ``(listadas, cambiados,
-    quitados, movidos)``. Con el cerrojo :data:`_LISTING` tomado."""
+    quitados, movidos)``. Con :data:`LISTING` reservado (``claims.py``)."""
     _flush_dirty(conn)
     listed = changed = removed = moved = 0
     done: set[tuple[str, str]] = set()          # lo listado en esta vuelta (va al final de la cola: cuando sale, se acabó)
@@ -559,7 +627,7 @@ def _index_task(conn: Connection, cfg: dict, run) -> None:
     if getattr(run, "location", ""):
         roots = {place: root for place, root in roots.items() if root.get("location_uid") == run.location}
     deadline = time.monotonic() + (float("inf") if run.by_hand else TASK_SECONDS)
-    with _LISTING:
+    with claims.hold(LISTING, float("inf")):
         listed, changed, removed, moved = list_round(conn, cfg, roots, deadline, run)
     texts = _read_texts(conn, cfg, roots, deadline if not run.by_hand else float("inf"), run)
     hashed = _hash_files(conn, cfg, roots, deadline if not run.by_hand else float("inf"), run)
@@ -616,13 +684,13 @@ def _index_alerts(ctx):
 
 
 CLEAR_BATCH = 2000                 # filas por tanda al vaciarlo (una transacción corta cada una)
-_CLEARING = threading.Event()
+CLEARING = "index|clearing"
 count_rows = repo.count_rows
 
 
 def clearing() -> bool:
     """Si se está vaciando ahora (la página lo dice y espera)."""
-    return _CLEARING.is_set()
+    return claims.is_taken(CLEARING)
 
 
 def clear(conn: Connection, progress=None, stopped=None) -> int:
@@ -633,10 +701,8 @@ def clear(conn: Connection, progress=None, stopped=None) -> int:
     with maintenance.holding("finder_index") as held:
         if not held:
             raise IndexBusy()
-        _CLEARING.set()
-        try:
-            with _DIRTY_LOCK:
-                _DIRTY.clear()
+        with claims.hold(CLEARING):
+            _take_dirty()
             total, gone = repo.count_rows(conn), 0
             if progress:
                 progress(0, total)
@@ -649,8 +715,6 @@ def clear(conn: Connection, progress=None, stopped=None) -> int:
                 if progress:
                     progress(gone, max(total, gone))
             return gone
-        finally:
-            _CLEARING.clear()
 
 
 # --- buscar en él --------------------------------------------------------------------------------------------------------
@@ -725,13 +789,9 @@ def matches(conn: Connection, cfg: dict, root: dict, start: str, parsed: Query, 
     where, args = _prefilter(parsed, with_text)
     now = utcnow()
     needles = parsed.words()
-    offset = 0
-    while True:
-        rows = repo.find(conn, place, start, where, args, with_text, FIND_BATCH, offset)
-        if not rows:
-            return
-        offset += len(rows)
-        for row in rows:
+    ids = repo.find(conn, place, start, where, args)
+    for first in range(0, len(ids), FIND_BATCH):
+        for row in repo.files_by_id(conn, ids[first:first + FIND_BATCH], with_text):
             if stopped and stopped():
                 return
             name, rel, is_dir = row["name"], row["rel"], bool(row["is_dir"])

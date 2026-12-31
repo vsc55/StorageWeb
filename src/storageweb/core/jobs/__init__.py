@@ -17,12 +17,14 @@ dejar en segundo plano y seguir viendo en cualquier página, al cambiar de carpe
   Mantenimiento* (:func:`create_maintenance`), una detrás de otra. Lo que cuenta cada tarea (``maintenance.Run``) es
   la barra (sin total, sin medida) y lo que encontró, el resultado; «Cancelar» para antes de la siguiente y, en las que
   saben parar a medias, también la que va.
-- Viven en la memoria del proceso: un reinicio del servicio las corta (lo hecho, hecho está). Como mucho
-  :data:`MAX_RUNNING` a la vez por persona; las terminadas se guardan :data:`KEEP_SECONDS` para enseñar el resultado.
+- Las lleva el proceso que las hace: un reinicio del servicio las corta (lo hecho, hecho está). Con varios procesos se
+  siguen y se cancelan desde cualquiera (``core/processes.py``). Como mucho
+  :data:`MAX_RUNNING` por persona, y entre todas, las que diga ``server.jobs_at_once``: las demás esperan su turno
+  (``core/workers.py``, ``waiting``). Las terminadas se guardan :data:`KEEP_SECONDS` para enseñar el resultado.
 
 Un módulo por tema; este, solo reexporta lo que se usa desde fuera (``jobs.create``…):
 
-* ``registry.py``    — las tareas en memoria: crearlas, verlas, cancelarlas, cuántas van
+* ``registry.py``    — las tareas: crearlas, verlas, cancelarlas, cuántas van
 * ``items.py``       — hacer una (:func:`run`): elemento a elemento (eliminar, mover, copiar, restaurar, purgar) o
   la tarea entera de su clase
 * ``empty.py``       — vaciar la papelera
@@ -39,10 +41,12 @@ from .registry import (  # noqa: F401
     _log,
     _prune,
     ACTIONS,
+    ask_to_stop,
     cancel,
     CANCELLED,
     clear_cache,
     create,
+    discard,
     dismiss,
     DONE,
     everyone,

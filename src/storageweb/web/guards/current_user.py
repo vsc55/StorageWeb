@@ -19,7 +19,7 @@ from ...core import accounts, audit, blocking, mfa, people, sessions, tokens
 from ...core.audit.details import detail_of
 from ...core.permissions import without_admin
 from ...i18n import _
-from ..context import get_db, login_limiter, settings, static_request
+from ..context import end_attempt, get_db, login_limiter, settings, start_attempt, static_request
 from .common import client_agent, client_ip, deny
 from .login_session import clear_session
 
@@ -172,6 +172,13 @@ def _dav_cache_key(username: str, password: str) -> str:
 
 def _load_dav_user(header: str) -> None:
     """WebDAV: ``Basic usuario:token`` (o la contraseña de la cuenta si se permite) o ``Bearer token``."""
+    try:
+        _check_dav_user(header)
+    finally:
+        end_attempt()            # el resto de la petición puede ser un archivo de gigas
+
+
+def _check_dav_user(header: str) -> None:
     cfg = settings()
     if not cfg["security"]["webdav_enabled"]:
         abort(404)
@@ -192,6 +199,8 @@ def _load_dav_user(header: str) -> None:
     ip, limiter = client_ip(), login_limiter()
     if not username:
         return
+    # Cada petición trae las credenciales. Solo es un intento (``start_attempt``) si hay algo que probar: no con un
+    # token bueno ni con una contraseña ya comprobada
     if limiter.is_blocked(ip, username, "webdav"):
         g.deny_reason = "throttled"
         return
@@ -226,6 +235,9 @@ def _load_dav_user(header: str) -> None:
             cached = _DAV_CACHE.get(key)
         user = people.get_by_id(get_db(), cached[0]) if cached and cached[2] > time.monotonic() else None
         if user is None or not user["enabled"] or user["password_hash"] != cached[1] or not _password_method_on(cfg, user):
+            if start_attempt(ip, username, "webdav"):
+                g.deny_reason = "throttled"
+                return
             try:
                 user = accounts.authenticate_password(get_db(), cfg, username, password)
             except accounts.AccountError:  # contraseña buena, cuenta desactivada
@@ -243,6 +255,9 @@ def _load_dav_user(header: str) -> None:
             return
     if user is None:
         if reason == "token_invalid":
+            if start_attempt(ip, username, "webdav"):
+                g.deny_reason = "throttled"
+                return
             g.deny_reason = "token_invalid"
         limiter.record_failure(ip, username, "webdav")
         audit.log(get_db(), "login_failed", username=username, ip=ip, detail=detail_of(reason=reason, via="webdav"))

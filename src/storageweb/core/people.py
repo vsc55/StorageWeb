@@ -18,9 +18,9 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass
-from sqlite3 import Connection
 from typing import Iterable
 
+from ..db.types import Connection
 from ..db.repositories import users as repo
 from ..i18n import _
 from ..text import fold, initials
@@ -41,7 +41,6 @@ get_by_external = repo.get_by_external              # por su proveedor y su id e
 id_of = repo.id_of                                  # el id de la cuenta que se llama así ahora («cli», «system»: None)
 list_all = repo.list_all                            # todas, con búsqueda, estado, origen y orden
 with_own_home = repo.with_own_home                  # las que tienen carpeta personal propia
-with_ui_pref = repo.with_ui_pref                              # las que tienen algo propio en users.ui_prefs[clave]
 directory_candidates = repo.directory_candidates    # las que revisa la sincronización con el directorio
 names = repo.names                                  # id y nombre de todas (comprobar carpetas personales)
 counts = repo.counts                                # cuántas: en total, activas, de servicio…
@@ -50,6 +49,7 @@ count_by_state = repo.count_by_state                # cuántas de cada origen y 
 count_admins = repo.count_admins                    # cuántos administradores (el último no se quita)
 blocked = repo.blocked                              # las bloqueadas un tiempo (Seguridad → Bloqueos)
 blocks_due = repo.blocks_due                        # las bloqueadas cuya hora de vuelta ya pasó
+set_effective_groups = repo.set_effective_groups    # los de varias cuentas a la vez (core/groups/membership)
 groups_of = repo.groups_of                          # los grupos efectivos de una cuenta (su columna ``groups``)
 
 
@@ -108,6 +108,11 @@ def ui_pref(user, key: str):
     except ValueError:
         return None
     return data.get(key) if isinstance(data, dict) else None
+
+
+def with_ui_pref(conn: Connection, key: str) -> list:
+    """Las cuentas que tienen algo propio en ``users.ui_prefs[key]`` (las de serie, no), por su nombre."""
+    return [user for user in repo.with_ui_prefs(conn) if ui_pref(user, key) is not None]
 
 
 def update_ui(conn, user, key: str, change):

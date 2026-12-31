@@ -3,6 +3,7 @@ petición para el panel de debug.js."""
 from __future__ import annotations
 
 import json
+import re
 
 import pytest
 
@@ -245,9 +246,9 @@ def test_background_and_caches(dev_app):
 def test_explain_tells_a_full_scan_from_an_index(dev_app):
     client = dev_app.test_client()
     scan = _post(client, "/_dev/explain", {"sql": "SELECT * FROM users WHERE display_name = ?"}).get_json()
-    assert scan["full_scans"] == 1 and scan["plan"][0]["detail"].startswith("SCAN")
+    assert scan["full_scans"] == 1 and re.match("SCAN users|Seq Scan on users|ALL on users", scan["plan"][0]["detail"])
     found = _post(client, "/_dev/explain", {"sql": "SELECT * FROM users WHERE id = :id"}).get_json()
-    assert found["full_scans"] == 0 and "SEARCH" in found["plan"][0]["detail"]
+    assert found["full_scans"] == 0 and not re.match("SCAN|Seq|ALL", found["plan"][0]["detail"])
     assert "error" in _post(client, "/_dev/explain", {"sql": "SELECT * FROM nothing_here"}).get_json()   # 200: el error, dentro
 
 
@@ -260,6 +261,9 @@ def test_console_only_reads(dev_app):
     assert "error" in _post(client, "/_dev/sql", {"sql": "ATTACH DATABASE 'x.db' AS x"}).get_json()
     assert "error" in _post(client, "/_dev/sql", {"sql": "SELECT 1; SELECT 2"}).get_json()
     assert _post(client, "/_dev/sql", {"sql": "SELECT COUNT(*) FROM users"}).get_json()["rows"] == [[1]]
+    # El índice de Buscar está en otro archivo: se lee como si fuera el mismo, y tampoco se cambia
+    assert _post(client, "/_dev/sql", {"sql": "SELECT COUNT(*) FROM finder_files"}).get_json()["rows"] == [[0]]
+    assert "error" in _post(client, "/_dev/sql", {"sql": "INSERT INTO finder_folders (place, rel) VALUES ('x', '')"}).get_json()
 
 
 def test_profile_of_one_request(dev_app):

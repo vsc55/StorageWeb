@@ -14,6 +14,7 @@ convierte a HTML en ``core/preview/markdown.py``; aquí solo se decide qué es c
 from __future__ import annotations
 
 import json
+import posixpath
 import re
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
@@ -139,7 +140,7 @@ def mime_of(name: str) -> str:
 
 
 def extension(name: str) -> str:
-    return PurePosixPath(name).suffix.lstrip(".").lower()
+    return posixpath.splitext(name)[1][1:].lower()          # se pide varias veces por fila: sin crear un Path
 
 
 def kind_of(name: str, options: dict | None = None) -> str | None:

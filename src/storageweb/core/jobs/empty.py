@@ -33,7 +33,7 @@ def _empty(conn, cfg: dict, job: Job, root_key: str, ip: str | None) -> None:
                 job.done += 1
             except trash.TrashError as exc:
                 job.fail(exc.message)
-            job.total = max(job.total, job.done + len(job.errors))
+            job.total = max(job.total, job.done + job.failed)
         else:
             if state["user"] is None:
                 job.state, job.reason = STOPPED, state["reason"]

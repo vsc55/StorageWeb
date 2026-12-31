@@ -71,6 +71,10 @@ pass = {{ _("(an API token, with rclone obscure)") }}</pre>
     <label class="check span2"><input{{ lock('security.webdav_read_only') }} type="checkbox" name="security_webdav_read_only" data-field="security.webdav_read_only" {% if security_cfg.webdav_read_only %}checked{% endif %}>
       <span>{{ _("Read only for everyone") }} {{ origin('security.webdav_read_only') }}
         <small class="muted">{{ _("Through WebDAV things are seen and downloaded, but nothing changes (the web stays the same).") }}</small></span></label>
+    <label class="{{ err_class('security.webdav_lock_minutes') }}"><span class="label-row">{{ _("Keep a file in use for at most (minutes)") }} {{ origin('security.webdav_lock_minutes') }}</span>
+      <input{{ lock('security.webdav_lock_minutes') }} type="number" name="security_webdav_lock_minutes" value="{{ security_cfg.webdav_lock_minutes }}" min="1" max="1440">
+      <small class="muted">{{ _("Whoever opens a document from the network drive has it to themselves until they close it. If their program hangs, the rest wait this long.") }}</small>
+      {{ field_error('security.webdav_lock_minutes') }}</label>
     <label class="span2 {{ err_class('security.webdav_allowed_networks') }}"><span class="label-row">{{ _("Networks it can be used from") }} {{ origin('security.webdav_allowed_networks') }}</span>
       <input{{ lock('security.webdav_allowed_networks') }} type="text" name="security_webdav_allowed_networks" data-list="network" value="{{ security_cfg.webdav_allowed_networks|join(', ') }}" placeholder="{{ _('Add an address or network…') }}" aria-label="{{ _('Networks it can be used from') }}">
       <small class="muted">{{ _("An address or a network (CIDR) and Enter to add it. Empty = from anywhere. Useful to leave it only for the office or the VPN.") }}</small>

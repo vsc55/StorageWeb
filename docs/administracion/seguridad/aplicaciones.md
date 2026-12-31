@@ -70,6 +70,10 @@ Solo datos, nada se cambia. Arriba se elige el **periodo** (24 horas, 7 días �
       crear carpetas, renombrar, mover, copiar y borrar se rechazan (`403`, motivo `read_only`). La web sigue igual.
     - **Redes desde las que se puede usar** (`security.webdav_allowed_networks`, vacío = desde cualquiera; una dirección o red
       e Intro para añadirla): desde otra dirección, `403` con el motivo `network_not_allowed`, sin mirar las credenciales ni contar como intento fallido.
+    - **Cuánto dura en uso un archivo abierto** (`security.webdav_lock_minutes`, 60 minutos): quien abre un documento por la
+      unidad de red (Word, Excel…) lo tiene para él y nadie más lo cambia, tampoco en la web ni con la API. Su programa lo
+      renueva mientras lo tiene abierto; si se cuelga, los demás esperan esto. Un administrador puede liberarlo antes,
+      desde el panel de detalles del explorador (`lock_released` en la auditoría).
     - **Las carpetas reemplazadas van a la papelera** (`trash.keep_replaced_folders`): copiar o mover una carpeta encima de
       otra con el mismo nombre y elegir *Reemplazar* la elimina entera; encendido, va a la papelera. Solo pasa por la
       unidad de red (y VS Code), por eso está aquí y no en *Papelera*.
@@ -85,6 +89,63 @@ Con los tokens apagados y sin admitir la contraseña, **nadie puede entrar** por
 3. Pulsa **Probar la conexión**. Si falla, suele ser el proxy: su tamaño máximo de petición tiene que ser al menos
    `server.max_request_mb` ([HTTPS con nginx, Apache o Caddy](../../instalacion/https.md)). Los métodos de WebDAV
    (`PROPFIND`, `MOVE`…) pasan por los tres sin configurar nada más.
+4. Si el Explorador entra pero Word o Excel no abren los documentos, falta
+   [permitir el servidor en Office](#permitir-el-servidor-en-office).
+
+### Permitir el servidor en Office
+
+Con Microsoft 365, y con Office 2016, 2019 y 2021 que no sean de licencia por volumen, Word, Excel y PowerPoint **no abren
+documentos directamente desde la unidad de red** hasta que se permite el servidor. Es una protección de Office para Windows:
+no pide usuario y contraseña a un servidor que no conoce
+([lo que dice Microsoft](https://learn.microsoft.com/microsoft-365-apps/security/basic-authentication-prompts-blocked)).
+El Explorador no la necesita: copiar, mover y borrar funcionan igual sin ella.
+
+=== "En toda la organización"
+
+    1. Instala las [plantillas administrativas de Microsoft 365](https://www.microsoft.com/download/details.aspx?id=49030),
+       versión 5359.1000 o posterior.
+    2. En la *Consola de administración de directivas de grupo*, ve a *User Configuration → Policies → Administrative
+       Templates → Microsoft Office 2016 → Security Settings*. Vale también para Microsoft 365.
+    3. Abre **Allow specified hosts to show Basic Authentication prompts to Office apps**, ponla en *Enabled* y escribe el
+       nombre del servidor, sin `https://` ni `/dav/`: `files.empresa.es`. Si hay varios, sepáralos con `;`.
+    4. En el equipo, ejecuta `gpupdate /force` y vuelve a abrir Office.
+
+    También se puede poner con *Cloud Policy*, sin directivas de grupo.
+
+    **Para desactivarla**, ponla en *Not Configured*, o quita el servidor de la lista.
+
+=== "En un solo equipo"
+
+    La directiva es de cada usuario, y solo la puede escribir un administrador. Primero, con el usuario que va a abrir los
+    documentos, mira su identificador (empieza por `S-1-`):
+
+    ```powershell
+    whoami /user
+    ```
+
+    Después, en una consola **de administrador** y sin que ese usuario cierre la sesión, con su identificador en lugar de
+    `<SID>`:
+
+    ```powershell
+    reg add "HKU\<SID>\Software\Policies\Microsoft\Office\16.0\Common\Identity" /v basichostallowlist /t REG_EXPAND_SZ /d files.empresa.es /f
+    ```
+
+    Vuelve a abrir Office. Microsoft no documenta el nombre de ese valor: es el que se usó al probarlo con StorageWeb.
+
+    **Para desactivarla**, igual, en una consola de administrador:
+
+    ```powershell
+    reg delete "HKU\<SID>\Software\Policies\Microsoft\Office\16.0\Common\Identity" /v basichostallowlist /f
+    ```
+
+    **Para saber si está puesta**, con el usuario:
+
+    ```powershell
+    reg query "HKCU\Software\Policies\Microsoft\Office\16.0\Common\Identity" /v basichostallowlist
+    ```
+
+Permite solo tu servidor, y siempre por HTTPS: Office le manda el usuario y la contraseña en cada petición. Por eso es
+mejor un token que la contraseña de la cuenta: se revoca sin cambiarla. Con una dirección `http://` la directiva no basta.
 
 Más detalles para quien la usa, en [Unidad de red](../../uso/unidad-de-red.md).
 

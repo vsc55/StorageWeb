@@ -52,6 +52,36 @@ test("mantenimiento: «Ejecutar ahora» abre su ventana: lo que va haciendo, seg
   assert.ok(await page.evaluate("!document.querySelector('.job-dock .job-card')"), "cerrada, no vuelve");
   noErrors(page);
 });
+test("un trabajo que espera su turno lo dice, y no enseña un avance que no hay", async () => {
+  await page.go(`${BASE}/admin/settings/maintenance`);
+  // El servidor de la prueba siempre tiene sitio: lo que contesta /jobs se pone aquí
+  await page.evaluate(`(() => {
+    const real = window.fetch;
+    window.__job = { id: "espera", action: "copy", state: "running", waiting: true, total: 4, done: 0, failed: 0, percent: 0,
+      current_item: "", source_label: "Mi carpeta", destination_label: "Equipo", cancellable: true, plan: [], tasks: [],
+      errors: [], skipped: 0, trashed: 0, reason: "", result: null, duration_seconds: 0 };
+    window.fetch = (url, options) => /\\/jobs(\\/espera|$)/.test(String(url)) ? Promise.resolve(new Response(
+      JSON.stringify(window.__job), { status: 200, headers: { "Content-Type": "application/json" } })) : real(url, options);
+    SW.jobs.start({ action: "copy" });
+  })()`);
+  const modal = "document.querySelector('dialog.job-modal[open]')";
+  const card = "document.querySelector('.job-dock .job-card')";
+  const text = (part) => page.evaluate(`${part}.textContent`);
+  await page.waitFor(`!!${modal}`);
+  assert.equal(await text(`${modal}.querySelector('.job-time')`), "Esperando su turno");
+  assert.equal(await text(`${modal}.querySelector('.job-pct')`), "");
+  await page.evaluate(`[...${modal}.querySelectorAll('button')].find((b) => b.textContent === 'Seguir en segundo plano').click()`);
+  await page.waitFor(`!${modal} && !!${card} && !${card}.hidden`);
+  assert.equal(await text(`${card}.querySelector('.job-card-count')`), "Esperando su turno");
+  assert.ok(await page.evaluate(`!${card}.querySelector('.is-spinning')`), "no gira: aún no hace nada");
+  // Le toca: ya cuenta
+  await page.evaluate("Object.assign(window.__job, { waiting: false, done: 1, percent: 25, current_item: 'a.txt' })");
+  await page.waitFor(`${card}.querySelector('.job-card-count').textContent === '1/4' && !!${card}.querySelector('.is-spinning')`);
+  await page.evaluate("Object.assign(window.__job, { state: 'done', done: 4, percent: 100 })");
+  await page.waitFor(`${card}.classList.contains('is-ok')`);
+  await page.evaluate(`${card}.querySelector('.job-card-close').click()`);
+  noErrors(page);
+});
 test("mantenimiento: cambiar de vista o de tarea en Paneles cambia solo la lista, sin volver a montar la página", async () => {
   await page.go(`${BASE}/admin/settings/maintenance?view=compact`);
   await tasksTab();

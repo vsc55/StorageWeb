@@ -1,8 +1,7 @@
 """Repositorio de los roles propios (tabla ``roles``). Las reglas, en ``core/roles.py``."""
 from __future__ import annotations
 
-from sqlite3 import Connection
-
+from ..types import Connection
 from ..connection import created, now_iso, updated_sql
 
 
@@ -16,7 +15,7 @@ def as_dict(row) -> dict:
 
 
 def list_all(conn: Connection) -> list[dict]:
-    return [as_dict(r) for r in conn.execute("SELECT * FROM roles ORDER BY label COLLATE NOCASE")]
+    return [as_dict(r) for r in conn.execute("SELECT * FROM roles ORDER BY lower(label)")]
 
 
 def get(conn: Connection, key: str) -> dict | None:

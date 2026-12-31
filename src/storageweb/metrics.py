@@ -5,7 +5,8 @@ otras herramientas, en OpenMetrics, JSON, XML, YAML, filas, CSV o el line protoc
 
 Cualquier capa puede contar algo con :func:`inc` (peticiones, eventos de la auditoría, bytes subidos y
 descargados…); los valores que se calculan al leer (usuarios, espacio, ubicaciones…) los añade
-``core.monitoring``. Los contadores son del proceso: empiezan en 0 al arrancar, como espera Prometheus.
+``core.monitoring``. Los contadores empiezan en 0 al arrancar, como espera Prometheus. Cada proceso lleva los suyos
+y, si son varios, se publica la suma (:func:`share`).
 """
 from __future__ import annotations
 
@@ -14,7 +15,7 @@ import math
 import threading
 import time
 import xml.etree.ElementTree as ET
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 
 from .text import csv_text
@@ -30,12 +31,21 @@ COUNTERS = {
     "storageweb_upload_bytes_total": "Bytes uploaded, by way (web, api, webdav).",
     "storageweb_download_bytes_total": "Bytes downloaded, by way (web, webdav).",
     "storageweb_quota_rejections_total": "Writes rejected because they did not fit in the quota.",
+    "storageweb_location_cuts_total": "Times a storage location was left alone because it did not answer.",
+    "storageweb_no_room_total": "Requests answered 503 because too much was already in progress, by kind.",
+    "storageweb_db_wait_seconds_sum": "Total time spent waiting to write in the database, by file.",
+    "storageweb_db_wait_seconds_count": "Writes in the database, by file (with the _sum: average wait).",
     "storageweb_audit_forward_errors_total": "Audit events that could not be forwarded to syslog or the file.",
     "storageweb_audit_forward_dropped_total": "Audit events not forwarded because the queue was full.",
 }
 
+type Counted = dict[tuple[str, tuple[tuple[str, str], ...]], float]          # (métrica, etiquetas) → lo contado
+
 _lock = threading.Lock()
-_values: dict[tuple[str, tuple[tuple[str, str], ...]], float] = {}
+_values: Counted = {}
+_sources: dict[str, Callable[[], list[Family]]] = {}
+_everyone: Callable[[], Counted] | None = None       # con varios procesos, los de todos
+_service_start: float | None = None                  # con varios procesos, cuándo arrancó el primero
 
 
 def inc(name: str, value: float = 1, **labels) -> None:
@@ -45,6 +55,44 @@ def inc(name: str, value: float = 1, **labels) -> None:
     key = (name, tuple(sorted((k, str(v)) for k, v in labels.items())))
     with _lock:
         _values[key] = _values.get(key, 0) + value
+
+
+def share(everyone: Callable[[], Counted] | None, started: float | None = None) -> None:
+    """Con varios procesos: ``everyone`` da lo contado por todos y ``started`` es cuándo arrancó el servicio. ``None``:
+    vuelve a ser uno solo."""
+    global _everyone, _service_start
+    _everyone, _service_start = everyone, started
+
+
+def service_start() -> float:
+    """Cuándo arrancó StorageWeb, en segundos desde 1970. Si sirven varios, un proceso puede ser más nuevo."""
+    return _service_start or START_TIME
+
+
+def counted_here() -> Counted:
+    """Lo que ha contado este proceso."""
+    with _lock:
+        return dict(_values)
+
+
+def _counted() -> Counted:
+    return counted_here() if _everyone is None else _everyone()
+
+
+def total(name: str) -> float:
+    """Lo que lleva sumado el contador ``name``, con todas sus etiquetas."""
+    return sum(value for (each, _labels), value in _counted().items() if each == name)
+
+
+def add_source(name: str, read: Callable[[], list[Family]]) -> None:
+    """Métricas que calcula al leer una capa de más arriba (la web), que ``core.monitoring`` no puede llamar. Otra
+    con el mismo ``name`` la sustituye."""
+    _sources[name] = read
+
+
+def from_sources() -> list[Family]:
+    """Las de :func:`add_source`."""
+    return [family for read in _sources.values() for family in read()]
 
 
 def clear_cache() -> None:
@@ -79,10 +127,8 @@ def _line(name: str, labels, value: float) -> str:
 
 def counters() -> list[Family]:
     """Los contadores sumados hasta ahora, como familias (los ``_sum``/``_count`` van con su resumen)."""
-    with _lock:
-        snapshot = dict(_values)
     families: dict[str, Family] = {}
-    for (name, labels), value in sorted(snapshot.items()):
+    for (name, labels), value in sorted(_counted().items()):
         family = families.setdefault(name, Family(name, "counter", COUNTERS.get(name, name)))
         family.samples.append((dict(labels), value))
     return list(families.values())

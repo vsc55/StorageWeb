@@ -67,14 +67,19 @@ def tab_states(diag: dict, origin_rows: list[dict]) -> dict:
         components = ("ok", ngettext("%(num)s optional not installed", "%(num)s optional not installed", optional_missing))
     else:
         components = ("ok", _("All installed"))
+    if db["schema_version"] != db["latest_migration"]:
+        database = ("bad", _("Schema %(have)s, expects %(want)s", have=db["schema_version"],
+                             want=db["latest_migration"]))
+    elif db["network_disk"]:
+        database = ("bad", _("On a network disk"))
+    else:
+        database = ("ok", _("Schema up to date"))
     return {
         "install": ("ok", _("%(version)s · %(time)s running", version=sy["version"],
                             time=format_duration(sy["uptime_seconds"]))),
         "server": ("ok", " · ".join(x for x in (sy["os"], ngettext("%(num)s processor", "%(num)s processors", sy["cpus"])
                                                 if sy["cpus"] else "") if x)),
-        "database": (("ok", _("Schema up to date")) if db["schema_version"] == db["latest_migration"]
-                     else ("bad",
-                           _("Schema %(have)s, expects %(want)s", have=db["schema_version"], want=db["latest_migration"]))),
+        "database": database,
         "folders": (("bad", ngettext("%(num)s with problems", "%(num)s with problems", bad_folders)) if bad_folders
                     else ("ok", _("%(ok)s of %(total)s fine", ok=len(folders), total=len(folders)))),
         "network": (("warn", ngettext("%(num)s problem", "%(num)s problems", problems)) if problems

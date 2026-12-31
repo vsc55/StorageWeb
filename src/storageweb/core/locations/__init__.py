@@ -311,7 +311,11 @@ def note_tests(conn, found: dict[str, dict]) -> None:
     «Las pruebas de cada día») y ``changes`` (cuándo dejó de conectar y cuándo volvió, con el error y quién probó:
     «Lo que ha pasado»)."""
     from .. import maintenance  # noqa: PLC0415 (maintenance importa, a través de offsite, este módulo)
-    current = maintenance.state(conn).get(TESTS_KEY) or {}
+    maintenance.change_state(conn, TESTS_KEY, lambda before: _with_tests(before or {}, found))
+
+
+def _with_tests(current: dict, found: dict[str, dict]) -> dict:
+    """Lo guardado de cada ubicación (``current``) con las pruebas que se acaban de hacer."""
     for uid, test in found.items():
         before = current.get(uid) or {}
         log = dict(before.get("log") or {})
@@ -323,12 +327,20 @@ def note_tests(conn, found: dict[str, dict]) -> None:
             changes.append({"at": test.get("at"), "ok": bool(test.get("ok")), "error": test.get("error"),
                             "test_origin": test.get("test_origin")})
         current[uid] = {**test, "log": dict(sorted(log.items())[-LOG_HOURS:]), "changes": changes[-CHANGES_KEPT:]}
-    maintenance.put_state(conn, TESTS_KEY, current)
+    return current
 
 
 def last_tests(maint_state: dict) -> dict[str, dict]:
-    """La última prueba de cada ubicación, de lo que guarda ``state:maintenance``."""
-    return maint_state.get(TESTS_KEY) or {}
+    """La última prueba de cada ubicación, de lo que guarda ``state:maintenance``; o lo que se ha visto después al
+    usarla: que ahora no responde (``cut``: se ha dejado de preguntar, ``backends/gate.py``) o que ha vuelto."""
+    found = dict(maint_state.get(TESTS_KEY) or {})
+    for uid, gate in backends.gates().items():
+        before, cut_at, back_at = found.get(uid) or {}, gate.cut_at, gate.back_at
+        if cut_at:
+            found[uid] = {**before, "ok": False, "error": gate.reason, "at": cut_at, "ms": None, "cut": True}
+        elif back_at and before.get("ok") is False and str(before.get("at") or "") < back_at:
+            found[uid] = {**before, "ok": True, "error": None, "at": back_at, "ms": None}
+    return found
 
 
 @alerts.source("location_tests", order=61)
@@ -354,7 +366,9 @@ def connection_error(cfg: dict, loc: dict, client=None) -> str | None:
     """Comprueba la conexión y el acceso. Devuelve el error o ``None`` si todo va bien. ``client``: uno propio
     (:func:`storageweb.core.backends.new_client`) en vez del de la caché."""
     try:
-        backends.backend_for(backends.connectable(cfg, loc), "", backends.staging_dir(cfg), client).check()
+        backend = backends.backend_for(backends.connectable(cfg, loc), "", backends.staging_dir(cfg), client)
+        backend.forced = True               # aunque esté cortada: es justo lo que se quiere saber
+        backend.check()
     except Exception as exc:  # noqa: BLE001 (red, DNS, certificados…: se muestra tal cual)
-        return backends.error_text(exc)
+        return getattr(exc, "detail", None) or backends.error_text(exc)
     return None

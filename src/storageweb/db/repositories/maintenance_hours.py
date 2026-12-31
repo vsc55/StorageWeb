@@ -5,8 +5,8 @@ from __future__ import annotations
 
 import json
 from datetime import timezone
-from sqlite3 import Connection
 
+from ..types import Connection
 from ...clock import iso_ago, parse_iso
 
 KEEP_DAYS = 90               # de serie (el ajuste maintenance.summary_keep_days; 0 = siempre)
@@ -25,9 +25,13 @@ def add(conn: Connection, task: str, hour: str, outcome: str, by_hand: bool, dur
         merged[key] = merged.get(key, 0) + value
     conn.execute("""INSERT INTO maintenance_hours (task, hour, runs, fixed, warn, failed, manual_runs, duration_seconds, figures)
                     VALUES (?, ?, 1, ?, ?, ?, ?, ?, ?)
-                    ON CONFLICT (task, hour) DO UPDATE SET runs = runs + 1, fixed = fixed + excluded.fixed,
-                        warn = warn + excluded.warn, failed = failed + excluded.failed,
-                        manual_runs = manual_runs + excluded.manual_runs, duration_seconds = duration_seconds + excluded.duration_seconds,
+                    ON CONFLICT (task, hour) DO UPDATE SET
+                        runs = maintenance_hours.runs + 1,
+                        fixed = maintenance_hours.fixed + excluded.fixed,
+                        warn = maintenance_hours.warn + excluded.warn,
+                        failed = maintenance_hours.failed + excluded.failed,
+                        manual_runs = maintenance_hours.manual_runs + excluded.manual_runs,
+                        duration_seconds = maintenance_hours.duration_seconds + excluded.duration_seconds,
                         figures = excluded.figures, updated_at = excluded.created_at""",
                  (task, hour, int(outcome == "fixed"), int(outcome == "warn"), int(outcome == "failed"), int(by_hand),
                   round(duration_seconds, 3), json.dumps(merged)))

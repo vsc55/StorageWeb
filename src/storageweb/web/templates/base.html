@@ -72,7 +72,7 @@
   {% if brand.logo %}<link rel="icon" href="{{ url_for('branding.logo', v=brand.version) }}">
   {% else %}<link rel="icon" type="image/svg+xml" href="{{ url_for('branding.favicon', v=brand.version) }}">{% endif %}
   {# Textos del JavaScript (no se ejecuta: permitido por la CSP) #}
-  <script type="application/json" id="i18n-messages">{{ js_messages()|tojson }}</script>
+  <script type="application/json" id="i18n-messages">{{ js_messages() }}</script>
 </head>
 <body class="{{ 'in-app' if current_user else 'public' }}">
 {% from "_ui.html" import brand_logo with context %}

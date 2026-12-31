@@ -52,7 +52,7 @@ ROOT = Path(__file__).resolve().parent.parent
 REQ_DIR = ROOT / "requirements"
 PYPROJECT = ROOT / "pyproject.toml"
 # Los extras de pyproject.toml que lleva la imagen Docker (Dockerfile: se instala requirements/app.txt)
-DOCKER_EXTRAS = ("s3", "smb", "sftp", "azure", "thumbnails", "search", "saml", "ldap", "msal")
+DOCKER_EXTRAS = ("s3", "smb", "sftp", "azure", "thumbnails", "search", "saml", "ldap", "msal", "postgresql", "mysql")
 # Dónde tienen que valer: Windows (desarrollo, CI) y Linux (CI, Docker), con las versiones de Python que se
 # usan: la 3.15 en todo lo que elige el proyecto (.venv, CI, imagen Docker y Release)
 PLATFORMS = (("win32", "nt", "Windows", "AMD64"), ("linux", "posix", "Linux", "x86_64"))
@@ -99,6 +99,10 @@ PURPOSE = {
               "buscarla y leer sus grupos (LDAPS o StartTLS), importar personas y grupos y la revisión periódica. Usa "
               "pyasn1.", "Los directorios LDAP salen como no disponibles; lo demás funciona igual."),
     "pytest": ("Los tests.", ""),
+    "psycopg": ("Guardar los datos en un servidor PostgreSQL en lugar de SQLite (y las pruebas con él).",
+                "Con `database` en un servidor, StorageWeb no arranca y dice qué falta; con SQLite no se usa."),
+    "pymysql": ("Guardar los datos en un servidor MySQL o MariaDB en lugar de SQLite (y las pruebas con ellos).",
+                "Con `database` en un servidor, StorageWeb no arranca y dice qué falta; con SQLite no se usa."),
     "ruff": ("Revisar el código (`ruff check`): imports y variables sin usar, nombres que no existen y errores comunes. "
              "No le da formato.", ""),
     "pyyaml": ("Leer la especificación OpenAPI (tools/gen_docs.py y los tests) y la configuración de MkDocs.", ""),
@@ -274,9 +278,13 @@ WHAT = {"dev": "desarrollo y CI: todo", "app": "la aplicación y los extras de l
 def via(name: str, packages: dict, found: dict, roots: list[str]) -> list[str]:
     """Quién pide ``name`` entre ``packages``: otros paquetes (solo lo que se aplica: no lo de un extra suyo que
     nadie pide) y, si es directa, «pyproject.toml»."""
+    asked: dict[str, set[str]] = {}               # los extras que pide pyproject.toml de cada una: psycopg[binary]
+    for root in map(Requirement, roots):
+        asked.setdefault(canonicalize_name(root.name), set()).update(root.extras)
     who = sorted(other for other in packages
-                 if other != name and any(canonicalize_name(Requirement(r).name) == name and applies(Requirement(r))
-                                          for r in found[other]["requires"]))
+                 if other != name and any(canonicalize_name(r.name) == name
+                                          and any(needs(r, env, asked.get(other, set())) for env in environments())
+                                          for r in map(Requirement, found[other]["requires"])))
     if any(canonicalize_name(Requirement(r).name) == name for r in roots):
         who.insert(0, "pyproject.toml")
     return who

@@ -2,7 +2,8 @@
 dirección y cómo entraron. Las reglas, en ``core/monitoring/reads.py``."""
 from __future__ import annotations
 
-from sqlite3 import Connection
+from ..types import Connection
+
 
 
 def add(conn: Connection, hour: str, ip: str, access_method: str, reason: str, duration_seconds: float, size: int, user_agent: str,
@@ -10,8 +11,10 @@ def add(conn: Connection, hour: str, ip: str, access_method: str, reason: str, d
     """Suma una lectura a su hora (``hour``: ISO en UTC, en punto), dirección y forma de entrar."""
     conn.execute("""INSERT INTO metrics_reads (hour, ip, access_method, reason, reads, duration_seconds, bytes, user_agent, last_at)
                     VALUES (?, ?, ?, ?, 1, ?, ?, ?, ?)
-                    ON CONFLICT (hour, ip, access_method, reason) DO UPDATE SET reads = reads + 1,
-                        duration_seconds = duration_seconds + excluded.duration_seconds, bytes = bytes + excluded.bytes, user_agent = excluded.user_agent,
+                    ON CONFLICT (hour, ip, access_method, reason) DO UPDATE SET
+                        reads = metrics_reads.reads + 1,
+                        duration_seconds = metrics_reads.duration_seconds + excluded.duration_seconds,
+                        bytes = metrics_reads.bytes + excluded.bytes, user_agent = excluded.user_agent,
                         last_at = excluded.last_at, updated_at = excluded.created_at""",
                  (hour, ip, access_method, reason, round(duration_seconds, 4), size, user_agent or None, at))
     conn.commit()

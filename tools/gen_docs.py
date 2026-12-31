@@ -29,7 +29,8 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from storageweb import core, i18n  # noqa: E402,F401  (core registra los tipos de ubicación)
 from storageweb.db import dictionary  # noqa: E402
-from storageweb.db.connection import MIGRATIONS_DIR  # noqa: E402
+from storageweb.db.connection import FINDER_MIGRATIONS_DIR, MIGRATIONS_DIR  # noqa: E402
+from storageweb.db.shared import SHARED_MIGRATIONS_DIR  # noqa: E402
 from storageweb.settings import location_types  # noqa: E402
 from storageweb.settings.env import ENV_ALIASES, env_name  # noqa: E402
 from storageweb.settings.fields import FIELDS  # noqa: E402
@@ -63,7 +64,7 @@ LOCATION_KEYS = [f"storage.locations[].{f}" for f in ("uid", "label", "descripti
                                                        "low_space_percent", "credential")]
 OPTION_KIND_NAMES = {"text": "texto", "path": "ruta relativa", "server_path": "ruta en el servidor", "url": "URL",
                      "secret": "texto (secreto)", "multiline": "texto de varias líneas (secreto)", "bool": "booleano",
-                     "port": "puerto", "seconds": "segundos (1-600)"}
+                     "port": "puerto", "limit": "entero"}
 
 
 def location_keys() -> list[str]:
@@ -123,7 +124,8 @@ def render_config() -> str:
     for path, value in leaves:
         sections.setdefault(path.split(".")[0], []).append((path, value))
     titles = {"app_name": "General", "default_locale": "General", "secret_key": "General", "data_dir": "General",
-              "database": "General", "settings_profile": "General", "network": "Red (`network`)",
+              "database": "General", "durability": "General", "settings_profile": "General",
+              "network": "Red (`network`)",
               "maintenance": "Mantenimiento (`maintenance`)", "branding": "Marca (`branding`)",
               "server": "Servidor (`server`)", "session": "Sesión (`session`)",
               "storage": "Almacenamiento (`storage`)", "permissions": "Permisos (`permissions`)",
@@ -494,10 +496,12 @@ COLUMN_TYPES = {"INTEGER": "entero", "TEXT": "texto", "REAL": "decimal", "BLOB":
 
 
 def empty_database() -> sqlite3.Connection:
-    """Una base de datos en memoria con todas las migraciones aplicadas: el esquema de verdad."""
+    """Una base de datos en memoria con todas las migraciones aplicadas: el esquema de verdad. Las tablas del índice de
+    Buscar y las que comparten los procesos, que van en su archivo, están aquí con las demás."""
     conn = sqlite3.connect(":memory:")
-    for path in sorted(MIGRATIONS_DIR.glob("[0-9][0-9][0-9]_*.sql")):
-        conn.executescript(path.read_text(encoding="utf-8"))
+    for folder in (MIGRATIONS_DIR, FINDER_MIGRATIONS_DIR, SHARED_MIGRATIONS_DIR):
+        for path in sorted(folder.glob("[0-9][0-9][0-9]_*.sql")):
+            conn.executescript(path.read_text(encoding="utf-8"))
     return conn
 
 
@@ -580,8 +584,9 @@ def render_database() -> str:
         version = max(int(path.name[:3]) for path in MIGRATIONS_DIR.glob("[0-9][0-9][0-9]_*.sql"))
         out = [HEADER, "# Base de datos\n\n",
                "Todas las tablas de `storageweb.db` (SQLite) y qué es cada columna. Es el esquema de la versión "
-               f"{version}, la última migración (`PRAGMA user_version`). Cómo está pensado —nombres, vacíos, listas y quién "
-               "cambió cada fila— está en [Datos](../arquitectura/datos.md).\n\n"
+               f"{version}, la última migración (`PRAGMA user_version`). Las que empiezan por `finder_` están en otro "
+               "archivo, `storageweb-finder.db`, con su propia cuenta de versiones. Cómo está pensado —nombres, "
+               "vacíos, listas y quién cambió cada fila— está en [Datos](../arquitectura/datos.md).\n\n"
                "!!! warning \"No la cambies a mano\"\n"
                "    Mirarla no tiene riesgo si se abre en solo lectura (`sqlite3 -readonly storageweb.db`). "
                "Cambiarla por fuera se salta las comprobaciones, la auditoría y el cifrado: usa la web, la "

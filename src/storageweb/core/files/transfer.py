@@ -8,20 +8,22 @@ from ...i18n import _
 from .. import audit, backends, quota, recent, storage
 from ..audit.details import detail_of
 from ..safe_paths import NameNotAllowed, PathError
-from .common import FilesError
-from .paths import path_moved
+from . import locks
+from .common import FilesError, ItemInUse
+from .operations import relocating
+from .placing import place
 
 
 CONFLICTS = ("fail", "replace", "keep", "skip")    # si ya hay algo con ese nombre en el destino
 
 
-def transfer(cfg: dict, src_root: dict, rel: str, dst_root: dict, dst_dir: str, *, move: bool,
+def transfer(conn, cfg: dict, user, src_root: dict, rel: str, dst_root: dict, dst_dir: str, *, move: bool,
              on_conflict: str = "fail", replaced=None) -> str | None:
     """Mueve o copia ``rel`` (archivo o carpeta) dentro de la carpeta ``dst_dir`` de ``dst_root``, con el mismo
     nombre. Si ya hay algo con ese nombre (``on_conflict``): ``fail`` (de serie) = :class:`FilesError`; ``keep`` =
     conservar los dos, con otro nombre («informe (1).pdf»); ``skip`` = no hacer nada (``None``); ``replace`` = lo
-    que había se quita antes con ``replaced(ruta)`` (a la papelera: lo hace quien llama) — nunca él mismo. Devuelve
-    la ruta nueva."""
+    que había se quita con ``replaced(ruta)`` (a la papelera: lo hace quien llama) cuando lo nuevo ya está copiado
+    (:func:`placing.place`) — nunca él mismo. Lo que señalaba a lo que se mueve lo sigue. Devuelve la ruta nueva."""
     rel = backends.clean_rel(rel)
     dst_dir = backends.clean_rel(dst_dir)
     if not rel:
@@ -38,28 +40,24 @@ def transfer(cfg: dict, src_root: dict, rel: str, dst_root: dict, dst_dir: str, 
         raise FilesError(_("«%(name)s» cannot be moved or copied into itself.", name=name))
     if not dst_root["backend"].is_dir(dst_dir):
         raise FilesError(_("The destination folder does not exist."))
-    if dst_root["backend"].stat(dst_rel) is not None:
+    existing = dst_root["backend"].stat(dst_rel)
+    if existing is not None:
         itself = same and dst_rel == rel                # copiarlo en su misma carpeta: chocaría consigo mismo
         if on_conflict == "skip":
             return None
         if on_conflict == "keep" or (on_conflict == "replace" and itself):
-            dst_rel = dst_root["backend"].unique_rel(dst_dir, name)
-        elif on_conflict == "replace" and replaced is not None:
-            replaced(dst_rel)
-        else:
+            dst_rel, existing = dst_root["backend"].unique_rel(dst_dir, name), None
+        elif on_conflict != "replace" or replaced is None:
             raise FilesError(_("«%(name)s» already exists in the destination folder.", name=name))
     if move:
         storage.check_nothing_hidden_inside(cfg, src_root["backend"], rel)   # NameNotAllowed, como el destino oculto
     try:
-        if move and same:
-            src_root["backend"].move(rel, dst_rel)
-        else:
-            # Al copiar, lo oculto para todos se queda fuera (en otro sitio podría dejar de estarlo); al mover entre
-            # carpetas se lleva todo (lo que depende de la ruta ya se ha descartado arriba)
-            backends.copy_between(src_root["backend"], rel, dst_root["backend"], dst_rel,
-                                  skip=None if move else patterns.of(cfg))
-            if move:
-                src_root["backend"].delete(rel)
+        # Al copiar, lo oculto para todos se queda fuera (en otro sitio podría dejar de estarlo); al mover entre
+        # carpetas se lleva todo (lo que depende de la ruta ya se ha descartado arriba)
+        with relocating(conn, user, src_root, rel, dst_root, dst_rel, move=move,
+                        replaces=existing is not None) as spots:
+            place(src_root, rel, dst_root, dst_rel, move=move, existing=existing, retire=replaced,
+                  skip=None if move else patterns.of(cfg), spots=spots)
     except FileExistsError as exc:
         raise FilesError(_("«%(name)s» already exists in the destination folder.", name=name)) from exc
     except (backends.BackendError, OSError) as exc:
@@ -116,20 +114,23 @@ def transfer_item(conn, cfg: dict, user, src_root: dict, raw: str, dst_root: dic
         integrity.refuse(conn, cfg, user, src_root, rel, is_dir=True, attempt="move" if move else "copy", ip=ip)
     except integrity.QuarantinedError as exc:
         raise FilesError(exc.message) from exc
-    size = 0
+    size, size_complete = 0, True               # mover dentro de la misma carpeta no ocupa más
     try:
-        size = 0 if move and src_root["key"] == dst_root["key"] else quota.size_of(src_root["backend"], rel)
-        quota.check(dst_root, cfg, size)  # mover dentro de la misma carpeta no ocupa más
+        if not (move and src_root["key"] == dst_root["key"]):
+            size, size_complete = quota.measure(src_root["backend"], rel)
 
         def replaced(old: str) -> None:
             from ..trash import deleting  # noqa: PLC0415 (la papelera importa este módulo)
             deleting.discard(conn, cfg, dst_root, old, user)
             audit.log(conn, "delete", f"{dst_root['address']}:/{old}", username=user["username"], ip=ip,
                       detail=detail_of(reason="replaced", action=action))
-        new_rel = transfer(cfg, src_root, rel, dst_root, dst_dir, move=move, on_conflict=on_conflict,
-                           replaced=replaced)
-        if new_rel is None:
-            return None
+        with quota.reserve(dst_root, cfg, size) as room:
+            room.uncertain = not size_complete
+            new_rel = transfer(conn, cfg, user, src_root, rel, dst_root, dst_dir, move=move, on_conflict=on_conflict,
+                               replaced=replaced)
+            if new_rel is None:
+                room.resize(0)
+                return None
     except quota.QuotaExceeded as exc:
         audit.log(conn, "quota_exceeded", f"{dst_root['address']}:/{backends.join_rel(dst_dir, name)}",
                   username=user["username"], ip=ip, detail=detail_of(size=size, action=action))
@@ -139,14 +140,14 @@ def transfer_item(conn, cfg: dict, user, src_root: dict, raw: str, dst_root: dic
         raise FilesError(_("«%(name)s» no longer exists.", name=name)) from exc
     except NameNotAllowed as exc:
         raise FilesError(exc.message) from exc
+    except locks.LockedError as exc:
+        raise ItemInUse(exc.message) from exc
     except backends.BackendError as exc:
         raise FilesError(f"{name}: {exc}") from exc
-    if move:
-        path_moved(conn, user, src_root["key"], rel, dst_root["key"], new_rel)
-    if size:
-        quota.record(dst_root, size)
-        if move:
-            quota.record(src_root, -size)
+    if move and size:
+        quota.record(src_root, -size)
+        if not size_complete:
+            quota.invalidate(src_root)
     if move:                               # «move»: donde estaba, y a dónde fue en el detalle
         audit.log(conn, "move", f"{src_root['address']}:/{rel}", username=user["username"], ip=ip,
                   detail=detail_of(to=f"{dst_root['address']}:/{new_rel}"))

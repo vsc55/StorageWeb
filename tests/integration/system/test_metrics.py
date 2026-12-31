@@ -106,9 +106,9 @@ def test_metrics_with_task_results_stored(app):
     /metrics daba 500 en cuanto una tarea guardaba su resultado."""
     from storageweb.core import maintenance
     with app.app_context():
-        maintenance._put_state(get_db(), "task_results", {"trash_check": {"figures": []}})
-        maintenance._put_state(get_db(), "advisories_result", {"at": "x"})
-        maintenance._put_state(get_db(), "trash_check", "2026-11-30T10:00:00Z")
+        maintenance.put_state(get_db(), "task_results", {"trash_check": {"figures": []}})
+        maintenance.put_state(get_db(), "advisories_result", {"at": "x"})
+        maintenance.put_state(get_db(), "trash_check", "2026-11-30T10:00:00Z")
     body = app.test_client().get("/metrics").get_data(as_text=True)
     assert 'storageweb_maintenance_task_last_run_timestamp_seconds{task="trash_check"}' in body
     assert "task_results" not in body and 'task="advisories_result"' not in body
@@ -122,10 +122,10 @@ def test_how_each_task_went_and_the_rest(app):
     from storageweb.core import maintenance
     with app.app_context():
         conn = get_db()
-        maintenance._put_state(conn, "task_results", {
+        maintenance.put_state(conn, "task_results", {
             "trash_check": {"figures": [{"key": "x", "value": 2, "label": "", "kind": "bad"}]},
             "recent_cleanup": {"figures": [], "error": "boom"}})
-        maintenance._put_state(conn, "advisories_result", {
+        maintenance.put_state(conn, "advisories_result", {
             "at": "2026-12-19T10:00:00+00:00", "vulns_ok": True, "behind": 3, "rows": [
             {"name": "a", "vulns": [{"id": "GHSA-1", "severity": "high"}, {"id": "GHSA-2", "severity": "low"}]},
             {"name": "b", "vulns": [{"id": "GHSA-1", "severity": "high"}]}]})
@@ -277,7 +277,8 @@ def test_every_published_metric_is_described(app):
         found = monitoring.families(get_db(), eff, {**boot_config(), "maintenance": eff["maintenance"]})
     names = {fam.name for fam in catalog._merged(found)}
     assert names - set(catalog.METRICS) == set()
-    assert set(counters.COUNTERS) - {catalog.DURATION + "_sum", catalog.DURATION + "_count"} <= set(catalog.METRICS)
+    halves = {f"{name}_{half}" for name in (catalog.DURATION, catalog.DB_WAIT) for half in ("sum", "count")}
+    assert set(counters.COUNTERS) - halves <= set(catalog.METRICS)
 
 
 def test_the_same_in_json_and_xml(app):

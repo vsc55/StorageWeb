@@ -10,18 +10,20 @@ import logging
 from pathlib import Path
 import pstats
 import re
-import sqlite3
 import sys
 import time
 import traceback
 
 from flask import abort, g, jsonify, request
 
+from ...db.types import Connection, Cursor
+from ...db.connection import FinderConnection, StorageConnection
 from .common import (MASKED_TABLES, MAX_SQL, PACKAGE, PROFILE_ROWS, REPEATED, SLOW_SQL_MS, _ids, _lock, _notes,
     _profiling, _recent, bp)
 from .template_marks import keep
 
 
+CONNECTIONS = ("db/connection.py", "db/server.py", "db/postgresql.py", "db/mysql.py")
 _MASKED_SQL = re.compile(r"\b(" + "|".join(MASKED_TABLES) + r")\b", re.I)
 
 
@@ -44,14 +46,14 @@ def _where(depth: int = 3) -> list[dict]:
     while frame is not None and len(out) < depth:
         path, rel = _relative(frame.f_code.co_filename)
         # sin este módulo, la conexión ni los envoltorios de los decoradores (login_required…): no dicen nada
-        if rel and not rel.startswith("web/devtools/") and rel != "db/connection.py" and frame.f_code.co_name != "wrapper":
+        if rel and not rel.startswith("web/devtools/") and rel not in CONNECTIONS and frame.f_code.co_name != "wrapper":
             out.append({"place": f"{rel}:{frame.f_lineno}", "fn": frame.f_code.co_name, "file": str(path),
                         "line": frame.f_lineno})
         frame = frame.f_back
     return out
 
 
-class TimedCursor(sqlite3.Cursor):
+class TimedCursor(Cursor):
     """Un cursor que apunta cada consulta de la petición con lo que tarda (hasta la primera fila: el resto se lee al
     recorrer el resultado), sus parámetros y de dónde sale."""
 
@@ -70,17 +72,34 @@ class TimedCursor(sqlite3.Cursor):
             _note_sql(sql, "(varias)", started)
 
 
-class TimedConnection(sqlite3.Connection):
-    """La conexión de las peticiones en desarrollo (``context.get_db``): todo pasa por :class:`TimedCursor`."""
+class _Timed(Connection):
+    """Todo lo que se le pide pasa por :class:`TimedCursor`."""
 
     def cursor(self, factory=TimedCursor):
         return super().cursor(factory)
 
     def execute(self, sql, parameters=()):
+        self.begin_if_writes(sql)
         return self.cursor().execute(sql, parameters)
 
     def executemany(self, sql, seq_of_parameters):
+        self.begin_if_writes(sql)
         return self.cursor().executemany(sql, seq_of_parameters)
+
+
+class _TimedFinder(_Timed, FinderConnection):
+    """La del índice de Buscar."""
+
+
+class TimedConnection(_Timed, StorageConnection):
+    """La conexión de las peticiones en desarrollo (``context.get_db``)."""
+
+    finder_class = _TimedFinder
+
+    @staticmethod
+    def note(sql, parameters, started):
+        """Lo mismo, de la conexión con un servidor."""
+        _note_sql(sql, parameters, started)
 
 
 def _sql_params(sql: str, parameters) -> str:

@@ -3,12 +3,11 @@ ceremonias de passkeys (emitir y gastar el challenge, registrar y comprobar)."""
 from __future__ import annotations
 
 import secrets
-import threading
 import time
 
 from flask import Blueprint, jsonify, redirect, request, session, url_for
 
-from ....core import mfa
+from ....core import mfa, one_time
 from ....core.mfa import webauthn
 from ....i18n import _l
 from ...context import get_db, login_limiter, runtime, settings
@@ -57,7 +56,7 @@ def _take(purpose: str, user, held: dict | None = None) -> str:
     if held.get("purpose") != purpose or held.get("user_id") != owner or held.get("expires_ts", 0) < time.time():
         return ""
     challenge = str(held.get("challenge") or "")
-    return challenge if mfa.spend_challenge(challenge, held.get("expires_ts", 0)) else ""
+    return challenge if mfa.spend_challenge(get_db(), challenge, held["expires_ts"]) else ""
 
 
 def _resident(user) -> bool:
@@ -133,22 +132,18 @@ def _back():
     return redirect(_back_url())
 
 
-# Los códigos de recuperación recién generados, hasta que se enseñan: en la memoria del servidor, no en la cookie (va
+# Los códigos de recuperación recién generados, hasta que se enseñan: cifrados en la base de datos, no en la cookie (va
 # firmada pero no cifrada: cualquiera con una copia de ella los leería). En la cookie, solo una referencia de un
-# uso, de la misma cuenta y que caduca. Si el servidor se reinicia entre medias, se generan otros en Mi perfil.
-CODES_SECONDS = 600
-_SHOWN: dict[str, tuple[int | None, dict, float]] = {}    # referencia → (cuenta, {codes, next}, hasta)
-_SHOWN_LOCK = threading.Lock()
+# uso, de la misma cuenta y que caduca. Los de siempre se guardan como hash (``mfa_recovery_codes``)
+NEW_CODES = one_time.Kind("recovery_codes", 600)
 
 
 def _keep_codes(codes: list[str], next_url: str | None = None) -> None:
     if not codes:
         return
-    ref, now = secrets.token_urlsafe(24), time.monotonic()
-    with _SHOWN_LOCK:
-        for old in [k for k, (_uid, _data, until) in _SHOWN.items() if until < now]:
-            del _SHOWN[old]
-        _SHOWN[ref] = (session.get("user_id"), {"codes": codes, "next": next_url or ""}, now + CODES_SECONDS)
+    ref = secrets.token_urlsafe(24)
+    one_time.keep(get_db(), _key(), NEW_CODES, ref, {"codes": codes, "next": next_url or ""},
+                  user_id=session.get("user_id"))
     session[_CODES] = ref
 
 
@@ -157,11 +152,8 @@ def _take_codes() -> dict | None:
     ref = session.pop(_CODES, None)
     if not isinstance(ref, str):
         return None
-    with _SHOWN_LOCK:
-        found = _SHOWN.pop(ref, None)
-    if found is None or found[0] != session.get("user_id") or found[2] < time.monotonic():
-        return None
-    return found[1]
+    found = one_time.take(get_db(), _key(), NEW_CODES, ref)
+    return found.value if found is not None and found.user_id == session.get("user_id") else None
 
 
 def _show_codes(codes: list[str], next_url: str | None = None):

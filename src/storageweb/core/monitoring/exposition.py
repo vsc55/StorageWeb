@@ -6,12 +6,13 @@ ubicación remota, porque Prometheus lee cada pocos segundos y espera una respue
 from __future__ import annotations
 
 import logging
-from sqlite3 import Connection
 
 from ...clock import parse_iso
 from ... import __version__, metrics
-from ...db.connection import db_size
-from .. import advisories, alerts, backups, integrity, blocking, maintenance, notifications, people, quota, sessions, storage, tokens
+from ...db.types import Connection
+from ...db.connection import size_of
+from .. import (advisories, alerts, backends, backups, blocking, integrity, maintenance, notifications, people, quota,
+                sessions, storage, tokens)
 from .. import trash
 from ..backups import offsite
 from ..notifications import delivery as notify_delivery
@@ -31,8 +32,8 @@ def snapshot(conn: Connection, cfg: dict, boot: dict) -> list[metrics.Family]:
     """Las métricas calculadas al leer (sin recorrer carpetas ni conectar a nada)."""
     F = metrics.Family
     out = [F("storageweb_info", "gauge", "StorageWeb version.", [({"version": __version__}, 1)]),
-           F("storageweb_start_time_seconds", "gauge", "When this process started (Unix time).",
-             [({}, metrics.START_TIME)])]
+           F("storageweb_start_time_seconds", "gauge", "When StorageWeb started (Unix time).",
+             [({}, metrics.service_start())])]
 
     users = F("storageweb_users", "gauge", "Accounts by source and state.")
     for row in people.count_by_state(conn):
@@ -64,15 +65,23 @@ def snapshot(conn: Connection, cfg: dict, boot: dict) -> list[metrics.Family]:
 
     known = location_states()
     up = F("storageweb_location_up", "gauge", "Whether each remote storage location answered its last check.")
+    running = F("storageweb_location_in_use", "gauge", "What is being asked to each storage location right now.")
+    most = F("storageweb_location_in_use_limit", "gauge", "The most that is asked to each storage location at once.")
+    cut = F("storageweb_location_cut", "gauge", "Whether a storage location is left alone for not answering.")
+    gates = backends.gates()
     checked = F("storageweb_location_last_check_timestamp_seconds", "gauge", "When each location was last checked.")
     for loc in cfg["storage"].get("locations", []):
+        gate = gates.get(loc["uid"])
+        if gate is not None:
+            for family, value in ((running, gate.running), (most, gate.at_once), (cut, 1 if gate.cut_at else 0)):
+                family.samples.append(({"location": loc["uid"]}, value))
         state = known.get(loc["uid"])
         if state is not None:
             # location = su uid (no cambia); label = su nombre, el que dicen las alertas
             up.samples.append(({"location": loc["uid"], "label": loc.get("label") or "", "type": loc.get("type", "")},
                                1 if state["ok"] else 0))
             checked.samples.append(({"location": loc["uid"]}, state["at"]))
-    out += [up, checked]
+    out += [up, checked, running, most, cut]
 
     # En el estado del mantenimiento hay más que la última vez de cada tarea (sus resultados, las vulnerabilidades,
     # la copia fuera del servidor…): solo las tareas, y solo si es una fecha
@@ -92,8 +101,8 @@ def snapshot(conn: Connection, cfg: dict, boot: dict) -> list[metrics.Family]:
         out.append(F("storageweb_backup_last_success_timestamp_seconds", "gauge", "When the newest backup was made.",
                      [({}, newest)]))
     out += _offsite(cfg, state)
-    size = db_size(boot["database"])
-    out.append(F("storageweb_database_size_bytes", "gauge", "Size of the SQLite database (with its WAL).",
+    size = size_of(conn)
+    out.append(F("storageweb_database_size_bytes", "gauge", "Size of the database, with the search index.",
                  [({}, size)]))
 
     try:
@@ -110,6 +119,7 @@ def snapshot(conn: Connection, cfg: dict, boot: dict) -> list[metrics.Family]:
     out += _trash(conn, cfg)
     out += _integrity(conn)
     out += _advisories(state)
+    out += metrics.from_sources()
     out += process.families()
     return out
 

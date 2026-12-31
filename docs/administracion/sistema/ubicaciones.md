@@ -203,6 +203,18 @@ La barra tiene tres partes: lo que ocupan ahí las **carpetas de StorageWeb**, l
 
 **Avisar cuando el espacio libre baje del …%** (en la pestaña *Espacio*, `low_space_percent`, 10 de forma predeterminada, 0 = no avisar): por debajo, la ubicación sale en rojo y el *Resumen* avisa con «Queda poco espacio en …» (y, con las [notificaciones](notificaciones.md) encendidas, se envía como los demás avisos).
 
+### Cómo se guarda un archivo
+
+Un archivo aparece en su sitio cuando está **entero**. Si la conexión se corta a mitad, el que había sigue como estaba:
+
+| Tipo | Cómo |
+|---|---|
+| S3, Azure | El servicio solo enseña el archivo cuando ha llegado completo |
+| SMB, SFTP, FTP, WebDAV | Se escribe al lado con un nombre temporal (`.sw-upload-….part`) y después se renombra |
+| Nextcloud, ownCloud, otro StorageWeb | Directamente: ya lo hacen ellos, y así no se pierden las versiones ni los enlaces del archivo |
+
+La cuenta de la ubicación necesita permiso para **renombrar y borrar**, además de escribir. Si el servidor se cae en ese momento puede quedar un archivo temporal, que StorageWeb no enseña y se puede borrar. En las carpetas del propio servidor los borra la tarea *Subidas a medias*.
+
 ### Explorar
 
 **Explorar** (una pestaña de la ficha) enseña lo que hay en la ubicación y **para qué es cada carpeta**. En la raíz, tres cifras (lo que ocupa lo de StorageWeb, las copias fuera del servidor y lo que no usa nadie, que se puede borrar) y una tabla agrupada: carpetas compartidas, las personales (la carpeta que las contiene, con cuántas son), copias fuera del servidor, las que contienen carpetas de StorageWeb, **sin usar** (ninguna carpeta de StorageWeb las usa: restos de una ruta cambiada, de una prueba, la personal de una cuenta que ya no existe…) y archivos sueltos. Dentro de una carpeta, la misma tabla sin grupos, con su tamaño (y una barra, de la más grande) y su fecha.
@@ -328,7 +340,7 @@ Las descargas piden por rangos (`Range`); si el servidor no los admite, funciona
 | `tls_verify` | Comprobar el certificado (desactívalo solo con un certificado propio) |
 | `username`, `password` | Usuario y contraseña (usuario vacío = anónimo) |
 
-- Modo pasivo. Cada operación abre su conexión (FTP no admite varias a la vez), así que es más lento que los demás tipos.
+- Modo pasivo. Cada cosa que se hace a la vez necesita su conexión (FTP no admite varias por la misma), así que es más lento que los demás tipos.
 - Lista con `MLSD`; con servidores antiguos sin `MLSD`, usa `NLST` y pregunta por cada nombre (más lento todavía).
 - Las descargas empiezan donde haga falta con `REST` (reanudar, vídeo).
 
@@ -343,11 +355,38 @@ Las descargas piden por rangos (`Range`); si el servidor no los admite, funciona
 
 Como en S3, las carpetas son prefijos (una carpeta vacía es un blob `carpeta/`) y **renombrar copia y borra** blob a blob, pasando por el servidor de StorageWeb.
 
+### Si una no responde
+
+Un NAS apagado, un corte de red o un servicio caído no paran StorageWeb:
+
+- **Solo fallan sus carpetas**, y lo dicen: «no responde: prueba de nuevo en unos minutos». La unidad de red, la API y la extensión de VS Code reciben 503 [`location_unreachable`](../../referencia/codigos-de-error.md) y lo reintentan más tarde, sin borrar ni subir nada. La causa (no conecta, no contesta…) está en el registro del servidor y en *Probar*.
+- **Se la espera poco.** En *Conexión → Si no responde* se dice cuánto; vacío, lo general:
+
+| En la ficha | Qué es | Lo general |
+|---|---|---|
+| **Espera para conectar** | Segundos que se espera a que acepte la conexión | [`storage.remote_connect_seconds`](../../referencia/configuracion.md): 10 |
+| **Espera al ver carpetas** | Segundos sin recibir nada cuando alguien abre una carpeta o mira un archivo | [`storage.remote_query_seconds`](../../referencia/configuracion.md): 15 |
+| **Máximo de una consulta** | Lo que puede durar entera, aunque vaya contestando. Súbelo si tienes carpetas enormes en un servidor lento | [`storage.remote_total_seconds`](../../referencia/configuracion.md): 60 |
+| **Espera al leer** | Segundos sin recibir nada al descargar, y en lo que va en segundo plano | [`storage.remote_read_seconds`](../../referencia/configuracion.md): 30 |
+| **Espera al guardar** | Segundos sin avanzar al guardar, mover o eliminar. Es más larga porque hay servidores que no dicen nada hasta que acaban | [`storage.remote_write_seconds`](../../referencia/configuracion.md): 60 |
+| **Intentos por petición** | Solo en S3 y Azure: cuántas veces se intenta lo que falla | [`storage.remote_attempts`](../../referencia/configuracion.md): 2 |
+| **Operaciones a la vez** | Cuántas cosas se le piden a la vez. Bájalo si el servidor admite pocas conexiones | [`storage.remote_at_once`](../../referencia/configuracion.md): las que caben entre todas las ubicaciones, que son la mitad de los hilos ([`server.slow_threads`](../../referencia/configuracion.md)) |
+| **Fallos para dejarla** | Cuántas veces seguidas sin responder | [`storage.remote_cut_after`](../../referencia/configuracion.md): 3 |
+| **Cuánto se la deja** | Segundos sin preguntarle | [`storage.remote_cut_seconds`](../../referencia/configuracion.md): 30 |
+
+**Una transferencia larga no se corta** mientras avance, dure lo que dure: esas esperas son del tiempo sin recibir nada. Los intentos no alargan la espera de quien mira una carpeta: a una ubicación que no contesta no se le repite la pregunta. Al guardar sí, para que una parte que se pierde no estropee una subida de horas.
+
+En FTP y WebDAV, una conexión que acaba de usarse queda abierta 20 segundos por si hace falta otra vez: si el servidor cuenta las conexiones de cada usuario, verá alguna sin actividad.
+
+- **No frena a las demás.** Las operaciones remotas ocupan como mucho una parte del servidor; el resto queda para la web y para el disco local. Quien no encuentra sitio espera unos segundos y, si sigue sin haberlo, recibe un 503 con cuándo volver. Descargar y guardar dejan sitio para ver carpetas, y los trabajos en segundo plano no pasan de la mitad.
+- **Se la deja descansar.** Tras varias veces seguidas sin responder, sus carpetas fallan al momento, sin esperar. Si se cae la conexión con varias operaciones en marcha, cuenta como una sola vez. Pasado un rato se prueba una vez y, si contesta, todo sigue: no hay que reiniciar nada. *Probar* le pregunta siempre, y si contesta también la recupera.
+- **Se ve.** Mientras no se le pregunta sale en rojo en la lista, en su *Resumen* (desde cuándo y por qué) y como aviso en el [Resumen](../index.md), sin esperar a la prueba siguiente. En su ficha está también lo que se le pide ahora y su tope, y todo va en las [métricas](monitorizacion.md).
+
 ### Cómo funcionan las subidas y descargas
 
 - **Subidas por partes:** las partes se reciben en `<data_dir>/uploads/` y, al completarse, el archivo se envía a la ubicación. Esa carpeta necesita espacio para los archivos que se estén subiendo a la vez; el límite de espacio se comprueba ahí.
 - **Descargas:** se leen de la ubicación mientras se envían, con soporte de `Range` (reanudar descargas, vídeo).
-- **Fallos:** si la ubicación no responde o rechaza las credenciales, solo fallan sus carpetas, con el motivo. *Sistema → Almacenamiento → Probar* da el detalle.
+- **Fallos:** si la ubicación rechaza las credenciales o [no responde](#si-una-no-responde), solo fallan sus carpetas, con el motivo. *Sistema → Almacenamiento → Probar* da el detalle.
 
 ### El servidor es Windows
 

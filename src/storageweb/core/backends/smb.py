@@ -1,10 +1,13 @@
 """Almacenamiento en un recurso compartido SMB (Windows, Samba, NAS) sin montarlo en el sistema.
 
 Usa ``smbclient`` de la biblioteca ``smbprotocol`` (extra ``[smb]``): rutas UNC
-``\\\\servidor\\recurso\\carpeta``. La sesión con cada servidor se abre una vez por proceso.
+``\\\\servidor\\recurso\\carpeta``. Cada ubicación tiene su propia conexión, aunque dos lleven al mismo servidor
+(:class:`SMBClient`).
 """
 from __future__ import annotations
 
+import errno
+import functools
 import shutil
 import stat as statmod
 from pathlib import Path
@@ -13,7 +16,9 @@ from ...fsutil import COPY_BLOCK
 from ...i18n import _, _l
 from ...settings.location_types import LocationSchema, Option
 from ..safe_paths import check_short_names, check_windows_parts
-from .base import BackendError, Entry, RemoteBackend, clean_rel, join_rel, name_of, remove_tree
+from . import waits
+from .base import (BackendError, Connecting, Entry, Limits, RemoteBackend, clean_rel, join_rel, limits_of, name_of,
+                   remove_tree)
 
 
 def _error(exc: Exception) -> BackendError:
@@ -22,6 +27,103 @@ def _error(exc: Exception) -> BackendError:
     if isinstance(exc, PermissionError):
         return BackendError(_("The SMB server denied the access: check the user, the password and the share permissions."))
     return BackendError(_("SMB error: %(error)s", error=exc))
+
+
+def _hung_up(exc: Exception) -> bool:
+    """El servidor ha cerrado: el hilo de la biblioteca cierra el socket y quien iba a escribir en él se encuentra, en
+    Linux, un descriptor que ya no existe (en Windows, un error de red, que ya se entiende)."""
+    return isinstance(exc, OSError) and exc.errno == errno.EBADF
+
+
+def _timed_out(exc: Exception) -> bool:
+    """La biblioteca no tiene un error propio para una espera agotada: solo se sabe por el texto."""
+    return type(exc).__name__ == "SMBException" and "timeout" in str(exc).lower()
+
+
+def _answer_within(connection, limits: Limits) -> None:
+    """Que ``connection`` espere cada respuesta lo que toca a lo que se está haciendo (``waits.py``): la biblioteca, sin
+    decírselo, no se cansa."""
+    receive = getattr(connection, "receive", None)
+    if receive is None or getattr(receive, "limits", None) is not None:
+        return
+
+    def receive_within(request, wait=True, timeout=None, resolve_symlinks=True):
+        seconds = timeout or waits.seconds(limits)
+        try:
+            return receive(request, wait=wait, timeout=seconds, resolve_symlinks=resolve_symlinks)
+        except Exception as exc:
+            if _timed_out(exc):
+                raise TimeoutError(f"no answer in {seconds:.0f} s") from exc
+            raise
+    receive_within.limits = limits
+    connection.receive = receive_within
+
+
+class SMBClient:
+    """Las operaciones de ``smbclient`` para **una** ubicación, cada una con su conexión, su puerto y sus datos.
+
+    La biblioteca guarda las conexiones en una lista común a todo el proceso, por servidor, y una operación a la que no
+    se le dice con qué datos va coge lo que encuentra. Aquí la lista es de la ubicación y los datos van siempre, también
+    cuando la conexión se cae y hay que abrir otra."""
+
+    _OPERATIONS = frozenset({"stat", "scandir", "stat_volume", "open_file", "mkdir", "makedirs", "rename", "replace",
+                             "remove", "rmdir"})
+
+    def __init__(self, module, location: dict):
+        self._module, self._host = module, location["host"]
+        self._connecting = Connecting()
+        # encrypt: exigirlo o dejar que lo decida el servidor; «False» falla si es él quien lo exige
+        self._options = {"username": location.get("username") or None, "password": location.get("password") or None,
+                         "port": int(location.get("port") or 445), "encrypt": bool(location.get("encrypt")) or None,
+                         "connection_cache": {}}
+        self._limits = limits_of(location)
+
+    def connect(self) -> None:
+        """Abre la conexión y la sesión, si no lo están ya. De una en una: varias operaciones a la vez abren una."""
+        with self._connecting.alone():
+            try:
+                self._module.register_session(self._host, **self._options,
+                                              connection_timeout=self._limits.connect_seconds)
+            except Exception as exc:
+                if _timed_out(exc):
+                    raise TimeoutError(f"no answer in {self._limits.connect_seconds} s") from exc
+                if _hung_up(exc):
+                    raise ConnectionAbortedError("the server closed the connection") from exc
+                raise
+            for connection in self._options["connection_cache"].values():
+                _answer_within(connection, self._limits)
+
+    def __getattr__(self, name: str):
+        if name not in self._OPERATIONS:
+            raise AttributeError(name)
+        return functools.partial(self._run, getattr(self._module, name))
+
+    def _run(self, operation, *args, **kwargs):
+        try:
+            self.connect()
+        except Exception as exc:
+            raise _error(exc) from exc
+        try:
+            return operation(*args, **kwargs, **self._options)
+        except TimeoutError:
+            self._hang_up()
+            raise
+        except OSError as exc:
+            if _hung_up(exc):
+                raise ConnectionAbortedError("the server closed the connection") from exc
+            raise
+
+    def _hang_up(self) -> None:
+        """Deja una conexión que no contesta, para abrir otra la próxima vez. Sin despedirse: sería esperarla más."""
+        lost, self._options["connection_cache"] = self._options["connection_cache"], {}
+        for connection in lost.values():
+            try:
+                connection.transport.close()
+            except (OSError, AttributeError):
+                pass
+
+    def close(self) -> None:
+        self._module.reset_connection_cache(fail_on_error=False, connection_cache=self._options["connection_cache"])
 
 
 class SMBBackend(RemoteBackend):
@@ -66,10 +168,7 @@ class SMBBackend(RemoteBackend):
             import smbclient  # noqa: PLC0415 (biblioteca opcional)
         except ImportError as exc:
             raise cls.missing_library("smbprotocol") from exc
-        smbclient.register_session(location["host"], username=location.get("username") or None,
-                                   password=location.get("password") or None,
-                                   port=int(location.get("port") or 445), encrypt=bool(location.get("encrypt")))
-        return smbclient
+        return SMBClient(smbclient, location)
 
     @classmethod
     def create(cls, client, location: dict, base: str, staging: Path) -> SMBBackend:
@@ -87,6 +186,9 @@ class SMBBackend(RemoteBackend):
 
     def describe(self) -> str:
         return f"\\\\{self.host}\\{self.share}\\{self.base.replace('/', chr(92))}".rstrip("\\")
+
+    def _fail(self, exc: Exception) -> BackendError:
+        return _error(exc)
 
     def _unc(self, rel: str) -> str:
         own = [p for p in clean_rel(rel).split("/") if p]
@@ -157,6 +259,12 @@ class SMBBackend(RemoteBackend):
         except OSError as exc:
             raise _error(exc) from exc
 
+    def _replace(self, rel: str, new_rel: str) -> None:
+        try:
+            self.client.replace(self._unc(rel), self._unc(new_rel))
+        except OSError as exc:
+            raise _error(exc) from exc
+
     def delete(self, rel: str) -> None:
         entry = self._existing(rel)
         try:
@@ -168,13 +276,12 @@ class SMBBackend(RemoteBackend):
         except OSError as exc:
             raise _error(exc) from exc
 
-    def store(self, local: Path, rel: str) -> None:
+    def _send(self, local: Path, rel: str) -> None:
         try:
             with open(local, "rb") as src, self.client.open_file(self._unc(rel), mode="wb") as dst:
                 shutil.copyfileobj(src, dst, COPY_BLOCK)
         except OSError as exc:
             raise _error(exc) from exc
-        local.unlink(missing_ok=True)
 
     def ensure_root(self, is_home: bool = False) -> None:
         try:

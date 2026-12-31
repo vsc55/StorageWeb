@@ -12,6 +12,7 @@ from ...core import blocking
 from ...core.audit.details import detail_of
 from ...i18n import _
 from ..context import get_db, settings
+from ..receiving import current_check
 from .access import needs_login
 from .auditing import audit_event
 from .common import client_ip
@@ -44,7 +45,10 @@ def check_csrf():
         return  # canje de un código de /connect: no usa la sesión, el secreto es el verifier (PKCE)
     if request.endpoint in SSO_POST_ENDPOINTS:
         return  # la vuelta de un proveedor SAML (POST de otro sitio): firmada, y tiene que responder a su petición
-    if not csrf_ok(request.headers.get("X-CSRF-Token") or request.form.get("_csrf")):
+    sent = request.headers.get("X-CSRF-Token")
+    if not sent and current_check() is not None:
+        return  # solo se comprueba si se recibe el cuerpo: el token de un formulario va dentro y se mira cuando llega
+    if not csrf_ok(sent or request.form.get("_csrf")):
         if g.get("session_ended"):
             # La página se abrió con una sesión que ya no existe (la cerró un admin, se desactivó la cuenta, caducó):
             # su token CSRF se fue con ella. No es un ataque: a entrar otra vez (o el 401 para el JavaScript)

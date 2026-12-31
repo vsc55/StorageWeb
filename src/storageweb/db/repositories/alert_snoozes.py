@@ -1,8 +1,7 @@
 """Repositorio de los avisos pospuestos por cada administrador (tabla ``alert_snoozes``)."""
 from __future__ import annotations
 
-from sqlite3 import Connection
-
+from ..types import Connection
 from ..connection import created, updated_sql
 
 

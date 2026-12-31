@@ -14,12 +14,10 @@ La consulta va siempre como texto en ``q`` (:mod:`storageweb.core.finder.query`)
 del panel y las condiciones de la búsqueda avanzada escriben ``q`` y vuelven aquí (sin JavaScript, igual)."""
 from __future__ import annotations
 
-import threading
-
-from flask import abort, current_app, g, jsonify, redirect, render_template, request, url_for
+from flask import abort, g, jsonify, redirect, render_template, request, url_for
 
 from ....clock import zone_of
-from ....core import backends, finder, integrity, preview, storage, trash
+from ....core import backends, finder, integrity, preview, storage, trash, workers
 from ....core.preview import thumbnails
 from ....core import recent as recent_core
 from ....core.audit.details import detail_of
@@ -28,6 +26,7 @@ from ....core.finder import duplicates as finder_dups
 from ....core.finder import query as finder_query
 from ....i18n import _, _l, format_datetime, format_number, format_size, get_locale
 from ....text import fold
+from ... import background
 from ...context import boot_config, get_db, settings
 from ...forms import query_arg
 from ...guards import audit_event, login_required, root_perms, wants_json
@@ -262,9 +261,9 @@ def _blocked_of(pairs) -> set[tuple[str, str]]:
 @bp.post("/search/runs")
 @login_required
 def search_start():
-    """Empieza una búsqueda en segundo plano y contesta enseguida con su ``id`` (``201``): los resultados se piden
-    aparte. ``missing``: las carpetas de la consulta que no existen; ``problems``: lo que no se entendió. En las
-    pruebas busca aquí mismo."""
+    """Empieza una búsqueda en segundo plano y contesta enseguida con su ``id`` (``201``; ``503`` si ya esperan
+    demasiadas): los resultados se piden aparte. ``missing``: las carpetas de la consulta que no
+    existen; ``problems``: lo que no se entendió. En las pruebas busca aquí mismo."""
     cfg = settings()
     data = request.get_json(silent=True) or request.form
     parsed = _args_query(data)
@@ -279,28 +278,31 @@ def search_start():
     args = (found, database, cfg, g.user, places)
     kwargs = {"limit": st["max_results"], "seconds": st["max_seconds"],
               "max_folders": st["max_folders"], "locale": get_locale()}
-    if current_app.config.get("SW_SYNC_JOBS", current_app.testing):
-        finder.runs.run(*args, **kwargs)
-    else:
-        threading.Thread(target=finder.runs.run, args=args, kwargs=kwargs, daemon=True,
-                         name=f"storageweb-search-{found.id[:6]}").start()
+    try:
+        background.launch("search", finder.runs.run, *args, cancel=lambda: finder.runs.stop(found),
+                          turn=background.Turn(workers.SEARCHES, g.user["id"], found), **kwargs)
+    except workers.QueueFullError as exc:
+        finder.runs.discard(found)
+        return jsonify(error=exc.message), 503
     return jsonify(id=found.id, missing=missing, problems=parsed.problems), 201
 
 
 @bp.get("/search/runs/<run_id>")
 @login_required
 def search_poll(run_id: str):
-    found = finder.runs.get(g.user, run_id)
+    cfg = settings()
+    found = finder.runs.get(g.user, run_id, zone_of(cfg))
     if found is None:
         abort(404)
     try:
         after = max(0, int(request.args.get("after", 0)))
     except ValueError:
         after = 0
-    items = found.since(after)
+    items, count = finder.runs.items_since(found, after, storage.available_roots(g.user, cfg))
     html = render_template("files/_finder_rows.html", rows=_rows(items, found.parsed)) if items else ""
-    return jsonify(state=found.state, html=html, count=after + len(items), folder_count=found.folder_count, files=found.files,
-                   read=found.read, current_item=found.current_item, truncated=found.truncated, reason=found.reason,
+    return jsonify(state=found.state, waiting=found.waiting, html=html, count=count,
+                   folder_count=found.folder_count, files=found.files, read=found.read,
+                   current_item=found.current_item, truncated=found.truncated, reason=found.reason,
                    duration_seconds=round(found.seconds(), 1))
 
 

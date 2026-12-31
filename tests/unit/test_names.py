@@ -10,11 +10,13 @@ import ast
 import functools
 import re
 import sqlite3
+import sys
 from pathlib import Path
 
 import pytest
 
-from storageweb.db.connection import MIGRATIONS_DIR
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools"))
+from gen_docs import empty_database
 
 ROOT = Path(__file__).resolve().parents[2]
 PACKAGE = ROOT / "src" / "storageweb"
@@ -129,10 +131,7 @@ Found = set[tuple[str, str, str]]
 
 
 def schema() -> sqlite3.Connection:
-    conn = sqlite3.connect(":memory:")
-    for path in sorted(MIGRATIONS_DIR.glob("[0-9][0-9][0-9]_*.sql")):
-        conn.executescript(path.read_text(encoding="utf-8"))
-    return conn
+    return empty_database()
 
 
 def _tables(conn) -> list[str]:

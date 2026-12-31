@@ -21,10 +21,10 @@ import threading
 import time
 from collections import Counter
 from datetime import datetime, timedelta, timezone
-from sqlite3 import Connection
 
 from .. import patterns
 from ..clock import iso_ago, now_iso, utcnow
+from ..db.types import Connection
 from ..db.repositories import integrity as repo
 from ..i18n import _, _l, ngettext
 from . import alerts, audit, storage

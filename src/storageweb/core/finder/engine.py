@@ -142,7 +142,8 @@ def search(cfg: dict, user, places: list[tuple[dict, str]], parsed: Query, *, li
                     verdict = parsed.check(child, fold(raw), now)
                 if verdict:
                     item = {"root": root, "rel": child["rel"], "name": child["name"], "is_dir": child["is_dir"],
-                            "size": child["size"], "size_text": child["size_text"], "mtime": child["mtime"], "mtime_text": child["mtime_text"],
+                            "size": child["size"], "size_text": "" if child["is_dir"] else format_size(child["size"]),
+                            "mtime": child["mtime"], "mtime_text": storage.mtime_text(child["mtime"]),
                             "parent_rel": backends.parent_rel(child["rel"]), "in_trash": False,
                             "snippet": content.snippet(raw, needles) if raw else None}
                     if not add(item):

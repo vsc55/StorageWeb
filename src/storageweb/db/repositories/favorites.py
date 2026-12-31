@@ -1,10 +1,10 @@
 """Favoritos del explorador (tabla ``favorites``) y lo reciente de cada usuario (de ``audit_log``)."""
 from __future__ import annotations
 
-from sqlite3 import Connection
-
 from ... import changes
-from ..connection import created, now_iso, owner_filter, subtree, updated_sql
+from ..types import Connection
+from ..connection import created, now_iso, updated_sql
+from ..sql import owner_filter, subtree
 
 
 def list_for_user(conn: Connection, user_id: int) -> list:
@@ -18,8 +18,9 @@ def is_favorite(conn: Connection, user_id: int, root_key: str, rel: str) -> bool
 
 
 def add(conn: Connection, user_id: int, root_key: str, rel: str, is_dir: bool) -> None:
-    conn.execute("INSERT OR IGNORE INTO favorites (user_id, root_key, rel, is_dir, created_at, created_by, created_by_id) "
-                 "VALUES (?, ?, ?, ?, ?, ?, ?)", (user_id, root_key, rel, 1 if is_dir else 0, now_iso(), *created().values()))
+    conn.execute("INSERT INTO favorites (user_id, root_key, rel, is_dir, created_at, created_by, created_by_id) "
+                 "VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING",
+                 (user_id, root_key, rel, 1 if is_dir else 0, now_iso(), *created().values()))
     conn.commit()
     changes.item_around(root_key, rel, user_id)     # la columna «Favorito» de esa carpeta, al día (para esa persona)
 
@@ -37,15 +38,28 @@ def clear(conn: Connection, user_id: int) -> int:
 
 
 def moved(conn: Connection, root_key: str, rel: str, new_root_key: str, new_rel: str, user_id: int | None = None) -> None:
-    """``rel`` (y lo que haya dentro) pasa a ser ``new_rel`` (en ``new_root_key``)."""
+    """``rel`` (y lo que haya dentro) pasa a ser ``new_rel`` (en ``new_root_key``). Quien ya tenía lo de allí se
+    queda con lo de allí."""
     owner, args = owner_filter(user_id)
     inside, paths = subtree("rel", rel)
     stamp, values = updated_sql()
-    conn.execute(f"UPDATE OR IGNORE favorites SET root_key = ?, rel = ? || SUBSTR(rel, ?), {stamp} "
-                 f"WHERE root_key = ? AND {inside}{owner}", (new_root_key, new_rel, len(rel) + 1, *values, root_key, *paths, *args))
-    conn.execute(f"DELETE FROM favorites WHERE root_key = ? AND {inside}{owner}",
-                 (root_key, *paths, *args))   # los que chocaban con uno que ya había
+    moving, which = f"root_key = ? AND {inside}{owner}", (root_key, *paths, *args)
+    conn.execute(f"""DELETE FROM favorites WHERE {moving} AND EXISTS (
+                         SELECT 1 FROM (SELECT user_id, rel FROM favorites WHERE root_key = ?) taken
+                         WHERE taken.user_id = favorites.user_id AND taken.rel = ? || SUBSTR(favorites.rel, ?))""",
+                 (*which, new_root_key, new_rel, len(rel) + 1))
+    conn.execute(f"UPDATE favorites SET root_key = ?, rel = ? || SUBSTR(rel, ?), {stamp} WHERE {moving}",
+                 (new_root_key, new_rel, len(rel) + 1, *values, *which))
     conn.commit()
+
+
+def rels_under(conn: Connection, root_key: str, rel: str, user_id: int | None = None) -> set[str]:
+    """Las rutas de ``rel`` y de lo que tiene dentro que están en los favoritos de alguien."""
+    owner, args = owner_filter(user_id)
+    inside, paths = subtree("rel", rel)
+    rows = conn.execute(f"SELECT DISTINCT rel FROM favorites WHERE root_key = ? AND {inside}{owner}",
+                        (root_key, *paths, *args))
+    return {row["rel"] for row in rows}
 
 
 def count_at(conn: Connection, root_key: str, rel: str, user_id: int | None = None) -> int:

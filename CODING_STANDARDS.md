@@ -35,6 +35,8 @@ Las dependencias van en un solo sentido: `web → core → db / providers → se
 
 - **Solo `web/` importa Flask** (y `app.py`, que monta la aplicación).
 - **Los módulos sueltos** de `storageweb/` (`clock`, `text`, `uids`, `metrics`…) son herramientas: los usa cualquier capa y ellos no usan ninguna.
+- **El servidor web, en sus tres archivos** (`cli/server.py`, `cli/service_host.py`, `web/transfers.py`): nada más nombra Waitress ([ADR 0025](https://vsc55.github.io/StorageWeb/arquitectura/decisiones/0025-seguir-con-flask-y-waitress/)).
+- **SQLite, dentro de `db/`, y solo en los archivos que abren la base de datos.** Los demás, también los repositorios, usan los nombres de `db/types.py` (`Connection`, `Row`, `DatabaseError`, `IntegrityError`): ni `sqlite3` ni `PRAGMA` ([ADR 0026](https://vsc55.github.io/StorageWeb/arquitectura/decisiones/0026-otros-motores-de-base-de-datos/)).
 - **Lo que va al revés está escrito**, con su porqué, en `EXCEPTIONS` de `tests/unit/test_layers.py`: los ajustes se guardan en la base de datos (`settings` importa `db`), las etiquetas de los permisos vienen de `core` y las órdenes que arrancan el servidor importan `web`. Añadir otra es cambiar una norma: se aprueba antes.
 - **Una puerta por dato.** Cada repositorio de `db/repositories/` se usa solo desde su módulo de `core` (`DOORS` en `tests/unit/test_data_doors.py`). Los usuarios, por `core/people`; los grupos, por `core/groups`. Fuera de `db/` no hay ningún `execute`.
 - **Solo `storageweb/httpclient.py` sale a internet**, salvo los protocolos propios que admite `tests/unit/test_network_boundary.py`.
@@ -182,7 +184,9 @@ Los nombres de otros (los claims de Entra ID, WebAuthn, SAML, la API de VS Code)
 - **Lo que no tiene valor es `NULL`**, nunca un texto vacío: `x or None` al guardar y `row["note"] or ""` al enseñarlo. Las excepciones están en `EMPTY_IS_A_VALUE` (`tests/unit/test_migrations.py`).
 - **Las fechas, en texto ISO y UTC.** Las listas de claves cortas, separadas por comas; lo demás con forma, JSON.
 - **Un repositorio son funciones sueltas** que reciben la conexión como primer argumento. Los valores van siempre como parámetros (`?`), nunca dentro del texto de la consulta.
+- **Una consulta vale en cualquier motor.** Se escribe de la manera común; lo que cada uno escribe a la suya (el día en una zona, comparar sin tildes, qué índice usar) sale de `db/sql.py`. Un `INSERT` del que hace falta el id, con `insert()` ([ADR 0026](https://vsc55.github.io/StorageWeb/arquitectura/decisiones/0026-otros-motores-de-base-de-datos/)).
 - **Una migración aplicada no se toca.** Se añade otra con el número siguiente en `db/migrations/`. El servidor de desarrollo las aplica al momento, así que también cuenta la que todavía no se ha publicado.
+- **Una migración se escribe una vez, para SQLite,** y `db/schema.py` la pasa a los demás motores. Lo que no sepa traducir, como un disparador, va además en `db/migrations/postgresql/` y en `db/migrations/mysql/`, con el mismo número ([ADR 0026](https://vsc55.github.io/StorageWeb/arquitectura/decisiones/0026-otros-motores-de-base-de-datos/)).
 
 | Mal | Bien |
 |---|---|
@@ -322,7 +326,7 @@ except ConfigError as exc:
 ## Seguridad y permisos
 
 - **Cada acción comprueba sus permisos en el servidor**, aunque el botón no se enseñe: `guards.require_perms`, `require_transfer_perms`, `admin_required`. La web, WebDAV, la API y los trabajos usan las mismas funciones.
-- **Antes de escribir, la cuota** (`quota.check`) y, al terminar, `quota.record`. **Antes de abrir**, la cuarentena (`guards.require_unblocked`).
+- **Lo que se escribe, dentro de una reserva de la cuota** (`with quota.reserve(…)`): mira si cabe, aparta el sitio y lo apunta o lo devuelve al acabar. `quota.record` es para lo que se borra. **Antes de abrir**, la cuarentena (`guards.require_unblocked`).
 - **Lo que hace alguien se audita** (`guards.audit_event`, `audit.log`), también lo que se deniega.
 - **Un secreto no se enseña, no se registra y no se guarda en claro**: `secretbox` cifra los de los ajustes; de un token o un enlace se guarda su huella.
 - **CSRF en todo `POST`**. Las excepciones son listas cerradas en `web/guards/`.
@@ -393,7 +397,7 @@ Estas pruebas vigilan las normas de esta página:
 | Prueba | Falla cuando |
 |---|---|
 | `ruff check` | Hay un import o una variable sin usar, una clave repetida, un `except Exception` o un import dentro de una función sin su motivo, una fecha sin zona, o falta `from __future__ import annotations` |
-| `tests/unit/test_layers.py` | Una capa importa de otra que no tiene debajo, o algo fuera de `web/` importa Flask |
+| `tests/unit/test_layers.py` | Una capa importa de otra que no tiene debajo, algo fuera de `web/` importa Flask, se nombra Waitress fuera de sus archivos o `sqlite3` fuera de los suyos, o un repositorio escribe SQL que solo vale en SQLite |
 | `tests/unit/test_standards.py` | Estas normas o `agents/` citan un archivo o un nombre que ya no existe |
 | `tests/unit/test_code_rules.py` | Un error que ve la gente no es un `UserError` o se lee con `str(exc)`; un log está en español; un `result` no es `ok` ni `failed`; una URL lleva un número interno; una plantilla lleva `style=`, `onclick=` o `{% set _ %}`; se usa una ventana del navegador; hay una clase `js-*` nueva o más líneas largas |
 | `tests/unit/test_names.py` | Vuelve un nombre descartado, o una referencia no acaba en `_id` o `_uid` |
@@ -407,6 +411,7 @@ Estas pruebas vigilan las normas de esta página:
 | `tests/unit/test_network_boundary.py` | Un módulo sale a internet por su cuenta |
 | `tests/unit/test_authorship.py` | Una escritura no dice quién ni cuándo |
 | `tests/unit/test_migrations.py` | La numeración, los valores vacíos o los nombres de las tablas |
+| `tests/unit/test_schema.py` | Una migración que no se sabe pasar a otro motor, un índice que no cabe en MySQL o un disparador que falta en alguno |
 | `tests/unit/test_audit_levels.py`, `test_audit_sentences.py` | Una acción sin su nivel o sin su frase |
 | `tests/unit/test_docs.py` | La documentación, la API o la auditoría no están al día |
 | `tests/api_contract.py` | Una respuesta de `/api/v1` no es como la describe `openapi.yaml` |

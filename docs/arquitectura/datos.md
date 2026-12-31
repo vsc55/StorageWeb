@@ -1,8 +1,10 @@
 # Datos
 
-## Base de datos (SQLite)
+## Base de datos
 
-Un único archivo (`storageweb.db`) en modo WAL. El esquema se crea y evoluciona con [migraciones versionadas](decisiones/0007-migraciones.md) en `src/storageweb/db/migrations/`.
+De serie, SQLite. Con [PostgreSQL, MySQL o MariaDB](../instalacion/base-de-datos.md) las tablas son las mismas y están en el servidor; el índice de *Buscar* sigue en su archivo ([ADR 0026](decisiones/0026-otros-motores-de-base-de-datos.md)).
+
+Con SQLite son dos archivos en modo WAL: `storageweb.db`, con todo, y `storageweb-finder.db`, solo con el índice de *Buscar* (las tablas `finder_*`). Van aparte para que nadie espere a que la tarea acabe de escribir en el índice ([ADR 0031](decisiones/0031-indice-en-su-archivo.md)). El esquema se crea y evoluciona con [migraciones versionadas](decisiones/0007-migraciones.md) en `src/storageweb/db/migrations/`; las del índice, en `finder/`, con su propia cuenta.
 
 Qué tablas hay, qué es cada columna, cuánto dura una fila y qué se elimina con qué está en la [referencia de la base de datos](../referencia/base-de-datos.md), que se genera del propio esquema. Aquí, cómo está pensado.
 
@@ -37,6 +39,7 @@ Cada sesión es una fila de `sessions` (navegador, IP, última actividad) y la c
 
 <data_dir>/
   storageweb.db                  la base de datos (con -wal y -shm mientras el servicio está en marcha)
+  storageweb-finder.db           el índice de Buscar (también con -wal y -shm)
   secret_key                     firma las cookies de sesión
   encryption.key                 cifra los secretos (si no viene de STORAGEWEB_ENCRYPTION_KEY)
   backups/                       copias de seguridad, cada una con su ficha .json
@@ -49,8 +52,10 @@ Cada sesión es una fila de `sessions` (navegador, IP, última actividad) y la c
   logs/                          registro del servicio, solo en Windows
 ```
 
-Las copias de seguridad llevan la base de datos, `config.json`, `secret_key` y `encryption.key`; **no** llevan los archivos de los usuarios, `branding/` ni `common_passwords.txt` ([Copias de seguridad](../administracion/sistema/copias.md)).
+Las copias de seguridad llevan la base de datos, el índice de *Buscar*, `config.json`, `secret_key` y `encryption.key`; **no** llevan los archivos de los usuarios, `branding/` ni `common_passwords.txt` ([Copias de seguridad](../administracion/sistema/copias.md)).
 
 - **Propietario:** todo se escribe con el usuario del servicio. Con `UMask=0007` y el bit setgid (`2770`) en las carpetas creadas por los paquetes, los archivos quedan legibles por el grupo `storageweb`.
 - **Nombres de carpeta:** el nombre de usuario se sanea para usarlo como carpeta (`safe_username_for_path`): minúsculas y solo `[a-z0-9._@-]`.
-- **Escrituras atómicas:** las subidas se escriben en el `.part` y se renombran al terminar, así que un archivo a medias nunca aparece con su nombre final.
+- **Escrituras atómicas:** las subidas se escriben en el `.part` y se renombran al terminar, así que un archivo a medias nunca aparece con su nombre final. Los de un servidor que se cortó los borra la tarea *Subidas a medias*, si ya no se pueden seguir.
+- **Lo que se confirma está en el disco** ([ADR 0027](decisiones/0027-lo-confirmado-no-se-pierde.md)): el archivo se lleva al disco antes de ponerle su nombre, y la base de datos hace lo mismo con cada cambio. Se puede relajar con [`durability`](../referencia/configuracion.md).
+- **Mover, sustituir y borrar se apunta antes** (`pending_operations`) y se quita al terminar. Si el servidor se corta a mitad, minutos después de volver se mira en qué quedó: los enlaces, los favoritos y *Recientes* siguen a lo que sí se movió, y lo que se había apartado para sustituirlo vuelve a su sitio.

@@ -10,8 +10,8 @@ y lo aplica ``storage.make_root``: en mantenimiento, un :class:`~.backends.Pause
 from __future__ import annotations
 
 from datetime import datetime, timezone
-from sqlite3 import Connection
 
+from ...db.types import Connection
 from ...clock import now_iso, utcnow, zone_of
 from ...i18n import _, _l, format_datetime
 from ...settings import store

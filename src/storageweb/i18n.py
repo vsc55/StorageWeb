@@ -31,6 +31,8 @@ from babel.dates import format_datetime as _babel_format_datetime
 from babel.dates import format_skeleton as _babel_format_skeleton
 from babel.dates import format_time as _babel_format_time
 from babel.dates import format_timedelta as _babel_format_timedelta
+from babel.dates import get_date_format, get_datetime_format, get_time_format
+from babel.dates import parse_pattern as parse_date_pattern
 from babel.lists import format_list as _babel_format_list
 from babel.messages.mofile import write_mo
 from babel.messages.pofile import read_po
@@ -157,6 +159,12 @@ def on_missing(fn) -> None:
     _missing = fn
 
 
+def is_steady() -> bool:
+    """Si un texto da siempre la misma traducción y nadie mira los que faltan: lo traducido se puede guardar (el panel
+    DEV cambia las dos cosas)."""
+    return _missing is None and not _pseudo.get()
+
+
 def _check(message: str, key=None) -> None:
     locale = get_locale()
     if locale == SOURCE_LOCALE:
@@ -260,6 +268,15 @@ def format_list(items: list[str]) -> str:
     return _babel_format_list(items, locale=get_locale())
 
 
+@functools.lru_cache(maxsize=16)
+def _datetime_format(locale: str, fmt: str):
+    """El idioma, el orden de fecha y hora y sus dos patrones, ya preparados: Babel los busca otra vez en cada fecha, y
+    una carpeta enseña cientos."""
+    loc = Locale.parse(locale)
+    return (loc, str(get_datetime_format(fmt, locale=loc)).replace("'", ""),
+            parse_date_pattern(get_time_format(fmt, locale=loc)), parse_date_pattern(get_date_format(fmt, locale=loc)))
+
+
 def format_datetime(value: datetime | str | None, fmt: str = "short") -> str:
     """Fecha y hora en el formato del idioma activo. Acepta ISO 8601 (como en la base de datos)."""
     if not value:
@@ -269,7 +286,11 @@ def format_datetime(value: datetime | str | None, fmt: str = "short") -> str:
             value = datetime.fromisoformat(value)
         except ValueError:
             return value
-    return _babel_format_datetime(_local(value), fmt, locale=get_locale())
+    value = _local(value)
+    if fmt not in ("short", "medium"):          # los demás dicen la zona: la pone Babel
+        return _babel_format_datetime(value, fmt, locale=get_locale())
+    loc, order, time_pattern, date_pattern = _datetime_format(get_locale(), fmt)
+    return order.replace("{0}", time_pattern.apply(value, loc)).replace("{1}", date_pattern.apply(value, loc))
 
 
 def format_time(value: datetime | str, fmt: str = "short") -> str:

@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 
+from tests import other_engine
 from tests.helpers import deep_update, run_cli, signed_in
 
 
@@ -41,13 +42,21 @@ def roomy_disk(monkeypatch):
 
 @pytest.fixture(autouse=True)
 def no_leftover_jobs():
-    """Las tareas en segundo plano viven en la memoria del proceso (core/jobs.py) y se buscan por el id de la cuenta:
-    las de un test aparecerían en el siguiente, cuya base de datos repite los ids (el test de navegador las vería)."""
-    from storageweb.core import jobs
+    """Los trabajos y las búsquedas viven en la memoria del proceso (core/jobs.py, core/finder/runs.py), con el id de su
+    cuenta:
+    las de un test aparecerían en el siguiente, cuya base de datos repite los ids (el test de navegador las vería).
+    Tampoco queda el proceso en pausa (``workload.py``): la primera tarea del siguiente esperaría para siempre."""
+    from storageweb import workload
+    from storageweb.core import jobs, processes, seats
+    from storageweb.core.finder import runs
 
     jobs.clear_cache()
     yield
     jobs.clear_cache()
+    processes.clear_cache()
+    seats.clear_cache()
+    runs.clear_cache()
+    workload.clear_cache()
 
 
 @pytest.fixture(autouse=True)
@@ -58,29 +67,6 @@ def no_leftover_providers():
     from storageweb import providers
 
     providers.sync({"auth": {"oidc": {"providers": []}, "saml": {"providers": []}}})
-
-
-@pytest.fixture(autouse=True)
-def no_leftover_connect():
-    """Los códigos de /connect y los canjes de /connect/desktop viven en la memoria del proceso (core/connect.py): los
-    de un test no deben verse en el siguiente, cuya base de datos repite los ids."""
-    from storageweb.core import connect
-
-    connect.clear_cache()
-    yield
-    connect.clear_cache()
-
-
-@pytest.fixture(autouse=True)
-def no_leftover_sso_tests():
-    """Los resultados de *Probar SSO* viven en la memoria del proceso (web/views/settings/auth.py) y se buscan por el
-    uid del administrador, que ``add_user`` da fijo por nombre (``PU``): los de un test saldrían en la página del
-    siguiente con el mismo administrador."""
-    from storageweb.web.views.settings import auth
-
-    auth.SSO_TESTS.clear()
-    yield
-    auth.SSO_TESTS.clear()
 
 
 @pytest.fixture(autouse=True)
@@ -110,8 +96,17 @@ def fresh_ipban():
     blocking.invalidate()
 
 
+@pytest.fixture(autouse=True, scope="session")
+def no_leftover_databases():
+    """Con otro motor (``tests/other_engine.py``), las bases de las pruebas se borran del servidor al acabar."""
+    yield
+    other_engine.clean()
+
+
 @pytest.fixture
 def write_config(tmp_path: Path):
+    made: dict[str, dict] = {}           # por carpeta de datos: dos aplicaciones con la misma comparten la base
+
     def _write(overrides: dict | None = None) -> Path:
         cfg = {
             "server": {"behind_proxy": False, "max_request_mb": 5},
@@ -129,10 +124,16 @@ def write_config(tmp_path: Path):
             "maintenance": {"schedule": {"vulnerability_check": 0}},
         }
         deep_update(cfg, overrides or {})
+        if other_engine.URL and "database" not in cfg:
+            if cfg["data_dir"] not in made:
+                made[cfg["data_dir"]] = other_engine.new_database(with_tables=True)
+            cfg |= made[cfg["data_dir"]]
         path = tmp_path / "config.json"
         path.write_text(json.dumps(cfg), encoding="utf-8")
         return path
-    return _write
+    yield _write
+    if made:
+        other_engine.give_back()
 
 
 class SharedBytecode:
@@ -234,6 +235,10 @@ def make_app(write_config):
     made: list = []
     yield _make
     from tests import empty_texts
+    from tests.helpers import APPS
+    APPS.clear()                    # si no, quedan todas en memoria, y repasarla para a Python cada vez más segundos
+    for app in made:
+        app.extensions["storageweb.db_pool"].clear()        # en Windows, un archivo abierto no se puede borrar
     for path in {app.config["SW"]["database"] for app in made}:
         empty_texts.check(path)         # un texto sin valor es NULL, nunca vacío
 

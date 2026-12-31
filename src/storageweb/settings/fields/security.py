@@ -337,6 +337,13 @@ FIELDS: dict[str, Field] = {
         label=_l("Read only for everyone"),
         page="apps",
         words="webdav unidad red solo lectura read only"),
+    "security.webdav_lock_minutes": Field(
+        doc=("Lo más que dura **en uso** un archivo que un programa abre por la unidad de red (Word, Excel…), en "
+             "minutos (1–1440). Mientras lo esté, nadie más lo cambia. El programa lo renueva solo mientras lo tenga "
+             "abierto y lo suelta al cerrarlo; esto es lo que esperan los demás si se cuelga o se apaga el equipo."),
+        label=_l("Keep a file in use for at most (minutes)"),
+        page="apps",
+        words="webdav unidad red bloqueo lock en uso office word excel minutos"),
     "security.webdav_allowed_networks": Field(
         doc=("Desde qué direcciones o redes (CIDR) se puede usar la unidad de red; vacío = desde cualquiera. Desde "
              "otra, `403` con el motivo `network_not_allowed` (no cuenta como intento fallido). Para dejarla solo en "

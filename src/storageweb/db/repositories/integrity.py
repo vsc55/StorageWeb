@@ -3,10 +3,10 @@ reglas (qué es un cambio fuera de StorageWeb, qué se bloquea, el aviso de camb
 única puerta."""
 from __future__ import annotations
 
-from sqlite3 import Connection
-
 from ... import changes
-from ..connection import created, escape_like, now_iso, subtree, updated_sql
+from ..connection import created, now_iso, updated_sql
+from ..sql import ALL, insert, inside, subtree
+from ..types import Connection
 from . import users
 
 BLOCKING_KINDS = ("modified", "created", "mismatch", "review")   # los casos que bloquean su archivo mientras siguen abiertos
@@ -22,7 +22,8 @@ def add_event(conn: Connection, kind: str, place: str, root_key: str, root_label
               changed_at: str | None, before: dict | None = None, after: dict | None = None, count: int = 0,
               detail: str | None = None) -> int:
     before, after = before or {}, after or {}
-    cur = conn.execute(
+    event_id = insert(
+        conn,
         "INSERT INTO integrity_events (kind, place, root_key, root_label, rel, seen_at, changed_at, before_size, before_mtime, "
         "before_hash, before_verified_at, after_size, after_mtime, after_hash, count, detail, created_by, created_by_id) "
         "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
@@ -30,7 +31,7 @@ def add_event(conn: Connection, kind: str, place: str, root_key: str, root_label
          before.get("hash") or None, before.get("verified_at"), after.get("size"), after.get("mtime"), after.get("hash") or None,
          count, detail or None, *created().values()))
     changes.bump(changes.INTEGRITY)            # la página de Integridad se pone al día sola (live.js)
-    return cur.lastrowid
+    return event_id
 
 
 def open_for(conn: Connection, place: str, rel: str, kind: str):
@@ -107,8 +108,9 @@ def in_folder(conn: Connection, place: str, rel: str, *, state: str = "open", ki
     conds.append("place = ?")
     args.append(place)
     if rel:
-        conds.append("rel LIKE ? ESCAPE '\\' AND instr(substr(rel, ?), '/') = 0")
-        args += [escape_like(rel) + "/%", len(rel) + 2]
+        within, bounds = inside("rel", rel)
+        conds.append(f"{within} AND instr(substr(rel, ?), '/') = 0")
+        args += [*bounds, len(rel) + 2]
     else:
         conds.append("instr(rel, '/') = 0")
     return conn.execute(f"SELECT * FROM integrity_events WHERE {' AND '.join(conds)} ORDER BY rel LIMIT ?",
@@ -174,7 +176,7 @@ def open_ids(conn: Connection, root_key: str = "", kind: str = "") -> list[int]:
 def open_ids_under(conn: Connection, place: str, rel: str) -> list[int]:
     """Los casos abiertos de los archivos de ``rel`` y de todo lo que tiene dentro (``""``: todo el sitio), sin el
     aviso de cambio masivo (ese se acepta aparte)."""
-    cond, args = subtree("rel", rel) if rel else ("1", ())
+    cond, args = subtree("rel", rel) if rel else (ALL, ())
     return [row[0] for row in conn.execute(
         f"SELECT id FROM integrity_events WHERE state = 'open' AND kind != 'mass' AND place = ? AND {cond}",
         (place, *args))]
@@ -195,11 +197,11 @@ def blocked_at(conn: Connection, place: str, rels: list[str]) -> set[str]:
 
 def blocked_under(conn: Connection, place: str, rel: str) -> bool:
     """Si dentro de la carpeta ``rel`` hay algo bloqueado (mover o copiar una carpeta lo arrastraría)."""
-    like = rel.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "/%"
+    within, args = subtree("rel", rel)
     kinds = ", ".join("?" for _ in BLOCKING_KINDS)
     return conn.execute(f"SELECT 1 FROM integrity_events WHERE place = ? AND state = 'open' AND kind IN ({kinds}) "
-                        f"AND (rel = ? OR rel LIKE ? ESCAPE '\\') LIMIT 1",
-                        (place, *BLOCKING_KINDS, rel, like)).fetchone() is not None
+                        f"AND {within} LIMIT 1",
+                        (place, *BLOCKING_KINDS, *args)).fetchone() is not None
 
 
 GONE = "gone"       # ``closed_reason`` de un caso cerrado porque su archivo ya no estaba (:func:`close_gone`)
@@ -242,7 +244,8 @@ def watch_figures(conn: Connection, week: str, month: str) -> dict:
         f"SELECT COUNT(DISTINCT place || '|' || rel), (SELECT MIN(seen_at) FROM integrity_events WHERE state = 'open') "
         f"FROM integrity_events WHERE state = 'open' AND kind IN ({kinds})").fetchone()
     by_hand, alone = conn.execute(
-        "SELECT SUM(closed_by != 'system'), SUM(closed_by = 'system') FROM integrity_events "
+        "SELECT SUM(CASE WHEN closed_by <> 'system' THEN 1 ELSE 0 END), "
+        "SUM(CASE WHEN closed_by = 'system' THEN 1 ELSE 0 END) FROM integrity_events "
         "WHERE state = 'closed' AND closed_at >= ? AND kind != 'mass'", (week,)).fetchone()
     masses = conn.execute("SELECT COUNT(*), MAX(seen_at) FROM integrity_events WHERE kind = 'mass' AND seen_at >= ?",
                           (month,)).fetchone()
@@ -283,7 +286,8 @@ def delete_closed_before(conn: Connection, before: str) -> int:
 
 def add_activity(conn: Connection, place: str, bucket: str, kind: str, count: int = 1) -> None:
     conn.execute("INSERT INTO integrity_activity (place, bucket, kind, count) VALUES (?, ?, ?, ?) "
-                 "ON CONFLICT (place, bucket, kind) DO UPDATE SET count = count + excluded.count, updated_at = excluded.created_at",
+                 "ON CONFLICT (place, bucket, kind) DO UPDATE SET "
+                 "count = integrity_activity.count + excluded.count, updated_at = excluded.created_at",
                  (place, bucket, kind, count))
 
 

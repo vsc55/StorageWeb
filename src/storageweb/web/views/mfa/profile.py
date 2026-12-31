@@ -9,7 +9,7 @@ from flask import flash, g, jsonify, redirect, render_template, request, session
 from ....core import blocking, mfa
 from ....core.audit.details import detail_of
 from ....i18n import _
-from ...context import get_db, settings
+from ...context import get_db, settings, start_attempt
 from ...guards import audit_event, client_ip, login_required, safe_next
 from .common import (PROOF_SECONDS, TOO_MANY, _CHALLENGE, _PROOF, _assert, _back, _back_url, _body, _error, _issue,
                      _issuer, _keep_codes, _key, _limiter, _no_passkeys, _reason, _register, _resident, _show_codes,
@@ -41,7 +41,7 @@ def _manage_blocked(user) -> bool:
     """Demasiados fallos al confirmar en *Mi perfil*: el mismo limitador y la misma clave (IP + cuenta) que el
     inicio de sesión. Sin él, una sesión abierta en un equipo ajeno probaría códigos sin freno hasta acertar uno
     (y cada intento compara contra los diez códigos de recuperación: también es CPU)."""
-    if _limiter().is_blocked(client_ip(), user["username"]):
+    if start_attempt(client_ip(), user["username"]):
         audit_event("login_blocked", None, detail_of(stage="manage"))
         return True
     return False

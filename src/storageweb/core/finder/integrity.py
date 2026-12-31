@@ -13,12 +13,13 @@ reglas y los casos, en ``core/integrity.py``.
 from __future__ import annotations
 
 import time
-from sqlite3 import Connection
+from contextlib import nullcontext
 
 from ...clock import iso_ago, now_iso
+from ...db.types import Connection
 from ...db.repositories import finder_index as repo
 from ...i18n import N_, _l
-from .. import audit, backends, integrity, maintenance, preview
+from .. import audit, backends, claims, integrity, maintenance, preview, processes
 from ..safe_paths import PathError
 from . import index
 
@@ -26,7 +27,7 @@ _CHANGED: dict[str, list[dict]] = {}        # lo cambiado fuera en esta vuelta, 
 
 
 def _by_storageweb(conn: Connection, root: dict, place: str, rel: str, since: str | None) -> bool:
-    """Si ese cambio lo hizo StorageWeb: lo que escribió este proceso o, si no lo sabe (tras reiniciar), si la
+    """Si ese cambio lo hizo StorageWeb: lo que escribió desde que arrancó o, si no lo sabe (tras reiniciar), si la
     auditoría tiene algo de esa ruta o de una carpeta que la contiene (copiar o subir una carpeta entera se apunta en
     la de arriba) desde la última vez que se listó (``since``; sin saberlo, el último día)."""
     if index.written(place, rel):
@@ -61,7 +62,7 @@ def _listed(conn: Connection, cfg: dict, root: dict, place: str, dir_rel: str, l
             # Su huella de ahora, ya (solo este archivo, si se puede al momento): para la auditoría (la de antes y la
             # de ahora) y para ver si lo recuperaron con otra fecha (sin esperar a que el índice la calcule)
             had = integrity.has_restorable(conn, place, rel)
-            digest = _now_hash(conn, cfg, root, place, rel)
+            digest = _take_digest(conn, cfg, place, rel, item["digest"])
             if had and not integrity.has_restorable(conn, place, rel):
                 continue                                              # su huella es la de antes: caso cerrado
         before = {"size": old["size"], "mtime": old["mtime"], "hash": old["hash"] if old["hash_kind"] == "sha256" else "",
@@ -69,8 +70,25 @@ def _listed(conn: Connection, cfg: dict, root: dict, place: str, dir_rel: str, l
         after = {"size": new["size"], "mtime": new["mtime"], "hash": digest} if new is not None else None
         changed = new["mtime"] if new is not None else time.time()
         integrity.record_outside(conn, cfg, place, root, rel, item["kind"], before, after, changed)
-        _CHANGED.setdefault(place, []).append({"kind": item["kind"], "rel": rel,
-                                               "ext": preview.extension(rel.rsplit("/", 1)[-1])})
+        if processes.alone() or claims.is_mine(index.LISTING):       # la vuelta la da este proceso
+            _CHANGED.setdefault(place, []).append({"kind": item["kind"], "rel": rel,
+                                                   "ext": preview.extension(rel.rsplit("/", 1)[-1])})
+
+
+def _wants_digest(conn: Connection, cfg: dict, root: dict, place: str, rel: str, listed_at: str | None) -> bool:
+    """Si :func:`_listed` va a querer la huella de ahora de un archivo cambiado."""
+    return integrity.watching(cfg) and not integrity.excluded(cfg, root, rel) and \
+        not _by_storageweb(conn, root, place, rel, listed_at)
+
+
+def _take_digest(conn: Connection, cfg: dict, place: str, rel: str, got: tuple[str, str] | None) -> str:
+    """Guarda la huella que se leyó al listar (al hacerlo, :func:`_hashed` cierra su caso si es la de antes) y la
+    devuelve; ``""`` si no se pudo leer al momento."""
+    row = repo.file_at(conn, place, rel) if got else None
+    if row is None:
+        return ""
+    index.set_digest(conn, cfg, row, got)
+    return got[1]
 
 
 def _now_hash(conn: Connection, cfg: dict, root: dict, place: str, rel: str) -> str:
@@ -155,6 +173,7 @@ def _after_run(conn: Connection, cfg: dict, roots: dict[str, dict]) -> None:
 
 
 index.on_listed(_listed)
+index.wants_digest(_wants_digest)
 index.on_moved(_moved)
 index.on_hashed(_hashed)
 index.after_run(_after_run)
@@ -206,13 +225,11 @@ def _verify_task(conn: Connection, cfg: dict, run: maintenance.Run) -> None:
     deadline = time.monotonic() + 60 * int(st.get("run_minutes") or 20)
     found = (0, 0, 0, 0)
     cases_before = integrity.count(conn, state="open")
-    if integrity.watching(cfg) and index._LISTING.acquire(blocking=False):     # (si el índice ya lista, lo verá él)
-        try:
+    with claims.hold(index.LISTING) if integrity.watching(cfg) else nullcontext() as listing:
+        if listing:                                    # si el índice ya lista, lo verá él
             found = index.list_round(conn, cfg, roots, deadline, run)
             conn.commit()
             index.after_round(conn, cfg, roots)
-        finally:
-            index._LISTING.release()
     settle(conn, cfg, roots)
     conn.commit()
     outside = max(0, integrity.count(conn, state="open") - cases_before)
@@ -229,21 +246,25 @@ def _verify_task(conn: Connection, cfg: dict, run: maintenance.Run) -> None:
             now = now_iso()
             if integrity.excluded(cfg, root, row["rel"]):
                 repo.set_verified(conn, row["id"], now)          # no se vigila: no vuelve a salir en esta vuelta
+                conn.commit()                                    # siempre antes de leer el siguiente
                 continue
             try:
                 entry = root["backend"].stat(row["rel"])
                 if entry is None or entry.size != row["size"] or (row["mtime"] and abs(entry.mtime - row["mtime"]) > 1):
                     repo.dirty(conn, row["place"], row["parent"])    # cambió por otro lado: lo ve el índice
                     repo.set_verified(conn, row["id"], now)
+                    conn.commit()
                     skipped += 1
                     continue
                 got = index._digest(root["backend"], row["rel"], row["size"], True, lambda: run.cancel)
             except (backends.BackendError, PathError, OSError):
                 skipped += 1
                 repo.set_verified(conn, row["id"], now)          # no se pudo leer: en la vuelta siguiente
+                conn.commit()
                 continue
             if got is None:                                       # se paró a medias
                 break
+            repo.set_verified(conn, row["id"], now)               # el índice, siempre antes que la base de datos
             if got[1] == row["hash"]:
                 integrity.add_activity(conn, row["place"], "verified")
                 integrity.restored(conn, cfg, row["place"], row["rel"], hash=got[1])   # un «no coincide» que se arregló
@@ -253,7 +274,6 @@ def _verify_task(conn: Connection, cfg: dict, run: maintenance.Run) -> None:
                                            "verified_at": row["verified_at"]},
                                           {"size": entry.size, "mtime": entry.mtime, "hash": got[1]})
                 mismatched += 1
-            repo.set_verified(conn, row["id"], now)
             conn.commit()
             checked += 1
     integrity.cleanup(conn, cfg)

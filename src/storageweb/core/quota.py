@@ -3,18 +3,22 @@
 La cuota de una carpeta es ``root["quota_mb"]`` (0 = sin cuota): la personal sale del usuario
 (``users.home_quota_mb``), de sus grupos (``quotas.group_quotas``) o de ``quotas.home_quota_mb``; la compartida, de
 ``storage.shares[].quota_mb``. Avisan a partir del 90 % y, con ``quotas.enforce`` (por defecto), además
-**impiden escribir** lo que no quepa: :func:`check` antes de cada subida, copia o traslado a otra carpeta.
+**impiden escribir** lo que no quepa. Quien escribe **reserva** el sitio (:func:`reserve`) mientras guarda: mirar si
+cabe y apartarlo es un solo paso, así que dos a la vez no entran donde solo cabe uno; al acabar bien, la reserva pasa
+al uso, y si falla se devuelve. :func:`check` solo mira, para no empezar en vano.
 
-El uso se mide sumando lo que hay en la carpeta (todo, también lo oculto: ocupa espacio igual) y se guarda en
-memoria. Como hacen otros (Nextcloud, ownCloud), **se lleva la cuenta** de lo que escribe y borra StorageWeb
-(:func:`record`: subidas, copias, ediciones por la web, la API y WebDAV) y **se reconcilia en segundo plano**: si
-la medida tiene más de lo que dice la tarea ``quota_measure`` (o algo la dejó dudosa, :func:`invalidate`, p. ej. al
-borrar una carpeta), se vuelve a medir en un hilo aparte, con más tiempo que en una petición, mientras se sigue
-usando la anterior. Así se ve lo que otros cambien directamente en el almacenamiento (otro programa en el mismo
-bucket o NAS) sin recorrer nunca una carpeta remota grande mientras alguien espera. Solo la primera medida de una
-carpeta desde que arranca el servicio se hace en el momento (acotada a :data:`MAX_SECONDS`; la tarea
-``monitoring`` ya mide las compartidas al arrancar): sin ella no se podría aplicar la cuota. Si no da tiempo a
-recorrerla entera, el uso es «al menos» lo contado (``size_complete = False``).
+El uso se mide sumando lo que hay en la carpeta (todo, también lo oculto: ocupa espacio igual) y se guarda
+(``quota_ledger.py``: en memoria o, si sirven varios procesos, en lo que comparten). Como hacen otros (Nextcloud,
+ownCloud), **se lleva la cuenta** de lo que escribe y borra StorageWeb (las reservas y :func:`record`: por la web, la
+API y WebDAV) y **se reconcilia en segundo plano**: si la medida tiene más de lo que dice la tarea ``quota_measure`` (o
+algo la dejó dudosa, :func:`invalidate`, p. ej. al borrar una carpeta), se vuelve a medir en un hilo aparte, con más
+tiempo que en una petición, mientras se sigue usando la anterior. Así se ve lo que otros cambien directamente en el
+almacenamiento (otro programa en el mismo bucket o NAS) sin recorrer nunca una carpeta remota grande mientras alguien
+espera. Solo la primera medida de una carpeta desde que arranca el servicio se hace en el momento (acotada a
+:data:`MAX_SECONDS`; la tarea ``monitoring`` ya mide las compartidas al arrancar): sin ella no se podría aplicar la
+cuota. Si no da tiempo a recorrerla entera, el uso es «al menos» lo contado (``size_complete = False``), y nunca baja
+el que ya se sabía. Una ubicación que no responde no se mide: vale lo anterior y se vuelve a probar pasado
+:data:`RETRY_SECONDS`.
 
 La tarea de mantenimiento ``quota_measure`` (*Uso de las cuotas*, cada hora de serie) las vuelve a medir todas a su
 hora, empezando por las que llevan más sin medirse, aunque nadie entre; su intervalo es también cuándo una medida se
@@ -22,19 +26,21 @@ considera vieja al pedirla (sin la tarea, una hora).
 """
 from __future__ import annotations
 
-import sqlite3
+import logging
 import threading
 import time
-from dataclasses import dataclass
+import uuid
+from collections import deque
 
-from sqlite3 import Connection
-
+from ..db.types import Connection, DatabaseError
 from .. import metrics
 from ..fsutil import MB
 from ..i18n import N_, _, _l, format_age, format_size, ngettext
-from . import alerts, backends, maintenance
+from . import alerts, backends, maintenance, processes, quota_ledger as ledger
 from ..settings.errors import UserError
 from ..clock import iso_from_ts
+
+log = logging.getLogger(__name__)
 
 WARN_PERCENT = 90        # a partir de aquí se avisa (quotas.warn_percent; este, sin ajustes)
 MAX_SECONDS = 10.0       # la primera medida, en la petición
@@ -42,21 +48,13 @@ MAX_ENTRIES = 500_000
 BACKGROUND_SECONDS = 600.0   # las de segundo plano: nadie espera
 BACKGROUND_ENTRIES = 10_000_000
 BACKGROUND_WORKERS = 2       # recorridos a la vez como mucho
+RETRY_SECONDS = 60.0         # una carpeta que no se pudo medir, otra vez
 
 
-@dataclass
-class _Usage:
-    measured_mono: float      # time.monotonic() de la medida
-    measured_at: float        # time.time() de la medida (para «medido hace X»)
-    used: int
-    size_complete: bool
-    stale: bool = False  # hay que volver a medirla (se usa mientras tanto)
-
-
-_cache: dict[str, _Usage] = {}
-_running: set[str] = set()
+_running: set[str] = set()                     # las que esperan o se miden en segundo plano
+_queue: deque[dict] = deque()
+_workers = 0
 _lock = threading.Lock()
-_workers = threading.BoundedSemaphore(BACKGROUND_WORKERS)
 _refresh_seconds = 60 * 60.0
 _warn_percent = WARN_PERCENT
 
@@ -112,27 +110,94 @@ def enforced(cfg: dict) -> bool:
 
 def check(root: dict, cfg: dict, incoming: int, freed: int = 0) -> None:
     """:class:`QuotaExceeded` si escribir ``incoming`` bytes (liberando ``freed``, p. ej. el archivo que se
-    sobrescribe) deja la carpeta por encima de su cuota. Sin cuota, o si no se aplican, no hace nada."""
-    limit = limit_bytes(root)
-    if limit <= 0 or not enforced(cfg):
+    sobrescribe) deja la carpeta por encima de su cuota, con lo que otros están guardando. Sin cuota, si no se aplican
+    o si no ocupa más que antes, no hace nada. Solo mira: quien va a escribir, :func:`reserve`."""
+    _fit(root, cfg, incoming, freed)
+
+
+class Reservation:
+    """El sitio que alguien tiene apartado en una carpeta mientras guarda (:func:`reserve`)."""
+
+    def __init__(self, root: dict, cfg: dict):
+        self._root, self._cfg = root, cfg
+        self.id = uuid.uuid4().hex
+        self.held = 0                # lo apartado
+        self.delta = 0               # lo que cambiará el uso si sale bien
+        self.uncertain = False       # no se sabe del todo cuánto era: al acabar se mide otra vez
+
+    def resize(self, incoming: int, freed: int = 0) -> None:
+        """Ahora se sabe mejor cuánto es: aparta eso en su lugar. :class:`QuotaExceeded` si no cabe (lo que había
+        apartado sigue así hasta que se cierra la reserva)."""
+        _fit(self._root, self._cfg, incoming, freed, self)
+
+    def __enter__(self) -> Reservation:
+        return self
+
+    def __exit__(self, kind, _exc, _tb) -> None:
+        processes.surely(lambda: self._close(kind is None))
+        if kind is None and self.uncertain:
+            invalidate(self._root)
+
+    def _close(self, saved: bool) -> None:
+        with ledger.change(_key(self._root)) as folder:
+            folder.held.pop(self.id, None)
+            if saved:
+                _record(folder, self.delta)
+
+
+def reserve(root: dict, cfg: dict, incoming: int, freed: int = 0) -> Reservation:
+    """Aparta el sitio de lo que se va a guardar, para usarlo con ``with``: dentro se escribe, y al salir se suma al uso
+    (o se devuelve, si salió una excepción). :class:`QuotaExceeded` si no cabe, como :func:`check`."""
+    reservation = Reservation(root, cfg)
+    reservation.resize(incoming, freed)
+    return reservation
+
+
+def _fit(root: dict, cfg: dict, incoming: int, freed: int, reservation: Reservation | None = None) -> None:
+    """Mira si cabe y, con ``reservation``, lo aparta: las dos cosas en el mismo paso."""
+    growth = max(incoming, 0) - max(freed, 0)
+    limit, key = limit_bytes(root), _key(root)
+    limited = limit > 0 and growth > 0 and enforced(cfg)
+    known = _known(root) if limited else 0          # puede tardar (la primera medida): fuera del candado
+    if reservation is None:
+        if not limited:
+            return
+        used = _taken(ledger.look(key), known)
+    else:
+        with ledger.change(key) as folder:
+            used = _taken(folder, known, reservation)
+            if not limited or used + growth <= limit:
+                reservation.held = folder.held[reservation.id] = max(growth, 0)
+                reservation.delta = growth
+                return
+    if used + growth <= limit:
         return
-    used, _complete = usage(root)
-    if used - max(freed, 0) + max(incoming, 0) > limit:
-        metrics.inc("storageweb_quota_rejections_total")
-        free = max(limit - used, 0)
-        raise QuotaExceeded(_("Not enough quota in «%(folder)s»: %(free)s free of %(limit)s, and this needs "
-                              "%(size)s. Free some space or ask an administrator.", folder=root.get("label") or
-                              root.get("address"), free=format_size(free), limit=format_size(limit),
-                              size=format_size(max(incoming - max(freed, 0), 0))))
+    metrics.inc("storageweb_quota_rejections_total")
+    raise QuotaExceeded(_("Not enough quota in «%(folder)s»: %(free)s free of %(limit)s, and this needs "
+                          "%(size)s. Free some space or ask an administrator.", folder=root.get("label") or
+                          root.get("address"), free=format_size(max(limit - used, 0)), limit=format_size(limit),
+                          size=format_size(growth)))
+
+
+def _taken(folder: ledger.Folder, known: int, reservation: Reservation | None = None) -> int:
+    """Lo que ocupa, con lo que tienen apartado los demás. ``known``: lo que ocupaba al empezar a mirar."""
+    used = folder.usage.used if folder.usage is not None else known
+    return used + sum(size for each, size in folder.held.items() if reservation is None or each != reservation.id)
 
 
 def record(root: dict, delta: int) -> None:
-    """Se escribieron (o liberaron, si es negativo) ``delta`` bytes: ajusta el uso guardado sin volver a recorrer
-    la carpeta. Si no había nada guardado, se calculará cuando haga falta."""
-    with _lock:
-        hit = _cache.get(_key(root))
-        if hit is not None:
-            hit.used = max(hit.used + delta, 0)
+    """Se liberaron (negativo) o se escribieron ``delta`` bytes: ajusta el uso guardado sin volver a recorrer la
+    carpeta. Si no había nada guardado, se calculará cuando haga falta. Lo que se escribe, con :func:`reserve`."""
+    with ledger.change(_key(root)) as folder:
+        _record(folder, delta)
+
+
+def _record(folder: ledger.Folder, delta: int) -> None:
+    if folder.usage is not None:
+        folder.usage.used = max(folder.usage.used + delta, 0)
+    for seen in folder.measures.values():
+        seen.added += max(delta, 0)
+        seen.removed += max(-delta, 0)
 
 
 def size_of(backend, rel: str) -> int:
@@ -153,67 +218,130 @@ def measure(backend, rel: str, seconds: float = MAX_SECONDS, max_entries: int | 
 
 def peek(root: dict) -> tuple[int, bool] | None:
     """El uso guardado, sin recorrer nada (las métricas no pueden esperar a un recorrido)."""
-    with _lock:
-        hit = _cache.get(_key(root))
-    return (hit.used, hit.size_complete) if hit and time.monotonic() - hit.measured_mono < _refresh_seconds * 3 else None
+    hit = ledger.look(_key(root)).usage
+    return (hit.used, hit.size_complete) if _is_recent(hit) else None
+
+
+def _is_recent(hit: ledger.Usage | None) -> bool:
+    return hit is not None and not hit.unknown and time.monotonic() - hit.measured_mono < _refresh_seconds * 3
 
 
 def invalidate(*roots: dict) -> None:
     """Algo cambió en esas carpetas y no se sabe cuánto (borrar una carpeta): se vuelven a medir en segundo plano;
     mientras, vale la medida anterior (por arriba: nunca deja escribir de más)."""
     for root in roots:
-        with _lock:
-            hit = _cache.get(_key(root))
-            if hit is not None:
-                hit.stale = True
-        if hit is not None:
+        with ledger.change(_key(root)) as folder:
+            known = folder.usage is not None
+            if folder.usage is not None:
+                folder.usage.stale = True
+            for seen in folder.measures.values():
+                seen.doubtful = True
+        if known:
             _schedule(root)
 
 
 def clear_cache() -> None:
-    with _lock:
-        _cache.clear()
-
-
-def _measure(root: dict, seconds: float = MAX_SECONDS, max_entries: int = MAX_ENTRIES) -> tuple[int, bool]:
-    return _walk(root["backend"], "", seconds, max_entries, skip=tuple(root.get("quota_skip") or ()))
+    ledger.clear()
 
 
 def _store(root: dict, used: int, size_complete: bool) -> None:
-    with _lock:
-        _cache[_key(root)] = _Usage(time.monotonic(), time.time(), used, size_complete)
+    with ledger.change(_key(root)) as folder:
+        folder.usage = ledger.Usage(time.monotonic(), time.time(), used, size_complete)
+
+
+def _measure(root: dict, seconds: float = MAX_SECONDS, max_entries: int = MAX_ENTRIES) -> tuple[int, bool]:
+    """Mide la carpeta y guarda la medida. Si no responde, la excepción de su almacenamiento: vale lo que se sabía."""
+    key, measure_id = _key(root), uuid.uuid4().hex
+    with ledger.change(key) as folder:
+        folder.measures[measure_id] = ledger.Meanwhile()
+    try:
+        found = (0, True) if _not_created(root) else _walk(
+            root["backend"], "", seconds, max_entries, skip=tuple(root.get("quota_skip") or ()), strict=True)
+        with ledger.change(key) as folder:
+            hit = folder.usage = _merged(folder.usage, *found, folder.measures.pop(measure_id))
+            return hit.used, hit.size_complete
+    except (backends.BackendError, OSError):
+        with ledger.change(key) as folder:
+            now = time.monotonic()
+            hit = folder.usage = folder.usage or ledger.Usage(now, time.time(), 0, False, unknown=True)
+            hit.stale, hit.retry_mono = True, now + RETRY_SECONDS
+        raise
+    finally:
+        processes.surely(lambda: _end_measure(key, measure_id))
+
+
+def _end_measure(key: str, measure_id: str) -> None:
+    with ledger.change(key) as folder:
+        folder.measures.pop(measure_id, None)
+
+
+def _not_created(root: dict) -> bool:
+    """La carpeta todavía no existe (una personal, hasta que su dueño entra). Si antes ocupaba algo, es que ahora no se
+    llega a ella (un disco sin montar): eso no es estar vacía."""
+    hit = ledger.look(_key(root)).usage
+    return not (hit and hit.used) and root["backend"].stat("") is None
+
+
+def _merged(before: ledger.Usage | None, measured: int, size_complete: bool, seen: ledger.Meanwhile) -> ledger.Usage:
+    """La medida nueva con lo que se apuntó mientras se hacía. Lo escrito entonces puede estar contado o no, así que el
+    uso está entre ``measured - removed`` y ``measured + added``: si la cuenta que se llevaba cae ahí, es la buena."""
+    low, high = max(measured - seen.removed, 0), measured + seen.added
+    if before is None or before.unknown:
+        used = high
+    else:
+        used = min(max(before.used, low), high)
+        if not size_complete:                      # «al menos» esto: no quita lo que ya se sabía
+            used = max(used, before.used)
+    return ledger.Usage(time.monotonic(), time.time(), used, size_complete, stale=seen.doubtful)
 
 
 def _schedule(root: dict) -> None:
-    """Mide la carpeta en un hilo aparte (una vez a la vez por carpeta)."""
+    """Mide la carpeta en segundo plano: una vez a la vez cada una, y :data:`BACKGROUND_WORKERS` a la vez."""
+    global _workers  # los hilos en marcha
     key = _key(root)
+    hit = ledger.look(key).usage
     with _lock:
-        if key in _running:
+        if key in _running or (hit is not None and time.monotonic() < hit.retry_mono):
             return
         _running.add(key)
+        _queue.append(root)
+        if _workers >= BACKGROUND_WORKERS:
+            return
+        _workers += 1
+    threading.Thread(target=_work, name="storageweb-quota", daemon=True).start()
 
-    def work():
+
+def _work() -> None:
+    """Un hilo que mide lo que haya en la cola y termina cuando no queda nada."""
+    global _workers  # los hilos en marcha
+    while True:
+        with _lock:
+            if not _queue:
+                _workers -= 1
+                return
+            root = _queue.popleft()
         try:
-            with _workers:
-                used, size_complete = _measure(root, BACKGROUND_SECONDS, BACKGROUND_ENTRIES)
-            _store(root, used, size_complete)
-        except Exception:  # noqa: BLE001 (se reintentará en la siguiente)
-            pass
+            if not ledger.look(_key(root)).measures:      # si ya se está midiendo (otro proceso), vale esa
+                _measure(root, BACKGROUND_SECONDS, BACKGROUND_ENTRIES)
+        except Exception as exc:  # noqa: BLE001 (se reintentará en la siguiente)
+            log.info("Could not measure the folder %s: %s", root.get("address"), exc)
         finally:
             with _lock:
-                _running.discard(key)
-
-    threading.Thread(target=work, name=f"storageweb-quota-{root.get('address')}", daemon=True).start()
+                _running.discard(_key(root))
 
 
 def measuring(root: dict) -> bool:
     with _lock:
-        return _key(root) in _running
+        if _key(root) in _running:
+            return True
+    return bool(ledger.look(_key(root)).measures)
 
 
 def _walk(backend, start: str, seconds: float = MAX_SECONDS, max_entries: int = MAX_ENTRIES,
-          skip: tuple[str, ...] = ()) -> tuple[int, bool]:
-    """Lo que ocupa ``start`` con todo lo de dentro. ``skip``: carpetas de la raíz que no cuentan (la papelera)."""
+          skip: tuple[str, ...] = (), strict: bool = False) -> tuple[int, bool]:
+    """Lo que ocupa ``start`` con todo lo de dentro. ``skip``: carpetas de la raíz que no cuentan (la papelera).
+    Una carpeta de dentro que no responde deja la cuenta en «al menos»; la que se ha borrado mientras tanto o no se
+    puede leer, no. ``strict``: si falla la primera, la excepción."""
     total, entries, size_complete = 0, 0, True
     deadline = time.monotonic() + seconds
     pending = [start]
@@ -224,7 +352,11 @@ def _walk(backend, start: str, seconds: float = MAX_SECONDS, max_entries: int = 
         rel = pending.pop()
         try:
             items = backend.listdir(rel)
-        except (backends.BackendError, OSError):
+        except (backends.BackendError, OSError) as exc:
+            if strict and rel == start:
+                raise
+            if not isinstance(exc, (FileNotFoundError, PermissionError)):
+                size_complete = False
             continue
         for entry in items:
             entries += 1
@@ -242,22 +374,35 @@ def _walk(backend, start: str, seconds: float = MAX_SECONDS, max_entries: int = 
 def usage(root: dict, *, refresh: bool = False) -> tuple[int, bool]:
     """(bytes usados, si se ha podido contar todo). La medida guardada; si es vieja o dudosa, se vuelve a medir
     en segundo plano y se devuelve la que hay. ``refresh``: medir ya (la tarea ``monitoring``, en su hilo)."""
-    with _lock:
-        hit = _cache.get(_key(root))
+    hit = ledger.look(_key(root)).usage
     if hit is not None and not refresh:
         if hit.stale or time.monotonic() - hit.measured_mono >= _refresh_seconds:
             _schedule(root)
         return hit.used, hit.size_complete
-    used, size_complete = _measure(root, *((BACKGROUND_SECONDS, BACKGROUND_ENTRIES) if refresh else ()))
-    _store(root, used, size_complete)
-    return used, size_complete
+    if refresh:
+        return _measure(root, BACKGROUND_SECONDS, BACKGROUND_ENTRIES)
+    return _first(root)
+
+
+def _first(root: dict) -> tuple[int, bool]:
+    """La primera medida, en el momento. Si el almacenamiento no responde, lo apuntado hasta ahora («al menos»)."""
+    try:
+        return _measure(root)
+    except (backends.BackendError, OSError):
+        hit = ledger.look(_key(root)).usage
+        return (hit.used if hit else 0), False
+
+
+def _known(root: dict) -> int:
+    """Lo que ocupa, para decidir si algo cabe: si aún no se ha podido medir, se prueba ahora."""
+    hit = ledger.look(_key(root)).usage
+    return (_first(root) if hit is not None and hit.unknown else usage(root))[0]
 
 
 def measured_at(root: dict) -> float | None:
     """Cuándo se midió (``time.time()``), o ``None``."""
-    with _lock:
-        hit = _cache.get(_key(root))
-    return hit.measured_at if hit else None
+    hit = ledger.look(_key(root)).usage
+    return hit.measured_at if hit and not hit.unknown else None
 
 
 def status(root: dict) -> dict | None:
@@ -295,15 +440,16 @@ def levels(conn: Connection, cfg: dict, memo: dict | None = None) -> list[dict]:
             mb = storage.home_quota_mb(user, cfg)
             if mb:
                 found.append((user["username"], True, location, storage.home_path_for(user, cfg), mb))
-    out = []
+    out, usages = [], ledger.usages()
     for label, home, location_uid, path, mb in found:
         if location_uid in exempt:          # «No cuenta para la cuota»: sus carpetas no tienen
             continue
         root = {"location_uid": location_uid, "path": path, "quota_mb": mb}
-        hit = peek(root)
-        used, limit = hit[0] if hit else None, limit_bytes(root)
+        hit = usages.get(_key(root))
+        used, limit = hit.used if hit and _is_recent(hit) else None, limit_bytes(root)
         percent, tone = level(used, limit)
-        out.append({"label": label, "home": home, "limit": limit, "used": used, "percent": percent, "tone": tone or "ok"})
+        out.append({"label": label, "home": home, "limit": limit, "used": used, "percent": percent,
+                    "tone": tone or "ok"})
     out.sort(key=lambda r: -(r["percent"] if r["percent"] is not None else -1))
     if memo is not None:
         memo["quota_levels"] = out
@@ -322,7 +468,7 @@ def _alerts(ctx: alerts.Context) -> list[dict]:
     try:
         with ctx.database() as conn:
             rows = levels(conn, ctx.cfg, ctx.memo)
-    except sqlite3.Error:
+    except DatabaseError:
         return []
     out = []
     for tone, key, title in (("bad", "quota_over", _("Some folder is over its quota")),

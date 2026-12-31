@@ -2,7 +2,7 @@
 
 # Base de datos
 
-Todas las tablas de `storageweb.db` (SQLite) y qué es cada columna. Es el esquema de la versión 5, la última migración (`PRAGMA user_version`). Cómo está pensado —nombres, vacíos, listas y quién cambió cada fila— está en [Datos](../arquitectura/datos.md).
+Todas las tablas de `storageweb.db` (SQLite) y qué es cada columna. Es el esquema de la versión 11, la última migración (`PRAGMA user_version`). Las que empiezan por `finder_` están en otro archivo, `storageweb-finder.db`, con su propia cuenta de versiones. Cómo está pensado —nombres, vacíos, listas y quién cambió cada fila— está en [Datos](../arquitectura/datos.md).
 
 !!! warning "No la cambies a mano"
     Mirarla no tiene riesgo si se abre en solo lectura (`sqlite3 -readonly storageweb.db`). Cambiarla por fuera se salta las comprobaciones, la auditoría y el cifrado: usa la web, la [línea de comandos](cli.md) o la [API](api.md).
@@ -10,15 +10,16 @@ Todas las tablas de `storageweb.db` (SQLite) y qué es cada columna. Es el esque
 | Tema | Tablas |
 |---|---|
 | Cuentas, grupos y roles | [`users`](#users), [`groups`](#groups), [`user_groups`](#user_groups), [`roles`](#roles) |
-| Sesiones y tokens de API | [`sessions`](#sessions), [`api_tokens`](#api_tokens), [`api_token_offers`](#api_token_offers) |
+| Sesiones y tokens de API | [`sessions`](#sessions), [`api_tokens`](#api_tokens), [`api_token_offers`](#api_token_offers), [`one_time_values`](#one_time_values) |
 | Verificación en dos pasos | [`mfa_factors`](#mfa_factors), [`mfa_recovery_codes`](#mfa_recovery_codes), [`mfa_passkeys`](#mfa_passkeys) |
 | Bloqueos e intentos fallidos | [`ip_rules`](#ip_rules), [`ip_offenses`](#ip_offenses), [`login_failures`](#login_failures) |
 | Ajustes y estado | [`settings_profiles`](#settings_profiles), [`settings_values`](#settings_values), [`state`](#state) |
-| Carpetas y ubicaciones | [`shares`](#shares), [`share_access`](#share_access), [`locations`](#locations), [`location_options`](#location_options), [`uploads`](#uploads) |
+| Carpetas y ubicaciones | [`shares`](#shares), [`share_access`](#share_access), [`locations`](#locations), [`location_options`](#location_options), [`uploads`](#uploads), [`file_locks`](#file_locks), [`file_properties`](#file_properties), [`pending_operations`](#pending_operations) |
+| Varios procesos (`storageweb-shared.db`) | [`processes`](#processes), [`background_work`](#background_work), [`search_results`](#search_results), [`process_counters`](#process_counters), [`change_marks`](#change_marks), [`claims`](#claims), [`process_turns`](#process_turns), [`shown_values`](#shown_values), [`written_paths`](#written_paths), [`seats`](#seats), [`folder_usage`](#folder_usage), [`quota_reservations`](#quota_reservations), [`quota_measures`](#quota_measures) |
 | Enlaces para compartir | [`share_links`](#share_links), [`share_link_events`](#share_link_events) |
 | Lo de cada persona | [`favorites`](#favorites), [`recent_items`](#recent_items), [`alert_snoozes`](#alert_snoozes) |
 | Papelera | [`trash_items`](#trash_items), [`trash_favorites`](#trash_favorites), [`trash_usage`](#trash_usage) |
-| Índice del buscador | [`finder_folders`](#finder_folders), [`finder_files`](#finder_files), [`finder_text`](#finder_text), [`finder_moves`](#finder_moves) |
+| Índice del buscador (`storageweb-finder.db`) | [`finder_folders`](#finder_folders), [`finder_files`](#finder_files), [`finder_text`](#finder_text), [`finder_moves`](#finder_moves) |
 | Integridad y vulnerabilidades | [`integrity_events`](#integrity_events), [`integrity_activity`](#integrity_activity), [`advisory_checks`](#advisory_checks) |
 | Operación | [`audit_log`](#audit_log), [`notifications`](#notifications), [`maintenance_runs`](#maintenance_runs), [`maintenance_hours`](#maintenance_hours), [`metrics_reads`](#metrics_reads) |
 
@@ -28,17 +29,26 @@ Al eliminar una fila de la izquierda se eliminan las suyas de la derecha. Las de
 
 ```mermaid
 erDiagram
+    background_work ||--o{ search_results : ""
     groups ||--o{ user_groups : ""
     locations ||--o{ location_options : ""
+    processes ||--o{ background_work : ""
+    processes ||--o{ claims : ""
+    processes ||--o{ process_turns : ""
+    processes ||--o{ quota_measures : ""
+    processes ||--o{ quota_reservations : ""
+    processes ||--o{ seats : ""
     shares ||--o{ share_access : ""
     trash_items ||--o{ trash_favorites : ""
     users ||--o{ alert_snoozes : ""
     users ||--o{ api_token_offers : ""
     users ||--o{ favorites : ""
+    users ||--o{ file_locks : ""
     users ||--o{ mfa_factors : ""
     users ||--o{ mfa_passkeys : ""
     users ||--o{ mfa_recovery_codes : ""
     users ||--o{ notifications : ""
+    users ||--o{ one_time_values : ""
     users ||--o{ recent_items : ""
     users ||--o{ sessions : ""
     users ||--o{ share_links : ""
@@ -230,6 +240,25 @@ Y las [comunes](#columnas-comunes): `created_at`, `updated_at`, `created_by`, `c
 
 - **Índices:** `idx_api_token_offers_user`.
 - **Cuánto dura:** hasta que se recoge, se retira o pasa `collect_until`.
+
+### `one_time_values`
+
+Lo que vale una sola vez y unos minutos: los códigos para conectar una aplicación, los inicios de sesión a medias, los retos de las passkeys, las respuestas SAML ya usadas, los códigos de recuperación hasta que se enseñan y de dónde era lo que un programa aparta al guardar por la unidad de red. No va en las copias de seguridad.
+
+| Columna | Tipo | Qué es |
+|---|---|---|
+| `id` | entero, clave | Identificador interno de la fila. |
+| `kind` | texto, obligatoria | Qué es. |
+| `key_hash` | texto, obligatoria | SHA-256 de lo que lo nombra (el código, el reto…), que no se guarda. |
+| `user_id` | entero, [`users`](#users) | De quién es, si ya se sabe. |
+| `value_enc` | texto | Lo que hay que recuperar, **cifrado** (`enc:v1:…`) y atado a su fila. `NULL` = solo dice que ya se usó. |
+| `expires_at` | texto, obligatoria | Hasta cuándo vale. Pasada esa hora no vale, aunque la fila siga. |
+
+Y las [comunes](#columnas-comunes): `created_at`, `updated_at`.
+
+- **No se repite:** `kind` + `key_hash`.
+- **Índices:** `idx_one_time_values_expires_at`, `idx_one_time_values_user_id`.
+- **Cuánto dura:** hasta que se usa o caduca. Las caducadas las quita cada 15 minutos la tarea `one_time_cleanup`.
 
 ## Verificación en dos pasos
 
@@ -476,6 +505,275 @@ Y las [comunes](#columnas-comunes): `created_at`, `updated_at`, `created_by`, `c
 - **Índices:** `idx_uploads_updated`, `idx_uploads_user`.
 - **Cuánto dura:** hasta que termina o pasa `uploads.keep_unused_hours` sin recibir nada.
 
+### `file_locks`
+
+Lo que alguien tiene en uso por la unidad de red (`LOCK` de WebDAV): nadie más lo cambia hasta que lo suelta o caduca.
+
+| Columna | Tipo | Qué es |
+|---|---|---|
+| `id` | entero, clave | Identificador interno de la fila. |
+| `uid` | texto, obligatoria, única | Su identificador público: el token de WebDAV es `urn:uuid:<uid>`. |
+| `place_key` | texto, obligatoria | El sitio de verdad: el tipo de almacenamiento y la ruta completa. El mismo desde cualquier carpeta compartida que llegue a él. |
+| `root_key` | texto, obligatoria | La carpeta de StorageWeb: `home` (la personal de cada uno) o el uid de la compartida. Nunca su dirección. |
+| `rel` | texto, obligatoria | La ruta dentro de esa carpeta, por donde se pidió. |
+| `shared` | entero, obligatoria, `0` si no se dice otro | 1 = lo pueden tener varios a la vez; 0 = es solo suyo. |
+| `whole` | entero, obligatoria, `0` si no se dice otro | 1 = también todo lo que hay dentro de la carpeta. |
+| `user_id` | entero, obligatoria, [`users`](#users) | Quién lo tiene. |
+| `client_owner` | texto | Lo que el programa dice de quién lo pide (el XML `<owner>`). |
+| `expires_at` | texto, obligatoria | Hasta cuándo, si no se renueva. |
+
+Y las [comunes](#columnas-comunes): `created_at`, `updated_at`.
+
+- **Índices:** `idx_file_locks_expires_at`, `idx_file_locks_place_key`, `idx_file_locks_user_id`.
+- **Cuánto dura:** hasta que se suelta, se borra o se mueve lo bloqueado, o caduca. `updated_at` dice cuándo se renovó.
+
+### `file_properties`
+
+Lo que un programa le apunta a un archivo o a una carpeta por la unidad de red (`PROPPATCH` de WebDAV). Windows pone así sus fechas y sus atributos.
+
+| Columna | Tipo | Qué es |
+|---|---|---|
+| `id` | entero, clave | Identificador interno de la fila. |
+| `place_key` | texto, obligatoria, única | El sitio de verdad, como en `file_locks`. |
+| `props` | texto, obligatoria | Las propiedades, en JSON: su nombre, con su espacio de nombres, y su XML. |
+| `version` | texto | Cómo era el archivo al apuntarlas (fecha y tamaño). Si ha cambiado, las fechas de Windows no se devuelven. `NULL` en una carpeta. |
+
+Y las [comunes](#columnas-comunes): `created_at`, `updated_at`.
+
+- **Cuánto dura:** mientras exista el archivo; lo sigue al moverlo, al copiarlo y en la papelera. Las de lo que se borró fuera de StorageWeb las quita cada día la tarea `property_cleanup`.
+
+### `pending_operations`
+
+Lo que se está moviendo, sustituyendo o borrando ahora mismo. Se apunta antes de empezar, para terminarlo si el servidor se corta a mitad.
+
+| Columna | Tipo | Qué es |
+|---|---|---|
+| `id` | entero, clave | Identificador interno de la fila. |
+| `action` | texto, obligatoria | `move`, `copy` (encima de algo) o `delete`. |
+| `user_id` | entero, [`users`](#users) | Quién lo hace. |
+| `root_key` | texto, obligatoria | La carpeta de StorageWeb: `home` (la personal de cada uno) o el uid de la compartida. Nunca su dirección. |
+| `rel` | texto, obligatoria | Lo que se mueve, se copia o se borra, dentro de ella. |
+| `new_root_key` | texto | La carpeta de destino. `NULL` al borrar. |
+| `new_rel` | texto | La ruta que tendrá allí. |
+| `incoming_rel` | texto | Con qué nombre se prepara lo nuevo. `NULL` si no se sustituye nada. |
+| `aside_rel` | texto | Con qué nombre se aparta lo de antes mientras se sustituye. Al borrar, solo si se restaura algo en su lugar y no hay papelera. |
+| `place_key` | texto | El sitio de verdad de lo que se mueve o se borra, como en `file_locks`: mientras dura, nadie lo bloquea. |
+| `new_place_key` | texto | El del destino. |
+
+Y las [comunes](#columnas-comunes): `created_at`, `updated_at`.
+
+- **Índices:** `idx_pending_operations_user_id`.
+- **Cuánto dura:** hasta que termina. `updated_at` se renueva mientras dura; la que lleva unos minutos sin renovarse es de un servidor que se cortó, y se resuelve sola.
+
+## Varios procesos (`storageweb-shared.db`)
+
+### `processes`
+
+Los procesos que están sirviendo, si son varios. Con uno solo, el archivo no existe.
+
+| Columna | Tipo | Qué es |
+|---|---|---|
+| `id` | texto, clave | Un nombre al azar, nuevo en cada arranque. |
+| `os_pid` | entero, obligatoria | Su número en el sistema operativo. |
+| `is_restoring` | entero, obligatoria, `0` si no se dice otro | `1` = está restaurando una copia. |
+| `is_paused` | entero, obligatoria, `0` si no se dice otro | `1` = ha parado mientras otro restaura una copia. |
+| `in_use` | texto, obligatoria, `'{}'` si no se dice otro | Lo que tiene ocupado y lo que gasta, en JSON, para las métricas. |
+
+Y las [comunes](#columnas-comunes): `created_at`, `updated_at`.
+
+- **Cuánto dura:** mientras sirve.
+
+### `background_work`
+
+Los trabajos en segundo plano y las búsquedas de cada proceso, para seguirlos y cancelarlos desde otro.
+
+| Columna | Tipo | Qué es |
+|---|---|---|
+| `id` | texto, clave | El del trabajo o el de la búsqueda. |
+| `kind` | texto, obligatoria | `job` (un trabajo) o `search` (una búsqueda). |
+| `process_id` | texto, obligatoria, [`processes`](#processes) | El proceso que lo hace. |
+| `user_id` | entero, obligatoria | Quién lo pidió. |
+| `is_running` | entero, obligatoria, `1` si no se dice otro | `0` = ha acabado. |
+| `cancel_requested` | entero, obligatoria, `0` si no se dice otro | `1` = alguien ha pedido pararlo. Lo ve quien lo hace. |
+| `value` | texto, obligatoria | Cómo va, en JSON. |
+
+Y las [comunes](#columnas-comunes): `created_at`, `updated_at`.
+
+- **Índices:** `idx_background_work_process_id`, `idx_background_work_user_id`.
+- **Cuánto dura:** una hora después de acabar (una búsqueda, diez minutos), o hasta que se quita de la lista.
+
+### `search_results`
+
+Lo que lleva encontrado cada búsqueda.
+
+| Columna | Tipo | Qué es |
+|---|---|---|
+| `work_id` | texto, clave, [`background_work`](#background_work) | De qué búsqueda. |
+| `position` | entero, clave | En qué orden se encontró, desde 0. |
+| `value` | texto, obligatoria | El archivo o la carpeta, en JSON. |
+
+Y las [comunes](#columnas-comunes): `created_at`, `updated_at`.
+
+- **Cuánto dura:** lo que dura su búsqueda.
+
+### `process_counters`
+
+Los contadores de las métricas de cada proceso, para sumarlos.
+
+| Columna | Tipo | Qué es |
+|---|---|---|
+| `name` | texto, clave | La métrica. |
+| `labels` | texto, clave | Sus etiquetas, en JSON. |
+| `process_id` | texto, clave | De qué proceso es. Vacío = lo que sumaron los que ya no están. |
+| `value` | decimal, obligatoria | Lo que lleva contado. |
+
+Y las [comunes](#columnas-comunes): `created_at`, `updated_at`.
+
+- **Cuánto dura:** hasta volver a arrancar.
+
+### `change_marks`
+
+Lo que ha cambiado, para las páginas que se ponen al día solas.
+
+| Columna | Tipo | Qué es |
+|---|---|---|
+| `id` | entero, clave | Crece con cada cambio: la versión de una página es el mayor de lo que mira. |
+| `watch_id` | texto, obligatoria, única | Lo que ha cambiado (una carpeta, la papelera…), como resumen: no dice cuál es. |
+
+Y las [comunes](#columnas-comunes): `created_at`, `updated_at`.
+
+- **Índices:** `idx_change_marks_created_at`.
+- **Cuánto dura:** un día.
+
+### `claims`
+
+Lo que alguien está haciendo ahora mismo y no puede hacer nadie más a la vez.
+
+| Columna | Tipo | Qué es |
+|---|---|---|
+| `claim_key` | texto, clave | Qué es: el sitio donde se guarda (el mismo desde cualquier carpeta que llegue a él) o una tarea de mantenimiento, entre otras. |
+| `process_id` | texto, obligatoria, [`processes`](#processes) | El proceso que lo hace. Si muere, queda libre. |
+
+Y las [comunes](#columnas-comunes): `created_at`, `updated_at`.
+
+- **Índices:** `idx_claims_process_id`.
+- **Cuánto dura:** lo que tarda en hacerse.
+
+### `process_turns`
+
+Quién hace lo que hace un solo proceso.
+
+| Columna | Tipo | Qué es |
+|---|---|---|
+| `name` | texto, clave | `tasks` (las tareas de mantenimiento) o `notifications` (enviar las notificaciones). |
+| `process_id` | texto, obligatoria, [`processes`](#processes) | El que lo hace. |
+| `expires_mono` | decimal, obligatoria | Hasta cuándo, en segundos desde que arrancó el equipo. Lo renueva mientras sirve; si no, pasa a otro. |
+
+Y las [comunes](#columnas-comunes): `created_at`, `updated_at`.
+
+- **Índices:** `idx_process_turns_process_id`.
+- **Cuánto dura:** mientras sirve.
+
+### `shown_values`
+
+Cómo va lo que hay una vez para todos, para enseñarlo desde cualquiera.
+
+| Columna | Tipo | Qué es |
+|---|---|---|
+| `name` | texto, clave | `tasks` (el programador), `vulnerabilities` (la comprobación de vulnerabilidades) o el nombre de una ubicación (si está cortada). |
+| `value` | texto, obligatoria | Cómo va, en JSON. |
+
+Y las [comunes](#columnas-comunes): `created_at`, `updated_at`.
+
+- **Cuánto dura:** hasta volver a arrancar.
+
+### `written_paths`
+
+Lo que ha escrito StorageWeb: el índice de *Buscar* repasa su carpeta, e Integridad no lo cuenta como cambiado por fuera.
+
+| Columna | Tipo | Qué es |
+|---|---|---|
+| `place` | texto, clave | En qué almacenamiento y carpeta. |
+| `rel` | texto, clave | La ruta dentro de `place`. |
+| `is_pending` | entero, obligatoria, `1` si no se dice otro | `1` = el índice todavía no ha repasado su carpeta. |
+| `written_mono` | decimal, obligatoria | Cuándo se escribió, en segundos desde que arrancó el equipo. |
+
+Y las [comunes](#columnas-comunes): `created_at`, `updated_at`.
+
+- **Índices:** `idx_written_paths_is_pending`.
+- **Cuánto dura:** seis horas.
+
+### `seats`
+
+Los sitios ocupados de lo que tiene un límite entre todos: trabajos, búsquedas, operaciones con cada ubicación e intentos de inicio de sesión a medias.
+
+| Columna | Tipo | Qué es |
+|---|---|---|
+| `id` | texto, clave | Uno por sitio. |
+| `name` | texto, obligatoria | De qué es: `jobs`, `searches`, una ubicación o la dirección o la cuenta de un intento. |
+| `who` | texto, obligatoria | De quién es o de qué clase, para repartir. Vacío si da igual. |
+| `process_id` | texto, obligatoria, [`processes`](#processes) | El proceso que lo ocupa. Si muere, queda libre. |
+| `is_waiting` | entero, obligatoria, `0` si no se dice otro | `1` = espera su turno. |
+| `since_mono` | decimal, obligatoria | Desde cuándo, en segundos desde que arrancó el equipo. |
+
+Y las [comunes](#columnas-comunes): `created_at`, `updated_at`.
+
+- **Índices:** `idx_seats_name`, `idx_seats_process_id`.
+- **Cuánto dura:** lo que dura lo que lo ocupa.
+
+### `folder_usage`
+
+Lo que ocupa cada carpeta con cuota: la última medida y lo apuntado desde entonces.
+
+| Columna | Tipo | Qué es |
+|---|---|---|
+| `folder_key` | texto, clave | La ubicación y la ruta de la carpeta, o la que tenga en común con otras. |
+| `used_bytes` | entero, obligatoria | Lo que ocupa. |
+| `size_complete` | entero, obligatoria | `0` = no dio tiempo a contarla entera: ocupa al menos eso. |
+| `is_stale` | entero, obligatoria, `0` si no se dice otro | `1` = hay que volver a medirla. |
+| `is_unknown` | entero, obligatoria, `0` si no se dice otro | `1` = todavía no se ha podido medir. |
+| `measured_mono` | decimal, obligatoria | Cuándo se midió, en segundos desde que arrancó el equipo. |
+| `measured_at` | texto, obligatoria | Cuándo se midió. |
+| `retry_mono` | decimal, obligatoria, `0` si no se dice otro | Si no se pudo medir, hasta cuándo no se vuelve a probar, en segundos desde que arrancó el equipo. |
+
+Y las [comunes](#columnas-comunes): `created_at`, `updated_at`.
+
+- **Cuánto dura:** hasta volver a arrancar.
+
+### `quota_reservations`
+
+Lo que se está guardando ahora en cada carpeta con cuota: ya cuenta, aunque no haya acabado.
+
+| Columna | Tipo | Qué es |
+|---|---|---|
+| `id` | texto, clave | Uno por cada cosa que se guarda. |
+| `folder_key` | texto, obligatoria | En qué carpeta (`folder_usage`). |
+| `process_id` | texto, obligatoria, [`processes`](#processes) | El proceso que lo guarda. Si muere, se devuelve. |
+| `held_bytes` | entero, obligatoria | Cuánto se ha apartado. |
+
+Y las [comunes](#columnas-comunes): `created_at`, `updated_at`.
+
+- **Índices:** `idx_quota_reservations_folder_key`, `idx_quota_reservations_process_id`.
+- **Cuánto dura:** lo que tarda en guardarse.
+
+### `quota_measures`
+
+Las medidas en marcha, con lo que se escribe y se borra mientras tanto.
+
+| Columna | Tipo | Qué es |
+|---|---|---|
+| `id` | texto, clave | Uno por medida. |
+| `folder_key` | texto, obligatoria | De qué carpeta (`folder_usage`). |
+| `process_id` | texto, obligatoria, [`processes`](#processes) | El proceso que la hace. |
+| `added_bytes` | entero, obligatoria, `0` si no se dice otro | Lo que se ha escrito desde que empezó. |
+| `removed_bytes` | entero, obligatoria, `0` si no se dice otro | Lo que se ha borrado desde que empezó. |
+| `is_doubtful` | entero, obligatoria, `0` si no se dice otro | `1` = ha cambiado algo que no se sabe cuánto ocupa: al acabar, se mide otra vez. |
+
+Y las [comunes](#columnas-comunes): `created_at`, `updated_at`.
+
+- **Índices:** `idx_quota_measures_folder_key`, `idx_quota_measures_process_id`.
+- **Cuánto dura:** lo que dura la medida.
+
 ## Enlaces para compartir
 
 ### `share_links`
@@ -559,15 +857,17 @@ Lo último que cada persona abrió, descargó, subió, copió o editó en la web
 
 | Columna | Tipo | Qué es |
 |---|---|---|
-| `user_id` | entero, clave, [`users`](#users) | De quién es. |
-| `root_key` | texto, clave | La carpeta de StorageWeb: `home` (la personal de cada uno) o el uid de la compartida. Nunca su dirección. |
-| `rel` | texto, clave | La ruta dentro de ella. |
+| `id` | entero, clave | Su número, nuevo cada vez que se usa: dentro del mismo segundo, el mayor es lo último. |
+| `user_id` | entero, obligatoria, [`users`](#users) | De quién es. |
+| `root_key` | texto, obligatoria | La carpeta de StorageWeb: `home` (la personal de cada uno) o el uid de la compartida. Nunca su dirección. |
+| `rel` | texto, obligatoria | La ruta dentro de ella. |
 | `rel_fold` | texto, obligatoria, `''` si no se dice otro | La ruta sin mayúsculas ni tildes, para buscar. |
 | `action` | texto, obligatoria | Lo último que hizo: `download`, `upload`, `edit` o `copy`. |
 | `last_used_at` | texto, obligatoria | Cuándo. |
 
 Y las [comunes](#columnas-comunes): `created_at`, `updated_at`, `created_by`, `created_by_id`, `updated_by`, `updated_by_id`.
 
+- **No se repite:** `user_id` + `root_key` + `rel`.
 - **Índices:** `idx_recent_items_last_used_at`, `idx_recent_items_root_rel`, `idx_recent_items_user_last_used_at`.
 - **Cuánto dura:** `storage.recent_keep_days` días; `0` = siempre.
 
@@ -660,7 +960,7 @@ Y las [comunes](#columnas-comunes): `created_at`, `updated_at`.
 
 - **Cuánto dura:** mientras quede algo en esa papelera.
 
-## Índice del buscador
+## Índice del buscador (`storageweb-finder.db`)
 
 ### `finder_folders`
 

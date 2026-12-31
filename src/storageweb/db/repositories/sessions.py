@@ -2,9 +2,8 @@
 (``changes.SESSIONS``); usarla (:func:`touch`, cada minuto) no."""
 from __future__ import annotations
 
-from sqlite3 import Connection
-
 from ... import changes
+from ..types import Connection
 from ..connection import created, now_iso, updated_sql
 
 

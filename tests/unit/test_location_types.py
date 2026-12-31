@@ -91,7 +91,10 @@ def test_new_type_needs_no_general_code(memory, tmp_path):
     assert edited["token"] == "U" and edited["store"] == "b"
     assert locations.blank("memory") == {"uid": "", "label": "", "type": "memory", "store": "",
                                          "port": 1234, "token": "", "description": "", "quota_exempt": False,
-                                         "search_mode": "names", "low_space_percent": 10, "credential": ""}
+                                         "search_mode": "names", "low_space_percent": 10, "credential": "",
+                                         "connect_seconds": 0, "query_seconds": 0, "total_seconds": 0,
+                                         "read_seconds": 0, "write_seconds": 0, "at_once": 0, "cut_after": 0,
+                                         "cut_seconds": 0}
 
     # Referencia generada
     text = load_tool("tools/gen_docs.py").render_location_types()

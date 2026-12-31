@@ -18,7 +18,8 @@ Cada valor sale de la capa con más prioridad que lo fije, campo a campo: **pred
 | `default_locale` | texto | `"es"` | Sí | `STORAGEWEB_DEFAULT_LOCALE` | Idioma predeterminado de la interfaz (`es`, de forma predeterminada, o `en`) cuando el usuario no ha elegido uno y el navegador no indica ninguno disponible. |
 | `secret_key` | texto | `""` | No | `STORAGEWEB_SECRET_KEY` | Clave para firmar las cookies de sesión, de al menos 32 caracteres. Vacía = se genera y guarda en `<data_dir>/secret_key`. |
 | `data_dir` | texto | `"data"` | No | `STORAGEWEB_DATA_DIR` | Carpeta de datos del servicio (base de datos, `secret_key`, copias de seguridad). |
-| `database` | texto | `""` | No | `STORAGEWEB_DATABASE` | Ruta del archivo SQLite. Vacía = `<data_dir>/storageweb.db`. |
+| `database` | texto | `""` | No | `STORAGEWEB_DATABASE` | Dónde está la base de datos. Vacía = SQLite, en `<data_dir>/storageweb.db`; o la ruta de otro archivo. Para un servidor, su dirección: `postgresql://usuario@servidor:5432/base` (PostgreSQL 16 o posterior) o `mysql://usuario@servidor:3306/base` (MySQL 8.4 o MariaDB 10.11, o posteriores). A otro equipo se conecta con TLS y comprobando su certificado; se cambia con `?sslrootcert=/ruta/ca.pem` (una autoridad propia) o `?sslmode=disable` (sin TLS). El índice de Buscar es siempre un archivo: va junto al de SQLite, o en `data_dir`, con `-finder` en el nombre. |
+| `durability` | texto | `"full"` | No | `STORAGEWEB_DURABILITY` | Qué se arriesga en un corte de luz. `full`: nada de lo confirmado; con cada archivo y cada cambio de la base de datos se espera a que esté en el disco. `normal`: no se espera; muchas escrituras pequeñas van más deprisa, y un corte de luz puede perder o dejar vacío lo guardado en los últimos segundos aunque ya se dijera que estaba. Que se cierre StorageWeb no pierde nada en ninguno de los dos. Déjalo en `full` salvo en pruebas o con un equipo que no se quede sin corriente. |
 | `settings_profile` | texto | `"default"` | No | `STORAGEWEB_SETTINGS_PROFILE` | Perfil de ajustes web: nombre del juego de ajustes guardados en la base de datos que usa esta instancia (letras, números, `_` y `-`). Varias instancias pueden compartir base de datos con ajustes distintos. |
 
 ## default_theme
@@ -51,10 +52,22 @@ Cada valor sale de la capa con más prioridad que lo fije, campo a campo: **pred
 |---|---|---|---|---|---|
 | `server.host` | texto | `"127.0.0.1"` | No | `STORAGEWEB_SERVER__HOST` | Dirección en la que escucha el servidor. Con un proxy inverso delante, `127.0.0.1`. |
 | `server.port` | entero | `8080` | No | `STORAGEWEB_SERVER__PORT`<br>`STORAGEWEB_PORT` | Puerto TCP de escucha. |
-| `server.threads` | entero | `8` | No | `STORAGEWEB_SERVER__THREADS` | Hilos de Waitress para atender peticiones en paralelo. |
+| `server.processes` | entero | `1` | No | `STORAGEWEB_SERVER__PROCESSES` | Procesos que atienden peticiones (1–64). Con uno solo se aprovecha poco más de un procesador; con más, caben más personas a la vez, y si uno se cae los demás siguen mientras se arranca otro. Cada uno tiene sus `server.threads`, sus conexiones y su memoria. No más que los procesadores del equipo. |
+| `server.threads` | entero | `8` | No | `STORAGEWEB_SERVER__THREADS` | Hilos de Waitress para atender peticiones en paralelo, en cada proceso. |
+| `server.slow_threads` | entero | `0` | No | `STORAGEWEB_SERVER__SLOW_THREADS` | Cuántos de esos hilos pueden estar a la vez enviando un ZIP o haciendo algo en una ubicación remota. Los demás quedan para la web, aunque esas vayan muy despacio o no respondan. Sin sitio, se contesta 503 y se puede volver a intentar. `0` = la mitad de `server.threads`; como mucho, todos menos uno. Las descargas del disco del servidor no ocupan un hilo y no cuentan. |
+| `server.listing_threads` | entero | `0` | No | `STORAGEWEB_SERVER__LISTING_THREADS` | Cuántos de esos hilos pueden estar a la vez listando por la unidad de red una carpeta de más de 5.000 archivos, que es lo que más procesador gasta. Sin sitio, se contesta 503 y se puede volver a intentar. `0` = uno de cada cuatro; como mucho, todos menos uno. |
+| `server.jobs_at_once` | entero | `4` | No | `STORAGEWEB_SERVER__JOBS_AT_ONCE` | Trabajos en segundo plano a la vez, entre todas las personas: copiar, mover o eliminar varios elementos, vaciar la papelera y «Ejecutar ahora» de Mantenimiento. Los demás esperan su turno, y pasa antes el de quien menos tiene en marcha. No cuentan las tareas que hace el programador. |
+| `server.searches_at_once` | entero | `4` | No | `STORAGEWEB_SERVER__SEARCHES_AT_ONCE` | Búsquedas a la vez, entre todas las personas. Van aparte de los trabajos: una copia larga no las hace esperar. |
 | `server.behind_proxy` | booleano | `true` | No | `STORAGEWEB_SERVER__BEHIND_PROXY`<br>`STORAGEWEB_BEHIND_PROXY` | Confiar en las cabeceras `X-Forwarded-*` (IP real, HTTPS, host) de un proxy inverso. Actívalo solo si hay un proxy delante. |
 | `server.max_request_mb` | entero | `2048` | No | `STORAGEWEB_SERVER__MAX_REQUEST_MB`<br>`STORAGEWEB_MAX_REQUEST_MB` | Tamaño máximo de cada petición HTTP: cada parte de una subida y la subida clásica sin JavaScript. No limita el tamaño de los archivos (ver `uploads.max_file_size_mb`). |
+| `server.stop_seconds` | entero | `7` | No | `STORAGEWEB_SERVER__STOP_SECONDS` | Al parar o reiniciar el servicio, segundos que se espera a que acabe lo que está en marcha (0–80). Lo que no acaba se corta: una descarga o una subida larga se reanuda después, y lo que se estaba moviendo se termina al arrancar. Docker corta a los 10 segundos: para esperar más, sube también su `stop_grace_period`. |
 | `server.id` | texto | `""` | No | `STORAGEWEB_SERVER__ID` | Identificador de este servidor, el mismo aunque cambien su dirección o su puerto: la extensión de VS Code lo usa para saber si una dirección nueva es el mismo servidor (y seguir donde lo dejó) o es otro (y empezar de cero preguntando antes de tocar nada). Va en cada respuesta de la unidad de red (`X-StorageWeb-Server`). Vacío = se genera uno al azar la primera vez y se guarda en la base de datos (viaja con las copias de seguridad). Si se pone: de 8 a 64 letras, números, `.`, `_` o `-`; dos servidores distintos no pueden compartirlo. |
+
+## database_password
+
+| Clave | Tipo | Predeterminado | Web | Variable | Descripción |
+|---|---|---|---|---|---|
+| `database_password` | texto | `""` | No | `STORAGEWEB_DATABASE_PASSWORD` | Contraseña del servidor de base de datos. Va aparte de `database`, que se enseña en la web. Mejor en la variable de entorno. |
 
 ## Red (`network`)
 
@@ -110,6 +123,15 @@ Cada valor sale de la capa con más prioridad que lo fije, campo a campo: **pred
 | `storage.locations[].windows_server` | | | Sí | | El servidor es Windows (SFTP, FTP, WebDAV): se rechazan los nombres que Windows no acepta tal cual. Predeterminado: `false`. |
 | `storage.locations[].low_space_percent` | | | Sí | | Con menos de este % libre, el *Resumen* (y las notificaciones) avisan de que queda poco espacio, si el tipo lo dice (SMB, SFTP, WebDAV). De `0` (nunca) a `99`; predeterminado: `10`. |
 | `storage.locations[].credential` | | | Sí | | El `uid` de una credencial guardada (`security.credentials`) con la que entrar, en vez de escribir aquí el usuario y la contraseña o la clave: de uno de los tipos que admite el de la ubicación. |
+| `storage.remote_connect_seconds` | entero | `10` | Sí | `STORAGEWEB_STORAGE__REMOTE_CONNECT_SECONDS` | Segundos que se espera a que una ubicación acepte la conexión, si la suya no dice otra cosa (de 1 a 600). |
+| `storage.remote_query_seconds` | entero | `15` | Sí | `STORAGEWEB_STORAGE__REMOTE_QUERY_SECONDS` | Segundos sin recibir nada de una ubicación al ver una carpeta, mirar un archivo o crear una carpeta mientras alguien espera, si la suya no dice otra cosa (de 1 a 600). |
+| `storage.remote_read_seconds` | entero | `30` | Sí | `STORAGEWEB_STORAGE__REMOTE_READ_SECONDS` | Segundos sin recibir nada de una ubicación al leer un archivo o al consultar en segundo plano, si la suya no dice otra cosa (de 1 a 600). Es del silencio, no del total: una descarga larga que avanza no se corta. |
+| `storage.remote_write_seconds` | entero | `60` | Sí | `STORAGEWEB_STORAGE__REMOTE_WRITE_SECONDS` | Segundos sin que avance lo que se guarda, se mueve o se borra en una ubicación, si la suya no dice otra cosa (de 1 a 600). Es del silencio, no del total. Hay servidores que no dicen nada hasta que acaban: por eso es más que lo demás. |
+| `storage.remote_total_seconds` | entero | `60` | Sí | `STORAGEWEB_STORAGE__REMOTE_TOTAL_SECONDS` | Segundos que puede durar entera una de esas consultas, aunque la ubicación vaya contestando, si la suya no dice otra cosa (de 1 a 600). No vale para leer ni guardar archivos, ni en segundo plano. |
+| `storage.remote_attempts` | entero | `2` | Sí | `STORAGEWEB_STORAGE__REMOTE_ATTEMPTS` | Cuántas veces se intenta una petición que falla, en S3 y Azure, si la ubicación no dice otra cosa (de 1 a 5). A quien no contesta a una consulta o a una descarga no se le repite. |
+| `storage.remote_at_once` | entero | `0` | Sí | `STORAGEWEB_STORAGE__REMOTE_AT_ONCE` | Cuántas operaciones se le piden a la vez a cada ubicación, si la suya no dice otra cosa (hasta 100). `0` = las que caben entre todas, que son `server.slow_threads`. Descargar y guardar dejan sitio para ver carpetas, y lo que va en segundo plano no pasa de la mitad. Quien no encuentra sitio espera un momento y, si no, recibe un 503. |
+| `storage.remote_cut_after` | entero | `3` | Sí | `STORAGEWEB_STORAGE__REMOTE_CUT_AFTER` | Tras cuántas veces seguidas sin responder se deja de preguntar a una ubicación, si la suya no dice otra cosa (de 1 a 50). Mientras, sus carpetas fallan al momento y no frenan a nadie. |
+| `storage.remote_cut_seconds` | entero | `30` | Sí | `STORAGEWEB_STORAGE__REMOTE_CUT_SECONDS` | Segundos que se deja sin preguntar a una ubicación que no responde, si la suya no dice otra cosa (de 1 a 600). Después se prueba una vez: si contesta, vuelve sola. |
 | `storage.home_location` | texto | `""` | Sí | `STORAGEWEB_STORAGE__HOME_LOCATION` | Ubicación de `storage.locations` (su `uid`) donde están las carpetas personales. Vacía = el disco del servidor (con `home_template`); con una ubicación, la ruta dentro de ella es `home_location_template`. |
 | `storage.home_location_template` | texto | `"homes/{username}"` | Sí | `STORAGEWEB_STORAGE__HOME_LOCATION_TEMPLATE` | Ruta de la carpeta personal dentro de la ubicación de `storage.home_location` (relativa a ella). Tiene que contener `{username}`. Solo se usa con una ubicación; en el disco del servidor manda `home_template`. |
 
@@ -258,6 +280,7 @@ Cada valor sale de la capa con más prioridad que lo fije, campo a campo: **pred
 | `security.webdav_enabled` | booleano | `true` | Sí | `STORAGEWEB_SECURITY__WEBDAV_ENABLED` | Unidad de red: servidor WebDAV en `/dav/` (Windows, macOS, Linux, rclone…). Se entra con el nombre de usuario y un token de API como contraseña. Necesita `api_tokens` salvo que se admita la contraseña de la cuenta. |
 | `security.webdav_passwords_enabled` | booleano | `false` | Sí | `STORAGEWEB_SECURITY__WEBDAV_PASSWORDS_ENABLED` | Admitir también la contraseña de la cuenta (usuarios locales, PAM y LDAP) en WebDAV. Apagado: solo tokens, que se pueden revocar y limitar a lectura. |
 | `security.webdav_read_only` | booleano | `false` | Sí | `STORAGEWEB_SECURITY__WEBDAV_READ_ONLY` | La unidad de red **solo para ver y descargar**: subir, crear carpetas, renombrar, mover, copiar y borrar se rechazan (`403`, motivo `read_only`) para todos. La web sigue igual. |
+| `security.webdav_lock_minutes` | entero | `60` | Sí | `STORAGEWEB_SECURITY__WEBDAV_LOCK_MINUTES` | Lo más que dura **en uso** un archivo que un programa abre por la unidad de red (Word, Excel…), en minutos (1–1440). Mientras lo esté, nadie más lo cambia. El programa lo renueva solo mientras lo tenga abierto y lo suelta al cerrarlo; esto es lo que esperan los demás si se cuelga o se apaga el equipo. |
 | `security.webdav_allowed_networks` | lista | `[]` | Sí | `STORAGEWEB_SECURITY__WEBDAV_ALLOWED_NETWORKS` | Desde qué direcciones o redes (CIDR) se puede usar la unidad de red; vacío = desde cualquiera. Desde otra, `403` con el motivo `network_not_allowed` (no cuenta como intento fallido). Para dejarla solo en la oficina o la VPN. |
 | `security.mfa_required` | texto | `"off"` | Sí | `STORAGEWEB_SECURITY__MFA_REQUIRED` | Quién tiene que tener la **verificación en dos pasos** (TOTP): `off` (nadie, quien quiera la activa en *Mi perfil*), `admins` (los administradores) o `all` (todas las cuentas). Solo las cuentas con contraseña (locales y PAM): quien entra con Microsoft Entra ID usa el segundo factor de Microsoft. Quien la debe y no la tiene la configura al iniciar sesión; quien la tiene la usa siempre, diga lo que diga esto. |
 | `security.passkeys_enabled` | booleano | `true` | Sí | `STORAGEWEB_SECURITY__PASSKEYS_ENABLED` | Permitir **passkeys** (WebAuthn: Windows Hello, Touch ID, el móvil o una llave de seguridad) como segundo paso, además de la aplicación de autenticación; cada cuenta puede tener varias. Necesitan que `network.public_url` tenga un nombre (no una IP) y HTTPS, salvo `localhost`: la passkey queda atada a ese nombre y no se puede mover a otro. Apagado, no se ofrecen ni se aceptan (las cuentas que solo tengan passkeys entran con sus códigos de recuperación). |
@@ -431,6 +454,15 @@ Contenedor de Azure Blob Storage. Requiere `pip install 'storageweb[azure]'`.
 | `endpoint_url` | URL |  |  | Dirección del servicio si no es la pública de Azure (Azurite, nubes soberanas). |
 | `account_key` | texto (secreto) |  |  | Clave de la cuenta (secreto). |
 | `sas_token` | texto (secreto) |  |  | Token SAS del contenedor, en lugar de la clave (secreto). |
+| `connect_seconds` | entero |  |  | Segundos que se espera a que el servidor acepte la conexión. Vacío (`0`) = `storage.remote_connect_seconds`. |
+| `query_seconds` | entero |  |  | Segundos sin recibir nada al ver una carpeta, mirar un archivo o crear una carpeta, mientras alguien espera. Vacío (`0`) = `storage.remote_query_seconds`. |
+| `total_seconds` | entero |  |  | Segundos que puede durar entera una de esas consultas, aunque la ubicación vaya contestando. No vale para leer ni guardar archivos, ni en segundo plano. Vacío (`0`) = `storage.remote_total_seconds`. |
+| `read_seconds` | entero |  |  | Segundos sin recibir nada al descargar o leer un archivo, y al consultar en segundo plano. Es del silencio, no del total: lo que avanza no se corta. Vacío (`0`) = `storage.remote_read_seconds`. |
+| `write_seconds` | entero |  |  | Segundos sin que avance al guardar, mover o borrar: hay servidores que no dicen nada hasta que acaban. Es del silencio, no del total. Vacío (`0`) = `storage.remote_write_seconds`. |
+| `attempts` | entero |  |  | Cuántas veces se intenta cada petición que falla. A quien no contesta a una consulta o a una descarga no se le repite. Vacío (`0`) = `storage.remote_attempts`. |
+| `at_once` | entero |  |  | Cuántas cosas se le piden a la vez, entre todas las personas y lo que va en segundo plano. Vacío (`0`) = `storage.remote_at_once`. |
+| `cut_after` | entero |  |  | Tras cuántas veces seguidas sin responder se la deja de preguntar un rato. Vacío (`0`) = `storage.remote_cut_after`. |
+| `cut_seconds` | entero |  |  | Segundos que se la deja sin preguntar. Después se prueba una vez y, si contesta, vuelve sola. Vacío (`0`) = `storage.remote_cut_seconds`. |
 
 ### `ftp`: FTP
 
@@ -440,12 +472,19 @@ Servidor FTP o FTPS (FTP con TLS). Sin dependencias.
 |---|---|---|---|---|
 | `host` | texto |  | Sí | Nombre o IP del servidor. |
 | `port` | puerto | `21` |  | Puerto (`21`). |
-| `timeout_seconds` | segundos (1-600) | `30` |  | Segundos que se espera al servidor (conectar y cada respuesta) antes de dar la operación por fallida (de 1 a 600). Súbelo para un servidor lento o lejano. |
 | `path` | ruta en el servidor |  |  | Carpeta del servidor donde va todo: absoluta (`/datos`) o relativa a la del usuario. |
 | `tls` | booleano | `true` |  | Usar FTPS explícito (`AUTH TLS`): sesión y datos cifrados. |
 | `tls_verify` | booleano | `true` |  | Comprobar el certificado TLS del servidor. Desactívalo solo con certificados propios. |
 | `username` | texto |  |  | Usuario (vacío = anónimo). |
 | `password` | texto (secreto) |  |  | Contraseña (secreto). |
+| `connect_seconds` | entero |  |  | Segundos que se espera a que el servidor acepte la conexión. Vacío (`0`) = `storage.remote_connect_seconds`. |
+| `query_seconds` | entero |  |  | Segundos sin recibir nada al ver una carpeta, mirar un archivo o crear una carpeta, mientras alguien espera. Vacío (`0`) = `storage.remote_query_seconds`. |
+| `total_seconds` | entero |  |  | Segundos que puede durar entera una de esas consultas, aunque la ubicación vaya contestando. No vale para leer ni guardar archivos, ni en segundo plano. Vacío (`0`) = `storage.remote_total_seconds`. |
+| `read_seconds` | entero |  |  | Segundos sin recibir nada al descargar o leer un archivo, y al consultar en segundo plano. Es del silencio, no del total: lo que avanza no se corta. Vacío (`0`) = `storage.remote_read_seconds`. |
+| `write_seconds` | entero |  |  | Segundos sin que avance al guardar, mover o borrar: hay servidores que no dicen nada hasta que acaban. Es del silencio, no del total. Vacío (`0`) = `storage.remote_write_seconds`. |
+| `at_once` | entero |  |  | Cuántas cosas se le piden a la vez, entre todas las personas y lo que va en segundo plano. Vacío (`0`) = `storage.remote_at_once`. |
+| `cut_after` | entero |  |  | Tras cuántas veces seguidas sin responder se la deja de preguntar un rato. Vacío (`0`) = `storage.remote_cut_after`. |
+| `cut_seconds` | entero |  |  | Segundos que se la deja sin preguntar. Después se prueba una vez y, si contesta, vuelve sola. Vacío (`0`) = `storage.remote_cut_seconds`. |
 
 ### `s3`: S3
 
@@ -460,6 +499,15 @@ Amazon S3 o compatible (MinIO, Wasabi, Backblaze B2, Cloudflare R2…). Requiere
 | `path_style` | booleano |  |  | Direcciones `https://servidor/bucket` en vez de `https://bucket.servidor` (MinIO). |
 | `access_key` | texto |  |  | Access Key ID. Vacía = credenciales del entorno. |
 | `secret_key` | texto (secreto) |  |  | Secret Access Key (secreto: nunca se muestra en la web). |
+| `connect_seconds` | entero |  |  | Segundos que se espera a que el servidor acepte la conexión. Vacío (`0`) = `storage.remote_connect_seconds`. |
+| `query_seconds` | entero |  |  | Segundos sin recibir nada al ver una carpeta, mirar un archivo o crear una carpeta, mientras alguien espera. Vacío (`0`) = `storage.remote_query_seconds`. |
+| `total_seconds` | entero |  |  | Segundos que puede durar entera una de esas consultas, aunque la ubicación vaya contestando. No vale para leer ni guardar archivos, ni en segundo plano. Vacío (`0`) = `storage.remote_total_seconds`. |
+| `read_seconds` | entero |  |  | Segundos sin recibir nada al descargar o leer un archivo, y al consultar en segundo plano. Es del silencio, no del total: lo que avanza no se corta. Vacío (`0`) = `storage.remote_read_seconds`. |
+| `write_seconds` | entero |  |  | Segundos sin que avance al guardar, mover o borrar: hay servidores que no dicen nada hasta que acaban. Es del silencio, no del total. Vacío (`0`) = `storage.remote_write_seconds`. |
+| `attempts` | entero |  |  | Cuántas veces se intenta cada petición que falla. A quien no contesta a una consulta o a una descarga no se le repite. Vacío (`0`) = `storage.remote_attempts`. |
+| `at_once` | entero |  |  | Cuántas cosas se le piden a la vez, entre todas las personas y lo que va en segundo plano. Vacío (`0`) = `storage.remote_at_once`. |
+| `cut_after` | entero |  |  | Tras cuántas veces seguidas sin responder se la deja de preguntar un rato. Vacío (`0`) = `storage.remote_cut_after`. |
+| `cut_seconds` | entero |  |  | Segundos que se la deja sin preguntar. Después se prueba una vez y, si contesta, vuelve sola. Vacío (`0`) = `storage.remote_cut_seconds`. |
 
 ### `sftp`: SFTP
 
@@ -469,12 +517,19 @@ Servidor SFTP (SSH): Linux, NAS, hostings. Requiere `pip install 'storageweb[sft
 |---|---|---|---|---|
 | `host` | texto |  | Sí | Nombre o IP del servidor. |
 | `port` | puerto | `22` |  | Puerto SSH (`22`). |
-| `timeout_seconds` | segundos (1-600) | `20` |  | Segundos que se espera al servidor (conectar y cada respuesta) antes de dar la operación por fallida (de 1 a 600). Súbelo para un servidor lento o lejano. |
 | `path` | ruta en el servidor |  |  | Carpeta del servidor donde va todo: absoluta (`/srv/datos`) o relativa a la del usuario. |
 | `host_key` | texto |  |  | Clave pública del servidor (línea de `ssh-keyscan`) o su huella `SHA256:…`. Vacía = se acepta cualquiera (no recomendado). |
 | `username` | texto |  | Sí | Usuario. |
 | `password` | texto (secreto) |  |  | Contraseña, o la frase de la clave privada (secreto). |
 | `private_key` | texto de varias líneas (secreto) |  |  | Clave privada (OpenSSH o PEM). Secreta. |
+| `connect_seconds` | entero |  |  | Segundos que se espera a que el servidor acepte la conexión. Vacío (`0`) = `storage.remote_connect_seconds`. |
+| `query_seconds` | entero |  |  | Segundos sin recibir nada al ver una carpeta, mirar un archivo o crear una carpeta, mientras alguien espera. Vacío (`0`) = `storage.remote_query_seconds`. |
+| `total_seconds` | entero |  |  | Segundos que puede durar entera una de esas consultas, aunque la ubicación vaya contestando. No vale para leer ni guardar archivos, ni en segundo plano. Vacío (`0`) = `storage.remote_total_seconds`. |
+| `read_seconds` | entero |  |  | Segundos sin recibir nada al descargar o leer un archivo, y al consultar en segundo plano. Es del silencio, no del total: lo que avanza no se corta. Vacío (`0`) = `storage.remote_read_seconds`. |
+| `write_seconds` | entero |  |  | Segundos sin que avance al guardar, mover o borrar: hay servidores que no dicen nada hasta que acaban. Es del silencio, no del total. Vacío (`0`) = `storage.remote_write_seconds`. |
+| `at_once` | entero |  |  | Cuántas cosas se le piden a la vez, entre todas las personas y lo que va en segundo plano. Vacío (`0`) = `storage.remote_at_once`. |
+| `cut_after` | entero |  |  | Tras cuántas veces seguidas sin responder se la deja de preguntar un rato. Vacío (`0`) = `storage.remote_cut_after`. |
+| `cut_seconds` | entero |  |  | Segundos que se la deja sin preguntar. Después se prueba una vez y, si contesta, vuelve sola. Vacío (`0`) = `storage.remote_cut_seconds`. |
 
 ### `smb`: SMB
 
@@ -489,6 +544,14 @@ Recurso compartido de Windows, Samba o un NAS, sin montarlo en el sistema. Requi
 | `encrypt` | booleano | `true` |  | Exigir cifrado SMB 3. |
 | `username` | texto |  |  | Usuario (`DOMINIO\usuario` o `usuario@dominio`). |
 | `password` | texto (secreto) |  |  | Contraseña (secreto: nunca se muestra en la web). |
+| `connect_seconds` | entero |  |  | Segundos que se espera a que el servidor acepte la conexión. Vacío (`0`) = `storage.remote_connect_seconds`. |
+| `query_seconds` | entero |  |  | Segundos sin recibir nada al ver una carpeta, mirar un archivo o crear una carpeta, mientras alguien espera. Vacío (`0`) = `storage.remote_query_seconds`. |
+| `total_seconds` | entero |  |  | Segundos que puede durar entera una de esas consultas, aunque la ubicación vaya contestando. No vale para leer ni guardar archivos, ni en segundo plano. Vacío (`0`) = `storage.remote_total_seconds`. |
+| `read_seconds` | entero |  |  | Segundos sin recibir nada al descargar o leer un archivo, y al consultar en segundo plano. Es del silencio, no del total: lo que avanza no se corta. Vacío (`0`) = `storage.remote_read_seconds`. |
+| `write_seconds` | entero |  |  | Segundos sin que avance al guardar, mover o borrar: hay servidores que no dicen nada hasta que acaban. Es del silencio, no del total. Vacío (`0`) = `storage.remote_write_seconds`. |
+| `at_once` | entero |  |  | Cuántas cosas se le piden a la vez, entre todas las personas y lo que va en segundo plano. Vacío (`0`) = `storage.remote_at_once`. |
+| `cut_after` | entero |  |  | Tras cuántas veces seguidas sin responder se la deja de preguntar un rato. Vacío (`0`) = `storage.remote_cut_after`. |
+| `cut_seconds` | entero |  |  | Segundos que se la deja sin preguntar. Después se prueba una vez y, si contesta, vuelve sola. Vacío (`0`) = `storage.remote_cut_seconds`. |
 
 ### `webdav`: WebDAV
 
@@ -499,9 +562,16 @@ Servidor WebDAV (Nextcloud, ownCloud, SharePoint, NAS). Sin dependencias.
 | `url` | URL |  | Sí | Dirección WebDAV. Nextcloud: `https://servidor/remote.php/dav/files/<usuario>/`. |
 | `path` | ruta relativa |  |  | Carpeta dentro de esa dirección donde va todo (vacía = su raíz). |
 | `tls_verify` | booleano | `true` |  | Comprobar el certificado TLS del servidor. Desactívalo solo con certificados propios. |
-| `timeout_seconds` | segundos (1-600) | `30` |  | Segundos que se espera al servidor (conectar y cada respuesta) antes de dar la operación por fallida (de 1 a 600). Súbelo para un servidor lento o lejano. |
 | `username` | texto |  |  | Usuario. |
 | `password` | texto (secreto) |  |  | Contraseña o contraseña de aplicación (secreto). |
+| `connect_seconds` | entero |  |  | Segundos que se espera a que el servidor acepte la conexión. Vacío (`0`) = `storage.remote_connect_seconds`. |
+| `query_seconds` | entero |  |  | Segundos sin recibir nada al ver una carpeta, mirar un archivo o crear una carpeta, mientras alguien espera. Vacío (`0`) = `storage.remote_query_seconds`. |
+| `total_seconds` | entero |  |  | Segundos que puede durar entera una de esas consultas, aunque la ubicación vaya contestando. No vale para leer ni guardar archivos, ni en segundo plano. Vacío (`0`) = `storage.remote_total_seconds`. |
+| `read_seconds` | entero |  |  | Segundos sin recibir nada al descargar o leer un archivo, y al consultar en segundo plano. Es del silencio, no del total: lo que avanza no se corta. Vacío (`0`) = `storage.remote_read_seconds`. |
+| `write_seconds` | entero |  |  | Segundos sin que avance al guardar, mover o borrar: hay servidores que no dicen nada hasta que acaban. Es del silencio, no del total. Vacío (`0`) = `storage.remote_write_seconds`. |
+| `at_once` | entero |  |  | Cuántas cosas se le piden a la vez, entre todas las personas y lo que va en segundo plano. Vacío (`0`) = `storage.remote_at_once`. |
+| `cut_after` | entero |  |  | Tras cuántas veces seguidas sin responder se la deja de preguntar un rato. Vacío (`0`) = `storage.remote_cut_after`. |
+| `cut_seconds` | entero |  |  | Segundos que se la deja sin preguntar. Después se prueba una vez y, si contesta, vuelve sola. Vacío (`0`) = `storage.remote_cut_seconds`. |
 
 ## Ejemplo
 

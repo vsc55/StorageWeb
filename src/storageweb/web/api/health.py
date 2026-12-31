@@ -8,11 +8,10 @@ Mientras se restaura una copia, ``{"status": "restoring"}`` con un 200 (y sin to
 escribiendo): el proceso está vivo y no hay que reiniciarlo a mitad (``guards.maintenance_gate`` la deja pasar)."""
 from __future__ import annotations
 
-import sqlite3
-
 from flask import Blueprint
 
 from ...core import backups
+from ...db.types import DatabaseError
 from ...db.connection import ping
 from ..context import get_db
 from . import json_api
@@ -23,10 +22,10 @@ json_api(bp)
 
 @bp.route("/healthz")
 def healthz():
-    if backups.RESTORING.is_set():
+    if backups.restoring():
         return {"status": "restoring"}
     try:
         ping(get_db())
-    except sqlite3.Error:
+    except DatabaseError:
         return {"status": "error", "detail": "database"}, 503
     return {"status": "ok"}

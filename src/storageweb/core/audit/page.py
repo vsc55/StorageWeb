@@ -6,8 +6,8 @@ Solo lee: la auditoría la escribe ``core/audit.log``."""
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
-from sqlite3 import Connection
 
+from ...db.types import Connection
 from ...clock import iso, iso_ago, utcnow, zone_of
 from ...i18n import _l
 from .. import audit, blocking, people, periods
@@ -21,7 +21,7 @@ TOPICS = {
                                "profile_updated", "preferences_updated", "telegram_*")),
     "files": (_l("Files"), ("upload", "upload_*", "download", "download_cut", "delete", "mkdir", "rename", "move",
                             "copy", "edit", "trash_*", "favorite_*", "favorites_*", "recent_*", "search",
-                            "folder_listed", "duplicates_*", "quota_exceeded", "browse_layout_*")),
+                            "folder_listed", "duplicates_*", "quota_exceeded", "browse_layout_*", "lock_released")),
     "sharing": (_l("Sharing"), ("link_*", "link_cleaned", "share_*")),
     "security": (_l("Security"), ("ip_*", "integrity_*", "csrf_rejected", "access_denied", "api_token_*",
                                   "app_authorized", "webdav_tested", "encryption_key_rotated",

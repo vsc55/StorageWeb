@@ -67,6 +67,9 @@ Para quien administra el servidor. Los mensajes que ven las personas al usarlo, 
 **No arranca: «La base de datos … es de una versión anterior de StorageWeb y no se puede actualizar».**
 : Es de la 0.9.0 o anterior. Con el servicio parado, mueve `<data_dir>/storageweb.db` a otra carpeta y vuelve a arrancar: se crea una nueva, y hay que volver a crear las cuentas y los ajustes. Los archivos de las carpetas no se tocan.
 
+**El índice de *Buscar* está dañado, o quieres empezarlo de cero.**
+: Si no se puede abrir, StorageWeb lo crea de nuevo al arrancar y lo dice en el registro (`The search index … cannot be used`). A mano: con el servicio parado, borra `storageweb-finder.db`, `storageweb-finder.db-wal` y `storageweb-finder.db-shm`, que están junto a la base de datos. La tarea *Índice de búsqueda* lo vuelve a llenar. Se pierden también las huellas de *Integridad*: las nuevas dan por bueno lo que haya en ese momento.
+
 **No arranca: «La base de datos … es de una versión más nueva de StorageWeb».**
 : Se ha instalado una versión anterior a la que había. Vuelve a instalar la más nueva o, si quieres quedarte en la anterior, [vuelve atrás con una copia](../instalacion/actualizacion.md#volver-a-la-version-anterior).
 

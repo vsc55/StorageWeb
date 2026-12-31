@@ -11,10 +11,9 @@ import threading
 from collections import Counter
 from dataclasses import dataclass, field
 from datetime import timedelta
-from sqlite3 import Connection
 
 from ..clock import iso, parse_iso, tz_offset, zone_of
-from ..db.connection import db_file
+from ..db.types import Connection
 from ..i18n import _l
 from . import audit, links, periods, vias
 from .activity import DOWNLOAD_ACTIONS, UPLOAD_ACTIONS
@@ -83,7 +82,7 @@ def _count(conn: Connection, off: str, since: str) -> dict[str, Day]:
 
 def _days(conn: Connection, off: str, starts: list) -> list[Day]:
     """Lo de cada día que empieza en ``starts`` (el último, hoy: aún cambia y se cuenta siempre)."""
-    key = (db_file(conn), off)
+    key = (conn.db_path, off)
     names = [start.date().isoformat() for start in starts]
     marks = [audit.edges_of(conn, iso(start), iso(after)) for start, after in zip(starts, starts[1:], strict=False)]
     with _lock:

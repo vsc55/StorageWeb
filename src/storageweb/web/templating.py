@@ -5,7 +5,7 @@ import time
 from pathlib import Path
 
 from flask import Flask, g, request, url_for
-from jinja2 import FileSystemBytecodeCache
+from jinja2 import FileSystemBytecodeCache, pass_eval_context
 from markupsafe import Markup
 
 from .. import __version__, audit_levels, i18n, versions
@@ -72,6 +72,17 @@ def _bytecode_cache(app: Flask) -> None:
     app.jinja_env.bytecode_cache = FileSystemBytecodeCache(str(folder))
 
 
+@pass_eval_context
+def _translate(eval_ctx, message: str, /, **values) -> str:
+    """El ``_()`` de las plantillas, igual que el de Jinja (``newstyle``: el texto traducido es HTML y lo que se le
+    pone, escapado) sin pasar por cuatro funciones ni copiar las variables del bucle en cada texto: una carpeta de 100
+    archivos pide 500."""
+    text = i18n.raw_gettext(message)
+    if eval_ctx.autoescape:
+        text = Markup(text)
+    return text % values if values or "%" in text else text
+
+
 def init_templating(app: Flask) -> None:
     """Prepara Jinja: la traducción, los filtros y lo que tienen a mano todas las plantillas. Lo que depende de la
     petición (la persona, el idioma, el menú) va en ``inject_globals``."""
@@ -80,6 +91,7 @@ def init_templating(app: Flask) -> None:
     app.jinja_env.add_extension("jinja2.ext.i18n")
     app.jinja_env.install_gettext_callables(i18n.raw_gettext, i18n.raw_ngettext, newstyle=True,
                                             pgettext=i18n.pgettext)
+    app.jinja_env.globals["_"] = _translate
     app.jinja_env.filters["datetime"] = i18n.format_datetime
     app.jinja_env.filters["date"] = i18n.format_date
     app.jinja_env.filters["day"] = i18n.format_day          # el día, corto y sin año: «28 nov»
@@ -174,5 +186,5 @@ def init_templating(app: Flask) -> None:
                 # Cómo marcan los formularios un campo cambiado sin guardar (css/admin/04-forms.css, admin/forms.js)
                 "unsaved_mark": settings()["branding"].get("unsaved_mark") or "label",
                 "available_themes": [(code, THEME_LABELS[code], THEME_ICONS[code]) for code in THEMES],
-                "js_messages": js_messages.catalog,
+                "js_messages": js_messages.catalog_json,
                 "brand": _brand(), **_admin_nav(user)}

@@ -16,7 +16,7 @@ Cada valor sale de la capa con más prioridad que lo fije, **campo a campo**:
 | **`config.json`** | `/etc/storageweb/config.json` (paquetes), `/data/config.json` (Docker) | Todo | El campo queda **bloqueado** (🔒 config.json) |
 | **Variable de entorno** | `STORAGEWEB_<RUTA>`, con `__` entre niveles: `STORAGEWEB_AUTH__PAM__SERVICE` | Todo | El campo queda **bloqueado** (🔒 entorno, con el nombre de la variable) |
 
-- **Arranque:** `server`, `data_dir`, `database`, `secret_key`, `session` y `settings_profile` solo se configuran en `config.json` o con variables, y requieren reiniciar el servicio: hacen falta antes de abrir la base de datos.
+- **Arranque:** `server`, `data_dir`, `database`, `durability`, `secret_key`, `session` y `settings_profile` solo se configuran en `config.json` o con variables, y requieren reiniciar el servicio: hacen falta antes de abrir la base de datos.
 - **Bloqueados:** lo que fijan `config.json` o una variable se ve en la web pero no se puede cambiar ni restablecer. Para editarlo desde la web, quítalo del archivo (o quita la variable) y reinicia. El Resumen avisa de cuántos ajustes están bloqueados.
 - **Valores no predeterminados:** el submenú de cada zona cuenta, por página, los ajustes cambiados desde la web. No cuenta los bloqueados (los dice el candado) ni los que de forma predeterminada están vacíos, y si la página tiene un punto de aviso sale el punto en vez del número. *Sistema → Información* los lista todos con su valor y su origen.
 - **Vuelta atrás completa:** *Sistema → Información → Restablecer todos los ajustes web* o `storageweb-admin settings-reset` descartan los ajustes web; lo que fijan `config.json` y el entorno no cambia.
@@ -26,7 +26,7 @@ Cada valor sale de la capa con más prioridad que lo fije, **campo a campo**:
 
 - **Esta instalación:** la versión, el **identificador del servidor** ([`server.id`](../referencia/configuracion.md); si no se pone, uno al azar guardado en la base de datos) con de dónde sale y un botón para copiarlo, cómo se ejecuta (servicio de Windows, contenedor Docker o Podman, servicio de systemd, servidor de desarrollo o un proceso a mano), cuándo arrancó, el PID y los hilos de Waitress, y el Python que la ejecuta.
 - **Servidor:** nombre, sistema operativo y arquitectura, procesadores (y la carga en Linux), memoria y la **hora del servidor** con su zona: los códigos de la aplicación de autenticación dependen de ella.
-- **Base de datos:** versión de SQLite, modo del diario, tamaño (y lo que hay en el WAL) y la versión del esquema frente a la que espera esta versión de StorageWeb.
+- **Base de datos:** SQLite o [el servidor](base-de-datos.md) en uso y su versión, modo del diario, tamaño (y lo que hay en el WAL), la versión del esquema frente a la que espera esta versión de StorageWeb y si está en un [disco de red](../referencia/rutas.md#la-base-de-datos-en-un-disco-del-servidor), donde se puede estropear.
 - **Carpetas** donde escribe: datos, carpetas personales, copias, subidas a medias y registros, cada una con si existe, si se puede escribir y el espacio libre (una vez por disco). Las que se crean al hacer falta no salen como un fallo.
 - **Cómo ha llegado esta página:** la dirección, la tuya y si *Red y HTTPS* ve algún problema.
 - **Componentes:** las bibliotecas que pide StorageWeb con la versión instalada (las que faltan, primero) y las opcionales de cada tipo de ubicación (S3, SMB, SFTP, Azure), y las de JavaScript que viajan con StorageWeb (Mermaid y highlight.js) con su versión y si algún archivo se ha cambiado a mano. Si los datos del paquete instalado son de otra versión que el código, lo avisa (se arregla volviendo a instalarlo).
@@ -98,6 +98,26 @@ y en `config.json`, lo mismo: un proveedor con su `uid` y solo los campos que se
 ### Varias configuraciones en una base de datos
 
 `settings_profile` (o `STORAGEWEB_SETTINGS_PROFILE`) elige el **perfil** de ajustes web que usa la instancia. De forma predeterminada es `default`. Varias instancias pueden compartir base de datos con ajustes distintos, igual que si cada una tuviera su `config.json`: por ejemplo, una de pruebas y otra de producción. Lo demás de la base de datos (usuarios, grupos, sesiones, auditoría) es común. `settings-reset` solo descarta el perfil de la instancia. *Sistema → Información* muestra el perfil activo, los demás perfiles de la base de datos y quién y cuándo cambió cada ajuste. Si las instancias comparten base de datos, que compartan también la [clave de cifrado](../administracion/seguridad/secretos.md) (`STORAGEWEB_ENCRYPTION_KEY` o el mismo `encryption.key`): al restaurar una copia se vuelven a cifrar los secretos de todos los perfiles con la clave de quien restaura.
+
+## Varios procesos
+
+De serie, StorageWeb atiende todas las peticiones en un proceso, que aprovecha poco más de un procesador. Si la usa mucha gente a la vez y el servidor tiene procesadores libres, pon más:
+
+```json
+{"server": {"processes": 4}}
+```
+
+o `STORAGEWEB_SERVER__PROCESSES=4`, y reinicia StorageWeb. Vale igual en Linux, en Docker y en el servicio de Windows.
+
+- **Cuántos:** como mucho, tantos como procesadores. Empieza por la mitad.
+- **Memoria:** unos 120 MB por cada uno.
+- **Qué mejora:** abrir carpetas, la unidad de red, la API y la extensión de VS Code con muchas personas a la vez. Con cuatro, en lo medido, el triple por segundo. Lo que depende del disco o de la red mejora menos, sobre todo si el disco es lento, y una persona sola no lo nota.
+- **`server.threads` y las 100 conexiones** son de cada proceso. Los demás límites (trabajos, búsquedas, intentos de inicio de sesión, lo que se le pide a cada ubicación, las cuotas) son de todos juntos.
+- **Si uno se cae**, los demás siguen y se arranca otro en su sitio. Lo que estaba atendiendo se corta: una subida o una descarga se reanuda, y un trabajo hay que pedirlo otra vez.
+- **Hace falta un disco del servidor** para la carpeta de datos, también con la base de datos en [un servidor](base-de-datos.md): [por qué](../referencia/rutas.md#la-base-de-datos-en-un-disco-del-servidor).
+- **Una sola instalación con varios procesos por base de datos.** Si dos servicios la comparten (con [perfiles](#varias-configuraciones-en-una-base-de-datos) distintos), pon más de uno en uno solo de ellos.
+
+*Sistema → Información* dice cuántos hay, y las [métricas](../administracion/sistema/monitorizacion.md), lo que gasta cada uno.
 
 ## Dónde se busca `config.json`
 

@@ -13,6 +13,7 @@ Al principio el esquema se creaba con `CREATE TABLE IF NOT EXISTS` y los cambios
 - **Versión en la base de datos:** `PRAGMA user_version` guarda la última migración aplicada.
 - **Aplicación:** `migrate()` aplica las pendientes en orden, cada una en una transacción (`BEGIN … PRAGMA user_version = N; COMMIT`). Se ejecuta al arrancar y con `storageweb db-init`.
 - **Una base de datos de otro esquema no se abre:** `check_schema()` la rechaza sin cambiarla, y StorageWeb no arranca y dice qué hacer. Si el número pasa de la última migración, es de una versión más nueva. Si no tiene la tabla `state`, es anterior a la `001` de ahora: el número no lo dice, porque la cuenta volvió a empezar.
+- **Otros motores:** `db/schema.py` traduce los mismos archivos ([0026](0026-otros-motores-de-base-de-datos.md)).
 - **Tests:** comprueban la numeración consecutiva, la idempotencia y el rollback de una migración fallida.
 
 ## Historia
@@ -21,7 +22,7 @@ Antes de la primera instalación en producción (noviembre de 2026), las doce mi
 
 ## Alternativas consideradas
 
-- **Alembic:** potente, pero pensado para SQLAlchemy, que no se usa aquí.
+- **Alembic:** potente, pero no funciona sin SQLAlchemy, que no se usa aquí. Se volvió a mirar al preparar otros motores de base de datos, con medidas, y se descartó también ([0026](0026-otros-motores-de-base-de-datos.md)).
 - **Seguir con `IF NOT EXISTS` y `ALTER` sueltos:** no escala y no deja constancia de la versión.
 
 ## Consecuencias

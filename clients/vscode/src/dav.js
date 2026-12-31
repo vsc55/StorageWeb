@@ -90,6 +90,10 @@ async function readBody(resp, method, path) {
  *            mtime: number}} RemoteEntry
  */
 
+/** Lo que se pide de cada archivo de una carpeta entera (DavClient.whole): solo lo que se usa. */
+const WHOLE_PROPS = '<?xml version="1.0" encoding="utf-8"?><d:propfind xmlns:d="DAV:"><d:prop>'
+  + "<d:resourcetype/><d:getcontentlength/><d:getlastmodified/><d:getetag/></d:prop></d:propfind>";
+
 const ENTITIES = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
 
 /** @param {string} text */
@@ -225,6 +229,10 @@ class DavClient {
     this.timeoutMs = options.timeoutMs || 60000;
     /** El identificador del servidor (X-StorageWeb-Server), en cuanto contesta: el mismo aunque cambie su dirección */
     this.serverId = "";
+    /** Lo último de cada carpeta entera (whole). @type {Map<string, {etag: string, folders: Map<string, RemoteEntry[]>}>} */
+    this.wholes = new Map();
+    /** Las que no da enteras (una ubicación remota, demasiados archivos): carpeta a carpeta. @type {Set<string>} */
+    this.byFolder = new Set();
     /** El motivo con que el servidor rechazó estas credenciales (REFUSED): ya no se envían. Vacío: valen. */
     this.refused = "";
   }
@@ -385,7 +393,42 @@ class DavClient {
   }
 
   /**
-   * Todos los archivos bajo `path`, recorriendo las carpetas (rutas relativas a `path`).
+   * Una carpeta con todo lo de dentro, en una sola petición: lo que hay en cada una de sus carpetas (por su ruta). Si
+   * nada ha cambiado desde la última vez, el servidor lo dice sin mandarlo otra vez (412) y vale lo de entonces.
+   * `null` si no la da entera (`finite_depth`): hay que pedirla carpeta a carpeta.
+   * @param {string} path  sin barras alrededor @returns {Promise<Map<string, RemoteEntry[]> | null>}
+   */
+  async whole(path) {
+    if (this.byFolder.has(path)) return null;
+    const last = this.wholes.get(path);
+    /** @type {Record<string, string>} */
+    const headers = { Depth: "infinity", "Content-Type": "application/xml" };
+    if (last) headers["If-None-Match"] = `"${last.etag}"`;
+    let resp;
+    try {
+      resp = await this.request("PROPFIND", path, { headers, body: WHOLE_PROPS, ok: last ? [207, 412] : [207] });
+    } catch (err) {
+      if (!(err instanceof DavError) || err.reason !== "finite_depth") throw err;
+      this.byFolder.add(path);
+      return null;
+    }
+    if (resp.status === 412 && last) return last.folders;
+    /** @type {Map<string, RemoteEntry[]>} */
+    const folders = new Map();
+    for (const entry of parseMultistatus((await readBody(resp, "PROPFIND", path)).toString("utf8"), this.base)) {
+      if (entry.path === path) continue;
+      const parent = entry.path.slice(0, Math.max(entry.path.lastIndexOf("/"), 0));
+      const siblings = folders.get(parent);
+      if (siblings) siblings.push(entry); else folders.set(parent, [entry]);
+    }
+    const etag = (resp.headers.get("ETag") || "").replace(/^W\//, "").replace(/"/g, "");
+    if (etag) this.wholes.set(path, { etag, folders });
+    return folders;
+  }
+
+  /**
+   * Todos los archivos bajo `path` (rutas relativas a `path`): de una vez (`whole`) o, si el servidor no la da entera,
+   * recorriendo las carpetas.
    * @param {string} path @param {(rel: string, isDir: boolean) => boolean} [skip]
    * @param {(listed: number) => void} [seen]  cuántos elementos lleva listados (tras cada carpeta)
    * @returns {Promise<Map<string, RemoteEntry>>}
@@ -393,11 +436,12 @@ class DavClient {
   async walk(path, skip, seen) {
     const prefix = path.split("/").filter(Boolean).join("/");
     const files = new Map();
+    const folders = await this.whole(prefix);
     const pending = [prefix];
     let count = 0;
     while (pending.length) {
       const dir = /** @type {string} */ (pending.shift());
-      const entries = await this.list(dir);
+      const entries = folders ? folders.get(dir) || [] : await this.list(dir);
       count += entries.length;
       if (seen) seen(count);           // cuántos lleva listados (el avance de una pasada larga)
       for (const entry of entries) {

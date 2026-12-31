@@ -1,12 +1,17 @@
 """Migraciones versionadas de la base de datos."""
+import ast
+import re
 import shutil
 import sqlite3
+import subprocess
+import sys
 
 import pytest
 
 from storageweb import uids
 from storageweb.db import available_migrations, connect, init_db, migrate, schema_version
 from storageweb.db import connection
+from storageweb.db.schema import split_statements
 
 
 def test_fresh_database_gets_latest_version(tmp_path):
@@ -58,6 +63,86 @@ def test_a_database_of_another_version_is_refused_untouched(tmp_path):
     new.close()
 
 
+OPEN = """import sys
+from storageweb.db import init_db
+print("ready", flush=True)
+sys.stdin.readline()
+print(init_db(sys.argv[1]))"""
+
+
+@pytest.mark.parametrize("before", [0, 5])
+def test_several_processes_start_at_once(tmp_path, before):
+    """Con la base nueva y con una de antes: cada migración la aplica uno solo, los demás esperan y ninguno falla. Lo que
+    el índice tenía en la base de datos (hasta la 008) llega entero a su archivo."""
+    db, latest = str(tmp_path / "a.db"), available_migrations()[-1][0]
+    if before:
+        (tmp_path / "before").mkdir()
+        for _version, path in available_migrations()[:before]:
+            shutil.copy(path, tmp_path / "before")
+        conn = connect(db)
+        migrate(conn, tmp_path / "before")
+        conn.executemany("INSERT INTO finder_folders (place, rel) VALUES ('home', ?)", [(str(n),) for n in range(500)])
+        conn.commit()
+        conn.close()
+    started = [subprocess.Popen([sys.executable, "-c", OPEN, db], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                stderr=subprocess.PIPE, text=True) for _number in range(4)]
+    for process in started:
+        assert process.stdout.readline() == "ready\n"
+    for process in started:                                  # los cuatro a la vez
+        process.stdin.write("\n")
+        process.stdin.flush()
+    said = [process.communicate(timeout=60) for process in started]
+    assert [process.returncode for process in started] == [0] * 4, said
+    assert sorted(sum((ast.literal_eval(out) for out, _err in said), [])) == list(range(before + 1, latest + 1))
+    conn = connect(db)
+    assert conn.finder().execute("SELECT COUNT(*) FROM finder_folders").fetchone()[0] == (500 if before else 0)
+    conn.close()
+
+
+def _fill(conn) -> list[str]:
+    """Una fila en cada tabla, con todas sus columnas y apuntando a la de las otras. Devuelve qué tablas son."""
+    tables = [row["name"] for row in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")
+              if not row["name"].startswith(("sqlite_", "finder_"))]
+    conn.execute("PRAGMA foreign_keys = OFF")
+    for table in tables:
+        sql = conn.execute("SELECT sql FROM sqlite_master WHERE name = ?", (table,)).fetchone()[0]
+        row = {}
+        for column in conn.execute(f"PRAGMA table_info({table})"):
+            only = re.search(rf"\b{column['name']} IN \(('?)(\w+)", sql)       # lo que deja un CHECK
+            row[column["name"]] = only[2] if only else 7 if column["type"] == "INTEGER" else "x"
+        if table != "trash_usage":                   # la llenan los disparadores
+            marks = ", ".join("?" * len(row))
+            conn.execute(f"INSERT INTO {table} ({', '.join(row)}) VALUES ({marks})", list(row.values()))
+    conn.commit()
+    conn.execute("PRAGMA foreign_keys = ON")
+    assert conn.execute("PRAGMA foreign_key_check").fetchall() == []
+    return tables
+
+
+def test_a_database_of_0_12_0_is_updated_whole(tmp_path):
+    """La 0.12.0 iba por la 005. De cada tabla se conserva todo; solo puede haber columnas nuevas."""
+    (tmp_path / "before").mkdir()
+    for _version, path in available_migrations()[:5]:
+        shutil.copy(path, tmp_path / "before")
+    conn = connect(str(tmp_path / "a.db"))
+    migrate(conn, tmp_path / "before")
+    tables = _fill(conn)
+    before = {table: [dict(row) for row in conn.execute(f"SELECT * FROM {table}")] for table in tables}
+    assert len(tables) > 30 and all(before.values())
+    migrate(conn)
+    for table, rows in before.items():
+        assert [{name: row[name] for name in rows[0]} for row in conn.execute(f"SELECT * FROM {table}")] == rows, table
+    conn.close()
+
+
+def test_a_migration_is_split_in_its_statements():
+    """Un «;» en un texto, en un comentario o dentro de un disparador no acaba la orden."""
+    sql = ("-- uno; dos\nCREATE TABLE a (x TEXT DEFAULT ';'); CREATE TRIGGER t AFTER INSERT ON a BEGIN DELETE FROM a; END;\n"
+           "INSERT INTO a VALUES ('b'); -- fin")
+    found = [each.strip() for each in split_statements(sql)]
+    assert len(found) == 4 and found[1].endswith("DELETE FROM a; END;") and found[2] == "INSERT INTO a VALUES ('b');"
+
+
 def test_migrations_are_consecutive():
     versions = [v for v, _ in available_migrations()]
     assert versions == list(range(1, len(versions) + 1))
@@ -102,10 +187,15 @@ def test_structure_names_and_defaults(tmp_path):
     db = str(tmp_path / "a.db")
     init_db(db)
     conn = connect(db)
-    indexes = conn.execute("SELECT name, tbl_name FROM sqlite_master WHERE type = 'index' AND sql IS NOT NULL").fetchall()
-    assert [r["name"] for r in indexes if not r["name"].startswith(f"idx_{r['tbl_name']}_")] == []
-    tables = [r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'finder_text%'")]
-    columns = {f"{t}.{c['name']}": c["dflt_value"] for t in tables for c in conn.execute(f"PRAGMA table_info({t})")}
+    columns = {}
+    for each in (conn, conn.finder()):
+        indexes = each.execute("SELECT name, tbl_name FROM sqlite_master "
+                               "WHERE type = 'index' AND sql IS NOT NULL").fetchall()
+        assert indexes and [r["name"] for r in indexes if not r["name"].startswith(f"idx_{r['tbl_name']}_")] == []
+        tables = [r[0] for r in each.execute("SELECT name FROM sqlite_master "
+                                             "WHERE type = 'table' AND name NOT LIKE 'finder_text%'")]
+        columns |= {f"{t}.{c['name']}": c["dflt_value"]
+                    for t in tables for c in each.execute(f"PRAGMA table_info({t})")}
     assert {name for name, default in columns.items() if default == "''"} == EMPTY_IS_A_VALUE
     assert columns["users.role"] == "'none'"
 
@@ -165,6 +255,28 @@ def test_schema_keeps_what_depends_on_it_in_step(tmp_path):
         assert one(f"SELECT COUNT(*) FROM {table}") == (0,), table
     assert one("SELECT created_by, created_by_id FROM ip_rules") == ("ana", None)
     assert conn.execute("INSERT INTO users (uid, username, source) VALUES ('u-eva', 'eva', 'local')").lastrowid == 4
+    conn.close()
+
+
+def test_recent_items_keep_their_order(tmp_path, monkeypatch):
+    """La 011 da un id a ``recent_items``: los del mismo segundo siguen en el orden en que se tocaron."""
+    mig_dir = tmp_path / "migrations"
+    mig_dir.mkdir()
+    *before, last = [path for number, path in connection.available_migrations() if number <= 11]
+    for path in before:
+        shutil.copy(path, mig_dir)
+    monkeypatch.setattr(connection, "MIGRATIONS_DIR", mig_dir)
+    conn = connect(str(tmp_path / "x.db"))
+    migrate(conn)
+    conn.execute("INSERT INTO users (id, uid, username, source) VALUES (3, 'u-ana', 'ana', 'local')")
+    for rel, at in (("a", "2"), ("b", "2"), ("c", "1"), ("a", "2")):
+        conn.execute("REPLACE INTO recent_items (user_id, root_key, rel, action, last_used_at, created_by) "
+                     "VALUES (3, 'home', ?, 'edit', ?, 'ana')", (rel, at))
+    conn.commit()
+    shutil.copy(last, mig_dir)
+    assert migrate(conn) == [11]
+    rows = conn.execute("SELECT * FROM recent_items ORDER BY last_used_at DESC, id DESC").fetchall()
+    assert [r["rel"] for r in rows] == ["a", "b", "c"] and {r["created_by"] for r in rows} == {"ana"}
     conn.close()
 
 

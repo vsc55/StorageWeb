@@ -116,7 +116,7 @@ La lista completa está en [Rutas y variables de entorno](../referencia/rutas.md
 
 ## Extras opcionales {#extras-opcionales}
 
-Algunas funciones usan bibliotecas que no se instalan solas: las ubicaciones S3, SMB, SFTP y Azure, el inicio de sesión con SAML y LDAP, la biblioteca MSAL de Microsoft, las miniaturas y buscar dentro de los PDF. Sin la suya, cada una dice que no está disponible y lo demás funciona igual. La lista, con el nombre de cada extra, está en [Dependencias](../referencia/dependencias.md#extras-opcionales).
+Algunas funciones usan bibliotecas que no se instalan solas: las ubicaciones S3, SMB, SFTP y Azure, el inicio de sesión con SAML y LDAP, la biblioteca MSAL de Microsoft, las miniaturas, buscar dentro de los PDF y la [base de datos en PostgreSQL, MySQL o MariaDB](base-de-datos.md). Sin la suya, cada una dice que no está disponible y lo demás funciona igual. La lista, con el nombre de cada extra, está en [Dependencias](../referencia/dependencias.md#extras-opcionales).
 
 La **imagen Docker** ya los trae todos. En las demás instalaciones se añaden **al entorno de StorageWeb**, no al Python del sistema, y con salida a internet:
 

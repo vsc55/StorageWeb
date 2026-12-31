@@ -11,16 +11,14 @@ comprueba los permisos como las rutas de siempre y empieza la tarea (202 con có
 """
 from __future__ import annotations
 
-import threading
+from flask import Blueprint, abort, g, jsonify, request, url_for
 
-from flask import Blueprint, abort, current_app, g, jsonify, request, url_for
-
-from ...core import backends, jobs, maintenance, storage, trash
+from ...core import backends, jobs, maintenance, processes, storage, trash, workers
 from ...core.permissions import PERMISSION_LABELS, is_admin
 from ...core.safe_paths import PathError
 from ...i18n import _, get_locale
 from ..context import boot_config, get_db, settings
-from .. import nav
+from .. import background, nav
 from ..guards import client_ip, login_required, require_transfer_perms, root_or_404, root_perms
 from ...core import files as files_core, locations as core_locations
 from .files import _require
@@ -157,15 +155,22 @@ def view_of(job) -> dict:
 
 
 def launch(job, args: tuple) -> None:
-    """La tarea en su hilo (en los tests, de una vez: nada queda corriendo entre un test y otro)."""
-    if current_app.config.get("SW_SYNC_JOBS", current_app.testing):
-        jobs.run(*args)
-    else:
-        threading.Thread(target=jobs.run, args=args, name=f"storageweb-{job.action}", daemon=True).start()
+    """La tarea, en su hilo, cuando le toque. :class:`jobs.JobError` (503) si ya esperan demasiadas."""
+    processes.tell_work()           # ya se puede preguntar por ella a cualquier proceso
+    try:
+        background.launch(job.action, jobs.run, *args,
+                          cancel=(lambda: jobs.ask_to_stop(job)) if job.cancellable else None,
+                          turn=background.Turn(workers.JOBS, job.user_id, job))
+    except workers.QueueFullError as exc:
+        jobs.discard(job)
+        raise jobs.JobError(exc.message, 503) from exc
 
 
 def _run(job, args: tuple):
-    launch(job, args)
+    try:
+        launch(job, args)
+    except jobs.JobError as exc:
+        return jsonify(error=exc.message), exc.status
     return jsonify(view_of(job)), 202
 
 

@@ -6,7 +6,7 @@ from __future__ import annotations
 from flask import Blueprint, abort, g, jsonify, request, url_for
 
 from .. import changes
-from ..core import backends, storage
+from ..core import backends, processes, storage
 from ..core.safe_paths import PathError, is_internal_name
 from .context import settings
 from .guards import login_required
@@ -25,7 +25,7 @@ def config(keys, scan: tuple[str, str] | None = None, at_least: int = 0) -> dict
     if not st["live_seconds"]:
         return None
     ids = [changes.watch_id(key) for key in keys]
-    out = {"url": url_for("live.changes_view"), "ids": ids, "version": changes.version(ids),
+    out = {"url": url_for("live.changes_view"), "ids": ids, "version": processes.version(ids),
            "interval_seconds": max(st["live_seconds"], at_least)}
     if scan is not None and st["live_scan_seconds"]:
         out["scan"] = {"address": scan[0], "path": scan[1]}
@@ -41,6 +41,13 @@ def folder(root: dict, rel: str) -> dict | None:
                    changes.BROWSE_DEFAULTS], scan=(root["address"], rel))
 
 
+@bp.after_app_request
+def tell_changes(response):
+    """Lo que ha cambiado esta petición lo sabe quien pregunte a otro proceso (``core/processes.py``)."""
+    processes.tell_changes_soon()
+    return response
+
+
 @bp.get("/changes")
 @login_required
 def changes_view():
@@ -53,13 +60,13 @@ def changes_view():
     address, path = request.args.get("address"), request.args.get("path")
     if address is not None and cfg["storage"]["live_scan_seconds"]:
         try:
-            root = storage.root_at(g.user, cfg, address)
+            root = storage.root_at(g.user, cfg, address, connect=False)      # cada pestaña lo pide cada pocos segundos
             rel = backends.clean_rel(path or "")
         except (storage.RootNotFound, PathError):
             abort(404)
         if storage.is_hidden(cfg, rel):
             abort(404)
         changes.scan(root["backend"], rel, cfg["storage"]["live_scan_seconds"], ignore=is_internal_name)
-    response = jsonify(version=changes.version(ids))
+    response = jsonify(version=processes.version(ids))
     response.headers["Cache-Control"] = "no-store"
     return response

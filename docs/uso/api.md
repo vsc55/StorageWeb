@@ -165,7 +165,7 @@ HTTP lo dice y el cuerpo trae el motivo:
 | `423` | *Integridad* lo tiene bloqueado: cambió fuera de StorageWeb | Avisar a un administrador |
 | `429` | Demasiadas subidas a medias | Terminar o cancelar alguna |
 | `502` | El almacenamiento (disco, S3, SMB…) falló | Reintentar más tarde |
-| `503` | En mantenimiento: se está restaurando una copia, un administrador cerró la API o la ubicación de esa carpeta está parada | Reintentar tras `Retry-After` |
+| `503` | En mantenimiento: se está restaurando una copia, un administrador cerró la API, la ubicación de esa carpeta está parada o hay demasiado en marcha a la vez | Reintentar tras `Retry-After` |
 | `507` | No cabe en la cuota o en el disco | Liberar espacio |
 
 En los `401` y `403` (y algunos más), la cabecera **`X-StorageWeb-Reason`** lleva un código fijo (`token_expired`,
@@ -539,7 +539,8 @@ están los tuyos; los de todos, un administrador en `/admin/links`.
 
 Lo que puede tardar (vaciar la papelera, las tareas de mantenimiento de la administración) no hace esperar a la
 petición: responde `202` con el trabajo, y su `id` se sigue en `GET /jobs/{id}` hasta que `state` deje de ser
-`running` (`done`, `cancelled`, `failed`). `POST /jobs/{id}/cancel` lo para antes del siguiente elemento.
+`running` (`done`, `cancelled`, `failed`). Con `waiting`, aún espera su turno: el servidor hace unos cuantos a la vez y,
+si ya esperan demasiados, contesta `503`. `POST /jobs/{id}/cancel` lo para antes del siguiente elemento.
 
 ```python
 import time
@@ -639,13 +640,15 @@ Todo lo que hay, con sus parámetros, en la referencia: [Personas](../referencia
 |---|---|---|
 | Tamaño de cada petición (subir, escribir, cada parte) | 2 GB de forma predeterminada | `server.max_request_mb` |
 | Tamaño de cada archivo | Sin límite predeterminado | `uploads.max_file_size_mb` |
+| Lo que se recibe a la vez en el servidor | El sitio libre de su disco (`503` con `Retry-After` si lo ocupan otros, `507` si no cabe) | |
+| Descargas a la vez en ZIP o de una ubicación remota | Las que admita el servidor; una persona no las ocupa todas (`503` con `Retry-After`) | `server.slow_threads` |
 | Lo que cabe en cada carpeta | Su cuota (`507` si no cabe) | [Cuotas](../administracion/acceso/cuotas.md) |
 | Elementos por petición al ver una carpeta | 10000 (`limit` y `offset` para más) | |
 | Subidas por partes a medias | 20 por persona | |
 | Resultados de una búsqueda | 200, 8 segundos | `finder.max_results`, `finder.max_seconds` |
 | Duración de un token | La que elijas (con un máximo si lo hay) | `security.api_token_max_days` |
 | Duración de un token de administración | 30 días como mucho | |
-| Trabajos en segundo plano a la vez | 3 por persona | |
+| Trabajos en segundo plano a la vez | 3 por persona; entre todas, 4 de forma predeterminada y los demás esperan su turno | `server.jobs_at_once` |
 | Tokens malos desde una IP | Bloqueo de la IP tras varios | [Intentos fallidos y bloqueo de IPs](../administracion/seguridad/intentos.md) |
 
 Cada acción queda en la **auditoría** con el nombre del token (`… token=Copia nocturna`), así que el administrador

@@ -11,20 +11,24 @@
 from __future__ import annotations
 
 import secrets
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 
 from flask import Blueprint, abort, g, request
 
 from ... import metrics
 
-from ...core import backends, storage
+from ...core import backends, files, storage
 from ...core import uploads as core
 from ...core import quota
 from ...core.audit.details import detail_of
 from ...core.safe_paths import NameNotAllowed, PathError, safe_filename
 from ...i18n import _
+from ..errors import storage_failed
 from ..context import boot_config, get_db, settings
 from ..guards import audit_event, audit_path, request_via, require_available, require_write, root_perms
+from ..receiving import before_body, takes_files
 from . import json_api
 
 bp = Blueprint("uploads", __name__, url_prefix="/api/uploads")
@@ -114,7 +118,7 @@ def _writable_dir(root_ref: str, rel: str, *, by_key: bool = False) -> tuple[dic
     except (storage.RootNotFound, PathError):
         abort(404, description=_("Folder not found"))
     except backends.BackendError as exc:
-        abort(502, description=exc.message)
+        raise storage_failed(exc) from exc
     if not is_dir:
         abort(404, description=_("Folder not found"))
     if "upload" not in root_perms(root):
@@ -146,13 +150,13 @@ def _make_folders(root: dict, dir_rel: str, subpath: str) -> str:
             if "mkdir" not in perms:
                 abort(403, description=_("You are not allowed to create folders here"))
             try:
-                root["backend"].mkdir(current)
+                files.make_folder(get_db(), root, current)
             except (FileExistsError, backends.BackendError):
                 if not root["backend"].is_dir(current):   # otra subida de la misma carpeta pudo crearla antes
                     raise
             audit_path("mkdir", root, current, detail_of(mode="upload"))
         except backends.BackendError as exc:
-            abort(502, description=exc.message)
+            raise storage_failed(exc) from exc
         except FileExistsError:
             abort(409, description=_("«%(name)s» already exists and is not a folder.", name=part))
     return current
@@ -191,10 +195,12 @@ def init():
     pending = core.list_for_user(get_db(), g.user["id"])
     if len(pending) >= core.MAX_PENDING:
         raise core.UploadError(_("Too many unfinished uploads: finish or cancel some first."), 429)
-    # Lo que ya tiene a medias en esta carpeta también cuenta: si no, varias subidas a la vez se saltaban la cuota
-    waiting = sum(row["size"] for row in pending if row["root_key"] == root["key"])
-    _check_quota(root, backends.join_rel(dir_rel, name), size, waiting)
+    # Lo que ya se está subiendo a esta carpeta también cuenta, para no recibir en vano lo que luego no va a caber
+    waiting = core.waiting(get_db(), root["key"], g.user["id"], shared=root["key"] != storage.HOME)
+    with _quota_errors(root, backends.join_rel(dir_rel, name), size):
+        quota.check(root, settings(), size + waiting)
     core.check_space(root["backend"], dir_rel, size)
+    files.require_free(get_db(), root, backends.join_rel(dir_rel, name), member=True)
 
     upload_id = secrets.token_hex(16)
     staging = root["backend"].staging_dir(dir_rel)  # junto al destino si es local; si no, <data_dir>/uploads
@@ -213,21 +219,25 @@ def status(upload_id: str):
 
 
 @bp.route("/<upload_id>", methods=["PUT"])
+@takes_files("PUT")
 def put_chunk(upload_id: str):
     row, _root, _dir, part = _load(upload_id)
     try:
         offset = int(request.args.get("offset", ""))
     except ValueError:
         abort(400, description=_("The offset parameter is missing"))
+    core.expect(part, offset, request.content_length or 0, row["size"])
+    before_body()
     new_size = core.append(part, request.stream, offset, row["size"])
     core.touch(get_db(), upload_id)
     return {"received": new_size}
 
 
-def _check_quota(root: dict, rel: str, size: int, waiting: int = 0) -> None:
-    """507 si ``size`` (más ``waiting``, lo que la persona tiene a medias en la carpeta) no cabe en la cuota."""
+@contextmanager
+def _quota_errors(root: dict, rel: str, size: int) -> Iterator[None]:
+    """507 (y la auditoría) si lo de dentro dice que ``size`` no cabe en la cuota."""
     try:
-        quota.check(root, settings(), size + waiting)
+        yield
     except quota.QuotaExceeded as exc:
         audit_path("quota_exceeded", root, rel, detail_of(size=size))
         raise core.UploadError(exc.message, 507) from exc
@@ -238,13 +248,15 @@ def complete(upload_id: str):
     row, root, dir_rel, part = _load(upload_id)
     try:
         # Otra vez al acabar: mientras subía, otras subidas (suyas o de otra persona en una compartida) pudieron llenarla
-        _check_quota(root, backends.join_rel(dir_rel, row["name"]), row["size"])
+        with _quota_errors(root, backends.join_rel(dir_rel, row["name"]), row["size"]):
+            room = quota.reserve(root, settings(), row["size"])
     except core.UploadError:
         core.discard(part)
         core.delete(get_db(), upload_id)
         raise
-    final = core.finalize(part, root["backend"], dir_rel, row["name"], row["size"])
-    quota.record(root, row["size"])
+    with room:
+        final = core.finalize(part, root["backend"], dir_rel, row["name"], row["size"],
+                              check=lambda new: files.require_free(get_db(), root, new, member=True))
     metrics.inc("storageweb_upload_bytes_total", row["size"], via=request_via())
     core.delete(get_db(), upload_id)
     audit_path("upload", root, final, detail_of(size=row["size"]))

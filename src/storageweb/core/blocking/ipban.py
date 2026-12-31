@@ -18,11 +18,11 @@ import ipaddress
 import re
 import threading
 import time
-from sqlite3 import Connection
 
 from .. import audit
 from ..audit.details import detail_of
 from ... import changes
+from ...db.types import Connection
 from ...db.repositories import ip_rules as repo
 from ...i18n import N_, _, _l, ngettext
 from ...settings.errors import UserError
@@ -35,7 +35,7 @@ list_all = repo.list_all                  # la lista de bloqueos y permitidas (l
 count_bans_in_force = repo.count_bans_in_force   # cuántos bloqueos siguen en vigor (las métricas)
 OFFENSE_KINDS = ("login_failed", "mfa_failed", "csrf", "token_invalid")
 
-_cache: dict = {"at": 0.0, "rules": None}
+_cache: dict = {"at": 0.0, "rules": None, "changes": 0}
 _lock = threading.Lock()
 
 
@@ -73,12 +73,14 @@ def canonical_ip(value: str | None) -> str | None:
 def invalidate() -> None:
     with _lock:
         _cache["rules"] = None
+        _cache["changes"] += 1
 
 
 def _rules(conn: Connection) -> list[tuple[str, object, str | None, dict]]:
     with _lock:
         if _cache["rules"] is not None and time.monotonic() - _cache["at"] < RULES_CACHE_SECONDS:
             return _cache["rules"]
+        changes = _cache["changes"]
     rules = []
     for row in repo.list_all(conn):
         try:
@@ -87,7 +89,8 @@ def _rules(conn: Connection) -> list[tuple[str, object, str | None, dict]]:
         except ValueError:
             continue
     with _lock:
-        _cache.update(at=time.monotonic(), rules=rules)
+        if _cache["changes"] == changes:          # si no, cambiaron mientras se leían: que las lea el siguiente
+            _cache.update(at=time.monotonic(), rules=rules)
     return rules
 
 

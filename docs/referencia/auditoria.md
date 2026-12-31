@@ -62,7 +62,7 @@ El detalle son siempre pares `clave=valor` separados por espacios: `size=1532 vi
 | `count`, `<qué>_count` | Cuántos |
 | `days`, `hours`, `minutes`, `wait` | Cuánto tiempo; `wait`, en segundos |
 | `since`, `until`, `expires_at` | Desde cuándo, hasta cuándo, cuándo caduca |
-| `owner`, `member` | La cuenta dueña de un enlace o de un token de API; la que entra o sale de un grupo |
+| `owner`, `member` | La cuenta dueña de un enlace o de un token de API, o la que tenía algo en uso; la que entra o sale de un grupo |
 | `link` | El inicio del identificador de un enlace para compartir |
 | `section`, `fields` | La página de ajustes; los campos o ajustes |
 | `format` | El formato de una descarga: `csv` o `json` |
@@ -197,6 +197,7 @@ El detalle son siempre pares `clave=valor` separados por espacios: `size=1532 vi
 | `vscode_extension_downloaded` | `info` | La extensión de VS Code descargada de StorageWeb (*target* = el archivo, `storageweb-sync-<versión>.vsix`) |  |
 | `vscode_policies_downloaded` | `info` | Las plantillas de directivas de la extensión descargadas (*Seguridad → VS Code*) | `count=`, los archivos del .zip |
 | `activity_exported` | `info` | Una persona exporta su *Mi actividad* (Mi perfil) | `format=` `count=` |
+| `database_copied` | `info` | La base de datos se ha traído aquí con [`db-copy`](cli.md#db-copy) (en la de destino) | `rows=` |
 | `db_vacuumed` | `info` | Base de datos compactada | `size_before=` `size_after=` |
 | `finder_index_cleared` | `info` | Se vació el índice de búsqueda (*Sistema → Buscador*, en segundo plano) | `count=`, las filas quitadas |
 | `duplicates_resolved` | `info` | «Quedarme con una» de *Buscar → Duplicados*: las otras copias de los archivos elegidos, a la papelera, o para siempre si su carpeta no tiene (en segundo plano; cada una deja además su `delete`) | `group_count=` `removed_count=` `trashed_count=` `error_count=` |
@@ -246,11 +247,12 @@ El detalle son siempre pares `clave=valor` separados por espacios: `size=1532 vi
 | `link_cleaned` | `info` | La limpieza diaria borró enlaces revocados o caducados hace más de `links.keep_days` días (su historial sigue: filtro *Eliminados*) o historial más viejo que `links.history_keep_days` | `link_count=` `event_count=` |
 | `link_activity_exported` | `info` | Se descargó en CSV el historial de un enlace (su dueño o un administrador) | `format=` `owner=` |
 | `edit` | `info` | Archivo de texto editado y guardado desde el navegador (permiso *Editar archivos de texto*) | `size=`, el tamaño nuevo |
+| `lock_released` | `info` | Se liberó, desde el explorador o la API, algo que un programa tenía en uso por la unidad de red: lo suyo o, un administrador, lo de otra persona. Que el programa lo suelte al cerrarlo no se apunta | `owner=`, quien lo tenía |
 | `mkdir` | `info` | Carpeta creada | `mode=upload` si la creó la subida de una carpeta |
 | `rename` | `info` | Archivo o carpeta renombrado (en su misma carpeta) | `to=`, el nombre nuevo |
 | `move` | `info` | Archivo o carpeta movido a otra carpeta (*Mover a…*, arrastrar, la unidad de red, la API); el objeto es donde estaba | `to=`, a dónde fue (`carpeta:/ruta`) |
 | `copy` | `info` | Archivo o carpeta copiado (*Copiar a…*, la unidad de red, la API); el objeto es la copia nueva | `from=`, de dónde viene (`carpeta:/ruta`) |
-| `delete` | `info` | Archivo o carpeta eliminado: a la papelera si la hay en esa carpeta, o para siempre | `mode=trash` si fue a la papelera; `mode=forever` si se eligió *Eliminar para siempre*; `reason=replaced` lo que se sustituyó al mover o copiar encima (una carpeta por la unidad de red, `Overwrite: T`, o *Reemplazar* en la web, con `action=move` o `action=copy`) |
+| `delete` | `info` | Archivo o carpeta eliminado: a la papelera si la hay en esa carpeta, o para siempre | `mode=trash` si fue a la papelera; `mode=forever` si se eligió *Eliminar para siempre*; `reason=replaced` lo que se sustituyó al mover o copiar encima (una carpeta por la unidad de red, `Overwrite: T`, o *Reemplazar* en la web, con `action=move` o `action=copy`) y la versión anterior de un documento que un programa guarda por la unidad de red |
 | `trash_restored` | `info` | Se restauró algo de la papelera, entero o solo algo de dentro de una carpeta (objetivo: dónde quedó) | `from=`, la ruta original, si se restauró con otro nombre o en otra carpeta (*Restaurar en otra carpeta…*) |
 | `trash_purged` | `info` | Quien ve la papelera eliminó para siempre algo de ella, entero o solo algo de dentro de una carpeta (vaciar y la limpieza no dejan una por elemento: `trash_emptied`, `trash_cleaned`) | `reason=user` |
 | `trash_emptied` | `info` | Alguien vació la papelera (lo que veía, o lo de una carpeta): una sola entrada, no una por elemento | `count=` y, si fue de una carpeta, `root_key=` (`home` o el `uid` de la compartida) |

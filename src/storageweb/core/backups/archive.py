@@ -4,6 +4,7 @@ Una copia es un ``.tar.gz`` con:
 
     manifest.json    formato, versión de StorageWeb, versión del esquema y fecha
     storageweb.db    copia consistente de SQLite (API de backup en línea: válida con el servicio arrancado)
+    storageweb-finder.db    lo mismo, del índice de Buscar: se puede rehacer, pero no las huellas de Integridad
     config.json      el fichero de configuración, si se puede leer
     secret_key       la clave de sesiones generada, si existe
     encryption.key      la clave con la que están cifrados los secretos de los ajustes (``settings.secretbox``)
@@ -27,10 +28,10 @@ from __future__ import annotations
 import gzip
 import io
 import json
+import logging
 import os
 import re
 import shutil
-import sqlite3
 import tarfile
 import tempfile
 import zlib
@@ -38,13 +39,19 @@ from datetime import datetime
 from pathlib import Path
 
 from ... import __version__, versions
+from ...databases import SQLITE, engine_of, file_beside
 from ...db import available_migrations, connect, init_db, schema_version
-from ...db.connection import integrity_ok
+from ...db import copies
+from ...db.connection import finder_path
+from ...db.types import DatabaseError
 from ...fsutil import atomic_write
 from ...i18n import _
 from ...settings import secretbox
 from ...settings.errors import UserError
+from .. import one_time
 from ...clock import file_stamp, iso_from_ts, now_iso, utcnow
+
+_log = logging.getLogger(__name__)
 
 FORMAT = 1
 PREFIX = "storageweb-backup-"
@@ -56,7 +63,9 @@ CLASS_OF_LABEL = {"": "auto", MANUAL_LABEL: "manual", SAFETY_LABEL: "safety"}
 SUFFIX = ".tar.gz"
 INFO_SUFFIX = ".json"     # el fichero de al lado de cada copia (:func:`info`)
 NAME_RE = re.compile(rf"{PREFIX}(?:(.+)-)?(\d{{8}}-\d{{6}})(?:-(\d+))?{re.escape(SUFFIX)}")     # etiqueta, fecha y, si coincide, número
-_MEMBERS = {"manifest.json", "storageweb.db", "config.json", "secret_key", secretbox.KEY_FILE}
+DB_FILE = "storageweb.db"                    # los nombres dentro de la copia, se llame como se llame la de aquí
+FINDER_FILE = "storageweb-finder.db"
+_MEMBERS = {"manifest.json", DB_FILE, FINDER_FILE, "config.json", "secret_key", secretbox.KEY_FILE}
 
 
 def is_backup_name(name: str) -> bool:
@@ -93,18 +102,17 @@ class BackupError(UserError):
     pass
 
 
-def _sqlite_copy(src_path: str, dst_path: Path) -> int:
-    """Copia consistente con la API de backup de SQLite. Devuelve la versión del esquema."""
-    src = sqlite3.connect(src_path, timeout=30)
-    dst = sqlite3.connect(dst_path)
+def _finder_copy(db_path: str, dst_path: Path) -> bool:
+    """La copia del índice de Buscar. Sin él, o con él dañado, la de seguridad se hace igual: se vuelve a llenar."""
+    path = finder_path(db_path)
+    if not Path(path).exists():
+        return False
     try:
-        src.backup(dst)
-        if not integrity_ok(dst):
-            raise BackupError(_("The database copy fails PRAGMA integrity_check"))
-        return schema_version(dst)
-    finally:
-        dst.close()
-        src.close()
+        copies.copy(path, dst_path)
+    except (DatabaseError, copies.DamagedDatabaseError) as exc:
+        _log.warning("The backup goes without the search index: %s", exc)
+        return False
+    return True
 
 
 def create(cfg: dict, output_dir: Path, label: str = "", progress=None) -> Path:
@@ -112,7 +120,7 @@ def create(cfg: dict, output_dir: Path, label: str = "", progress=None) -> Path:
     clase es (:func:`class_of`). ``progress(texto)``, si se da, se llama al empezar cada paso (la tarea lo enseña en su
     modal: ``Run.plan`` de la copia automática)."""
     say = progress or (lambda _text: None)
-    if not Path(cfg["database"]).exists():
+    if engine_of(cfg["database"]) == SQLITE and not Path(cfg["database"]).exists():
         raise BackupError(_("The database %(path)s does not exist", path=cfg["database"]))
     output_dir.mkdir(parents=True, exist_ok=True)
     stamp = file_stamp()
@@ -123,12 +131,18 @@ def create(cfg: dict, output_dir: Path, label: str = "", progress=None) -> Path:
 
     with tempfile.TemporaryDirectory(dir=output_dir, prefix=".backup-") as tmp:
         tmp_dir = Path(tmp)
-        db_copy = tmp_dir / "storageweb.db"
-        say(_("Copying the database"))
-        version = _sqlite_copy(cfg["database"], db_copy)
-        say(_("Adding config.json and the keys"))
-        included = ["storageweb.db"]
+        db_copy = tmp_dir / DB_FILE
         extra: list[tuple[Path, str]] = []
+        say(_("Copying the database"))
+        # El índice, antes: si va por detrás, vuelve a ver un cambio; por delante, faltaría su caso de Integridad
+        if _finder_copy(cfg["database"], tmp_dir / FINDER_FILE):
+            extra.append((tmp_dir / FINDER_FILE, FINDER_FILE))
+        try:
+            version = copies.copy(cfg["database"], db_copy, one_time.leave_out)
+        except copies.DamagedDatabaseError as exc:
+            raise BackupError(_("The database copy fails PRAGMA integrity_check")) from exc
+        say(_("Adding config.json and the keys"))
+        included = [DB_FILE]
         config_path = Path(cfg.get("_config_path", ""))
         if config_path.is_file() and os.access(config_path, os.R_OK):
             extra.append((config_path, "config.json"))
@@ -150,7 +164,7 @@ def create(cfg: dict, output_dir: Path, label: str = "", progress=None) -> Path:
                     "created_at": now_iso(),
                     "files": included,
                     # Lo que ocupa cada fichero, para enseñarlo sin descomprimir la copia (Sistema → Copias de seguridad)
-                    "sizes": {"storageweb.db": db_copy.stat().st_size,
+                    "sizes": {DB_FILE: db_copy.stat().st_size,
                               **{name: path.stat().st_size for path, name in extra}}}
 
         say(_("Compressing the backup"))
@@ -161,7 +175,7 @@ def create(cfg: dict, output_dir: Path, label: str = "", progress=None) -> Path:
             info.size = len(data)
             info.mtime = int(utcnow().timestamp())
             tar.addfile(info, io.BytesIO(data))
-            tar.add(db_copy, arcname="storageweb.db")
+            tar.add(db_copy, arcname=DB_FILE)
             for path, name in extra:
                 tar.add(path, arcname=name)
         os.chmod(partial, 0o600)  # contiene hashes de contraseñas y secretos
@@ -302,7 +316,7 @@ def _open(archive: Path) -> tuple[tarfile.TarFile, dict]:
         raise BackupError(_("Not a valid backup: %(error)s", error=exc)) from exc
     names = set(tar.getnames())
     unknown = names - _MEMBERS
-    if unknown or "manifest.json" not in names or "storageweb.db" not in names:
+    if unknown or "manifest.json" not in names or DB_FILE not in names:
         tar.close()
         raise BackupError(_("Unexpected content in the backup: %(names)s", names=sorted(unknown) or sorted(names)))
     for member in tar.getmembers():
@@ -345,7 +359,7 @@ def read_manifest(archive: Path) -> dict:
     return manifest
 
 
-def _rekey(db_path: Path, tar: tarfile.TarFile, data_dir: str) -> None:
+def _rekey(database: str, tar: tarfile.TarFile, data_dir: str) -> None:
     """Los secretos de la base de datos restaurada estaban cifrados con la clave de la copia: se vuelven a cifrar
     con la de este servidor (si es la misma, no cambia nada; si este no tenía, se queda con la de la copia)."""
     backup_key = None
@@ -355,7 +369,7 @@ def _rekey(db_path: Path, tar: tarfile.TarFile, data_dir: str) -> None:
         if not os.environ.get(secretbox.ENV) and not secretbox.key_path(data_dir).exists():
             secretbox.write_key(data_dir, text)  # servidor nuevo: la clave de la copia
     current = secretbox.load_key(data_dir)
-    conn = connect(str(db_path))
+    conn = connect(database)
     try:
         secretbox.rekey(conn, backup_key, current)
     finally:
@@ -387,25 +401,43 @@ def _check_version(manifest: dict) -> None:
         raise BackupError(_("The backup is from a newer StorageWeb version: upgrade before restoring"))
 
 
-def _extract_db(tar: tarfile.TarFile, path: Path) -> None:
+def _extract_db(tar: tarfile.TarFile, path: Path, name: str = DB_FILE) -> None:
     """Saca la base de datos de la copia a ``path`` y comprueba que está sana (si no, :class:`BackupError`)."""
     with open(path, "wb") as fh:
-        shutil.copyfileobj(tar.extractfile("storageweb.db"), fh)
-    check = sqlite3.connect(path)
+        shutil.copyfileobj(tar.extractfile(name), fh)
+    if not copies.is_healthy(path):
+        raise BackupError(_("The database in the backup is damaged"))
+
+
+def _extract_finder(tar: tarfile.TarFile, path: Path) -> bool:
+    """Saca el índice de Buscar de la copia a ``path``. ``False`` si no lo lleva o está dañado: se sigue con el de aquí,
+    que la tarea pone al día."""
+    if FINDER_FILE not in tar.getnames():
+        return False
     try:
-        if not integrity_ok(check):
-            raise BackupError(_("The database in the backup is damaged"))
-    finally:
-        check.close()
+        _extract_db(tar, path, FINDER_FILE)
+    except (DatabaseError, BackupError) as exc:
+        _log.warning("The search index of the backup is not restored: %s", exc)
+        return False
+    return True
 
 
-def _finish(db_path: Path, tar: tarfile.TarFile, cfg: dict, manifest: dict) -> dict:
+def _replace(source_path: Path, target_path: Path) -> None:
+    """El archivo de una base de datos, en lugar del de otra que nadie usa: su WAL no debe aplicarse al nuevo."""
+    for suffix in ("-wal", "-shm"):
+        Path(f"{target_path}{suffix}").unlink(missing_ok=True)
+    os.replace(source_path, target_path)
+
+
+def _finish(database: str, tar: tarfile.TarFile, cfg: dict, manifest: dict) -> dict:
     """Lo común al final de restaurar: las migraciones pendientes, los secretos cifrados con la clave de este
-    servidor y la versión del esquema que queda (``restored_schema_version`` en el manifiesto, que se devuelve)."""
-    init_db(str(db_path))
-    _rekey(db_path, tar, cfg["data_dir"])
-    conn = connect(str(db_path))
+    servidor, nada de lo de un solo uso (``core/one_time.py``) y la versión del esquema que queda
+    (``restored_schema_version`` en el manifiesto, que se devuelve)."""
+    init_db(database)
+    _rekey(database, tar, cfg["data_dir"])
+    conn = connect(database)
     try:
+        one_time.void(conn)
         manifest["restored_schema_version"] = schema_version(conn)
     finally:
         conn.close()
@@ -426,49 +458,60 @@ def restore_online(cfg: dict, archive: Path) -> dict:
     la base de datos en uso (otras conexiones esperan; nunca ven un fichero a medias). Después aplica las
     migraciones pendientes. No toca ``config.json`` ni la ``secret_key``. El llamante pone el servicio en
     mantenimiento y hace antes una copia de lo actual (``core.backups.restore_backup``)."""
-    db_path = Path(cfg["database"])
+    database = cfg["database"]
     tar, manifest = _open(archive)
     with tar:
         _check_version(manifest)
-        with tempfile.TemporaryDirectory(dir=db_path.parent, prefix=".restore-") as tmp:
-            source_path = Path(tmp) / "storageweb.db"
+        with tempfile.TemporaryDirectory(dir=Path(file_beside(database)).parent, prefix=".restore-") as tmp:
+            source_path, finder_copy = Path(tmp) / DB_FILE, Path(tmp) / FINDER_FILE
             _extract_db(tar, source_path)
-            source = sqlite3.connect(source_path)
-            try:
-                target = sqlite3.connect(db_path, timeout=60)
-                try:
-                    source.backup(target)
-                finally:
-                    target.close()
-            finally:
-                source.close()
-        return _finish(db_path, tar, cfg, manifest)
+            with_finder = _extract_finder(tar, finder_copy)
+            copies.overwrite(source_path, database)
+            if with_finder:
+                copies.overwrite(finder_copy, finder_path(database))
+        return _finish(database, tar, cfg, manifest)
 
 
 def restore(cfg: dict, archive: Path, *, force: bool = False, config_to: Path | None = None) -> dict:
     """Restaura la base de datos (y la secret_key) de una copia. El servicio debe estar parado.
 
     Si ya existe una base de datos se exige ``force`` y se guarda antes una copia
-    ``<bd>.before-restore-<fecha>``. Tras restaurar se aplican las migraciones pendientes.
+    ``<bd>.before-restore-<fecha>`` (la de un servidor, en la carpeta de datos). Tras restaurar se aplican las
+    migraciones pendientes.
     """
     tar, manifest = _open(archive)
     with tar:
         _check_version(manifest)
 
-        db_path = Path(cfg["database"])
+        database = cfg["database"]
+        db_path, finder = Path(file_beside(database)), Path(finder_path(database))
         db_path.parent.mkdir(parents=True, exist_ok=True)
-        if db_path.exists():
-            if not force:
-                raise BackupError(_("%(path)s already exists; use --force to replace it", path=db_path))
-            stamp = file_stamp()
-            shutil.copy2(db_path, db_path.with_name(f"{db_path.name}.before-restore-{stamp}"))
+        before = db_path.with_name(f"{db_path.name}.before-restore-{file_stamp()}")
+        on_server = engine_of(database) != SQLITE
+        if on_server or db_path.exists():
+            used = not on_server or _is_used(database)
+            if used and not force:
+                raise BackupError(_("%(path)s already exists; use --force to replace it",
+                                    path=database if on_server else db_path))
+            if used and on_server:
+                copies.copy(database, before)
+            elif used:
+                shutil.copy2(db_path, before)
 
         tmp_db = db_path.with_name(f".{db_path.name}.restaurando")
         _extract_db(tar, tmp_db)
-        # Los ficheros WAL de la base de datos anterior no deben aplicarse a la restaurada
-        for suffix in ("-wal", "-shm"):
-            Path(f"{db_path}{suffix}").unlink(missing_ok=True)
-        os.replace(tmp_db, db_path)
+        if on_server:
+            init_db(database)
+            copies.overwrite(tmp_db, database)
+            for path in (tmp_db, Path(f"{tmp_db}-wal"), Path(f"{tmp_db}-shm")):
+                path.unlink(missing_ok=True)
+        else:
+            _replace(tmp_db, db_path)
+        tmp_finder = finder.with_name(f".{finder.name}.restaurando")
+        if _extract_finder(tar, tmp_finder):
+            _replace(tmp_finder, finder)
+        else:
+            tmp_finder.unlink(missing_ok=True)
 
         if "secret_key" in tar.getnames() and not cfg.get("secret_key"):
             key_file = Path(cfg["data_dir"]) / "secret_key"
@@ -481,4 +524,13 @@ def restore(cfg: dict, archive: Path, *, force: bool = False, config_to: Path | 
                 raise BackupError(_("The backup does not include config.json"))
             config_to.write_bytes(tar.extractfile("config.json").read())
 
-        return _finish(db_path, tar, cfg, manifest)
+        return _finish(database, tar, cfg, manifest)
+
+
+def _is_used(database: str) -> bool:
+    """Si en el servidor ya hay una base de datos de StorageWeb."""
+    conn = connect(database)
+    try:
+        return bool(schema_version(conn))
+    finally:
+        conn.close()

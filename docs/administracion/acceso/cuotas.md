@@ -37,8 +37,10 @@ flowchart TD
 
 Qué cuenta en cada operación:
 
-- **Subir** (web, por partes y unidad de red): el tamaño del archivo. Con la subida por partes se comprueba al empezar (contando lo que esa persona ya tiene a medias en la carpeta) y otra vez al acabar, así que varias subidas a la vez no se la saltan; cada persona puede tener como mucho 20 subidas a medias. Por WebDAV se comprueba también al acabar de recibir, y sobrescribir un archivo descuenta lo que ocupaba el anterior.
+- **Subir** (web, por partes y unidad de red): el tamaño del archivo. Con la subida por partes se comprueba al empezar (contando lo que ya se está subiendo a la carpeta) y otra vez al acabar; cada persona puede tener como mucho 20 subidas a medias. Por WebDAV se comprueba también al acabar de recibir, y sobrescribir un archivo descuenta lo que ocupaba el anterior.
 - **Copiar** y **mover a otra carpeta**: lo que ocupa lo copiado en la carpeta de destino. Mover dentro de la misma carpeta no ocupa más y nunca se rechaza.
+- **Varias cosas a la vez**: el sitio se reserva mientras se guarda o se copia, así que entre todas tampoco pasan de la cuota. Si algo falla, su sitio vuelve a quedar libre.
+- Lo que no ocupa más que antes (guardar encima algo más pequeño) se acepta aunque la carpeta pase de su cuota.
 - Borrar nunca se rechaza, aunque la carpeta esté por encima de la cuota.
 
 La unidad de red publica la cuota (propiedades `quota-used-bytes` y `quota-available-bytes` de WebDAV, RFC 4331), así que el Explorador de Windows muestra el espacio usado y libre de la unidad: lo que deja la cuota o, sin cuota, el espacio libre del disco del servidor.
@@ -52,6 +54,8 @@ Recorrer una carpeta remota grande (S3, SMB, SFTP…) es caro, y otro programa p
 3. **Nunca se recorre una carpeta mientras alguien espera**, salvo la primera vez desde que arranca el servicio (sin una medida no se podría aplicar la cuota; acotada a 10 segundos o 500.000 elementos). Las carpetas compartidas ya se miden al arrancar, en la tarea de monitorización.
 
 Junto a la barra de la cuota pone **«Medido hace X»** (o «Midiendo el uso otra vez…»). Si una carpeta es tan grande que no da tiempo a recorrerla, se muestra como «≥» lo contado.
+
+Si una ubicación no responde, se sigue usando la última medida y se vuelve a probar al cabo de un minuto: no se da por vacía.
 
 Si una ubicación ya tiene sus propios límites (un bucket con cuota del proveedor, un NAS con cuotas), márcala como **No cuenta para la cuota** (`quota_exempt` en `storage.locations`): sus carpetas no tienen cuota y su uso no se mide.
 

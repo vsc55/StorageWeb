@@ -35,6 +35,15 @@ def test_platform_only_packages_keep_their_marker():
     assert marker == 'sys_platform == "linux"'
 
 
+def test_who_asks_for_a_package_counts_the_extras_in_use():
+    found = {"psycopg": {"requires": ['psycopg-binary==3.3.10; extra == "binary"', 'psycopg-pool; extra == "pool"']},
+             "psycopg-binary": {"requires": []}, "psycopg-pool": {"requires": []}}
+    roots = ["psycopg[binary]>=3.3,<4"]
+    assert deps.via("psycopg-binary", found, found, roots) == ["psycopg"]
+    assert deps.via("psycopg-pool", found, found, roots) == []           # ese extra no lo pide nadie
+    assert deps.via("psycopg", found, found, roots) == ["pyproject.toml"]
+
+
 def test_review_answers():
     rows = [{"recommended": True}, {"recommended": False}, {"recommended": True}]
     assert deps.chosen("r", rows) == [(1, False), (3, False)]   # las recomendadas (publicadas hace bastante)

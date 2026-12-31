@@ -161,6 +161,7 @@ def _security(cfg) -> None:
     sec["webdav_enabled"] = bool(sec["webdav_enabled"])
     sec["webdav_passwords_enabled"] = bool(sec["webdav_passwords_enabled"])
     sec["webdav_read_only"] = bool(sec.get("webdav_read_only"))
+    sec["webdav_lock_minutes"] = _int_range(sec.get("webdav_lock_minutes", 60), 1, 1440, "security.webdav_lock_minutes")
     sec["webdav_allowed_networks"] = _networks(sec.get("webdav_allowed_networks") or [], "security.webdav_allowed_networks")
     sec["app_connect_enabled"] = bool(sec.get("app_connect_enabled", True))
     sec["api_token_mfa"] = bool(sec.get("api_token_mfa"))

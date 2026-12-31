@@ -21,11 +21,14 @@ Cuando StorageWeb deniega algo a un programa (la [unidad de red](../uso/unidad-d
 | `network_not_allowed` | 403 | Un token de administración desde una dirección fuera de `security.admin_token_allowed_networks`, o la unidad de red desde una fuera de `security.webdav_allowed_networks` |
 | `session_required` | 403 | (API de administración) Ese ajuste no se cambia con un token, solo desde la web con la sesión: `security.admin_tokens_enabled`, `security.admin_token_allowed_networks` y `security.mfa_required` |
 | `same_path` | 403 | `MOVE` o `COPY` sobre sí mismo (también con otras mayúsculas en Windows o SMB), dentro de sí mismo o encima de la carpeta que lo contiene |
+| `finite_depth` | 403 | (Unidad de red) Esa carpeta no se lista entera de una vez (`PROPFIND` sin `Depth` o con `Depth: infinity`): está en una ubicación remota o tiene demasiados archivos. Hay que pedirla carpeta a carpeta, con `Depth: 1` |
 | `locked` | 409 | (API de administración) Está en config.json o en el entorno: se cambia allí |
 | `integrity_blocked` | 423 | El archivo cambió o apareció fuera de StorageWeb o ya no coincide con su huella ([Integridad](../administracion/seguridad/integridad.md#bloqueados)): nadie, tampoco un administrador, lo descarga, abre, cambia, mueve, copia ni borra hasta que un administrador lo libere. Un enlace para compartir no lo dice: contesta 404 con la página genérica y la referencia `Q423` |
+| `in_use` | 423 | Alguien lo tiene abierto por la [unidad de red](../uso/unidad-de-red.md) (un bloqueo de WebDAV): el texto dice quién y hasta cuándo. Se puede cambiar cuando lo suelte. Un enlace para compartir no dice quién |
 | `too_large` | 413 | Supera el tamaño máximo de archivo (`uploads.max_file_size_mb`) |
 | `maintenance` | 503 | Se está restaurando una copia de seguridad: reintentar en un momento (`Retry-After`) |
 | `service_closed` | 503 | Un administrador cerró ese servicio para todos (la unidad de red, la API o los enlaces para compartir; *Seguridad → Bloqueos*): el texto dice por qué y hasta cuándo; reintentar más tarde |
 | `location_maintenance` | 503 | La ubicación donde está esa carpeta está en mantenimiento (*Sistema → Almacenamiento*): el texto dice por qué y hasta cuándo; reintentar más tarde |
+| `location_unreachable` | 503 | La ubicación donde está esa carpeta [no responde](../administracion/sistema/ubicaciones.md#si-una-no-responde): las demás siguen igual. Reintentar pasados los segundos de `Retry-After` |
 
 Una ruta a la que no se tiene acceso, o que no existe, es un 404 sin motivo (no se dice cuál de las dos). Una descarga larga que se corta a mitad (ver [Desactivar en lugar de eliminar](../administracion/personas/usuarios.md#desactivar-en-lugar-de-eliminar)) cierra la conexión antes de enviar todo el `Content-Length`.

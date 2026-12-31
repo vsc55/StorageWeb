@@ -526,17 +526,8 @@ def test_the_email_tab_says_where_the_alerts_go_and_the_personal_tab_who_gets_th
     assert "Con Telegram vinculado" in html
 
 
-def test_a_sign_in_lost_by_a_restart_says_so(app, admin, device):
-    """El inicio de sesión pendiente vive en la memoria del proceso: si el servidor se reinicia antes de que caduque,
-    el modal dice que se perdió por eso (no que caducó)."""
-    from storageweb.web.views.settings import device_flow
+def test_a_cancelled_sign_in_says_so(app, admin, device):
     client, csrf = admin
-    client.post("/admin/settings/notifications/m365/connect", data={"_csrf": csrf})
-    device_flow._FLOWS.clear()                                   # lo que hace un reinicio
-    data = client.post("/admin/settings/notifications/m365/poll", data={"_csrf": csrf},
-                       headers={"Accept": "application/json"}).get_json()
-    assert data["state"] == "expired" and "servidor se ha reiniciado" in data["message"]
-    # Cancelado (o ya terminado), el de siempre
     client.post("/admin/settings/notifications/m365/connect", data={"_csrf": csrf})
     client.post("/admin/settings/notifications/m365/cancel", data={"_csrf": csrf})
     data = client.post("/admin/settings/notifications/m365/poll", data={"_csrf": csrf},

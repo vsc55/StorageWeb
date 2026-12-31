@@ -14,47 +14,56 @@ Seguridad (ver ``guards._load_dav_user``):
 - Rutas y nombres por ``clean_rel``/``safe_filename``: nada sale de la carpeta.
 - Los archivos se sirven como adjunto y con ``Content-Security-Policy: sandbox``.
 
-Bloqueos (``LOCK``) simulados: Windows, macOS y Office los piden para escribir, pero no impiden que dos
-personas editen a la vez. Clase DAV 1 y 2.
+Clase DAV 1 y 2: con bloqueos de verdad (``dav_locks.py``, ADR 0028). Con «Solo lectura para todos» se anuncia la 1:
+nadie puede bloquear, y macOS monta la unidad en solo lectura.
 """
 from __future__ import annotations
 
-import mimetypes
+import hashlib
 import urllib.parse
-import uuid
 import xml.etree.ElementTree as ET
-from datetime import datetime, timezone
-from email.utils import format_datetime
+from collections.abc import Callable, Iterable, Iterator
+from contextlib import contextmanager
+from itertools import batched, chain, starmap
 from xml.sax.saxutils import escape
 
 from flask import Blueprint, Response, abort, current_app, g, request
 
 from ... import patterns, uids, xmlsafe
 from ...core import backends, files as files_core, quota, storage, trash
+from ...core.files import properties, saving
 from ...core.audit.details import detail_of, pair
 from ...core.safe_paths import NameNotAllowed, PathError, safe_filename
 from ...i18n import _
-from ..context import get_db, settings
+from ..errors import storage_failed
+from ..context import get_db, runtime, settings
 from .. import writing
 from ..downloads import SANDBOX, etag, send_entry
-from ..guards import (audit_path, deny, request_via, require_perms, require_preconditions, require_unblocked, root_by_key_or_404, root_or_404,
-                      root_perms, stat_or_502, transfer_guard)
+from ..multistatus import (BIG_ENTRIES, SW_NAMESPACE, EntryXml, Wanted, empty_prop, multistatus, props_of,
+                           response_xml)
+from ..receiving import takes_files
+from ..guards import (REASON_HEADER, audit_path, deny, request_via, require_perms, require_preconditions,
+                      require_unblocked, root_by_key_or_404, root_or_404, root_perms, stat_or_fail, transfer_guard)
 
 bp = Blueprint("dav", __name__, url_prefix="/dav")
 
 
 METHODS = ["OPTIONS", "PROPFIND", "PROPPATCH", "GET", "HEAD", "PUT", "DELETE", "MKCOL", "COPY", "MOVE", "LOCK",
            "UNLOCK"]
-DAV_HEADERS = {"DAV": "1, 2", "MS-Author-Via": "DAV", "Allow": ", ".join(METHODS)}
-LOCK_SECONDS = 3600
-MAX_XML_BYTES = 1024 * 1024  # el cuerpo de PROPFIND, PROPPATCH, LOCK y MKCOL: unas líneas de XML
+MAX_XML_BYTES = 1024 * 1024  # el cuerpo de PROPFIND, PROPPATCH y MKCOL: unas líneas de XML
 XML = "application/xml; charset=utf-8"
-SW_NAMESPACE = "urn:storageweb"
 ROOT_KEY_PROP = "sw:root-key"   # la clave de una carpeta de /dav/ (home o su uid): lo que guarda quien se vincula con ella
-_PREFIXES = {"DAV:": "", SW_NAMESPACE: "sw:"}     # espacio de nombres -> cómo empiezan sus claves en _props
 
 
 # --------------------------------------------------------------------------- utilidades
+
+def _read_only() -> bool:
+    return bool(settings()["security"].get("webdav_read_only"))
+
+
+def _dav_class() -> str:
+    return "1" if _read_only() else "1, 2"
+
 
 def _xml(body: str, status: int = 207, headers: dict | None = None) -> Response:
     return Response('<?xml version="1.0" encoding="utf-8"?>\n' + body, status=status, mimetype="application/xml",
@@ -90,7 +99,7 @@ def _root(root_ref: str) -> dict:
     return {**root, "requested_as": root_ref}
 
 
-_stat = stat_or_502
+_stat = stat_or_fail
 
 
 def _perms(root: dict) -> frozenset[str]:
@@ -106,17 +115,18 @@ def _audit(action: str, root: dict, rel: str, detail: str | None = None) -> None
 
 
 
-def _check_quota(root: dict, rel: str, incoming: int, freed: int = 0) -> None:
-    """507 (Insufficient Storage, RFC 4918) con el motivo si no cabe en la cuota de la carpeta."""
+@contextmanager
+def _quota_errors(root: dict, rel: str, incoming: int) -> Iterator[None]:
+    """507 (Insufficient Storage, RFC 4918) con el motivo si lo de dentro no cabe en la cuota de la carpeta."""
     try:
-        quota.check(root, settings(), incoming, freed)
+        yield
     except quota.QuotaExceeded as exc:
         _audit("quota_exceeded", root, rel, detail_of(size=incoming))
         abort(507, description=exc.message)
 
 
 def _body() -> bytes:
-    """El cuerpo de PROPFIND, PROPPATCH, LOCK o MKCOL. Es XML corto: más de :data:`MAX_XML_BYTES` es 413 (se lee
+    """El cuerpo de PROPFIND, PROPPATCH o MKCOL. Es XML corto: más de :data:`MAX_XML_BYTES` es 413 (se lee
     solo hasta ahí; ``server.max_request_mb``, el límite de las subidas, dejaría meter gigas en memoria)."""
     length = request.content_length
     if length is not None and length > MAX_XML_BYTES:
@@ -169,7 +179,7 @@ def _authenticate():
 def _dav_on_site_root(response):
     """Windows pregunta ``OPTIONS /`` antes de conectar una unidad: se le dice que hay WebDAV."""
     if request.method == "OPTIONS" and request.path == "/":
-        response.headers.update({"DAV": DAV_HEADERS["DAV"], "MS-Author-Via": "DAV"})
+        response.headers.update({"DAV": _dav_class(), "MS-Author-Via": "DAV"})
     return response
 
 
@@ -185,24 +195,6 @@ def _requested_props() -> list[tuple[str, str]] | None:
         return None
     return [(child.tag[1:].partition("}")[0], child.tag.partition("}")[2]) if child.tag.startswith("{")
             else ("", child.tag) for child in prop]
-
-
-def _props(name: str, entry_is_dir: bool, size: int = 0, mtime: float = 0.0, entry=None) -> dict[str, str]:
-    modified = datetime.fromtimestamp(mtime or 0, timezone.utc)
-    props = {
-        "displayname": escape(name),
-        "resourcetype": "<d:collection/>" if entry_is_dir else "",
-        "getlastmodified": format_datetime(modified, usegmt=True),
-        "creationdate": modified.isoformat(timespec="seconds").replace("+00:00", "Z"),
-        "supportedlock": ("<d:lockentry><d:lockscope><d:exclusive/></d:lockscope><d:locktype><d:write/></d:locktype>"
-                          "</d:lockentry><d:lockentry><d:lockscope><d:shared/></d:lockscope><d:locktype><d:write/>"
-                          "</d:locktype></d:lockentry>"),
-        "lockdiscovery": "",
-    }
-    if not entry_is_dir:
-        props.update(getcontentlength=str(size), getetag=f'"{etag(entry)}"' if entry else "",
-                     getcontenttype=mimetypes.guess_type(name)[0] or "application/octet-stream")
-    return props
 
 
 # Cuota de las carpetas (RFC 4331): el Explorador de Windows las pide para mostrar el espacio de la unidad. Solo
@@ -232,41 +224,23 @@ def _quota_props(root: dict) -> dict[str, str]:
     return props
 
 
-def _prop(key: str, value: str) -> str:
-    """Una propiedad en XML: las de WebDAV van sin prefijo (``displayname``) y las propias, con el suyo (``sw:root-key``)."""
-    name = key if ":" in key else f"d:{key}"
-    return f"<{name}>{value}</{name}>" if value else f"<{name}/>"
-
-
-def _response(href: str, props: dict[str, str], wanted: list[tuple[str, str]] | None) -> str:
-    if wanted is None:
-        found = "".join(_prop(k, v) for k, v in props.items())
-        missing = ""
-    else:
-        asked = [(ns, local, _PREFIXES[ns] + local if ns in _PREFIXES else None) for ns, local in wanted]
-        found = "".join(_prop(key, props[key]) for _ns, _local, key in asked if key in props)
-        missing = "".join(f'<x:{escape(local)} xmlns:x="{escape(ns)}"/>' if ns else f"<{escape(local)}/>"
-                          for ns, local, key in asked if key not in props)
-    out = f"<d:response><d:href>{escape(href)}</d:href>"
-    out += f"<d:propstat><d:prop>{found}</d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat>"
-    if missing:
-        out += f"<d:propstat><d:prop>{missing}</d:prop><d:status>HTTP/1.1 404 Not Found</d:status></d:propstat>"
-    return out + "</d:response>"
-
-
 # Una ruta oculta para todos (storage.hidden_patterns) responde como si no existiera (404; 403 al crearla) con esta marca,
 # para que un cliente que sincroniza no la borre de su equipo creyendo que se borró ni la reintente sin fin.
 # Solo se dice de la ruta que el cliente pide (ya la conoce): la lista de patrones no se envía nunca.
 HIDDEN_HEADER = "X-StorageWeb-Hidden"
 
 
+def locked_response(exc) -> Response:
+    """423 porque está en uso (``files.LockedError``), con cuál es (RFC 4918, 16)."""
+    root_ref, rel = _split((request.view_args or {}).get("path", ""))
+    href = _href({"address": root_ref}, rel) if root_ref else _href()
+    return _xml(f'<d:error xmlns:d="DAV:"><d:lock-token-submitted><d:href>{escape(href)}</d:href>'
+                "</d:lock-token-submitted></d:error>", exc.status)
+
+
 def _hidden_response(status: int) -> Response:
     return Response(f"{status} {'Not Found' if status == 404 else 'Forbidden'}\n", status=status,
                     mimetype="text/plain", headers={HIDDEN_HEADER: "1"})
-
-
-def _multistatus(responses: list[str]) -> Response:
-    return _xml(f'<d:multistatus xmlns:d="DAV:" xmlns:sw="{SW_NAMESPACE}">' + "".join(responses) + "</d:multistatus>")
 
 
 def _depth() -> str:
@@ -281,60 +255,149 @@ def _propfind_top() -> Response:
     quota_of = _quota_props if _wants_quota(wanted) else (lambda _root: {})
     # La raíz de la unidad muestra el espacio de la carpeta personal (sin ella, ninguno: no es de una sola carpeta)
     own = next((quota_of(r) for r in roots if r["key"] == storage.HOME), {})
-    responses = [_response(_href(), {**_props("StorageWeb", True), **own}, wanted)]
+    responses = [response_xml(_href(), {**props_of("StorageWeb", True), **own}, wanted)]
     if _depth() != "0":
         for root in roots:
-            responses.append(_response(_href(root, is_dir=True),
-                                       {**_props(str(root["label"]), True), ROOT_KEY_PROP: root["key"], **quota_of(root)},
-                                       wanted))
-    return _multistatus(responses)
+            responses.append(response_xml(_href(root, is_dir=True), {
+                **props_of(str(root["label"]), True), ROOT_KEY_PROP: root["key"], **quota_of(root)}, wanted))
+    return multistatus(responses)
 
 
 def _propfind(root: dict, rel: str) -> Response:
-    """``PROPFIND``: los datos de un archivo o de una carpeta y, con ``Depth: 1``, lo que hay dentro. ``Depth:
-    infinity`` no se admite. Los que empiezan por punto salen siempre; lo oculto para todos, nunca."""
+    """``PROPFIND``: los datos de un archivo o de una carpeta y, con ``Depth: 1``, lo que hay dentro; con ``Depth:
+    infinity``, también lo de sus subcarpetas (:func:`_whole`). Los que empiezan por punto salen siempre; lo oculto para
+    todos, nunca."""
     wanted = _requested_props()
     entry = _stat(root, rel)
     if entry is None:
         abort(404)
     name = backends.name_of(rel) or str(root["label"])
     folder_quota = _quota_props(root) if _wants_quota(wanted) else {}  # la de la carpeta, para cada subcarpeta
-    responses = [_response(_href(root, rel, entry.is_dir),
-                           {**_props(name, entry.is_dir, entry.size, entry.mtime, entry),
-                            **({} if rel else {ROOT_KEY_PROP: root["key"]}),
-                            **(folder_quota if entry.is_dir else {})}, wanted)]
-    if entry.is_dir and _depth() == "infinity":
-        return _xml('<d:error xmlns:d="DAV:"><d:propfind-finite-depth/></d:error>', 403)
-    if entry.is_dir and _depth() == "1":
-        try:
-            # Siempre con los que empiezan por punto: `storage.show_dotfiles` es una preferencia de la web, y
-            # ocultárselos a un cliente que sincroniza le hace creer que se borraron (y se pueden pedir igual)
-            children = storage.list_directory(root, rel, True, hidden=patterns.of(settings()))
-        except (backends.BackendError, PermissionError):
-            abort(502)
-        for child in children:
-            child_entry = backends.Entry(child["name"], child["is_dir"], child["size"], child["mtime"])
-            responses.append(_response(_href(root, child["rel"], child["is_dir"]),
-                                       {**_props(child["name"], child["is_dir"], child["size"], child["mtime"],
-                                                 child_entry), **(folder_quota if child["is_dir"] else {})},
-                                       wanted))
-    return _multistatus(responses)
+    lock_props = dav_locks.props(root, rel, wanted, whole=entry.is_dir and _depth() == "infinity")
+    own = lock_props(rel)
+    itself = response_xml(_href(root, rel, entry.is_dir),
+                          {**props_of(name, entry.is_dir, entry.size, entry.mtime, entry),
+                           **({} if rel else {ROOT_KEY_PROP: root["key"]}),
+                           **(folder_quota if entry.is_dir else {}), **own}, wanted,
+                          properties.get(get_db(), root, rel, _version(entry)) if _wants_noted(wanted) else None)
+    if not entry.is_dir or _depth() == "0":
+        return multistatus([itself])
+    entry_xml = EntryXml(_href(root, "", True), wanted, folder_quota, lock_props, own)
+    if _depth() == "infinity":
+        return _whole(root, rel, itself, entry_xml, (wanted, folder_quota), lock_props)
+    # Siempre con los que empiezan por punto: `storage.show_dotfiles` es una preferencia de la web, y ocultárselos a un
+    # cliente que sincroniza le hace creer que se borraron (y se pueden pedir igual)
+    children = storage.each_visible(root, rel, patterns.of(settings()))
+    inside = starmap(entry_xml, _with_noted(root, rel, children, wanted))
+    try:
+        return multistatus(chain([itself], inside), folder=(root["backend"].describe(), rel))
+    except (backends.BackendError, PermissionError) as exc:
+        raise storage_failed(exc) from exc
+
+
+def _whole(root: dict, rel: str, itself: str, entry_xml: EntryXml, asked: tuple,
+           lock_props: Callable[[str], dict[str, str]]) -> Response:
+    """Una carpeta con todo lo de dentro (``Depth: infinity``) en una respuesta, para quien sincroniza: pedirla carpeta
+    a carpeta son cientos de peticiones. Lleva su versión (``ETag``): con ella en ``If-None-Match``, si nada ha
+    cambiado, 412 sin cuerpo (RFC 9110: el 304 es solo de ``GET`` y ``HEAD``). Lo que no se lista
+    de una vez, y quien no dice la profundidad (que en WebDAV es esta), 403 y ``propfind-finite-depth`` (RFC 4918)."""
+    try:
+        if "Depth" not in request.headers:
+            raise storage.ListingTooLarge
+        found = storage.list_whole(root, rel, patterns.of(settings()))
+    except storage.ListingTooLarge:
+        return _xml('<d:error xmlns:d="DAV:"><d:propfind-finite-depth/></d:error>', 403,
+                    {REASON_HEADER: "finite_depth"})
+    except (backends.BackendError, OSError) as exc:
+        raise storage_failed(exc) from exc
+    # La versión sale de los archivos y de lo que se pide, no del XML: si nada ha cambiado, no se escribe. Sin la
+    # fecha de las carpetas: la cambia lo de dentro, que ya cuenta, y Windows la da con retraso al listar
+    found = list(_with_noted(root, rel, found, asked[0]))
+    seen = [(child_rel, entry.size, 0 if entry.is_dir else entry.mtime, lock_props(child_rel), noted)
+            for child_rel, entry, noted in found]
+    version = hashlib.sha256(repr((_href(root, rel), *asked, seen)).encode()).hexdigest()
+    if request.if_none_match.contains(version):
+        return _empty(412, {"ETag": f'"{version}"'})
+    resp = multistatus(chain([itself], starmap(entry_xml, found)), big=len(found) > BIG_ENTRIES)
+    resp.set_etag(version)
+    return resp
+
+
+# Las propiedades de estos espacios de nombres las dice StorageWeb: no se cambian
+_OUR_NAMESPACES = ("DAV:", SW_NAMESPACE)
+_NOTED_BATCH = 200
+
+
+def _version(entry) -> str | None:
+    """Cómo es ahora un archivo, para saber si ha cambiado (``core/files/properties.py``); una carpeta no la tiene."""
+    return None if entry.is_dir else etag(entry)
+
+
+def _wants_noted(wanted: Wanted) -> bool:
+    """Si entre lo pedido puede haber algo que puso un programa: con ``None``, todo; las nuestras no lo son."""
+    return wanted is None or any(ns not in _OUR_NAMESPACES for ns, _local in wanted)
+
+
+def _with_noted(root: dict, rel: str, children: Iterable[tuple], wanted: Wanted) -> Iterator[tuple]:
+    """Cada ``(ruta, Entry)`` de ``children`` con las propiedades que le puso un programa."""
+    if not _wants_noted(wanted):
+        yield from ((child, entry, None) for child, entry in children)
+        return
+    rows_of = properties.in_folder(get_db(), root, rel)
+    for batch in batched(children, _NOTED_BATCH, strict=False):
+        rows = rows_of([child for child, _entry in batch])
+        for child, entry in batch:
+            yield child, entry, properties.of(rows.get(child), _version(entry))
+
+
+_FIXED = "<d:error><d:cannot-modify-protected-property/></d:error>"
+_LANG = "{http://www.w3.org/XML/1998/namespace}lang"
 
 
 def _proppatch(root: dict, rel: str) -> Response:
-    """Windows y macOS fijan fechas y atributos: se responde que sí (StorageWeb no los guarda)."""
+    """``PROPPATCH``: guarda lo que un programa le apunta al archivo (``core/files/properties.py``), todo o nada. Las de
+    WebDAV, y las nuestras, no se pueden cambiar: 403, y 424 las demás de la misma petición (RFC 4918, 9.2)."""
     _require(root, "upload")
-    if _stat(root, rel) is None:
+    entry = _stat(root, rel)
+    if entry is None:
         abort(404)
-    body = _body()
-    names = []
-    if body.strip():
-        for prop in _parse_xml(body).iter("{DAV:}prop"):
-            names += [child.tag for child in prop]
-    props = "".join(f'<x:{escape(t.partition("}")[2])} xmlns:x="{escape(t[1:].partition("}")[0])}"/>'
-                    if t.startswith("{") else f"<{escape(t)}/>" for t in names)
-    return _multistatus([f"<d:response><d:href>{escape(_href(root, rel))}</d:href><d:propstat>"
-                         f"<d:prop>{props}</d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response>"])
+    changes = _asked_changes(_parse_xml(_body()))
+    fixed = [name for name, _value in changes if name.startswith(tuple(f"{{{ns}}}" for ns in _OUR_NAMESPACES))]
+    status = {}
+    if fixed:
+        status = {name: "403 Forbidden" if name in fixed else "424 Failed Dependency" for name, _value in changes}
+    else:
+        try:
+            properties.change(get_db(), root, rel, _version(entry), changes)
+        except properties.TooManyProperties:
+            status = {name: "424 Failed Dependency" if value is None else "507 Insufficient Storage"
+                      for name, value in changes}
+    parts: dict[str, list[str]] = {}
+    for name, _value in changes:
+        parts.setdefault(status.get(name, "200 OK"), []).append(name)
+    return multistatus([f"<d:response><d:href>{escape(_href(root, rel, entry.is_dir))}</d:href>" + "".join(
+        f"<d:propstat><d:prop>{''.join(map(empty_prop, dict.fromkeys(names)))}</d:prop>"
+        f"<d:status>HTTP/1.1 {code}</d:status>{_FIXED if code.startswith('403') else ''}</d:propstat>"
+        for code, names in parts.items()) + "</d:response>"])
+
+
+def _asked_changes(update: ET.Element) -> list[tuple[str, str | None]]:
+    """Lo que pide un ``PROPPATCH``, en su orden: el nombre de cada propiedad y su XML, o ``None`` si se quita. 400
+    si no pide nada."""
+    changes = []
+    for action in update if update.tag == "{DAV:}propertyupdate" else ():
+        if action.tag not in ("{DAV:}set", "{DAV:}remove"):
+            continue
+        for block in action.iterfind("{DAV:}prop"):
+            lang = block.get(_LANG) or action.get(_LANG) or update.get(_LANG)
+            for prop in block:
+                prop.tail = None
+                if lang and prop.get(_LANG) is None:       # la lengua que hereda es parte de su valor (RFC 4918, 4.3)
+                    prop.set(_LANG, lang)
+                changes.append((prop.tag, ET.tostring(prop, encoding="unicode") if action.tag == "{DAV:}set" else None))
+    if not changes:
+        abort(400)
+    return changes
 
 
 # --------------------------------------------------------------------------- escritura
@@ -346,26 +409,31 @@ def _put(root: dict, rel: str) -> Response:
         abort(405)
     backend = root["backend"]
     entry = _stat(root, rel)
-    if entry is not None and entry.is_dir:
-        abort(405)
-    if entry is not None:
-        require_unblocked(root, rel)                 # sobrescribir lo bloqueado por Integridad: no
-    _require(root, "upload", *(("delete",) if entry is not None else ()))  # sobrescribir = borrar lo anterior
-    require_preconditions(entry)
+
+    def allowed(current) -> None:
+        if current is not None and current.is_dir:
+            abort(405)
+        if current is not None:
+            require_unblocked(root, rel)                 # sobrescribir lo bloqueado por Integridad: no
+        _require(root, "upload", *(("delete",) if current is not None else ()))  # sobrescribir = borrar lo anterior
+        require_preconditions(current)
+    allowed(entry)
     _check_name(rel)
     parent = backends.parent_rel(rel)
     if not backend.is_dir(parent):
         abort(409)
     try:
-        writing.write_body(root, rel, entry.size if entry is not None else 0)  # sustituir libera lo de antes
+        saved = writing.write_body(root, rel, entry, allowed)
     except writing.FileTooLarge:
         deny(413, "too_large")
     except writing.NoSpace as exc:
         abort(507, description=exc.message)
-    except backends.BackendError:
-        abort(502)
-    stored = _stat(root, rel)
-    return _empty(204 if entry is not None else 201, {"ETag": f'"{etag(stored)}"'} if stored else None)
+    except backends.BackendError as exc:
+        raise storage_failed(exc) from exc
+    if saved.before is None:
+        properties.drop(get_db(), root, rel)           # de otro que hubo ahí y se borró fuera de StorageWeb
+    return _empty(204 if saved.before is not None else 201,
+                  {"ETag": f'"{etag(saved.after)}"'} if saved.after else None)
 
 
 def _mkcol(root: dict, rel: str) -> Response:
@@ -380,11 +448,12 @@ def _mkcol(root: dict, rel: str) -> Response:
     if not root["backend"].is_dir(backends.parent_rel(rel)):
         abort(409)
     try:
-        root["backend"].mkdir(rel)
+        files_core.make_folder(get_db(), root, rel)
     except FileExistsError:
         abort(405)
-    except backends.BackendError:
-        abort(502)
+    except backends.BackendError as exc:
+        raise storage_failed(exc) from exc
+    properties.drop(get_db(), root, rel)               # de otra que hubo ahí y se borró fuera de StorageWeb
     _audit("mkdir", root, rel)
     return _empty(201)
 
@@ -403,14 +472,20 @@ def _existing(root: dict, rel: str):
 
 def _delete(root: dict, rel: str) -> Response:
     _require(root, "delete")
-    _existing(root, rel)
+    entry = _existing(root, rel)
     require_unblocked(root, rel, is_dir=True)
     try:
-        to_trash = trash.discard(get_db(), settings(), root, rel, g.user, via=request_via())
+        original = saving.original_of(get_db(), runtime().encryption_key, g.user, root, rel)
+        if original is not None:            # la versión de antes de un documento que se acaba de guardar
+            saving.finish(get_db(), g.user, root, rel, entry.size or 0, original)
+            _audit("delete", root, rel, detail_of(reason="replaced"))
+            return _empty(204)
+        to_trash = trash.discard(get_db(), settings(), root, rel, g.user, via=request_via(),
+                                 forever=saving.is_open_mark(entry))
     except (PathError, FileNotFoundError):
         abort(404)              # otro lo borró o lo movió entre mirarlo y borrarlo
-    except (backends.BackendError, OSError):
-        abort(502)
+    except (backends.BackendError, OSError) as exc:
+        raise storage_failed(exc) from exc
     _audit("delete", root, rel, detail_of(mode="trash" if to_trash else None))
     return _empty(204)
 
@@ -430,18 +505,19 @@ def _destination() -> tuple[dict, str]:
     return _root(root_ref), rel
 
 
-def _replace(root: dict, rel: str, entry) -> None:
-    """Quita lo que había en el destino de COPY o MOVE con «Overwrite: T» (RFC 4918: como un DELETE). Una carpeta va
-    a la papelera (``trash.keep_replaced_folders``): se llevaría todo lo de dentro, también lo de otras personas, y si no,
-    eso solo lo puede eliminar para siempre quien se salta la papelera. Un archivo se sustituye sin más, como al
-    subir o guardar encima (si no, la papelera se llenaría de versiones)."""
-    if entry.is_dir and settings()["trash"]["keep_replaced_folders"]:
+def _retire(root: dict, entry):
+    """Cómo se quita lo que había en el destino de COPY o MOVE con «Overwrite: T» (RFC 4918: como un DELETE), o
+    ``None`` si se sustituye sin más (``files.place``). Una carpeta va a la papelera (``trash.keep_replaced_folders``):
+    se llevaría todo lo de dentro, también lo de otras personas, y si no, eso solo lo puede eliminar para siempre quien
+    se salta la papelera. Un archivo se sustituye sin más, como al subir o guardar encima (si no, la papelera se
+    llenaría de versiones)."""
+    if entry is None or not entry.is_dir or not settings()["trash"]["keep_replaced_folders"]:
+        return None
+
+    def retire(rel: str) -> None:
         to_trash = trash.discard(get_db(), settings(), root, rel, g.user, via=request_via())
         _audit("delete", root, rel, detail_of(mode="trash" if to_trash else None, reason="replaced"))
-        return
-    root["backend"].delete(rel)
-    if entry.is_dir:
-        _audit("delete", root, rel, detail_of(reason="replaced"))
+    return retire
 
 
 def _copy_move(root: dict, rel: str, move: bool) -> Response:
@@ -450,7 +526,7 @@ def _copy_move(root: dict, rel: str, move: bool) -> Response:
 
     Sin ``Overwrite: F`` se sustituye lo que haya en el destino, si se puede eliminar. Mover dentro de la misma
     carpeta de StorageWeb pide el permiso de renombrar; entre dos, es descargar, eliminar y subir."""
-    _existing(root, rel)          # 404 si no está
+    source = _existing(root, rel)          # 404 si no está
     require_unblocked(root, rel, is_dir=True)
     dst_root, dst_rel = _destination()
     _check_name(dst_rel)
@@ -481,35 +557,43 @@ def _copy_move(root: dict, rel: str, move: bool) -> Response:
             storage.check_nothing_hidden_inside(settings(), backend, rel)
         except NameNotAllowed as exc:
             abort(403, description=exc.message)      # lo oculto para todos de dentro dejaría de estarlo
-    if not (move and same):
-        try:
-            size = quota.size_of(root["backend"], rel)
-            freed = quota.size_of(dst_root["backend"], dst_rel) if existing is not None else 0
-        except backends.BackendError:
-            abort(502)
-        _check_quota(dst_root, dst_rel, size, freed)
+    retire = _retire(dst_root, existing)
     try:
-        if existing is not None:
-            _replace(dst_root, dst_rel, existing)
-        if move and same:
-            root["backend"].move(rel, dst_rel)
-        else:
+        # Mover dentro de la misma carpeta no ocupa más. Lo que se sustituye deja su sitio; si va a la papelera, el
+        # sitio lo descuenta ella (``trash.discard``)
+        size, size_known = (0, True) if move and same else quota.measure(backend, rel)
+        freed, freed_known = quota.measure(dst_root["backend"], dst_rel) if existing is not None else (0, True)
+        if retire is not None and trash.counts_quota(settings()):
+            freed = 0                  # en la papelera sigue contando
+    except backends.BackendError as exc:
+        raise storage_failed(exc) from exc
+    try:
+        with _quota_errors(dst_root, dst_rel, size), quota.reserve(dst_root, settings(), size, freed) as room:
+            if retire is not None:
+                room.delta = size
+            # De una carpeta copiada, lo oculto se queda fuera: lo que ocupa de verdad, al medirla otra vez
+            room.uncertain = not (size_known and freed_known) or (source.is_dir and not move)
             # Al copiar, lo oculto para todos se queda fuera; al mover, ya se ha mirado arriba
-            backends.copy_between(root["backend"], rel, dst_root["backend"], dst_rel,
-                                  skip=None if move else patterns.of(settings()))
-            if move:
-                root["backend"].delete(rel)
+            with files_core.relocating(get_db(), g.user, root, rel, dst_root, dst_rel, move=move,
+                                       replaces=existing is not None) as spots:
+                files_core.place(root, rel, dst_root, dst_rel, move=move, existing=existing, retire=retire,
+                                 skip=None if move else patterns.of(settings()), spots=spots)
+        if existing is not None and existing.is_dir and retire is None:
+            _audit("delete", dst_root, dst_rel, detail_of(reason="replaced"))
     except FileExistsError:
         abort(412)
     except FileNotFoundError:
         abort(409)
-    except (backends.BackendError, OSError):
-        abort(502)
-    quota.invalidate(root, dst_root)
-    if move:
-        files_core.path_moved(get_db(), g.user, root["key"], rel, dst_root["key"], dst_rel)
+    except (backends.BackendError, OSError) as exc:
+        raise storage_failed(exc) from exc
+    if move and not same:
+        quota.record(root, -size)
+        if not size_known:
+            quota.invalidate(root)
     if move and same and backends.parent_rel(dst_rel) == backends.parent_rel(rel):
         _audit("rename", root, rel, pair("to", backends.name_of(dst_rel)))     # en su misma carpeta: renombrar
+        if not source.is_dir:
+            saving.set_aside(get_db(), runtime().encryption_key, g.user, root, rel, dst_rel)
     elif move:                             # «move»: donde estaba, y a dónde fue en el detalle
         _audit("move", root, rel, pair("to", f"{dst_root['address']}:/{dst_rel}"))
     else:                                  # «copy»: el archivo nuevo, y de dónde viene en el detalle
@@ -517,46 +601,11 @@ def _copy_move(root: dict, rel: str, move: bool) -> Response:
     return _empty(204 if existing is not None else 201)
 
 
-# --------------------------------------------------------------------------- bloqueos (simulados)
-
-def _lock(root: dict, rel: str) -> Response:
-    """``LOCK``: contesta con un bloqueo que en realidad no bloquea nada. Windows y Office no escriben sin él, pero
-    no se guarda: dos personas pueden escribir a la vez. Sobre algo que no existe, crea el archivo vacío."""
-    token = request.headers.get("If", "").strip("()<> ") if not _body().strip() else ""
-    token = token if token.startswith("opaquelocktoken:") else f"opaquelocktoken:{uuid.uuid4()}"
-    status = 200
-    if _stat(root, rel) is None:
-        # LOCK sobre algo que no existe lo crea vacío (Office y Windows lo hacen antes del PUT)
-        _require(root, "upload")
-        if not rel:
-            abort(409)
-        _check_name(rel)
-        backend = root["backend"]
-        if not backend.is_dir(backends.parent_rel(rel)):
-            abort(409)
-        tmp = backend.staging_file(backends.parent_rel(rel))
-        tmp.write_bytes(b"")
-        try:
-            backend.store(tmp, rel)
-        except backends.BackendError:
-            abort(502)
-        finally:
-            tmp.unlink(missing_ok=True)
-        status = 201
-    owner = escape(g.user["username"])
-    body = ('<d:prop xmlns:d="DAV:"><d:lockdiscovery><d:activelock><d:locktype><d:write/></d:locktype>'
-            "<d:lockscope><d:exclusive/></d:lockscope><d:depth>0</d:depth>"
-            f"<d:owner>{owner}</d:owner><d:timeout>Second-{LOCK_SECONDS}</d:timeout>"
-            f"<d:locktoken><d:href>{escape(token)}</d:href></d:locktoken>"
-            f"<d:lockroot><d:href>{escape(_href(root, rel))}</d:href></d:lockroot>"
-            "</d:activelock></d:lockdiscovery></d:prop>")
-    return _xml(body, status, {"Lock-Token": f"<{token}>"})
-
-
 # --------------------------------------------------------------------------- reparto
 
 def _options() -> Response:
-    return _empty(200, {**DAV_HEADERS, "Content-Length": "0"})
+    return _empty(200, {"DAV": _dav_class(), "MS-Author-Via": "DAV", "Allow": ", ".join(METHODS),
+                        "Content-Length": "0"})
 
 
 def _folder_page() -> Response:
@@ -564,10 +613,11 @@ def _folder_page() -> Response:
     return Response(text, mimetype="text/plain", headers={"Content-Security-Policy": SANDBOX})
 
 
-# Lo que cambia algo (lo que «Solo lectura para todos» rechaza; LOCK, que es de mentira, sigue: Office lo pide para abrir)
-WRITE_METHODS = frozenset({"PUT", "MKCOL", "DELETE", "COPY", "MOVE", "PROPPATCH"})
+# Lo que cambia algo (lo que «Solo lectura para todos» rechaza)
+WRITE_METHODS = frozenset({"PUT", "MKCOL", "DELETE", "COPY", "MOVE", "PROPPATCH", "LOCK"})
 
 
+@takes_files("PUT")
 def dav(path: str = ""):
     """Todas las peticiones de la unidad de red: comprueba lo común (que la ruta no esté oculta, el modo de solo
     lectura) y reparte según el método. En la raíz, ``/dav/``, solo se puede mirar."""
@@ -580,17 +630,26 @@ def dav(path: str = ""):
             return _propfind_top()
         if method in ("GET", "HEAD"):
             return _folder_page()
-        if method in ("LOCK", "UNLOCK", "PROPPATCH"):
+        if method in ("PROPPATCH", "LOCK", "UNLOCK"):
             abort(403)
         abort(405)
     if storage.is_hidden(settings(), rel):  # oculto para todos: no existe, y no se puede crear
-        return _hidden_response(403 if method in ("PUT", "MKCOL") else 404)
+        return _hidden_response(403 if method in ("PUT", "MKCOL", "LOCK") else 404)
     root = _root(root_ref)
-    if method in WRITE_METHODS and settings()["security"].get("webdav_read_only"):
+    if method in WRITE_METHODS and _read_only():
         # API y WebDAV → Unidad de red → «Solo lectura para todos»: se ve y se descarga, nada más
         deny(403, "read_only", _("WebDAV is read-only."))
+    with dav_locks.presented(root, rel):
+        return _answer(method, root, rel)
+
+
+def _answer(method: str, root: dict, rel: str) -> Response:
     if method == "PROPFIND":
         return _propfind(root, rel)
+    if method == "LOCK":
+        return dav_locks.lock(root, rel)
+    if method == "UNLOCK":
+        return dav_locks.unlock(root, rel)
     if method in ("GET", "HEAD"):
         entry = _stat(root, rel)
         if entry is None:
@@ -598,9 +657,10 @@ def dav(path: str = ""):
         if entry.is_dir:
             return _folder_page()
         _require(root, "download")
+        rv = send_entry(root, rel, entry, headers_only=method == "HEAD", guard=transfer_guard([(root, rel)]))
         if method == "GET":
             _audit("download", root, rel)
-        return send_entry(root, rel, entry, headers_only=method == "HEAD", guard=transfer_guard([(root, rel)]))
+        return rv
     if method == "PUT":
         return _put(root, rel)
     if method == "MKCOL":
@@ -611,12 +671,10 @@ def dav(path: str = ""):
         return _copy_move(root, rel, method == "MOVE")
     if method == "PROPPATCH":
         return _proppatch(root, rel)
-    if method == "LOCK":
-        return _lock(root, rel)
-    if method == "UNLOCK":
-        return _empty(204)
     abort(405)
 
 
 bp.add_url_rule("/", "root", dav, methods=METHODS, provide_automatic_options=False, strict_slashes=False)
 bp.add_url_rule("/<path:path>", "item", dav, methods=METHODS, provide_automatic_options=False)
+
+from . import dav_locks  # noqa: E402 (usa lo de este módulo)

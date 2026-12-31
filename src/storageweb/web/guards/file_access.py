@@ -1,5 +1,5 @@
 """Las peticiones de archivos (la web, la API, la unidad de red, las tareas): la carpeta, la ruta, el elemento y los
-permisos (``root_or_404``, ``rel_or_404``, ``stat_or_502``, ``require_perms``), la ubicación en mantenimiento, lo
+permisos (``root_or_404``, ``rel_or_404``, ``stat_or_fail``, ``require_perms``), la ubicación en mantenimiento, lo
 bloqueado por Integridad y el corte de las descargas largas (``TransferGuard``).
 """
 from __future__ import annotations
@@ -8,9 +8,11 @@ from flask import abort, g, request
 
 from ...core import backends, people, sessions, storage, tokens
 from ...core.audit.details import detail_of
+from ...core.files import locks
 from ...core.permissions import PERMISSION_LABELS, effective_for_root, permissions_for
 from ...core.safe_paths import PathError
 from ...i18n import _
+from ..errors import storage_failed
 from ..context import get_db, settings
 from ..downloads import etag
 from .auditing import audit_event, audit_path
@@ -57,12 +59,13 @@ def rel_or_404(path) -> str:
     return rel
 
 
-def stat_or_502(root: dict, rel: str):
-    """``backend.stat`` (``None`` si no existe), o 502 con el motivo si no se llega a su ubicación."""
+def stat_or_fail(root: dict, rel: str):
+    """``backend.stat`` (``None`` si no existe), o el fallo de su ubicación
+    (:func:`~storageweb.web.errors.storage_failed`)."""
     try:
         return root["backend"].stat(rel)
     except backends.BackendError as exc:
-        abort(502, description=exc.message)
+        raise storage_failed(exc) from exc
 
 
 def require_perms(root: dict, *perms: str, explain: bool = True) -> None:
@@ -82,7 +85,7 @@ def require_perms(root: dict, *perms: str, explain: bool = True) -> None:
 
 def require_dir(root: dict, rel: str) -> None:
     """404 si ``rel`` no es una carpeta que exista (el destino de una subida, un mover o un copiar)."""
-    entry = stat_or_502(root, rel)
+    entry = stat_or_fail(root, rel)
     if entry is None or not entry.is_dir:
         abort(404, description=_("The destination folder does not exist."))
 
@@ -141,6 +144,17 @@ def require_unblocked(root: dict, rel: str, is_dir: bool = False, analysis: bool
         deny(423, "integrity_blocked", exc.message)
 
 
+def release_locks(root: dict, rel: str) -> list:
+    """Suelta lo que hay en uso en ``rel`` (los bloqueos de la unidad de red) y puede soltar quien pide: lo suyo; un
+    administrador, todo. Lo que ha soltado, que queda en la auditoría; 403 si lo tiene otra persona."""
+    released, left = locks.release_all(get_db(), g.user, root, rel)
+    if left and not released:
+        deny(403, "no_permission", _("Only %(user)s or an administrator can release it.", user=left[0]["username"]))
+    for lock in released:
+        audit_path("lock_released", root, rel, detail_of(owner=lock["username"]))
+    return released
+
+
 def _attempt() -> str:
     """Qué se intentó, para la auditoría de un intento denegado: la acción de la dirección pedida (``download``,
     ``inline``…) o, en la unidad de red, el método (``GET``)."""
@@ -169,9 +183,9 @@ def root_perms(root: dict) -> frozenset[str]:
 
 
 class TransferGuard:
-    """Lo que se vuelve a comprobar mientras se envía una descarga larga (``downloads.guarded``, cada
-    ``CHECK_SECONDS``): ``check()`` → ``""`` si puede seguir o el motivo para cortarla; ``cut(motivo)`` lo
-    apunta en la auditoría."""
+    """Lo que se vuelve a comprobar mientras se envía una descarga larga (``downloads.guarded`` y ``transfers.py``,
+    cada ``CHECK_SECONDS``): ``check()`` → ``""`` si puede seguir o el motivo para cortarla; ``cut(motivo)`` lo apunta
+    en la auditoría."""
 
     def __init__(self, check, cut):
         self.check, self.cut = check, cut

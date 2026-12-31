@@ -153,7 +153,7 @@ def test_the_task_finds_what_no_longer_matches_its_fingerprint(setup):
     assert _events(app) == []                                        # el índice no lo ve: no cambió nada visible
     from storageweb.web.context import get_db
     with app.app_context():                                          # comprobado hace mucho: le toca
-        get_db().execute("UPDATE finder_files SET verified_at = '2000-01-01T00:00:00+00:00'")
+        get_db().finder(writing=True).execute("UPDATE finder_files SET verified_at = '2000-01-01T00:00:00+00:00'")
         get_db().commit()
     figures = _run(app, "integrity_check")
     assert figures["mismatch"] == 1 and figures["checked"] >= 2
@@ -165,7 +165,7 @@ def test_the_task_finds_what_no_longer_matches_its_fingerprint(setup):
     admin.post("/admin/settings/integrity/accept", data={"_csrf": admin_token, "event_id": events[0]["id"]},
                headers={"Accept": "application/json"})
     with app.app_context():
-        get_db().execute("UPDATE finder_files SET verified_at = '2000-01-01T00:00:00+00:00'")
+        get_db().finder(writing=True).execute("UPDATE finder_files SET verified_at = '2000-01-01T00:00:00+00:00'")
         get_db().commit()
     assert _run(app, "integrity_check")["mismatch"] == 0             # su huella de ahora es la buena
 
@@ -350,7 +350,7 @@ def test_check_now_releases_what_was_already_restored(setup, monkeypatch):
     _change_outside(doc, b"cifrado")
     _run(app, "finder_index")
     _change_outside(doc, DOC)
-    monkeypatch.setattr(finder_integrity, "_now_hash", lambda *a: "")   # al listarlo, sin calcular su huella
+    monkeypatch.setattr(finder_integrity, "_take_digest", lambda *a: "")   # al listarlo, sin quedarse con su huella
     monkeypatch.setattr(index, "_ON_HASHED", [])          # la huella nueva, sin avisar a Integridad
     monkeypatch.setattr(index, "_AFTER_RUN", [])          # ni el repaso del final de la vuelta
     _run(app, "finder_index")
@@ -412,6 +412,28 @@ def test_cases_of_what_is_gone_close_and_follow_a_moved_folder(setup):
     _run(app, "integrity_check")
     assert [(e["kind"], e["rel"]) for e in _events(app)] == [("modified", "informes-2026/doc.txt")]
     assert ana.get("/download/equipo/informes-2026/doc.txt").status_code == 423
+
+
+def test_restoring_does_not_replace_what_is_blocked(setup):
+    """«Reemplazar» al restaurar quita lo que hay: si está en cuarentena, no se toca ni siendo administrador."""
+    from storageweb.core.finder import index
+    from storageweb.web.context import get_db, settings
+    app, shared, _ana, _t, admin, admin_token = setup
+    admin.post("/delete/equipo/informes/doc.txt", data={"_csrf": admin_token})
+    with app.app_context():
+        [item] = get_db().execute("SELECT * FROM trash_items WHERE state = 'trash'").fetchall()
+    (shared / "informes" / "doc.txt").write_bytes(b"cambiado")
+    _run(app, "finder_index")
+    with app.test_request_context():
+        place = next(p for p, r in index.index_roots(get_db(), settings()).items() if r["address"] == "equipo")
+    admin.post("/admin/settings/integrity/review", data={"_csrf": admin_token, "place": place, "path": "informes"})
+    page = admin.post(f"/trash/{item['uid']}/restore", data={"_csrf": admin_token, "on_conflict": "replace"},
+                      follow_redirects=True).get_data(as_text=True)
+    assert "Integridad" in page and (shared / "informes" / "doc.txt").read_bytes() == b"cambiado"
+    assert last_audit(app, "integrity_refused")["detail"] == "action=restore"
+    with app.app_context():
+        [kept] = get_db().execute("SELECT * FROM trash_items WHERE state = 'trash'").fetchall()
+    assert kept["uid"] == item["uid"]
 
 
 def test_a_folder_can_be_put_under_review(setup):
@@ -729,7 +751,6 @@ def test_the_page_asks_for_no_untranslated_text_and_counts_once(setup, monkeypat
     """Tras «Comprobar ahora» (sus cifras salen en la línea de la tarea, ya traducidas por maintenance.history), la
     página no pide ningún texto que no esté en el catálogo, y no repite consultas: el total de abiertos y los de cada
     tipo, una vez."""
-    import sqlite3
     from storageweb import i18n
     app, shared, _ana, _t, admin, _admin_token = setup
     import shutil
@@ -737,14 +758,11 @@ def test_the_page_asks_for_no_untranslated_text_and_counts_once(setup, monkeypat
     _run(app, "integrity_check")
     missing = []
     monkeypatch.setattr(i18n, "_missing", missing.append)
-    queries = []
-    real_connect = sqlite3.connect
-
-    def traced(*args, **kwargs):
-        conn = real_connect(*args, **kwargs)
-        conn.set_trace_callback(queries.append)
-        return conn
-    monkeypatch.setattr(sqlite3, "connect", traced)
+    queries: list[str] = []
+    pool = app.extensions["storageweb.db_pool"]
+    conn = pool.take()
+    conn.set_trace_callback(queries.append)
+    pool.give_back(conn)                        # la petición coge la última que se devolvió: esta
     html = visible(admin.get("/admin/settings/integrity?view=list&state=open").get_data(as_text=True))
     assert "carpetas miradas" in html
     assert missing == [], missing
@@ -768,3 +786,43 @@ def test_being_an_admin_does_not_give_the_quarantine_permission_a_group_role_doe
     assert "download_quarantined" not in permissions_for(admin, cfg) and not integrity.can_analyze(cfg, admin)
     assert "download_quarantined" in permissions_for(analyst, cfg) and integrity.can_analyze(cfg, analyst)
     assert not integrity.can_analyze(cfg, user)
+
+
+def test_nobody_waits_while_a_file_is_read(setup, monkeypatch):
+    """Al leer un archivo para su huella, la base de datos está libre: otro proceso puede escribir. También en lo que se
+    deja para otra vuelta (cambió, está excluido…) y al listar una carpeta con varios cambiados."""
+    from storageweb.db import connect
+
+    from storageweb.core.finder import index
+    from storageweb.web.context import get_db, settings
+    app, shared, _ana, _t, _admin, _admin_token = setup
+    for n in range(4):
+        (shared / "informes" / f"{n}.txt").write_bytes(DOC + str(n).encode())
+    _run(app, "finder_index")
+    with app.app_context():
+        database = settings()["database"]
+    read, digest = [], index._digest
+
+    def digest_and_write(*args):
+        other = connect(database)
+        try:
+            other.execute("UPDATE state SET updated_at = updated_at")      # BusyDatabaseError si no
+            other.commit()
+        finally:
+            other.close()
+        read.append(args[1])
+        return digest(*args)
+    monkeypatch.setattr(index, "_digest", digest_and_write)
+    for n in range(4):
+        _change_outside(shared / "informes" / f"{n}.txt", DOC + b"cambiado %d" % n)
+    _run(app, "finder_index")
+    assert sorted(read) == [f"informes/{n}.txt" for n in range(4)]       # una vez cada uno
+    assert len(_events(app)) == 4
+    read.clear()
+    with app.app_context():
+        get_db().finder(writing=True).execute("UPDATE finder_files SET verified_at = NULL")
+        get_db().commit()
+    _change_outside(shared / "informes" / "0.txt", b"otra vez")
+    monkeypatch.setattr(index, "list_round", lambda *_a: (0, 0, 0, 0))   # que lo encuentre cambiado al comprobar
+    _run(app, "integrity_check")
+    assert {"informes/doc.txt", "otro.txt"} <= set(read)

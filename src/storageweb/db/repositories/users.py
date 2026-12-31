@@ -1,11 +1,12 @@
 """Repositorio de usuarios."""
 from __future__ import annotations
 
-from sqlite3 import Connection
 from typing import Iterable
 
 from ..connection import created, now_iso, update_row, updated_sql
-from ...text import clean_names, csv_names
+from ..sql import contains, folded_like, insert
+from ...text import clean_names, csv_names, fold
+from ..types import Connection
 from ... import uids
 
 _UPDATABLE = {"display_name", "email", "effective_groups", "home_path", "enabled", "role", "password_hash",
@@ -46,12 +47,10 @@ def get_by_external(conn: Connection, source: str, external_id: str):
                         (source, external_id)).fetchone()
 
 
-def with_ui_pref(conn: Connection, key: str):
-    """Las cuentas que tienen algo propio en ``users.ui_prefs[key]`` (las de serie, no), por su nombre."""
-    return conn.execute(
-        "SELECT * FROM users WHERE ui_prefs IS NOT NULL"
-        " AND (CASE WHEN json_valid(ui_prefs) THEN json_type(ui_prefs, '$.' || ?) END) IS NOT NULL"
-        " ORDER BY lower(coalesce(display_name, username))", (key,)).fetchall()
+def with_ui_prefs(conn: Connection) -> list:
+    """Las cuentas que tienen algo guardado en ``users.ui_prefs``, por su nombre."""
+    return conn.execute("SELECT * FROM users WHERE ui_prefs IS NOT NULL "
+                        "ORDER BY lower(COALESCE(display_name, username))").fetchall()
 
 
 WHO_COLUMNS = "id, uid, username, display_name, source, enabled"     # lo que hace falta para decir quién es (core/people)
@@ -113,9 +112,8 @@ def list_all(conn: Connection, query: str = "", *, enabled: bool | None = None, 
     """Usuarios filtrados. ``enabled``: solo las activas o las desactivadas; ``group_id`` = miembros de ese grupo."""
     where, params = [], []
     if query:
-        like = f"%{query}%"
-        where.append("(username LIKE ? OR display_name LIKE ? OR email LIKE ?)")
-        params += [like, like, like]
+        where.append(f"({' OR '.join(folded_like(column) for column in ('username', 'display_name', 'email'))})")
+        params += [contains(fold(query))] * 6
     if enabled is not None:
         where.append("enabled = ?")
         params.append(int(enabled))
@@ -139,7 +137,7 @@ def list_all(conn: Connection, query: str = "", *, enabled: bool | None = None, 
 def with_own_home(conn: Connection) -> list:
     """Las cuentas con carpeta personal propia (``home_path``), por nombre."""
     return conn.execute("SELECT * FROM users WHERE home_path IS NOT NULL "
-                        "ORDER BY username COLLATE NOCASE").fetchall()
+                        "ORDER BY lower(username)").fetchall()
 
 
 def count_by_source(conn: Connection) -> dict:
@@ -154,8 +152,8 @@ def count_by_state(conn: Connection) -> list:
 def counts(conn: Connection) -> dict:
     """Cuántas cuentas hay: ``all``, ``active`` y ``disabled``; y, de todas, ``people`` (de personas) y ``service`` (de
     servicio)."""
-    row = conn.execute("SELECT COUNT(*), COALESCE(SUM(enabled), 0), COALESCE(SUM(source = ?), 0) FROM users",
-                       (SERVICE,)).fetchone()
+    row = conn.execute("SELECT COUNT(*), COALESCE(SUM(enabled), 0), "
+                       "COALESCE(SUM(CASE WHEN source = ? THEN 1 ELSE 0 END), 0) FROM users", (SERVICE,)).fetchone()
     return {"all": row[0], "active": row[1], "disabled": row[0] - row[1], "people": row[0] - row[2], "service": row[2]}
 
 
@@ -164,7 +162,8 @@ def create(conn: Connection, *, username: str, source: str, role: str = "none",
            email: str | None = None, external_id: str | None = None,
            groups: Iterable[str] | None = None, home_path: str | None = None,
            enabled: bool = True) -> int:
-    cur = conn.execute(
+    user_id = insert(
+        conn,
         """INSERT INTO users (username, display_name, email, source, role, password_hash,
                               external_id, effective_groups, home_path, enabled, created_at, uid, created_by, created_by_id)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
@@ -172,7 +171,7 @@ def create(conn: Connection, *, username: str, source: str, role: str = "none",
          _join_groups(groups), home_path or None, 1 if enabled else 0, now_iso(), uids.new(), *created().values()),
     )
     conn.commit()
-    return cur.lastrowid
+    return user_id
 
 
 def update(conn: Connection, user_id: int, **fields) -> None:
@@ -185,6 +184,13 @@ def update(conn: Connection, user_id: int, **fields) -> None:
         if key in fields:
             fields[key] = fields[key] or None
     update_row(conn, "users", user_id, fields, _UPDATABLE)
+
+
+def set_effective_groups(conn: Connection, groups: dict[int, Iterable[str]]) -> None:
+    """Los grupos efectivos de varias cuentas (id → sus grupos), sin confirmar: van con lo que los ha cambiado."""
+    stamp, values = updated_sql()
+    conn.executemany(f"UPDATE users SET effective_groups = ?, {stamp} WHERE id = ?",
+                     [(_join_groups(names), *values, user_id) for user_id, names in groups.items()])
 
 
 def blocked(conn: Connection) -> list:

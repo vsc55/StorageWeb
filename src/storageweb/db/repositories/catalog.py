@@ -7,10 +7,10 @@ quien llama en una transacción (``settings.runtime``).
 from __future__ import annotations
 
 import json
-from sqlite3 import Connection
 
 from ...settings.layers import ENTITY_ID
 from ..connection import now_iso, updated_sql
+from ..types import Connection
 from . import users
 
 SHARE_COLUMNS = ("label", "location_uid", "path", "read_only", "quota_mb", "trash_enabled")
@@ -68,8 +68,8 @@ def save_share(conn: Connection, profile: str, share: dict, position: int, usern
                      "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                      (*values, profile, share["uid"], *values[-2:]))
     conn.execute("DELETE FROM share_access WHERE profile = ? AND share_uid = ?", (profile, share["uid"]))
-    conn.executemany("INSERT OR IGNORE INTO share_access (profile, share_uid, kind, ref, access_level, created_by, created_by_id) "
-                     "VALUES (?, ?, ?, ?, ?, ?, ?)",
+    conn.executemany("INSERT INTO share_access (profile, share_uid, kind, ref, access_level, created_by, "
+                     "created_by_id) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING",
                      [(profile, share["uid"], *row, *values[-2:]) for row in _access_rows(share)])
 
 

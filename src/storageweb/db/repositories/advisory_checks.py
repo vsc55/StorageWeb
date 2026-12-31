@@ -4,7 +4,8 @@ fila por comprobación con sus cifras y lo de cada biblioteca (``data``, JSON). 
 from __future__ import annotations
 
 import json
-from sqlite3 import Connection
+
+from ..types import Connection
 
 
 def add(conn: Connection, at: str, packages: int, vulnerable: int, advisories: int, ready: int, wait: int,

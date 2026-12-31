@@ -9,8 +9,7 @@
 """
 from __future__ import annotations
 
-from sqlite3 import Connection
-
+from ..db.types import Connection
 from ..db.repositories import favorites as repo
 from ..i18n import _
 from . import backends, storage
@@ -101,6 +100,11 @@ def add_for(conn: Connection, user, cfg: dict, root_key: str, path: str) -> dict
 def clear(conn: Connection, user) -> int:
     """Quita todos los favoritos del usuario; devuelve cuántos tenía."""
     return repo.clear(conn, user["id"])
+
+
+def rels_under(conn: Connection, user, root_key: str, rel: str) -> set[str]:
+    """Las rutas de ``rel`` y de lo que tiene dentro que alguien tiene en sus favoritos."""
+    return repo.rels_under(conn, root_key, rel, storage.home_owner(user, root_key))
 
 
 def moved(conn: Connection, user, root_key: str, rel: str, new_root_key: str, new_rel: str) -> None:

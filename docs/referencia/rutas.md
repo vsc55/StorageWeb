@@ -23,8 +23,11 @@ Dentro de `data_dir`, igual en todas las instalaciones:
 | Archivo o carpeta | Qué es | Va en la [copia](../administracion/sistema/copias.md) |
 |---|---|---|
 | `storageweb.db` | La base de datos (se puede mover con `database`) | Sí |
+| `storageweb-finder.db` | El [índice de *Buscar*](../administracion/sistema/buscador.md) y las huellas de *Integridad*. Siempre junto a la base de datos y con su nombre: si `database` es `/datos/web.db`, `/datos/web-finder.db` | Sí |
+| `storageweb-shared.db` | Solo con [varios procesos](../instalacion/configuracion.md#varios-procesos): lo que se cuentan entre ellos. Se hace de nuevo en cada arranque | No |
 | `secret_key` | La clave que firma las sesiones, si no se fija en `config.json` | Sí |
 | `encryption.key` | La [clave que cifra los secretos](../administracion/seguridad/secretos.md), si no se fija en `STORAGEWEB_ENCRYPTION_KEY` | Sí |
+| `authorities.pem` | Solo en Windows y con la base de datos en un [servidor PostgreSQL](../instalacion/base-de-datos.md): los certificados de autoridades de Windows, para comprobar el suyo. Se rehace solo | No |
 | `backups/` | Las copias. Cada una lleva al lado su `<copia>.tar.gz.json`, con sus metadatos | — |
 | `branding/` | El logo y las fotos de *Sistema → Apariencia* | **No** |
 | `common_passwords.txt` | La lista propia de contraseñas comunes, si la hay | **No** |
@@ -34,10 +37,18 @@ Dentro de `data_dir`, igual en todas las instalaciones:
 | `cache/` | Las plantillas compiladas: se rehacen solas | No |
 | `logs/` | El registro, solo como servicio de Windows | No |
 
+### La base de datos, en un disco del servidor
+
+`storageweb.db` y `storageweb-finder.db` tienen que estar en un disco del propio equipo. SQLite reparte entre sus conexiones un trozo de memoria (`storageweb.db-shm`), y [eso no funciona en un disco de red](https://www.sqlite.org/wal.html): la base de datos se puede estropear. Vale para NFS, SMB, SSHFS y, en Docker Desktop, para una carpeta de Windows montada en el contenedor: usa un volumen.
+
+En un disco SMB montado en Linux, StorageWeb no arranca y dice por qué. En los demás arranca igual, pero lo avisa en el Resumen y en *Sistema → Información → Base de datos*. Para cambiarla de sitio: para el servicio, mueve los dos archivos, pon la ruta nueva en `database` y arráncalo. Las carpetas personales, las compartidas y las copias sí pueden estar en la red.
+
+Con la base de datos en [un servidor](../instalacion/base-de-datos.md) no hay `storageweb.db`, pero el índice de *Buscar* y lo que comparten los [procesos](../instalacion/configuracion.md#varios-procesos) siguen en archivos de la carpeta de datos: vale lo mismo.
+
 ## Archivos temporales
 
 - `.sw-upload-<id>.part`: subidas por partes en curso, en la carpeta de destino. Se ocultan en el listado y se borran a las 24 h de inactividad (`uploads.keep_unused_hours`): lo hace la tarea *Subidas a medias*, cada hora, y también quien empieza otra subida.
-- `storageweb.db-wal` y `storageweb.db-shm`: archivos de SQLite en modo WAL. No los borres con el servicio en marcha.
+- `storageweb.db-wal` y `storageweb.db-shm` (y los mismos de `storageweb-finder.db`): archivos de SQLite en modo WAL. No los borres con el servicio en marcha.
 - `storageweb.db.before-restore-<fecha>`: copia que deja `backup-restore` antes de reemplazar la base de datos. No la borra ninguna tarea: bórrala tú cuando ya no haga falta.
 
 ## Variables de entorno
@@ -85,5 +96,6 @@ Seis tienen además un nombre corto:
 |---|---|
 | `STORAGEWEB_METRICS_TOKEN` | En **Grafana**, no en StorageWeb: el token de las métricas, en la receta de [Monitorización](../administracion/sistema/monitorizacion.md) |
 | `STORAGEWEB_NODE`, `STORAGEWEB_BROWSER`, `STORAGEWEB_REQUIRE_BROWSER` | Las [pruebas](../desarrollo/index.md): dónde están Node y el navegador, y fallar en vez de saltarlas si faltan |
+| `STORAGEWEB_TEST_DATABASE`, `STORAGEWEB_TEST_POSTGRESQL`, `STORAGEWEB_TEST_MYSQL`, `STORAGEWEB_TEST_MARIADB` | Las [pruebas con otro motor de base de datos](../desarrollo/index.md#con-otro-motor-de-base-de-datos): la dirección de un servidor de pruebas |
 
 Una variable `STORAGEWEB_…` que no existe no hace nada: `config-check` y el registro lo avisan al arrancar.

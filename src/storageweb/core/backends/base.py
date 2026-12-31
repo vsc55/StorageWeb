@@ -13,21 +13,29 @@ import re
 import secrets
 import shutil
 import threading
-from collections.abc import Callable, Iterable
-from contextlib import contextmanager
+from collections.abc import Callable, Iterable, Iterator
+from contextlib import ExitStack, contextmanager, nullcontext
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
-from typing import BinaryIO
+from typing import TYPE_CHECKING, BinaryIO, NamedTuple
 
 from ... import changes
 from ...i18n import _
 from ...settings.location_types import LocationSchema
+from . import waits
+from .answers import from_library, lost_connection, no_answer
+from .. import claims, slots
 from ..safe_paths import IS_WINDOWS, UPLOAD_TMP_PREFIX, PathError, check_short_names, check_windows_parts, is_internal_name
+from ...settings.defaults import DEFAULTS
 from ...settings.errors import UserError
 from ...text import CONTROL_CHARS
 
+if TYPE_CHECKING:
+    from .gate import Gate
+
 # El disco de Windows no distingue mayúsculas (de serie): «A.txt» abre «a.txt»
 CASELESS_DISK = IS_WINDOWS
+READ_BYTES = 256 * 1024          # lo que se pide de una vez de un archivo remoto
 
 
 def error_text(exc: Exception) -> str:
@@ -44,27 +52,25 @@ def temp_name() -> str:
     return f"{UPLOAD_TMP_PREFIX}{secrets.token_hex(8)}.part"
 
 
-# Un cerrojo por origen de «mover» (en todo el proceso: cada petición crea su propio backend). En Windows, dos
-# renombrados a la vez del mismo archivo dan los dos por buenos: el segundo abre el archivo antes de que el primero lo
-# mueva y luego lo arrastra desde donde lo dejó (el archivo salta de un destino a otro). Con el cerrojo, el segundo
-# espera, ve que ya no está y falla como debe. Por ruta, no global: lo demás no espera
-_move_guard = threading.Lock()
-_move_locks: dict[str, list] = {}       # clave → [cerrojo, cuántos lo usan]
+# Dos escrituras a la vez en la misma ruta se pisarían: las dos verían el sitio libre (o la misma versión) y
+# guardarían. También al mover: en Windows, dos renombrados del mismo archivo dan los dos por buenos. Con la ruta
+# reservada, la segunda espera, vuelve a mirar y falla o elige otro nombre. Por ruta, no global: lo demás no espera
+CLAIM_SECONDS = 30.0                    # lo que se espera a quien está guardando en la misma ruta
 
 
 @contextmanager
-def _path_lock(key: str):
-    with _move_guard:
-        entry = _move_locks.setdefault(key, [threading.Lock(), 0])
-        entry[1] += 1
-    try:
-        with entry[0]:
-            yield
-    finally:
-        with _move_guard:
-            entry[1] -= 1
-            if not entry[1]:
-                _move_locks.pop(key, None)
+def claim(key: str, wait: float | None = None):
+    """Reserva ``key`` mientras dura el bloque. ``wait``: cuánto se espera si la tiene otro (de serie,
+    :data:`CLAIM_SECONDS`; 0, nada). :class:`BusyError` si no se consigue. No se puede pedir dos veces la misma."""
+    with claims.hold(key, CLAIM_SECONDS if wait is None else wait) as held:
+        if not held:
+            raise BusyError(_("Someone else is saving this file right now: try again in a moment."))
+        yield
+
+
+def claimed_inside(key: str) -> bool:
+    """Si alguien está guardando ahora mismo algo dentro de ``key`` (:meth:`Backend.place_key`)."""
+    return claims.taken_inside(key)
 
 
 @dataclass
@@ -80,8 +86,83 @@ class Entry:
     hash_kind: str = ""
 
 
+class Limits(NamedTuple):
+    """Cuánto se espera a una ubicación y cuánto se le pide (``settings.location_types.LIMITS``)."""
+    connect_seconds: int
+    query_seconds: int
+    read_seconds: int
+    write_seconds: int
+    total_seconds: int
+    attempts: int
+    at_once: int
+    cut_after: int
+    cut_seconds: int
+
+
+def limits_of(location: dict) -> Limits:
+    """Los de ``location``, que ``backends.connectable`` completa con los generales; sin pasar por ahí, los de serie."""
+    return Limits(*(int(location.get(name) or DEFAULTS["storage"][f"remote_{name}"]) for name in Limits._fields))
+
+
+class Connecting:
+    """Abrir la conexión de una ubicación, que comparten todos, de uno en uno. Quien esperaba a que otro la abriera se
+    lleva también su fallo: si no responde, que cada uno lo intentara después sería esperar todos en fila."""
+
+    def __init__(self):
+        self._lock = threading.Lock()
+        self._failed, self._error = 0, None
+
+    @contextmanager
+    def alone(self):
+        failed = self._failed
+        with self._lock:
+            if self._failed != failed:
+                raise self._error
+            try:
+                yield
+            except Exception as exc:
+                self._failed, self._error = self._failed + 1, exc
+                raise
+
+
+class Saved(NamedTuple):
+    """Lo que había antes de guardar (``None`` si nada) y lo que ha quedado."""
+    before: Entry | None
+    after: Entry | None
+
+
 class BackendError(UserError):
-    """Fallo del almacenamiento (conexión, credenciales, permisos…), con un mensaje para el usuario."""
+    """Fallo del almacenamiento (conexión, credenciales, permisos…), con un mensaje para el usuario. ``status``: con qué
+    contesta la web."""
+
+    status = 502
+
+
+class UnreachableError(BackendError):
+    """La ubicación no responde: no se puede conectar, o se corta. Pasa solo: 503 con ``Retry-After``. ``message`` es
+    para quien usa la carpeta; ``detail``, lo que ha pasado, para quien administra."""
+
+    status = 503
+
+    def __init__(self, label: str, detail: str, retry_after: int = 30):
+        super().__init__(_("The storage location %(name)s is not responding: try again in a few minutes.", name=label))
+        self.detail, self.retry_after = detail, retry_after
+
+
+class TooSlowError(UnreachableError):
+    """La ubicación contesta, pero no ha acabado en el máximo de una consulta (``waits.py``): puede ser una carpeta
+    enorme, así que no cuenta para dejar de preguntarle."""
+
+    def __init__(self, label: str, detail: str):
+        super().__init__(label, detail)
+        self.message = _("The storage location %(name)s is taking too long to answer: try again in a few minutes.",
+                         name=label)
+
+
+class BusyError(BackendError):
+    """Otro está guardando en la misma ruta y no ha terminado en :data:`CLAIM_SECONDS`."""
+
+    status = 503
 
 
 def certificate_error(exc: Exception) -> BackendError:
@@ -222,6 +303,20 @@ def _noticed(method, position: int):
     return write
 
 
+def _names(dir_rel: str, name: str) -> Iterator[str]:
+    """``informe.pdf``, ``informe (1).pdf``, ``informe (2).pdf``…"""
+    yield join_rel(dir_rel, name)
+    stem, suffix = PurePosixPath(name).stem, PurePosixPath(name).suffix
+    for i in range(1, 10000):
+        yield join_rel(dir_rel, f"{stem} ({i}){suffix}")
+
+
+def must_be_free(entry: Entry | None) -> None:
+    """Para :meth:`Backend.save`: que no sustituya nada."""
+    if entry is not None:
+        raise FileExistsError(entry.name)
+
+
 class Backend:
     """Almacenamiento de una raíz. Las subclases implementan las operaciones básicas."""
 
@@ -264,6 +359,10 @@ class Backend:
     def listdir(self, rel: str) -> list[Entry]:
         raise NotImplementedError
 
+    def each(self, rel: str) -> Iterable[Entry]:
+        """Lo mismo que :meth:`listdir`, de uno en uno si el almacenamiento puede."""
+        return self.listdir(rel)
+
     def open(self, rel: str) -> tuple[BinaryIO, int, float]:
         """Fichero para leer (con ``seek``), su tamaño y su fecha de modificación."""
         raise NotImplementedError
@@ -276,12 +375,18 @@ class Backend:
         """Mueve ``rel`` a ``new_rel`` (ya comprobado: existe, el destino está libre y su carpeta existe)."""
         raise NotImplementedError
 
+    def _replace(self, rel: str, new_rel: str) -> None:
+        """Pone el archivo ``rel`` en ``new_rel``, en lugar del que haya (o donde no hay nada). Si falla, el que había
+        sigue entero."""
+        raise NotImplementedError
+
     def delete(self, rel: str) -> None:
         """Borra un archivo o una carpeta con todo su contenido."""
         raise NotImplementedError
 
     def store(self, local: Path, rel: str) -> None:
-        """Guarda en ``rel`` un archivo local ya completo (y lo quita de la zona local)."""
+        """Guarda en ``rel`` un archivo local ya completo (y lo quita de la zona local). Si se corta a mitad, lo que
+        había en ``rel`` sigue entero."""
         raise NotImplementedError
 
     def root_exists(self) -> bool:
@@ -301,7 +406,7 @@ class Backend:
         """
         if not clean_rel(rel):
             raise PathError(rel)            # la raíz no se mueve
-        with _path_lock(self._lock_key(rel)):     # dos que mueven lo mismo a la vez: uno detrás de otro
+        with self.claim(rel, new_rel):     # dos que mueven lo mismo, o al mismo sitio: uno detrás de otro
             rel, new_rel, entry = _check_transfer(self, rel, self, new_rel)
             self._move(rel, new_rel, entry)
             if self.stat(new_rel) is None:        # por si acaso: lo que no está en su destino no se movió
@@ -310,10 +415,73 @@ class Backend:
         changes.touched(self, new_rel)
         return new_rel
 
-    def _lock_key(self, rel: str) -> str:
-        """La misma clave para el mismo archivo desde cualquier petición (sin mayúsculas en Windows o SMB)."""
-        key = f"{self.type}|{self.describe()}|{clean_rel(rel)}"
+    def replace(self, rel: str, new_rel: str) -> str:
+        """Como :meth:`move`, con un archivo que sustituye a otro. En el destino siempre hay uno: o el de antes, o el
+        nuevo."""
+        rel, new_rel = clean_rel(rel), clean_rel(new_rel)
+        with self.claim(rel, new_rel):
+            if not self.is_file(rel):
+                raise FileNotFoundError(rel)
+            if self.is_dir(new_rel):
+                raise FileExistsError(name_of(new_rel))
+            self._replace(rel, new_rel)
+        changes.touched(self, rel)
+        changes.touched(self, new_rel)
+        return new_rel
+
+    def place_key(self, rel: str) -> str:
+        """El sitio de verdad de ``rel`` (``tipo|ruta completa``, con ``/``): el mismo desde cualquier carpeta de
+        StorageWeb que llegue a él (sin mayúsculas en Windows o SMB)."""
+        return self.place_inside(f"{self.type}|{self.describe()}".replace("\\", "/").rstrip("/"), clean_rel(rel))
+
+    def place_inside(self, key: str, inner: str) -> str:
+        """El de ``inner``, dentro de la carpeta cuyo sitio es ``key``, sin mirar el almacenamiento: para un listado. Un
+        enlace simbólico cuenta como lo que es, no como aquello a lo que lleva."""
+        key = f"{key}/{inner}".rstrip("/")
         return key.casefold() if IS_WINDOWS or self.windows_names or self.type == "smb" else key
+
+    @contextmanager
+    def claim(self, *rels: str, wait: float | None = None):
+        """Reserva estas rutas (:func:`claim`), siempre en el mismo orden: dos que piden las mismas no se bloquean."""
+        with ExitStack() as held:
+            for key in sorted({self.place_key(rel) for rel in rels}):
+                held.enter_context(claim(key, wait))
+            yield
+
+    @contextmanager
+    def claim_free(self, dir_rel: str, name: str):
+        """Una ruta libre para ``name`` en la carpeta, reservada: ``informe (1).pdf`` si ya existe ``informe.pdf`` o si
+        otro lo está guardando."""
+        for candidate in _names(dir_rel, name):
+            with ExitStack() as held:
+                try:
+                    held.enter_context(self.claim(candidate, wait=0))
+                except BusyError:
+                    continue
+                if not self.exists(candidate):
+                    yield candidate
+                    return
+        raise FileExistsError(name)
+
+    def save(self, local: Path, rel: str, check: Callable[[Entry | None], None] | None = None) -> Saved:
+        """Guarda un archivo local ya completo en esa ruta exacta y dice qué sustituye. ``check(lo que hay ahora)`` se
+        llama con la ruta reservada, justo antes de guardar: si lanza algo, no se guarda. Ahí se repite lo que se miró
+        antes de recibir el archivo (permisos, versión, cuota): pudo cambiar mientras tanto."""
+        with self.claim(rel):
+            before = self.stat(rel)
+            if check is not None:
+                check(before)
+            self.store(local, rel)
+            return Saved(before, self.stat(rel))
+
+    def save_new(self, local: Path, dir_rel: str, name: str, check: Callable[[str], None] | None = None) -> str:
+        """Guarda un archivo local ya completo en la carpeta, sin sustituir nada (:meth:`claim_free`). ``check(ruta)``
+        se llama con ella reservada, justo antes de guardar: si lanza algo, no se guarda. Devuelve su ruta."""
+        with self.claim_free(dir_rel, name) as rel:
+            if check is not None:
+                check(rel)
+            self.store(local, rel)
+            return rel
 
     def path_key(self, rel: str) -> str:
         """La ruta como la distingue el almacenamiento: sin mayúsculas donde «A.txt» y «a.txt» son el mismo archivo
@@ -360,15 +528,11 @@ class Backend:
         return self.stat(rel) is not None
 
     def unique_rel(self, dir_rel: str, name: str) -> str:
-        """Ruta libre para ``name`` en la carpeta: ``informe (1).pdf`` si ya existe ``informe.pdf``."""
-        candidate = join_rel(dir_rel, name)
-        if not self.exists(candidate):
-            return candidate
-        stem, suffix = PurePosixPath(name).stem, PurePosixPath(name).suffix
-        for i in range(1, 10000):
-            candidate = join_rel(dir_rel, f"{stem} ({i}){suffix}")
-            if not self.exists(candidate):
-                return candidate
+        """Ruta libre para ``name`` en la carpeta. Sin reservarla: para guardar un archivo, :meth:`save_new`; para
+        mover o copiar, que fallan si alguien la ocupa antes."""
+        for rel in _names(dir_rel, name):
+            if not self.exists(rel):
+                return rel
         raise FileExistsError(name)
 
     def staging_dir(self, dir_rel: str) -> Path:
@@ -380,6 +544,11 @@ class Backend:
         """Un archivo temporal nuevo (:func:`temp_name`) donde se prepara lo que se va a guardar en ``dir_rel`` antes
         de :meth:`store`; quien lo pide lo borra si algo falla."""
         return self.staging_dir(dir_rel) / temp_name()
+
+    def beside(self, rel: str) -> str:
+        """Una ruta en la misma carpeta que ``rel`` para algo que se prepara o se aparta un momento. No sale en ningún
+        listado (:func:`temp_name`)."""
+        return join_rel(parent_rel(clean_rel(rel)), temp_name())
 
     def free_space(self, dir_rel: str) -> int | None:
         """Espacio libre en el destino, si se sabe (en los remotos solo cuenta la zona local)."""
@@ -426,10 +595,7 @@ class UnavailableBackend(Backend):
     def _fail(self, *_args, **_kwargs):
         raise BackendError(self.message)
 
-    stat = listdir = open = mkdir = rename = delete = store = ensure_root = check = _fail
-
-    def root_exists(self) -> bool:
-        return False
+    stat = listdir = open = mkdir = rename = replace = delete = store = root_exists = ensure_root = check = _fail
 
 
 class PausedBackend(UnavailableBackend):
@@ -439,18 +605,168 @@ class PausedBackend(UnavailableBackend):
     paused = True
 
 
+# Lo que un almacenamiento externo hace por la red, y cuánto se espera cada cosa (waits.py)
+_REMOTE = {**dict.fromkeys(("stat", "listdir", "listdir_ids", "each", "mkdir", "ensure_root", "measure_space", "check"),
+                           waits.QUERY),
+           "open": waits.READ, **dict.fromkeys(("_move", "_replace", "delete", "store"), waits.WRITE)}
+_LONG = ("open", "store")            # lo que dura lo que tarda un archivo
+
+
+def _over_the_network(method):
+    @functools.wraps(method)
+    def ask(self, *args, **kwargs):
+        with self.asking(_REMOTE[method.__name__], long=method.__name__ in _LONG):
+            return method(self, *args, **kwargs)
+    ask.over_the_network = True
+    return ask
+
+
+class _RemoteFile(io.RawIOBase):
+    """Un archivo abierto en una ubicación: leerlo es seguir preguntándole (:meth:`RemoteBackend.asking`)."""
+
+    def __init__(self, backend: RemoteBackend, inner):
+        super().__init__()
+        self._backend, self._inner = backend, inner
+        self._held = backend.gate.keep() if backend.gate is not None else None
+
+    def readable(self) -> bool:
+        return True
+
+    def seekable(self) -> bool:
+        return True
+
+    def tell(self) -> int:
+        return self._inner.tell()
+
+    def seek(self, offset: int, whence: int = io.SEEK_SET) -> int:
+        self._inner.seek(offset, whence)
+        return self._inner.tell()
+
+    def readinto(self, buffer) -> int:
+        with self._backend.asking():
+            data = self._inner.read(len(buffer))
+        buffer[:len(data)] = data
+        return len(data)
+
+    def close(self) -> None:
+        if not self.closed:
+            try:
+                self._inner.close()
+            except Exception:  # noqa: BLE001 (sin conexión, ni cerrarlo se puede: ya se ha leído lo que hacía falta)
+                pass
+            if self._held is not None:
+                self._backend.gate.give_back(self._held)
+        super().close()
+
+
 class RemoteBackend(Backend):
     """Backend de un tipo de ubicación externa (S3, SMB…).
 
     Cada subclase declara su :attr:`schema` (opciones, etiquetas, documentación) e implementa
     :meth:`connect`, :meth:`create` y :meth:`address`. ``core.backends.discover()`` la encuentra sola
     en ``core/backends/``: un tipo nuevo no toca código general.
+
+    Todo lo que hace por la red (:data:`_REMOTE`) pasa por :meth:`asking`, también lo de una subclase.
     """
 
     schema: LocationSchema | None = None
+    location_label = ""         # el nombre de su ubicación (backend_for lo pone)
+    gate: Gate | None = None    # la puerta de su ubicación (gate.py); sin ella (probar algo sin guardar), sin límites
+    limits: Limits | None = None        # los de su ubicación (backend_for los pone)
+    forced = False              # se le pregunta aunque esté cortada: «Probar»
+
+    def __init_subclass__(cls, **kwargs):
+        super().__init_subclass__(**kwargs)
+        _through_asking(cls)
+
+    @contextmanager
+    def asking(self, kind: str = waits.READ, *, long: bool = False):
+        """Mientras se le pregunta algo a la ubicación, con sitio en su puerta (``long``: lo que dura un archivo) y
+        esperando lo que toca (``kind``: ``waits.py``). Si no contesta, siempre es :class:`UnreachableError`; un error
+        de su biblioteca que nadie esperaba sale como :class:`BackendError` (:meth:`_fail`)."""
+        through = self.gate.operation(long=long, forced=self.forced) if self.gate is not None else nullcontext()
+        total = None
+        if kind == waits.QUERY:
+            if slots.here() is None:            # nadie espera la página
+                kind = waits.READ
+            elif self.limits is not None:
+                total = self.limits.total_seconds
+        with through, waits.waiting(kind, total), self._translating():
+            yield
+
+    @contextmanager
+    def _translating(self):
+        try:
+            yield
+        except UnreachableError:
+            raise
+        except Exception as exc:
+            if isinstance(exc, (PathError, BusyError)):
+                raise
+            if no_answer(exc):
+                if lost_connection(exc):
+                    self._connection_lost()
+                if waits.is_over():
+                    raise TooSlowError(self.location_label,
+                                       _("It did not finish in the longest time for a query.")) from exc
+                raise UnreachableError(self.location_label, self._fail(exc).message) from exc
+            if from_library(exc):
+                raise self._fail(exc) from exc
+            raise
+
+    def _connection_lost(self) -> None:
+        """Se ha caído la conexión en este hilo. Para un tipo con una para todos: que lo siguiente ya no la use."""
+
+    def _fail(self, exc: Exception) -> BackendError:
+        """El error de la biblioteca, como :class:`BackendError` con un mensaje para quien administra."""
+        raise NotImplementedError
 
     def root_exists(self) -> bool:
-        return self.stat("") is not None
+        """Lo que se sabe desde hace nada no se vuelve a preguntar, ni ocupa sitio: se mira en cada petición."""
+        where = self.describe()
+        if self.gate is not None and not self.forced and self.gate.has_seen(where):
+            return True
+        found = self.stat("") is not None
+        if found and self.gate is not None:
+            self.gate.remember(where)
+        return found
+
+    def _send(self, local: Path, rel: str) -> None:
+        """Escribe en ``rel``, que no existe, el contenido de un archivo local."""
+        raise NotImplementedError
+
+    def store(self, local: Path, rel: str) -> None:
+        """Con otro nombre, y a su sitio cuando está entero. El almacenamiento de objetos (S3, Azure) no lo necesita:
+        allí un archivo aparece de una vez."""
+        temp = RemoteBackend.beside(self, rel)
+        try:
+            self._send(local, temp)
+            self._replace(temp, rel)
+        except BaseException:
+            self._drop(temp)
+            raise
+        local.unlink(missing_ok=True)
+
+    def _drop(self, rel: str) -> None:
+        """Quita lo que se quedó a medias, si se puede: sin conexión, no se puede."""
+        try:
+            self.delete(rel)
+        except (BackendError, PathError, OSError):
+            pass
+
+    def _swap(self, rel: str, new_rel: str, rename: Callable[[str, str], object]) -> None:
+        """:meth:`_replace` donde renombrar no sustituye: aparta el de antes, y lo devuelve a su sitio si algo falla."""
+        if not self.exists(new_rel):
+            rename(rel, new_rel)
+            return
+        old = self.beside(new_rel)
+        rename(new_rel, old)
+        try:
+            rename(rel, new_rel)
+        except BaseException:
+            rename(old, new_rel)
+            raise
+        self._drop(old)
 
     def _file_entry(self, rel: str) -> Entry:
         """El archivo ``rel`` para abrirlo; :class:`FileNotFoundError` si no existe o es una carpeta."""
@@ -485,6 +801,27 @@ class RemoteBackend(Backend):
     def missing_library(cls, library: str) -> BackendError:
         return BackendError(_("%(type)s needs the %(library)s library: pip install 'storageweb[%(extra)s]'.",
                               type=cls.schema.short_label, library=library, extra=cls.schema.extra))
+
+
+def _through_asking(cls: type[RemoteBackend]) -> None:
+    for name in _REMOTE:
+        method = cls.__dict__.get(name)
+        if method is not None and not getattr(method, "over_the_network", False):
+            setattr(cls, name, _opened(method) if name == "open" else _over_the_network(method))
+
+
+def _opened(method):
+    ask = _over_the_network(method)
+
+    @functools.wraps(method)
+    def open_file(self, rel: str):
+        fh, size, mtime = ask(self, rel)
+        return io.BufferedReader(_RemoteFile(self, fh), READ_BYTES), size, mtime
+    open_file.over_the_network = True
+    return open_file
+
+
+_through_asking(RemoteBackend)
 
 
 def _check_transfer(src_backend: Backend, src_rel: str, dst_backend: Backend, dst_rel: str) -> tuple[str, str, Entry]:
@@ -552,6 +889,16 @@ def remove_tree(rel: str, list_dir, remove_file, remove_dir) -> None:
     remove_dir(rel)
 
 
+def copy_over(src_backend: Backend, src_rel: str, dst_backend: Backend, dst_rel: str) -> None:
+    """Copia un archivo encima de otro: el de antes sigue entero hasta que el nuevo está completo."""
+    tmp = dst_backend.staging_file(parent_rel(dst_rel))
+    try:
+        download_to(src_backend, src_rel, tmp)
+        dst_backend.save(tmp, dst_rel)
+    finally:
+        tmp.unlink(missing_ok=True)
+
+
 def copy_between(src_backend: Backend, src_rel: str, dst_backend: Backend, dst_rel: str,
                  skip: Callable[[str, bool], bool] | None = None) -> None:
     """Copia de un backend a otro (o al mismo): un archivo, o una carpeta con todo su contenido.
@@ -571,6 +918,6 @@ def copy_between(src_backend: Backend, src_rel: str, dst_backend: Backend, dst_r
     tmp = dst_backend.staging_file(parent_rel(dst_rel))
     try:
         download_to(src_backend, src_rel, tmp)
-        dst_backend.store(tmp, dst_rel)
+        dst_backend.save(tmp, dst_rel, check=must_be_free)
     finally:
         tmp.unlink(missing_ok=True)

@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-28 17:44+0100\n"
+"POT-Creation-Date: 2026-12-30 16:23+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: es\n"
@@ -78,7 +78,7 @@ msgstr "Copia de seguridad de la base de datos, config.json y secret_key"
 msgid "--keep must be greater than 0"
 msgstr "--keep debe ser mayor que 0"
 
-#: storageweb/cli/backup.py
+#: storageweb/cli/backup.py storageweb/cli/database.py
 #, python-format
 msgid "Error: %(error)s"
 msgstr "Error: %(error)s"
@@ -290,6 +290,57 @@ msgid ""
 msgstr ""
 "Ajustes web del perfil %(profile)s descartados: vuelven los valores predeterminados, salvo lo que"
 " fijan config.json y el entorno (el servicio lo nota en la siguiente petición)."
+
+#: storageweb/cli/database.py
+msgid ""
+"Where to copy it: the path of a file, postgresql://user@server/database or "
+"mysql://user@server/database"
+msgstr ""
+"Adónde se copia: la ruta de un archivo, postgresql://usuario@servidor/base o "
+"mysql://usuario@servidor/base"
+
+#: storageweb/cli/database.py
+msgid "Only check that it can be done, without copying anything"
+msgstr "Solo comprueba que se puede, sin copiar nada"
+
+#: storageweb/cli/database.py
+msgid "Read the password of the server from the standard input"
+msgstr "Lee la contraseña del servidor de la entrada estándar"
+
+#: storageweb/cli/database.py
+msgid ""
+"Copy the database to another place, also from SQLite to a server or back (with the service "
+"stopped)"
+msgstr ""
+"Copia la base de datos a otro sitio, también de SQLite a un servidor o al revés (con el servicio "
+"parado)"
+
+#: storageweb/cli/database.py
+msgid "Password of the database server: "
+msgstr "Contraseña del servidor de base de datos: "
+
+#: storageweb/cli/database.py
+#, python-format
+msgid "It can be copied: %(num)s row. Nothing has been changed."
+msgid_plural "It can be copied: %(num)s rows. Nothing has been changed."
+msgstr[0] "Se puede copiar: %(num)s fila. No se ha cambiado nada."
+msgstr[1] "Se puede copiar: %(num)s filas. No se ha cambiado nada."
+
+#: storageweb/cli/database.py
+#, python-format
+msgid "Copied and checked: %(num)s row."
+msgid_plural "Copied and checked: %(num)s rows."
+msgstr[0] "Copiada y comprobada: %(num)s fila."
+msgstr[1] "Copiadas y comprobadas: %(num)s filas."
+
+#: storageweb/cli/database.py
+#, python-format
+msgid "To use it, set «database» to %(path)s in config.json and start StorageWeb."
+msgstr "Para usarla, pon %(path)s en «database», en config.json, y arranca StorageWeb."
+
+#: storageweb/cli/database.py
+msgid "The password goes in «database_password» or in the variable STORAGEWEB_DATABASE_PASSWORD."
+msgstr "La contraseña va en «database_password» o en la variable STORAGEWEB_DATABASE_PASSWORD."
 
 #: storageweb/cli/secrets.py
 msgid "The secret (if missing, it is asked without showing it)"
@@ -1894,10 +1945,6 @@ msgid "Invalid scope or expiry."
 msgstr "Alcance o caducidad no válidos."
 
 #: storageweb/core/connect.py
-msgid "Too many pending authorizations. Try again in a few minutes."
-msgstr "Demasiadas autorizaciones pendientes. Inténtalo dentro de unos minutos."
-
-#: storageweb/core/connect.py
 msgid "The code is not valid or has expired."
 msgstr "El código no es válido o ha caducado."
 
@@ -1908,9 +1955,11 @@ msgstr "El código no es válido o ha caducado."
 msgid "Audit log"
 msgstr "Registro de auditoría"
 
-#: storageweb/core/database.py storageweb/core/features.py storageweb/core/finder/index.py
-#: storageweb/core/jobs/index.py storageweb/web/templates/admin/overview/security.html
+#: storageweb/core/backups/page.py storageweb/core/database.py storageweb/core/features.py
+#: storageweb/core/finder/index.py storageweb/core/jobs/index.py
+#: storageweb/web/templates/admin/overview/security.html
 #: storageweb/web/templates/admin/overview/zones.html
+#: storageweb/web/templates/admin/settings/about/_database.html
 msgid "Search index"
 msgstr "Índice de búsqueda"
 
@@ -2258,6 +2307,45 @@ msgstr "KB liberados"
 msgid "From %(before)s to %(after)s."
 msgstr "De %(before)s a %(after)s."
 
+#: storageweb/core/database_copy.py
+#, python-format
+msgid "The database is already there: %(path)s"
+msgstr "La base de datos ya está ahí: %(path)s"
+
+#: storageweb/core/database_copy.py storageweb/settings/runtime.py
+#, python-format
+msgid "The library to connect to %(engine)s is missing: install %(package)s."
+msgstr "Falta la biblioteca para conectar con %(engine)s: instala %(package)s."
+
+#: storageweb/core/database_copy.py storageweb/settings/runtime.py
+#, python-format
+msgid "The database %(path)s cannot be used: %(error)s"
+msgstr "No se puede usar la base de datos %(path)s: %(error)s"
+
+#: storageweb/core/database_copy.py
+#, python-format
+msgid "%(path)s already has accounts: the copy only goes to an empty database."
+msgstr "%(path)s ya tiene cuentas: solo se copia a una base de datos vacía."
+
+#: storageweb/core/database_copy.py
+#, python-format
+msgid "The account cannot create tables in %(path)s: it needs every permission on that database."
+msgstr "La cuenta no puede crear tablas en %(path)s: necesita todos los permisos en esa base de datos."
+
+#: storageweb/core/database_copy.py
+msgid "The database is damaged: restore a backup before copying it."
+msgstr "La base de datos está dañada: restaura una copia de seguridad antes de copiarla."
+
+#: storageweb/core/database_copy.py
+#, python-format
+msgid "The copy could not be made: %(error)s"
+msgstr "No se ha podido hacer la copia: %(error)s"
+
+#: storageweb/core/database_copy.py
+#, python-format
+msgid "The copy is not the same as the original (%(tables)s): do not use it."
+msgstr "La copia no es igual que la original (%(tables)s): no la uses."
+
 #: storageweb/core/diagnostics.py storageweb/core/features.py storageweb/core/preview/thumbnails.py
 #: storageweb/web/templates/admin/settings/preview.html
 #: storageweb/web/templates/admin/settings/preview/_now.html
@@ -2280,6 +2368,14 @@ msgstr "LDAP / AD"
 #: storageweb/core/diagnostics.py
 msgid "Entra ID with MSAL"
 msgstr "Entra ID con MSAL"
+
+#: storageweb/core/diagnostics.py
+msgid "Database in PostgreSQL"
+msgstr "Base de datos en PostgreSQL"
+
+#: storageweb/core/diagnostics.py
+msgid "Database in MySQL or MariaDB"
+msgstr "Base de datos en MySQL o MariaDB"
 
 #: storageweb/core/diagnostics.py
 #, python-format
@@ -2312,6 +2408,15 @@ msgstr "El esquema de la base de datos está atrasado"
 #, python-format
 msgid "Schema %(have)s, expects %(want)s."
 msgstr "Esquema %(have)s, espera el %(want)s."
+
+#: storageweb/core/diagnostics.py
+msgid "The database is on a network disk"
+msgstr "La base de datos está en un disco de red"
+
+#: storageweb/core/diagnostics.py
+#, python-format
+msgid "It can be damaged there (%(kind)s). Move it to a disk of this server."
+msgstr "Ahí se puede estropear (%(kind)s). Pásala a un disco de este servidor."
 
 #: storageweb/core/diagnostics.py
 #, python-format
@@ -3358,6 +3463,20 @@ msgstr ""
 msgid "Set it"
 msgstr "Ponerla"
 
+#: storageweb/core/one_time.py
+msgid "Expired one-time codes"
+msgstr "Códigos de un solo uso caducados"
+
+#: storageweb/core/one_time.py
+msgid "Removes the codes and the unfinished sign-ins that are no longer valid."
+msgstr "Quita los códigos y los inicios de sesión a medias que ya no valen."
+
+#: storageweb/core/links/__init__.py storageweb/core/one_time.py
+#: storageweb/web/templates/admin/settings/_people_list.html
+#: storageweb/web/templates/profile/profile.html
+msgid "Expired"
+msgstr "Caducado"
+
 #: storageweb/core/overview.py
 #, python-format
 msgid "%(disk)s: %(free)s free of %(total)s (%(uses)s)"
@@ -4193,6 +4312,14 @@ msgstr "Esa carpeta está fuera de las que se pueden explorar."
 msgid "It cannot be read: %(error)s"
 msgstr "No se puede leer: %(error)s"
 
+#: storageweb/core/slots.py
+msgid "There are too many slow operations right now: try again in a moment."
+msgstr "Ahora mismo hay demasiadas operaciones lentas: prueba de nuevo en un momento."
+
+#: storageweb/core/slots.py
+msgid "Too many big folders are being listed right now: try again in a moment."
+msgstr "Ahora mismo se están listando demasiadas carpetas grandes: prueba de nuevo en un momento."
+
 #: storageweb/core/token_offers.py
 #, python-format
 msgid "%(name)s already has a token called «%(label)s» to pick up."
@@ -4372,7 +4499,7 @@ msgstr "Tamaño de archivo no válido"
 msgid "The file exceeds the maximum allowed (%(max)s MB)"
 msgstr "El archivo supera el máximo permitido (%(max)s MB)"
 
-#: storageweb/core/uploads.py
+#: storageweb/core/uploads.py storageweb/web/receiving.py
 msgid "Not enough space on the server for this file"
 msgstr "No hay espacio suficiente en el servidor para este archivo"
 
@@ -4409,6 +4536,10 @@ msgstr "Web"
 #: storageweb/web/templates/admin/settings/apps.html
 msgid "API"
 msgstr "API"
+
+#: storageweb/core/workers.py
+msgid "The server already has too much waiting: try again in a moment."
+msgstr "El servidor ya tiene demasiado esperando: inténtalo de nuevo en un momento."
 
 #: storageweb/core/accounts/auth_methods.py storageweb/providers/ldap/method.py
 #: storageweb/web/templates/admin/settings/auth/ldap.html
@@ -5540,6 +5671,10 @@ msgid "compacted the database"
 msgstr "compactó la base de datos"
 
 #: storageweb/core/audit/sentences.py
+msgid "brought the database here from another place"
+msgstr "trajo aquí la base de datos desde otro sitio"
+
+#: storageweb/core/audit/sentences.py
 msgid "emptied the search index"
 msgstr "vació el índice de búsqueda"
 
@@ -5764,6 +5899,11 @@ msgstr "descargó el historial del enlace a %(target)s"
 #, python-format
 msgid "edited %(target)s"
 msgstr "editó %(target)s"
+
+#: storageweb/core/audit/sentences.py
+#, python-format
+msgid "released %(target)s, which was in use"
+msgstr "liberó %(target)s, que estaba en uso"
 
 #: storageweb/core/audit/sentences.py
 #, python-format
@@ -6165,6 +6305,20 @@ msgid "SAS token"
 msgstr "Token SAS"
 
 #: storageweb/core/backends/base.py
+msgid "Someone else is saving this file right now: try again in a moment."
+msgstr "Otra persona está guardando este archivo ahora mismo: vuelve a intentarlo en un momento."
+
+#: storageweb/core/backends/base.py
+#, python-format
+msgid "The storage location %(name)s is not responding: try again in a few minutes."
+msgstr "La ubicación %(name)s no responde: prueba de nuevo en unos minutos."
+
+#: storageweb/core/backends/base.py
+#, python-format
+msgid "The storage location %(name)s is taking too long to answer: try again in a few minutes."
+msgstr "La ubicación %(name)s está tardando demasiado en contestar: prueba de nuevo en unos minutos."
+
+#: storageweb/core/backends/base.py
 #, python-format
 msgid ""
 "The certificate of the server could not be verified (%(error)s). If the server uses its own "
@@ -6177,6 +6331,10 @@ msgstr ""
 #, python-format
 msgid "The folder does not exist on the server: %(where)s"
 msgstr "La carpeta no existe en el servidor: %(where)s"
+
+#: storageweb/core/backends/base.py
+msgid "It did not finish in the longest time for a query."
+msgstr "No ha acabado en el máximo de una consulta."
 
 #: storageweb/core/backends/base.py
 #, python-format
@@ -6227,6 +6385,7 @@ msgstr "FTP no la da en el listado: StorageWeb la calcula descargando el archivo
 
 #: storageweb/core/backends/ftp.py storageweb/core/backends/sftp.py storageweb/core/backends/smb.py
 #: storageweb/core/backends/webdav.py storageweb/providers/ldap/method.py
+#: storageweb/web/templates/admin/settings/about/_database.html
 #: storageweb/web/templates/admin/settings/about/_server.html
 #: storageweb/web/templates/admin/settings/auth/ldap_add.html storageweb/web/views/settings/audit.py
 msgid "Server"
@@ -6247,14 +6406,6 @@ msgstr "Usuario vacío = acceso anónimo."
 #: storageweb/web/views/settings/notifications.py
 msgid "Port"
 msgstr "Puerto"
-
-#: storageweb/core/backends/ftp.py storageweb/core/backends/sftp.py storageweb/core/backends/webdav.py
-msgid "Wait for the server (seconds)"
-msgstr "Esperar al servidor (segundos)"
-
-#: storageweb/core/backends/ftp.py storageweb/core/backends/sftp.py storageweb/core/backends/webdav.py
-msgid "How long to wait for the server before giving up. Raise it for a slow or distant server."
-msgstr "Cuánto se espera al servidor antes de darlo por fallido. Súbelo para un servidor lento o lejano."
 
 #: storageweb/core/backends/ftp.py storageweb/core/backends/sftp.py storageweb/core/backends/smb.py
 #: storageweb/core/backends/webdav.py storageweb/web/js_messages.py
@@ -6307,6 +6458,11 @@ msgstr "Apágalo solo con servidores que usan un certificado propio (muchos NAS)
 #: storageweb/web/templates/profile/profile.html
 msgid "Password"
 msgstr "Contraseña"
+
+#: storageweb/core/backends/gate.py
+#, python-format
+msgid "There is too much going on in the storage location %(name)s right now: try again in a moment."
+msgstr "Ahora mismo hay demasiado en marcha en la ubicación %(name)s: prueba de nuevo en un momento."
 
 #: storageweb/core/backends/s3.py
 msgid "S3 refused the access: check the access key, the secret and the bucket policy."
@@ -6568,6 +6724,14 @@ msgstr "La copia %(name)s no existe."
 msgid "Another restore is already in progress."
 msgstr "Ya hay otra restauración en marcha."
 
+#: storageweb/core/backups/__init__.py
+msgid ""
+"Something is still running on the server (a task, an upload…), and it cannot be restored "
+"meanwhile. Wait for it to finish and try again."
+msgstr ""
+"Algo sigue en marcha en el servidor (una tarea, una subida…) y mientras tanto no se puede "
+"restaurar. Espera a que acabe y vuelve a intentarlo."
+
 #: storageweb/core/backups/__init__.py storageweb/web/templates/admin/settings/backups/_upcoming.html
 msgid "Automatic backup"
 msgstr "Copia automática"
@@ -6653,13 +6817,13 @@ msgid "The last backup could not be sent outside the server"
 msgstr "La última copia no se ha podido enviar fuera del servidor"
 
 #: storageweb/core/backups/archive.py
-msgid "The database copy fails PRAGMA integrity_check"
-msgstr "La copia de la base de datos no supera PRAGMA integrity_check"
-
-#: storageweb/core/backups/archive.py
 #, python-format
 msgid "The database %(path)s does not exist"
 msgstr "No existe la base de datos %(path)s"
+
+#: storageweb/core/backups/archive.py
+msgid "The database copy fails PRAGMA integrity_check"
+msgstr "La copia de la base de datos no supera PRAGMA integrity_check"
 
 #: storageweb/core/backups/archive.py
 msgid "The backup is cut short or damaged inside"
@@ -6777,6 +6941,10 @@ msgstr "Antes de restaurar"
 #: storageweb/core/backups/page.py
 msgid "Users, groups, shared folders, settings saved from the web, tokens and the audit log"
 msgstr "Personas, grupos, carpetas compartidas, ajustes guardados desde la web, tokens y auditoría"
+
+#: storageweb/core/backups/page.py
+msgid "What Search finds, and the fingerprints that Integrity compares"
+msgstr "Lo que encuentra Buscar, y las huellas que compara Integridad"
 
 #: storageweb/core/backups/page.py
 msgid "The configuration file of the server"
@@ -7374,6 +7542,19 @@ msgstr "Correo por Microsoft 365"
 msgid "Email of the notifications"
 msgstr "Correo de las notificaciones"
 
+#: storageweb/core/files/locks.py
+#, python-format
+msgid "«%(name)s» is in use by %(user)s until %(time)s, from the network drive."
+msgstr "«%(name)s» está en uso por %(user)s hasta las %(time)s, desde la unidad de red."
+
+#: storageweb/core/files/locks.py
+msgid "Someone is moving or deleting this right now: try again in a moment."
+msgstr "Alguien lo está moviendo o eliminando ahora mismo: vuelve a intentarlo en un momento."
+
+#: storageweb/core/files/locks.py
+msgid "Too many files in use at once: close some first."
+msgstr "Demasiados archivos en uso a la vez: cierra antes alguno."
+
 #: storageweb/core/files/page.py
 msgid "Too large"
 msgstr "Demasiado grande"
@@ -7410,6 +7591,22 @@ msgstr "Otra cosa"
 #: storageweb/web/templates/admin/users/_record.html storageweb/web/templates/admin/users/form.html
 msgid "Personal folder"
 msgstr "Carpeta personal"
+
+#: storageweb/core/files/properties.py
+msgid "Properties of deleted files"
+msgstr "Propiedades de archivos eliminados"
+
+#: storageweb/core/files/properties.py
+msgid "Removes what programs noted through the network drive about files that are no longer there."
+msgstr "Quita lo que los programas apuntaron por la unidad de red sobre archivos que ya no están."
+
+#: storageweb/core/files/properties.py storageweb/core/finder/index.py
+msgid "Files no longer there"
+msgstr "Archivos que ya no están"
+
+#: storageweb/core/files/properties.py storageweb/core/trash/checking.py
+msgid "Part of the round: it goes on in the next run."
+msgstr "Parte de la vuelta: sigue en la próxima ejecución."
 
 #: storageweb/core/files/transfer.py
 msgid "A whole folder of StorageWeb cannot be moved or copied."
@@ -7476,10 +7673,6 @@ msgstr "Carpetas miradas"
 #: storageweb/core/finder/index.py
 msgid "Files added or updated"
 msgstr "Archivos añadidos o puestos al día"
-
-#: storageweb/core/finder/index.py
-msgid "Files no longer there"
-msgstr "Archivos que ya no están"
 
 #: storageweb/core/finder/index.py
 msgid "Files whose text was read"
@@ -7998,11 +8191,6 @@ msgstr "Activo"
 #: storageweb/web/templates/links/activity.html storageweb/web/templates/profile/profile.html
 msgid "Revoked"
 msgstr "Revocado"
-
-#: storageweb/core/links/__init__.py storageweb/web/templates/admin/settings/_people_list.html
-#: storageweb/web/templates/profile/profile.html
-msgid "Expired"
-msgstr "Caducado"
 
 #: storageweb/core/links/__init__.py
 msgid "No downloads left"
@@ -8543,6 +8731,30 @@ msgid "Writes that did not fit in the quota"
 msgstr "Escrituras que no cabían en la cuota"
 
 #: storageweb/core/monitoring/catalog.py
+msgid "Requests answered 503: too much in progress already"
+msgstr "Peticiones contestadas con 503: ya había demasiado en marcha"
+
+#: storageweb/core/monitoring/catalog.py
+msgid "Times a storage location was left alone for not answering"
+msgstr "Veces que se ha dejado de preguntar a una ubicación porque no respondía"
+
+#: storageweb/core/monitoring/catalog.py
+msgid "Connections, threads, downloads and jobs in use now, by kind"
+msgstr "Conexiones, hilos, descargas y trabajos ocupados ahora, por clase"
+
+#: storageweb/core/monitoring/catalog.py
+msgid "The most there can be of each at once"
+msgstr "Cuánto puede haber de cada uno a la vez"
+
+#: storageweb/core/monitoring/catalog.py
+msgid "Requests, jobs and searches waiting for their turn"
+msgstr "Peticiones, trabajos y búsquedas que esperan su turno"
+
+#: storageweb/core/monitoring/catalog.py
+msgid "Disk space held for what is being received"
+msgstr "Sitio del disco apartado para lo que se está recibiendo"
+
+#: storageweb/core/monitoring/catalog.py
 msgid "Accounts by origin and state"
 msgstr "Cuentas por origen y estado"
 
@@ -8577,6 +8789,18 @@ msgstr "Si cada ubicación respondió en su última prueba"
 #: storageweb/core/monitoring/catalog.py
 msgid "When each location was last tested"
 msgstr "Cuándo se probó cada ubicación por última vez"
+
+#: storageweb/core/monitoring/catalog.py
+msgid "What is being asked to each storage location now"
+msgstr "Lo que se le está pidiendo ahora a cada ubicación"
+
+#: storageweb/core/monitoring/catalog.py
+msgid "The most that is asked to each one at once"
+msgstr "El máximo que se le pide a la vez a cada una"
+
+#: storageweb/core/monitoring/catalog.py
+msgid "Whether it is left alone for not answering"
+msgstr "Si se ha dejado de preguntarle porque no responde"
 
 #: storageweb/core/monitoring/catalog.py
 msgid "Items in the trash of each folder (home: all personal folders)"
@@ -8619,6 +8843,10 @@ msgid "The database, with its WAL"
 msgstr "La base de datos, con su WAL"
 
 #: storageweb/core/monitoring/catalog.py
+msgid "What a change waits to be written in the database, by file"
+msgstr "Lo que espera un cambio para escribirse en la base de datos, por archivo"
+
+#: storageweb/core/monitoring/catalog.py
 msgid "Open cases of Integrity, by kind"
 msgstr "Casos abiertos de Integridad, por tipo"
 
@@ -8659,8 +8887,8 @@ msgid "The StorageWeb version"
 msgstr "La versión de StorageWeb"
 
 #: storageweb/core/monitoring/catalog.py
-msgid "When this process started"
-msgstr "Cuándo arrancó este proceso"
+msgid "When StorageWeb started"
+msgstr "Cuándo arrancó StorageWeb"
 
 #: storageweb/core/monitoring/catalog.py
 msgid "When this process started (the usual name)"
@@ -8925,6 +9153,10 @@ msgstr "Las notificaciones por {{ $labels.channel }} no llegan"
 #: storageweb/core/monitoring/recipes.py
 msgid "StorageWeb is answering with server errors"
 msgstr "StorageWeb está respondiendo con errores del servidor"
+
+#: storageweb/core/monitoring/recipes.py
+msgid "StorageWeb has no free thread: requests are waiting"
+msgstr "StorageWeb no tiene ningún hilo libre: hay peticiones esperando"
 
 #: storageweb/core/monitoring/recipes.py
 msgid "The shared folder {{ $labels.address }} is almost full: over 90 percent of its quota"
@@ -9916,10 +10148,6 @@ msgstr "Restos eliminados"
 #: storageweb/core/trash/checking.py
 msgid "Places that did not answer"
 msgstr "Sitios que no respondieron"
-
-#: storageweb/core/trash/checking.py
-msgid "Part of the round: it goes on in the next run."
-msgstr "Parte de la vuelta: sigue en la próxima ejecución."
 
 #: storageweb/core/trash/checking.py
 msgid "Measure the trash"
@@ -12003,8 +12231,8 @@ msgstr "%(field)s tiene que ser un número de puerto (1-65535)"
 
 #: storageweb/settings/location_types.py
 #, python-format
-msgid "%(field)s must be a number of seconds (1-%(max)s)"
-msgstr "%(field)s tiene que ser un número de segundos (1-%(max)s)"
+msgid "%(field)s must be a number from 1 to %(max)s, or empty"
+msgstr "%(field)s tiene que ser un número del 1 al %(max)s, o quedar vacío"
 
 #: storageweb/settings/location_types.py
 #, python-format
@@ -12020,6 +12248,78 @@ msgstr "%(field)s no puede contener «..»"
 #, python-format
 msgid "%(field)s must start with https://"
 msgstr "%(field)s tiene que empezar por https://"
+
+#: storageweb/settings/location_types.py
+msgid "Wait to connect (seconds)"
+msgstr "Espera para conectar (segundos)"
+
+#: storageweb/settings/location_types.py
+msgid "Raise it for a distant server, or one that wakes up slowly."
+msgstr "Súbela para un servidor lejano o que tarda en despertar."
+
+#: storageweb/settings/location_types.py
+msgid "Wait when browsing (seconds)"
+msgstr "Espera al ver carpetas (segundos)"
+
+#: storageweb/settings/location_types.py
+msgid "Seconds without receiving anything when somebody opens a folder."
+msgstr "Segundos sin recibir nada cuando alguien abre una carpeta."
+
+#: storageweb/settings/location_types.py
+msgid "Longest time for a query (seconds)"
+msgstr "Máximo de una consulta (segundos)"
+
+#: storageweb/settings/location_types.py
+msgid "Even if it keeps answering. Transfers and what runs in the background have no such limit."
+msgstr "Aunque siga contestando. Las transferencias y lo que va en segundo plano no tienen este límite."
+
+#: storageweb/settings/location_types.py
+msgid "Wait when reading (seconds)"
+msgstr "Espera al leer (segundos)"
+
+#: storageweb/settings/location_types.py
+msgid "Seconds without receiving anything. A long download that moves on is not cut."
+msgstr "Segundos sin recibir nada. Una descarga larga que avanza no se corta."
+
+#: storageweb/settings/location_types.py
+msgid "Wait when saving (seconds)"
+msgstr "Espera al guardar (segundos)"
+
+#: storageweb/settings/location_types.py
+msgid "Also when moving and deleting: some servers say nothing until they finish."
+msgstr "También al mover y eliminar: hay servidores que no dicen nada hasta que acaban."
+
+#: storageweb/settings/location_types.py
+msgid "Attempts per request"
+msgstr "Intentos por petición"
+
+#: storageweb/settings/location_types.py
+msgid "1: a request that fails is not repeated."
+msgstr "1: una petición que falla no se repite."
+
+#: storageweb/settings/location_types.py
+msgid "Operations at once"
+msgstr "Operaciones a la vez"
+
+#: storageweb/settings/location_types.py
+msgid "Lower it for a server that takes few connections."
+msgstr "Bájalo para un servidor que admite pocas conexiones."
+
+#: storageweb/settings/location_types.py
+msgid "Failures before leaving it alone"
+msgstr "Fallos para dejarla"
+
+#: storageweb/settings/location_types.py
+msgid "In a row. Then its folders fail at once, without holding anybody back."
+msgstr "Seguidos. Desde entonces sus carpetas fallan al momento, sin frenar a nadie."
+
+#: storageweb/settings/location_types.py
+msgid "How long it is left alone (seconds)"
+msgstr "Cuánto se la deja (segundos)"
+
+#: storageweb/settings/location_types.py
+msgid "Then it is tried once: if it answers, it comes back by itself."
+msgstr "Después se prueba una vez: si contesta, vuelve sola."
 
 #: storageweb/settings/loader/check_storage.py storageweb/settings/location_types.py
 #, python-format
@@ -12096,6 +12396,15 @@ msgstr ""
 "La base de datos %(path)s es de una versión más nueva de StorageWeb (esquema %(version)s; esta "
 "conoce hasta el %(latest)s). No se ha cambiado nada en ella. Vuelve a instalar esa versión o "
 "restaura una copia de seguridad hecha con esta."
+
+#: storageweb/settings/runtime.py
+#, python-format
+msgid ""
+"The database %(path)s is locked and cannot be used. If it is on a network disk, move it to a disk"
+" of this server. If it is not, another program has it open."
+msgstr ""
+"La base de datos %(path)s está bloqueada y no se puede usar. Si está en un disco de red, muévela "
+"a un disco de este servidor. Si no, la tiene abierta otro programa."
 
 #: storageweb/settings/secretbox.py
 msgid "The encryption key is not valid base64."
@@ -12477,6 +12786,11 @@ msgstr "Conectar desde el navegador"
 #: storageweb/web/templates/admin/settings/apps/_drive.html
 msgid "Read only for everyone"
 msgstr "Solo lectura para todos"
+
+#: storageweb/settings/fields/security.py storageweb/web/templates/admin/settings/apps/_drive.html
+#: storageweb/web/views/settings/security_forms.py
+msgid "Keep a file in use for at most (minutes)"
+msgstr "Tiempo máximo en uso de un archivo (minutos)"
 
 #: storageweb/settings/fields/security.py storageweb/web/templates/admin/settings/apps/_drive.html
 msgid "Networks it can be used from"
@@ -13270,6 +13584,20 @@ msgstr "audit.syslog_facility tiene que ser uno de: %(values)s"
 msgid "server.id must have between 8 and 64 letters, digits, «.», «_» or «-»"
 msgstr "server.id tiene que tener entre 8 y 64 letras, números, «.», «_» o «-»"
 
+#: storageweb/settings/loader/check_startup.py
+#, python-format
+msgid "durability must be one of: %(options)s"
+msgstr "durability debe ser uno de: %(options)s"
+
+#: storageweb/settings/loader/check_startup.py
+#, python-format
+msgid "database must be the path of a file or an address like %(example)s"
+msgstr "database tiene que ser la ruta de un archivo o una dirección como %(example)s"
+
+#: storageweb/settings/loader/check_startup.py
+msgid "database must not carry the password: put it in database_password"
+msgstr "database no puede llevar la contraseña: ponla en database_password"
+
 #: storageweb/settings/loader/check_storage.py
 #, python-format
 msgid "Storage location %(name)s uses the credential %(uid)s, which does not exist"
@@ -13733,6 +14061,14 @@ msgid "For Excel or a spreadsheet"
 msgstr "Para Excel o una hoja de cálculo"
 
 #: storageweb/web/errors.py
+msgid "The server is busy"
+msgstr "El servidor está ocupado"
+
+#: storageweb/web/errors.py
+msgid "This folder is not available right now"
+msgstr "Esta carpeta no está disponible ahora"
+
+#: storageweb/web/errors.py
 msgid "Bad request"
 msgstr "Petición no válida"
 
@@ -13847,6 +14183,10 @@ msgid "Send smaller files, or fewer at once."
 msgstr "Envía archivos más pequeños, o menos a la vez."
 
 #: storageweb/web/errors.py
+msgid "Wait until it is closed there, or ask that person to close it."
+msgstr "Espera a que lo cierre, o pídeselo a esa persona."
+
+#: storageweb/web/errors.py
 msgid "It changed outside StorageWeb: it cannot be opened until an administrator checks it."
 msgstr "Cambió fuera de StorageWeb: no se puede abrir hasta que lo revise un administrador."
 
@@ -13867,6 +14207,18 @@ msgid "If it keeps happening, tell the administrator when it happened: the serve
 msgstr ""
 "Si sigue pasando, dile al administrador cuándo ha ocurrido: el registro del servidor tiene los "
 "detalles."
+
+#: storageweb/web/errors.py
+msgid "Too much is being saved at once. Try again in a few seconds."
+msgstr "Demasiado que guardar a la vez. Vuelve a intentarlo en unos segundos."
+
+#: storageweb/web/errors.py storageweb/web/templates/admin/access/folder.html
+#: storageweb/web/templates/admin/locations/disk.html
+#: storageweb/web/templates/admin/locations/index.html
+#: storageweb/web/templates/admin/settings/auth/saml.html
+#: storageweb/web/templates/admin/users/_macros.html
+msgid "In use"
+msgstr "En uso"
 
 #: storageweb/web/errors.py
 msgid "The requested path does not exist."
@@ -14688,6 +15040,7 @@ msgid "Stopped: %(reason)s"
 msgstr "Se paró: %(reason)s"
 
 #: storageweb/web/js_messages.py storageweb/web/templates/admin/settings/maintenance/_background.html
+#: storageweb/web/views/settings/maintenance.py
 msgid "Background jobs"
 msgstr "Trabajos en segundo plano"
 
@@ -14739,6 +15092,10 @@ msgstr "Ver cómo va"
 #: storageweb/web/js_messages.py storageweb/web/templates/admin/settings/maintenance/_views.html
 msgid "Running…"
 msgstr "En marcha…"
+
+#: storageweb/web/js_messages.py storageweb/web/views/settings/maintenance.py
+msgid "Waiting for its turn"
+msgstr "Esperando su turno"
 
 #: storageweb/web/js_messages.py
 #, python-format
@@ -15811,6 +16168,7 @@ msgstr "Ya existe en el destino"
 #: storageweb/web/templates/admin/settings/backups/_now.html
 #: storageweb/web/templates/admin/settings/backups/_reach.html
 #: storageweb/web/templates/admin/settings/blocking/_now.html
+#: storageweb/web/templates/admin/settings/maintenance/_background.html
 #: storageweb/web/templates/admin/settings/monitoring/_now.html
 #: storageweb/web/templates/admin/settings/notifications/_personal.html
 #, python-format
@@ -16253,6 +16611,12 @@ msgstr "Copias"
 msgid "Info"
 msgstr "Info"
 
+#: storageweb/web/receiving.py
+msgid "The server is receiving too many files right now. Try again in a while."
+msgstr ""
+"El servidor está recibiendo demasiados archivos ahora mismo. Vuelve a intentarlo dentro de un "
+"rato."
+
 #: storageweb/web/search.py storageweb/web/templates/admin/groups/_import_results.html
 #: storageweb/web/templates/admin/groups/_macros.html storageweb/web/templates/admin/groups/list.html
 #: storageweb/web/templates/admin/locations/_explore.html
@@ -16441,6 +16805,10 @@ msgstr "Escribe números enteros en los días y las descargas."
 #: storageweb/web/api/v1/admin/links.py storageweb/web/api/v1/links.py
 msgid "It was already revoked."
 msgstr "Ya estaba revocado."
+
+#: storageweb/web/api/v1/locks.py
+msgid "It is not in use."
+msgstr "No está en uso."
 
 #: storageweb/web/api/v1/search.py
 msgid "«q» is required."
@@ -16664,6 +17032,11 @@ msgstr "El archivo ha cambiado (o no existe): vuelve a leerlo."
 #: storageweb/web/guards/file_access.py
 msgid "It already exists."
 msgstr "Ya existe."
+
+#: storageweb/web/guards/file_access.py
+#, python-format
+msgid "Only %(user)s or an administrator can release it."
+msgstr "Solo %(user)s o un administrador puede liberarlo."
 
 #: storageweb/web/guards/gates.py
 msgid "Your IP address is blocked for this service. Contact the administrator."
@@ -18155,13 +18528,6 @@ msgstr "Lo que no quepa no se puede subir."
 #, python-format
 msgid "It only warns (from 90%% and when exceeded)."
 msgstr "Solo avisa (a partir del 90 %% y al superarla)."
-
-#: storageweb/web/templates/admin/access/folder.html storageweb/web/templates/admin/locations/disk.html
-#: storageweb/web/templates/admin/locations/index.html
-#: storageweb/web/templates/admin/settings/auth/saml.html
-#: storageweb/web/templates/admin/users/_macros.html
-msgid "In use"
-msgstr "En uso"
 
 #: storageweb/web/templates/admin/access/folder.html
 msgid "Quota exceeded"
@@ -20070,6 +20436,11 @@ msgstr ""
 "no se abren."
 
 #: storageweb/web/templates/admin/locations/edit.html
+#, python-format
+msgid "%(value)s, the general one"
+msgstr "%(value)s, lo general"
+
+#: storageweb/web/templates/admin/locations/edit.html
 msgid "no folder uses it yet"
 msgstr "todavía no la usa ninguna carpeta"
 
@@ -20106,6 +20477,19 @@ msgstr "se ve, no se escribe nada"
 #: storageweb/web/templates/admin/locations/edit.html
 msgid "Reactivate"
 msgstr "Reactivar"
+
+#: storageweb/web/templates/admin/locations/edit.html
+msgid "Right now"
+msgstr "Ahora"
+
+#: storageweb/web/templates/admin/locations/edit.html
+msgid "Does not answer"
+msgstr "No responde"
+
+#: storageweb/web/templates/admin/locations/edit.html
+#, python-format
+msgid "for %(time)s: tried again by itself every %(num)s s"
+msgstr "desde hace %(time)s: se prueba sola cada %(num)s s"
 
 #: storageweb/web/templates/admin/locations/edit.html
 msgid "Last test"
@@ -20169,6 +20553,11 @@ msgstr "No cuenta para la cuota"
 #: storageweb/web/templates/admin/locations/edit.html
 msgid "Counts for the quota"
 msgstr "Cuenta para la cuota"
+
+#: storageweb/web/templates/admin/locations/edit.html
+#, python-format
+msgid "%(num)s of %(limit)s operations right now"
+msgstr "%(num)s de %(limit)s operaciones ahora"
 
 #: storageweb/web/templates/admin/locations/edit.html
 msgid "backups"
@@ -20671,6 +21060,14 @@ msgstr "Asistente"
 #: storageweb/web/templates/admin/locations/edit.html
 msgid "The account StorageWeb enters with; better one only for it."
 msgstr "La cuenta con la que entra StorageWeb; mejor una solo para él."
+
+#: storageweb/web/templates/admin/locations/edit.html
+msgid "If it does not answer"
+msgstr "Si no responde"
+
+#: storageweb/web/templates/admin/locations/edit.html
+msgid "How long it is waited for, so that it does not hold back the rest."
+msgstr "Cuánto se la espera, para que no frene lo demás."
 
 #: storageweb/web/templates/admin/locations/edit.html
 msgid "Where it is: the server and, inside it, where everything goes."
@@ -25011,6 +25408,7 @@ msgid_plural "%(num)s ready to update"
 msgstr[0] "%(num)s lista para actualizar"
 msgstr[1] "%(num)s listas para actualizar"
 
+#: storageweb/web/templates/admin/settings/maintenance/_background.html
 #: storageweb/web/templates/admin/settings/notifications/_band.html
 #: storageweb/web/templates/admin/settings/vulnerabilities.html
 #: storageweb/web/templates/admin/settings/vulnerabilities/_band.html
@@ -25176,6 +25574,11 @@ msgid "this version expects %(num)s"
 msgstr "esta versión espera la %(num)s"
 
 #: storageweb/web/templates/admin/settings/about/_database.html
+#, python-format
+msgid "on a network disk (%(kind)s)"
+msgstr "en un disco de red (%(kind)s)"
+
+#: storageweb/web/templates/admin/settings/about/_database.html
 msgid "Journal"
 msgstr "Diario"
 
@@ -25279,6 +25682,11 @@ msgstr "Arrancó"
 #: storageweb/web/views/settings/audit.py
 msgid "Process"
 msgstr "Proceso"
+
+#: storageweb/web/templates/admin/settings/about/_installation.html
+#, python-format
+msgid "%(number)s of %(count)s"
+msgstr "%(number)s de %(count)s"
 
 #: storageweb/web/templates/admin/settings/about/_installation.html
 #, python-format
@@ -26147,6 +26555,14 @@ msgstr ""
 #: storageweb/web/templates/admin/settings/apps/_drive.html
 msgid "Through WebDAV things are seen and downloaded, but nothing changes (the web stays the same)."
 msgstr "Por WebDAV se ve y se descarga, pero no se cambia nada (la web sigue igual)."
+
+#: storageweb/web/templates/admin/settings/apps/_drive.html
+msgid ""
+"Whoever opens a document from the network drive has it to themselves until they close it. If "
+"their program hangs, the rest wait this long."
+msgstr ""
+"Quien abre un documento por la unidad de red lo tiene para él hasta que lo cierra. Si su programa"
+" se cuelga, los demás esperan esto."
 
 #: storageweb/web/templates/admin/settings/apps/_drive.html
 msgid ""
@@ -32303,8 +32719,8 @@ msgid "Keep the text inside the files"
 msgstr "Guardar el texto de dentro de los archivos"
 
 #: storageweb/web/templates/admin/settings/finder/_engine.html
-msgid "Searching by content is immediate; the database grows (up to 1 MB of text per file)."
-msgstr "Buscar por contenido es inmediato; la base de datos crece (hasta 1 MB de texto por archivo)."
+msgid "Searching by content is immediate; the index grows (up to 1 MB of text per file)."
+msgstr "Buscar por contenido es inmediato; el índice crece (hasta 1 MB de texto por archivo)."
 
 #: storageweb/web/templates/admin/settings/finder/_engine.html
 #, python-format
@@ -32861,6 +33277,7 @@ msgid "«It is correct» for everything inside it"
 msgstr "«Es correcto» de todo lo de dentro"
 
 #: storageweb/web/templates/admin/settings/integrity/_pending_review.html
+#: storageweb/web/templates/files/browse.html
 msgid "Release"
 msgstr "Liberar"
 
@@ -33398,6 +33815,26 @@ msgstr ""
 "tareas solo se ejecutan con «Ejecutar ahora»."
 
 #: storageweb/web/templates/admin/settings/maintenance/_background.html
+msgid "In use now"
+msgstr "En uso ahora"
+
+#: storageweb/web/templates/admin/settings/maintenance/_background.html
+#, python-format
+msgid "%(num)s request found no room since it started"
+msgid_plural "%(num)s requests found no room since it started"
+msgstr[0] "%(num)s petición se ha quedado sin sitio desde que arrancó"
+msgstr[1] "%(num)s peticiones se han quedado sin sitio desde que arrancó"
+
+#: storageweb/web/templates/admin/settings/maintenance/_background.html
+msgid "nobody has been left without room since it started"
+msgstr "nadie se ha quedado sin sitio desde que arrancó"
+
+#: storageweb/web/templates/admin/settings/maintenance/_background.html
+#, python-format
+msgid "a change waits %(time)s for the database"
+msgstr "un cambio espera %(time)s a la base de datos"
+
+#: storageweb/web/templates/admin/settings/maintenance/_background.html
 msgid "of everyone, running and just finished"
 msgstr "de todos, en marcha y recién acabadas"
 
@@ -33458,8 +33895,18 @@ msgstr "base de datos %(size)s"
 
 #: storageweb/web/templates/admin/settings/maintenance/_database.html
 #, python-format
+msgid "on the server %(size)s"
+msgstr "en el servidor, %(size)s"
+
+#: storageweb/web/templates/admin/settings/maintenance/_database.html
+#, python-format
 msgid "the file %(size)s"
 msgstr "el archivo %(size)s"
+
+#: storageweb/web/templates/admin/settings/maintenance/_database.html
+#, python-format
+msgid "search index %(size)s"
+msgstr "índice de Buscar %(size)s"
 
 #: storageweb/web/templates/admin/settings/maintenance/_database.html
 #, python-format
@@ -33497,6 +33944,10 @@ msgstr "Sin comprobar"
 #, python-format
 msgid "checked %(time)s ago"
 msgstr "comprobada hace %(time)s"
+
+#: storageweb/web/templates/admin/settings/maintenance/_database.html
+msgid "Check it below: only the search index; the rest is up to the server"
+msgstr "Compruébala abajo: solo el índice de Buscar; lo demás es cosa del servidor"
 
 #: storageweb/web/templates/admin/settings/maintenance/_database.html
 msgid "Check it below: it reads the whole file"
@@ -33552,6 +34003,15 @@ msgstr "filas de cada parte"
 #: storageweb/web/templates/admin/settings/maintenance/_database.html
 msgid "This SQLite does not say what each table takes (it is built without dbstat): the lines count rows."
 msgstr "Este SQLite no dice lo que ocupa cada tabla (está compilado sin dbstat): las rayas cuentan filas."
+
+#: storageweb/web/templates/admin/settings/maintenance/_database.html
+#, python-format
+msgid ""
+"The server recovers its own space: this only rewrites the search index, without its free space "
+"(about %(size)s now)."
+msgstr ""
+"El servidor recupera él solo su espacio: esto solo reescribe el índice de Buscar, sin su espacio "
+"libre (ahora, unos %(size)s)."
 
 #: storageweb/web/templates/admin/settings/maintenance/_database.html
 #, python-format
@@ -38938,14 +39398,18 @@ msgstr "Creada por"
 msgid "Copy made by"
 msgstr "Creado por"
 
+#: storageweb/web/templates/files/_file_rows.html storageweb/web/templates/files/_recent_macros.html
+msgid "Changed recently"
+msgstr "Reciente"
+
+#: storageweb/web/templates/files/_file_rows.html
+msgid "In your favorites"
+msgstr "En tus favoritos"
+
 #: storageweb/web/templates/files/_file_rows.html
 #, python-format
 msgid "%(ext)s file"
 msgstr "Archivo %(ext)s"
-
-#: storageweb/web/templates/files/_file_rows.html storageweb/web/templates/files/_recent_macros.html
-msgid "Changed recently"
-msgstr "Reciente"
 
 #: storageweb/web/templates/files/_file_rows.html storageweb/web/templates/files/_recent_macros.html
 #, python-format
@@ -38958,10 +39422,6 @@ msgid "%(num)d active share link"
 msgid_plural "%(num)d active share links"
 msgstr[0] "%(num)d enlace activo"
 msgstr[1] "%(num)d enlaces activos"
-
-#: storageweb/web/templates/files/_file_rows.html
-msgid "In your favorites"
-msgstr "En tus favoritos"
 
 #: storageweb/web/templates/files/_file_rows.html
 #, python-format
@@ -39394,6 +39854,10 @@ msgid ""
 msgstr ""
 "Puedes analizarlo: descárgalo para mirarlo (queda en la auditoría) y mira sus copias idénticas "
 "debajo."
+
+#: storageweb/web/templates/files/browse.html
+msgid "Release it? Whoever has it open may not be able to save what they are doing."
+msgstr "¿Liberarlo? Quien lo tiene abierto puede no poder guardar lo que está haciendo."
 
 #: storageweb/web/templates/files/edit.html
 #, python-format
@@ -41481,6 +41945,11 @@ msgid "write error"
 msgstr "error de escritura"
 
 #: storageweb/web/views/files.py
+#, python-format
+msgid "In use by %(user)s until %(time)s, from the network drive."
+msgstr "En uso por %(user)s hasta las %(time)s, desde la unidad de red."
+
+#: storageweb/web/views/files.py
 msgid "Your file browser was changed somewhere else: here is how it is now."
 msgstr "Tu explorador se cambió en otro sitio: así está ahora."
 
@@ -41499,6 +41968,14 @@ msgstr "Carpeta «%(name)s» creada."
 #: storageweb/web/views/files.py
 msgid "Renamed."
 msgstr "Renombrado correctamente."
+
+#: storageweb/web/views/files.py
+msgid "Released: it can be changed again."
+msgstr "Liberado: ya se puede cambiar."
+
+#: storageweb/web/views/files.py
+msgid "It was not in use any more."
+msgstr "Ya no estaba en uso."
 
 #: storageweb/web/views/files.py
 #, python-format
@@ -42212,6 +42689,10 @@ msgstr "Enlace cambiado."
 msgid "Wrong password."
 msgstr "Contraseña incorrecta."
 
+#: storageweb/web/views/links/public.py
+msgid "The folder is in use: try again later."
+msgstr "La carpeta está en uso: vuelve a intentarlo más tarde."
+
 #: storageweb/web/views/mfa/login.py
 msgid "The sign-in waited too long for the code. Sign in again."
 msgstr "El inicio de sesión esperó demasiado el código. Vuelve a iniciar sesión."
@@ -42463,6 +42944,19 @@ msgstr "Todo instalado"
 
 #: storageweb/web/views/settings/about.py
 #, python-format
+msgid "Schema %(have)s, expects %(want)s"
+msgstr "Esquema %(have)s, se espera el %(want)s"
+
+#: storageweb/web/views/settings/about.py
+msgid "On a network disk"
+msgstr "En un disco de red"
+
+#: storageweb/web/views/settings/about.py
+msgid "Schema up to date"
+msgstr "Esquema al día"
+
+#: storageweb/web/views/settings/about.py
+#, python-format
 msgid "%(version)s · %(time)s running"
 msgstr "%(version)s · %(time)s en marcha"
 
@@ -42472,15 +42966,6 @@ msgid "%(num)s processor"
 msgid_plural "%(num)s processors"
 msgstr[0] "%(num)s procesador"
 msgstr[1] "%(num)s procesadores"
-
-#: storageweb/web/views/settings/about.py
-msgid "Schema up to date"
-msgstr "Esquema al día"
-
-#: storageweb/web/views/settings/about.py
-#, python-format
-msgid "Schema %(have)s, expects %(want)s"
-msgstr "Esquema %(have)s, se espera el %(want)s"
 
 #: storageweb/web/views/settings/about.py
 #, python-format
@@ -42997,12 +43482,6 @@ msgstr ""
 "administrador (Administrador de aplicaciones o Administrador global), y acepta."
 
 #: storageweb/web/views/settings/device_flow.py
-msgid "The sign-in was lost because the server restarted (it is only kept in memory). Start again."
-msgstr ""
-"El inicio de sesión se ha perdido porque el servidor se ha reiniciado (solo se guarda en "
-"memoria). Empieza de nuevo."
-
-#: storageweb/web/views/settings/device_flow.py
 msgid "The sign-in code has expired or was cancelled. Start again."
 msgstr "El código de inicio de sesión ha caducado o se ha cancelado. Empieza de nuevo."
 
@@ -43314,12 +43793,11 @@ msgstr ""
 
 #: storageweb/web/views/settings/forms.py
 msgid ""
-"How the Search page searches: at the moment, walking the folders, or in an index of the database "
-"(much faster); its limits, what is read inside the files and the state of the index."
+"How the Search page searches: at the moment, walking the folders, or in an index (much faster); "
+"its limits, what is read inside the files and the state of the index."
 msgstr ""
-"Cómo busca la página Buscar: en el momento, recorriendo las carpetas, o en un índice de la base "
-"de datos (mucho más rápido); sus límites, lo que se lee dentro de los archivos y el estado del "
-"índice."
+"Cómo busca la página Buscar: en el momento, recorriendo las carpetas, o en un índice (mucho más "
+"rápido); sus límites, lo que se lee dentro de los archivos y el estado del índice."
 
 #: storageweb/web/views/settings/forms.py
 msgid ""
@@ -43775,6 +44253,30 @@ msgid "Stopped"
 msgstr "Parada"
 
 #: storageweb/web/views/settings/maintenance.py
+msgid "Open connections"
+msgstr "Conexiones abiertas"
+
+#: storageweb/web/views/settings/maintenance.py
+msgid "Requests being answered"
+msgstr "Peticiones que se atienden"
+
+#: storageweb/web/views/settings/maintenance.py
+msgid "Downloads from the server disk"
+msgstr "Descargas del disco del servidor"
+
+#: storageweb/web/views/settings/maintenance.py
+msgid "ZIP files and remote locations"
+msgstr "Archivos ZIP y ubicaciones remotas"
+
+#: storageweb/web/views/settings/maintenance.py
+msgid "Big folders listed by the network drive"
+msgstr "Carpetas grandes que lista la unidad de red"
+
+#: storageweb/web/views/settings/maintenance.py
+msgid "Searches"
+msgstr "Búsquedas"
+
+#: storageweb/web/views/settings/maintenance.py
 msgid "no round"
 msgstr "sin vuelta"
 
@@ -43792,6 +44294,15 @@ msgstr "Programador de tareas"
 #: storageweb/web/views/settings/maintenance.py
 msgid "Sending notifications"
 msgstr "Envío de las notificaciones"
+
+#: storageweb/web/views/settings/maintenance.py
+msgid "Checking that the downloads in progress can go on"
+msgstr "Comprobar que las descargas en marcha pueden seguir"
+
+#: storageweb/web/views/settings/maintenance.py
+#, python-format
+msgid "Downloads: %(num)s"
+msgstr "Descargas: %(num)s"
 
 #: storageweb/web/views/settings/maintenance.py
 msgid "Sending the audit log to the SIEM"

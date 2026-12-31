@@ -7,7 +7,7 @@ import pytest
 from storageweb.core import accounts, backups, groups as gc, maintenance
 from storageweb.core import uploads as uploads_core
 from storageweb.db.repositories import uploads as uploads_repo, users
-from storageweb.web import downloads
+from storageweb.web import transfers
 from storageweb.web.context import get_db
 from tests.helpers import (S, PASSWORD, add_user, api_token, basic_auth, last_audit, signed_in, store_settings,
                            stored_settings, update_settings)
@@ -148,7 +148,7 @@ def test_the_page_javascript_learns_the_session_ended(app):
 
 @pytest.fixture
 def check_always(monkeypatch):
-    monkeypatch.setattr(downloads, "CHECK_SECONDS", 0)
+    monkeypatch.setattr(transfers, "CHECK_SECONDS", 0)
 
 
 def _start(resp):

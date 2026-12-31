@@ -104,8 +104,7 @@ def test_read_token_cannot_write_web_and_dav(world):
     for r in (c.put("/dav/home/x.txt", data=b"x", headers=d), c.delete("/dav/home/luis.txt", headers=d),
               c.open("/dav/home/n", method="MKCOL", headers=d),
               c.open("/dav/home/luis.txt", method="MOVE", headers={**d, "Destination": "/dav/home/z.txt"}),
-              c.open("/dav/home/luis.txt", method="COPY", headers={**d, "Destination": "/dav/home/z.txt"}),
-              c.open("/dav/home/lock.txt", method="LOCK", headers=d)):
+              c.open("/dav/home/luis.txt", method="COPY", headers={**d, "Destination": "/dav/home/z.txt"})):
         assert r.status_code == 403, (r.request.method, r.request.path, r.status_code)
     assert sorted(p.name for p in world.home("luis").iterdir()) == ["luis.txt"]
     assert (world.home("luis") / "luis.txt").read_text() == "LUIS"

@@ -24,8 +24,8 @@ import os
 import secrets
 from collections.abc import Callable
 from pathlib import Path
-from sqlite3 import Connection
 
+from ..db.types import Connection
 from ..i18n import _
 from . import credentials, location_types
 from .defaults import SECRET_FIELDS
@@ -96,14 +96,15 @@ def is_encrypted(value) -> bool:
     return isinstance(value, str) and value.startswith(PREFIX)
 
 
-def encrypt(encryption_key: bytes, plain: str) -> str:
+def encrypt(encryption_key: bytes, plain: str, place: str = "") -> str:
+    """``place``: de qué fila es. Solo se abre diciendo la misma: copiado a otra, no vale."""
     from cryptography.hazmat.primitives.ciphers.aead import AESGCM  # noqa: PLC0415 (solo al usarlo)
     nonce = secrets.token_bytes(_NONCE)
-    sealed = AESGCM(encryption_key).encrypt(nonce, plain.encode("utf-8"), _AAD)
+    sealed = AESGCM(encryption_key).encrypt(nonce, plain.encode("utf-8"), _AAD + place.encode("utf-8"))
     return PREFIX + base64.urlsafe_b64encode(nonce + sealed).decode("ascii")
 
 
-def decrypt(encryption_key: bytes | None, value: str) -> str:
+def decrypt(encryption_key: bytes | None, value: str, place: str = "") -> str:
     """El valor en claro. Lo que no está cifrado se devuelve tal cual (un secreto escrito en claro en config.json o
     en el entorno)."""
     if not is_encrypted(value):
@@ -115,7 +116,8 @@ def decrypt(encryption_key: bytes | None, value: str) -> str:
     from cryptography.hazmat.primitives.ciphers.aead import AESGCM  # noqa: PLC0415
     try:
         raw = base64.urlsafe_b64decode(value[len(PREFIX):])
-        return AESGCM(encryption_key).decrypt(raw[:_NONCE], raw[_NONCE:], _AAD).decode("utf-8")
+        return AESGCM(encryption_key).decrypt(raw[:_NONCE], raw[_NONCE:],
+                                              _AAD + place.encode("utf-8")).decode("utf-8")
     except (InvalidTag, binascii.Error, ValueError) as exc:
         raise SecretError(_("A secret cannot be decrypted with this encryption key (was it changed?).")) from exc
 

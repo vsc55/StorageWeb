@@ -98,6 +98,9 @@ def _apps() -> dict:
         **({"api_token_max_per_user": form_int("security_api_token_max_per_user", "security.api_token_max_per_user",
                                             _("Tokens per person, at most"))}
            if "security_api_token_max_per_user" in request.form else {}),
+        **({"webdav_lock_minutes": form_int("security_webdav_lock_minutes", "security.webdav_lock_minutes",
+                                            _("Keep a file in use for at most (minutes)"))}
+           if "security_webdav_lock_minutes" in request.form else {}),
     },
         # Reemplazar carpetas solo pasa por la unidad de red (y VS Code): su ajuste está aquí, aunque sea de la papelera
         "trash": {"keep_replaced_folders": checked("trash_keep_replaced_folders")}}

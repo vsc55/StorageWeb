@@ -14,11 +14,14 @@ from flask import abort, g, request
 from .... import patterns
 from ....core import backends, files as files_core, quota, storage, trash
 from ....core.audit.details import detail_of, pair
+from ....core.files import locks
 from ....core.safe_paths import NameNotAllowed, PathError, safe_filename
 from ....i18n import _
+from ...errors import storage_failed
 from ...context import get_db, settings
 from ...guards import (audit_path, client_ip, deny, request_via, require_dir, require_transfer_perms, require_unblocked,
                        root_perms)
+from ...receiving import before_body, takes_files
 from .common import (MAX_LIMIT, _created, _existing, _int_arg, _json, _of_child, _of_entry, _place, _require,
                      _stored, bp)
 
@@ -28,6 +31,7 @@ FILE_SORTS = {"name": "name", "size": "size", "modified_at": "mtime"}
 
 @bp.route("/files/<address>/", defaults={"path": ""}, methods=["GET", "POST", "PATCH", "DELETE"])
 @bp.route("/files/<address>/<path:path>", methods=["GET", "POST", "PATCH", "DELETE"])
+@takes_files("POST")
 def files(address, path):
     """``GET``: los datos de un archivo o, de una carpeta, lo que hay dentro (``sort``, ``order``, ``limit`` y
     ``offset``). Los demás métodos, en su función."""
@@ -49,17 +53,18 @@ def files(address, path):
     except PermissionError:
         abort(403, description=_("The service is not allowed to read this folder."))
     except backends.BackendError as exc:
-        abort(502, description=exc.message)
+        raise storage_failed(exc) from exc
     offset = _int_arg("offset", 0, len(children))
     limit = _int_arg("limit", MAX_LIMIT, MAX_LIMIT)
     audit_path("folder_listed", r, rel)
     space = storage.space_of(r, rel)
     q = quota.status(r)
+    locks_of = locks.in_folder(get_db(), r, rel)
     return {**_of_entry(r, rel, entry), "permissions": sorted(root_perms(r)),
             "space": {k: space[k] for k in ("unlimited", "total", "free") if k in space} if space else None,
             "quota": {"used": q["used"], "limit": q["limit"], "size_complete": q["size_complete"]} if q else None,
             "total": len(children), "offset": offset,
-            "entries": [_of_child(r, c) for c in children[offset:offset + limit]]}
+            "entries": [_of_child(r, c, locks_of) for c in children[offset:offset + limit]]}
 
 
 def _post_into(address: str, path: str):
@@ -77,13 +82,13 @@ def _post_into(address: str, path: str):
         name = safe_filename(data["folder"])
         new_rel = backends.join_rel(rel, name)
         storage.check_visible_name(settings(), new_rel)
-        r["backend"].mkdir(new_rel)
+        files_core.make_folder(get_db(), r, new_rel)
     except NameNotAllowed as exc:
         abort(400, description=exc.message)
     except FileExistsError:
         abort(409, description=_("An item with that name already exists."))
     except (OSError, backends.BackendError) as exc:
-        abort(502, description=_("Could not create the folder: %(error)s", error=backends.error_text(exc)))
+        raise storage_failed(exc, _("Could not create the folder: %(error)s", error=backends.error_text(exc))) from exc
     audit_path("mkdir", r, new_rel)
     return _created(_stored(r, new_rel))
 
@@ -92,13 +97,14 @@ def _upload_files(r: dict, rel: str):
     """Guarda los archivos del campo ``files``, cada uno por su lado: lo que no se puede va en ``errors`` y los demás
     se suben. ``201`` si se guardó alguno; si no, ``400``."""
     _require(r, "upload")
+    before_body()
     cfg = settings()
     saved, errors = [], []
     for item in request.files.getlist("files"):
         if not item or not item.filename:
             continue
         try:
-            final, size = files_core.receive(cfg, r, rel, item.filename, item.save)
+            final, size = files_core.receive(get_db(), cfg, r, rel, item.filename, item.save)
         except files_core.UploadRefused as exc:
             if exc.reason == "quota_exceeded":
                 audit_path("quota_exceeded", r, backends.join_rel(rel, exc.name), detail_of(size=exc.size))
@@ -107,7 +113,6 @@ def _upload_files(r: dict, rel: str):
                            detail_of(status=413, error=exc.message))
             errors.append({"name": exc.name, "error": exc.message})
             continue
-        quota.record(r, size)
         audit_path("upload", r, final, detail_of(size=size))
         saved.append(_stored(r, final))
     if not saved and not errors:
@@ -132,14 +137,14 @@ def _patch(address: str, path: str):
             new_rel = backends.join_rel(parent, new_name)
             storage.check_visible_name(settings(), new_rel)
             storage.check_nothing_hidden_inside(settings(), r["backend"], rel)
-            r["backend"].rename(rel, new_name)
+            with files_core.relocating(get_db(), g.user, r, rel, r, new_rel, move=True):
+                r["backend"].rename(rel, new_name)
         except NameNotAllowed as exc:
             abort(400, description=exc.message)
         except FileExistsError:
             abort(409, description=_("An item with that name already exists."))
         except (OSError, backends.BackendError) as exc:
-            abort(502, description=_("Could not rename: %(error)s", error=backends.error_text(exc)))
-        files_core.path_moved(get_db(), g.user, r["key"], rel, r["key"], new_rel)
+            raise storage_failed(exc, _("Could not rename: %(error)s", error=backends.error_text(exc))) from exc
         audit_path("rename", r, rel, pair("to", new_name))
         return _stored(r, new_rel)
     dst_root, dst_dir = _place(data["destination"], "destination")
@@ -149,7 +154,7 @@ def _patch(address: str, path: str):
         new_rel = files_core.transfer_item(get_db(), settings(), g.user, r, rel, dst_root, dst_dir, move=True,
                                            ip=client_ip())
     except files_core.FilesError as exc:
-        abort(409, description=exc.message)
+        abort(exc.status, description=exc.message)
     return _stored(dst_root, new_rel)
 
 
@@ -167,6 +172,6 @@ def _delete(address: str, path: str):
     except (PathError, FileNotFoundError):
         abort(404)
     except (OSError, backends.BackendError) as exc:
-        abort(502, description=_("Could not delete: %(error)s", error=backends.error_text(exc)))
+        raise storage_failed(exc, _("Could not delete: %(error)s", error=backends.error_text(exc))) from exc
     audit_path("delete", r, rel, detail_of(mode="trash" if to_trash else ("forever" if forever else None)))
     return {"address": r["address"], "path": rel, "trashed": to_trash}

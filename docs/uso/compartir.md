@@ -106,6 +106,7 @@ El enlace funciona con **tus permisos de ahora**, no con los que tenías al crea
 | Qué pasa | El enlace |
 |---|---|
 | Renombras o mueves lo compartido desde StorageWeb | Sigue funcionando |
+| Lo cambias, también con Word o Excel desde la [unidad de red](unidad-de-red.md) | Sigue funcionando, y da lo último que se guardó |
 | Lo eliminas | Queda **revocado**, aunque lo restaures después de la papelera |
 | Pierdes el acceso a la carpeta o el permiso de compartir | Deja de funcionar mientras no lo tengas |
 | El administrador desactiva tu cuenta | Deja de funcionar. Vuelve al activarla |

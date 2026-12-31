@@ -19,6 +19,11 @@
 .mark { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; cursor: help; }
 .mark-recent { width: 8px; height: 8px; border-radius: 50%; background: var(--ok-fg); }
 .mark-blocked { color: var(--danger); }
+/* En uso desde la unidad de red: quién, junto al nombre y en el panel */
+.mark-in-use { color: var(--warn-fg); }
+.details-in-use { padding: 8px 12px; border-radius: var(--radius); font-size: 13px; background: var(--surface-head);
+  border-left: 4px solid var(--warn-bar); }
+.details-in-use form { margin: 8px 0 0; }
 /* En cuarentena (Integridad): la fila sin enlaces ni acciones, el nombre apagado y el candado donde irían los botones */
 .file-row.is-blocked .name-cell > span:not(.mark):not(.ext) { color: var(--muted); }
 .file-row.is-blocked .row-blocked { display: inline-flex; color: var(--danger); padding: 0 6px; cursor: help; }

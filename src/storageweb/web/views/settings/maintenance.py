@@ -19,6 +19,7 @@ from babel.lists import format_list
 
 from flask import abort, flash, g, jsonify, render_template, request, session, url_for
 
+from .... import metrics
 from ....clock import local_today, parse_iso, utcnow, zone_of
 from ....core.audit import page as audit_page
 from ....core import audit, database, blocking, jobs, links, maintenance, maintenance_now, people, periods
@@ -26,7 +27,7 @@ from ....settings import ConfigError, fields
 from ....settings.checks import calendar_spec
 from ....i18n import (_, _l, format_age, format_datetime, format_day, format_duration, format_number, format_size,
                       format_time, format_until, get_locale, ngettext)
-from ... import forms, nav, search
+from ... import forms, nav, occupancy, search, transfers
 from ...context import boot_config, get_db, runtime, settings
 from ...guards import admin_required, audit_event, wants_json
 from ..jobs import link_figures, start_maintenance, task_links
@@ -296,7 +297,8 @@ def _sizes_in_backups(cfg: dict) -> dict[str, int]:
         path = folder / item["name"]
         if not archive.info_path(path).exists():
             continue
-        size = backups_page.sizes(path).get("storageweb.db")
+        found = backups_page.sizes(path)
+        size = found.get(archive.DB_FILE, 0) + found.get(archive.FINDER_FILE, 0)
         day = parse_iso(item["created_at"]).astimezone(zone).date().isoformat() if item.get("created_at") else ""
         if size and day:
             out.setdefault(day, int(size))
@@ -399,10 +401,11 @@ def _short(minutes: int) -> str:
 
 JOB_LABELS = {"delete": _l("Delete"), "move": _l("Move"), "copy": _l("Copy"), "restore": _l("Restore from the trash"),
               "purge": _l("Delete for good"), "empty": _l("Empty the trash")}
-JOB_STATES = {jobs.RUNNING: _l("Running"), jobs.DONE: _l("Done"), jobs.CANCELLED: _l("Cancelled"),
-              jobs.STOPPED: _l("Stopped"), jobs.FAILED: _l("It failed")}
-JOB_TONES = {jobs.RUNNING: "run", jobs.DONE: "ok", jobs.CANCELLED: "warn", jobs.STOPPED: "warn"}
-JOB_ICONS = {jobs.RUNNING: "sync", jobs.DONE: "check", jobs.CANCELLED: "x", jobs.STOPPED: "x"}
+WAITING = "waiting"           # en marcha para quien la pidió, pero sin que le haya tocado (core/workers.py)
+JOB_STATES = {jobs.RUNNING: _l("Running"), WAITING: _l("Waiting for its turn"), jobs.DONE: _l("Done"),
+              jobs.CANCELLED: _l("Cancelled"), jobs.STOPPED: _l("Stopped"), jobs.FAILED: _l("It failed")}
+JOB_TONES = {jobs.RUNNING: "run", WAITING: "off", jobs.DONE: "ok", jobs.CANCELLED: "warn", jobs.STOPPED: "warn"}
+JOB_ICONS = {jobs.RUNNING: "sync", WAITING: "clock", jobs.DONE: "check", jobs.CANCELLED: "x", jobs.STOPPED: "x"}
 
 
 def background_context() -> dict:
@@ -422,28 +425,61 @@ def background_context() -> dict:
     found = people.resolve(get_db(), ids=[job.user_id for job in running])     # quién, con su nombre de ahora
     for job in running:
         view = job.view()
+        state = WAITING if job.waiting and job.state == jobs.RUNNING else job.state
         who = found.get(None, id=job.user_id)
         label = view["source_label"] if job.action == "maintenance" else \
             f"{JOB_LABELS.get(job.action, job.action)} · {ngettext('%(num)s item', '%(num)s items', job.total)}"
         where = "" if job.action == "maintenance" else \
             (f"{view['source_label']} → {view['destination_label']}" if view["destination_label"] else view["source_label"])
-        progress = (f"{view['percent']} %" if view["percent"] is not None else "") if job.state == jobs.RUNNING else \
-            ((view.get("result") or {}).get("headline") or f"{view['done']}/{view['total']}")
         if job.state == jobs.RUNNING:
+            progress = f"{view['percent']} %" if state != WAITING and view["percent"] is not None else ""
             percent = view["percent"]
         else:
+            progress = (view.get("result") or {}).get("headline") or f"{view['done']}/{view['total']}"
             percent = 100 if job.state == jobs.DONE else round(view["done"] * 100 / view["total"]) if view["total"] else 0
-        rows.append({"label": label, "where": where, "who": who.name if who else "?", "state": job.state,
-                     "state_label": JOB_STATES.get(job.state, job.state), "progress": progress,
-                     "tone": JOB_TONES.get(job.state, "bad"), "icon": JOB_ICONS.get(job.state, "alert"),
+        rows.append({"label": label, "where": where, "who": who.name if who else "?", "state": state,
+                     "state_label": JOB_STATES.get(state, state), "progress": progress,
+                     "tone": JOB_TONES.get(state, "bad"), "icon": JOB_ICONS.get(state, "alert"),
                      "percent": percent, "current_item": view["current_item"] if job.state == jobs.RUNNING else "",
                      "started_text": _ago(job.started_at), "duration_text": _took(view["duration_seconds"])})
     last, last_end = parse_iso(status["last_run_at"]) if status["last_run_at"] else None, \
         parse_iso(status["last_ended_at"]) if status["last_ended_at"] else None
     status["duration_text"] = _took((last_end - last).total_seconds()) if last and last_end and last_end >= last else ""
     return {"scheduler": status, "jobs": rows, "threads": _threads(), "pulse": _pulse(status["rounds"], labels, now),
+            "in_use": _in_use(), "no_room_count": int(metrics.total("storageweb_no_room_total")),
+            "db_wait_text": _db_wait(),
             "running_count": sum(1 for r in rows if r["state"] == jobs.RUNNING),
-            "finished": sum(1 for r in rows if r["state"] != jobs.RUNNING)}
+            "waiting_count": sum(1 for r in rows if r["state"] == WAITING),
+            "finished": sum(1 for r in rows if r["state"] not in (jobs.RUNNING, WAITING))}
+
+
+# Qué es cada cosa de ``occupancy.usage`` y su icono
+IN_USE = {"connections": (_l("Open connections"), "globe"), "threads": (_l("Requests being answered"), "sync"),
+          "downloads": (_l("Downloads from the server disk"), "download"),
+          "slow": (_l("ZIP files and remote locations"), "download"),
+          "listings": (_l("Big folders listed by the network drive"), "folder"),
+          "jobs": (_l("Background jobs"), "panels"), "searches": (_l("Searches"), "search")}
+
+
+def _in_use() -> list[dict]:
+    """Cuánto hay ocupado de cada cosa, de cuánto y cuánto espera."""
+    from flask import current_app  # noqa: PLC0415
+    out = []
+    for kind, each in occupancy.usage(current_app).items():
+        label, icon = IN_USE[kind]
+        percent = min(round(each.used * 100 / each.limit), 100) if each.limit else None
+        out.append({"kind": kind, "label": label, "icon": icon, "used": each.used, "limit": each.limit,
+                    "waiting": each.waiting, "percent": percent,
+                    "tone": "warn" if each.waiting or (percent or 0) >= 80 else ""})
+    return out
+
+
+def _db_wait() -> str:
+    """Lo que espera de media un cambio para escribirse en la base de datos, desde que arrancó («0,4 ms»)."""
+    count = metrics.total("storageweb_db_wait_seconds_count")
+    if not count:
+        return ""
+    return f"{format_number(round(metrics.total('storageweb_db_wait_seconds_sum') * 1000 / count, 1))} ms"
 
 
 PULSE_MINUTES = 60           # En segundo plano → Vueltas del programador: la última hora, una raya por minuto
@@ -489,6 +525,9 @@ def _threads() -> list[dict]:
             label = _("Task scheduler")
         elif key == "notify":
             label = _("Sending notifications")
+        elif key == "downloads":
+            label = _("Checking that the downloads in progress can go on")
+            detail = _("Downloads: %(num)s", num=transfers.watched_count())
         elif key == "audit-forward":
             label = _("Sending the audit log to the SIEM")
             forward = siem.FORWARDER.status()
@@ -510,7 +549,7 @@ def _threads() -> list[dict]:
 
 # El icono de cada hilo del servicio (por el principio de su nombre, storageweb-<clave>)
 THREAD_ICONS = {"scheduler": "clock", "notify": "bell", "audit": "upload", "quota": "package", "advisories": "shield",
-                "maintenance": "sync"}
+                "downloads": "download", "maintenance": "sync"}
 
 
 # Las vistas de la lista de tareas (de prueba, para elegir una): clave, nombre, icono

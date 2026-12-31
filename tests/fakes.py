@@ -9,8 +9,10 @@ import ftplib
 import io
 import os
 import shutil
+import socket
 from datetime import datetime, timezone
 from pathlib import Path
+from types import SimpleNamespace
 
 
 class ClientError(Exception):
@@ -132,6 +134,9 @@ class FakeSMB:
     def rename(self, src, dst):
         os.rename(self._p(src), self._p(dst))
 
+    def replace(self, src, dst):
+        os.replace(self._p(src), self._p(dst))
+
     def remove(self, unc):
         os.remove(self._p(unc))
 
@@ -142,7 +147,6 @@ class FakeSMB:
     volume: tuple[int, int] | None = None
 
     def stat_volume(self, unc):
-        from types import SimpleNamespace
         if self.volume:
             total, free = self.volume
         else:
@@ -180,8 +184,17 @@ class FakeSFTP:
     def mkdir(self, path):
         self._p(path).mkdir()
 
-    def rename(self, src, dst):
+    def rename(self, src, dst):              # como OpenSSH: nunca encima de otro
+        if self._p(dst).exists():
+            raise OSError("Failure")
         os.rename(self._p(src), self._p(dst))
+
+    has_posix_rename = True
+
+    def posix_rename(self, src, dst):
+        if not self.has_posix_rename:
+            raise OSError("Operation unsupported")
+        os.replace(self._p(src), self._p(dst))
 
     def remove(self, path):
         os.remove(self._p(path))
@@ -209,6 +222,7 @@ class FakeFTP:
     def __init__(self, root: Path, mlsd: bool = True):
         self.root, self.has_mlsd = root, mlsd
         self.cwd_path = "/"
+        self.sock = None
 
     def __call__(self, *args, **kwargs):  # se usa como «clase»: fake(timeout=…) da una conexión nueva
         return FakeFTP(self.root, self.has_mlsd)
@@ -223,8 +237,14 @@ class FakeFTP:
             raise ftplib.error_perm(f"550 {path}: no existe")
         return p
 
-    def connect(self, host, port):
+    def connect(self, host, port, timeout=None):
+        self.sock, self.other_end = socket.socketpair()       # de verdad: se mira si sigue viva para reutilizarla
+
+    def putcmd(self, cmd):
         pass
+
+    def voidresp(self):
+        return "226 OK"
 
     def login(self, user, passwd):
         if user == "malo":
@@ -282,24 +302,37 @@ class FakeFTP:
     def delete(self, path):
         os.remove(self._need(path))
 
-    def rename(self, src, dst):
-        os.rename(self._need(src), self._p(dst))
+    renames_over = True         # los de Windows, no
 
-    def storbinary(self, cmd, fp, blocksize=8192):
-        self._p(cmd[5:]).write_bytes(fp.read())
+    def rename(self, src, dst):
+        source = self._need(src)
+        if self._p(dst).exists() and not self.renames_over:
+            raise ftplib.error_perm("550 Cannot create a file when that file already exists.")
+        os.replace(source, self._p(dst))
 
     def transfercmd(self, cmd, rest=None):
+        if cmd.startswith("STOR "):
+            return FakeUpload(self._p(cmd[5:]), "wb")
         fh = open(self._need(cmd[5:]), "rb")
         fh.seek(rest or 0)
         sock = type("Sock", (), {})()
         sock.makefile = lambda mode: fh
+        sock.settimeout = lambda _seconds: None
         sock.close = fh.close
         return sock
 
-    def quit(self):
-        pass
-
     def close(self):
+        if self.sock is not None:
+            self.sock.close()
+            self.other_end.close()
+            self.sock = None
+
+
+class FakeUpload(io.FileIO):
+    """La conexión de datos por la que se guarda un archivo."""
+    sendall = io.FileIO.write
+
+    def setsockopt(self, *_option):
         pass
 
 
@@ -372,7 +405,7 @@ def fake_webdav_client(root: Path, location: dict | None = None):
                 dest = self._local(headers["Destination"])
                 if dest.exists() and headers.get("Overwrite") == "F":
                     return Response(412, {}, b"")
-                os.rename(p, dest)
+                os.replace(p, dest)
                 return Response(201, {}, b"")
             if method == "DELETE":
                 if not p.exists():

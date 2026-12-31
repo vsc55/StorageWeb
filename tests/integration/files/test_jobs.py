@@ -6,6 +6,7 @@ import re
 
 import pytest
 
+from storageweb.clock import now_iso
 from storageweb.core import jobs, storage
 from storageweb.core.audit import details
 from storageweb.core.safe_paths import TRASH_DIR
@@ -52,6 +53,21 @@ def test_delete_many_in_the_background(app, logged, home):
     assert [j["id"] for j in client.get("/jobs").get_json()["jobs"]] == [job["id"]]
     assert client.post(f"/jobs/{job['id']}/dismiss", headers={"X-CSRF-Token": token}).status_code == 200
     assert client.get("/jobs").get_json()["jobs"] == []
+
+
+def test_a_job_is_not_forgotten_while_it_ends(logged, home, monkeypatch):
+    """Ya está terminado, pero aún no se sabe cuándo acabó."""
+    client, token = logged
+    (home / "a.txt").write_text("a")
+
+    def now_while_someone_looks() -> str:
+        jobs.registry._mine()
+        return now_iso()
+
+    monkeypatch.setattr(jobs.items, "now_iso", now_while_someone_looks)
+    monkeypatch.setattr(jobs.registry, "KEEP_SECONDS", 1)
+    job = _start(client, token, action="delete", address="home", items=["a.txt"]).get_json()
+    assert client.get(f"/jobs/{job['id']}").get_json()["state"] == "done"
 
 
 def test_move_and_copy_many(app, logged, home, tmp_path):
@@ -352,12 +368,10 @@ def test_maintenance_task_that_fails_or_is_running(app, admin, monkeypatch):
     row = last_audit(app, "maintenance_failed")
     assert row["level"] == "error" and row["detail"] == 'task=session_cleanup error="division by zero"'
 
-    assert maintenance._claim("ip_ban_cleanup")  # ya en marcha: la programada
-    try:
+    with maintenance.holding("ip_ban_cleanup") as held:  # ya en marcha: la programada
+        assert held
         resp = _start(client, token, action="maintenance", task="ip_ban_cleanup")
         assert resp.status_code == 409 and "ya está en marcha" in resp.get_json()["error"]
-    finally:
-        maintenance._release("ip_ban_cleanup")
     assert _start(client, token, action="maintenance", task="nada").status_code == 404
 
 
@@ -529,8 +543,8 @@ def test_every_view_of_the_task_list(app, admin):
     from storageweb.web.views.settings.maintenance import VIEWS
     client, token = admin
     _start(client, token, action="maintenance", task="session_cleanup")
-    assert maintenance._claim("trash_check")  # una en marcha
-    try:
+    with maintenance.holding("trash_check") as held:  # una en marcha
+        assert held
         for key, _label, _icon in VIEWS:
             html = client.get(f"/admin/settings/maintenance?view={key}").get_data(as_text=True)
             assert 'value="session_cleanup"' in html and 'value="trash_check"' in html, key      # sus casillas
@@ -549,8 +563,6 @@ def test_every_view_of_the_task_list(app, admin):
         assert "Ver el detalle en Sesiones y tokens" in html and 'href="#f-schedule-session_cleanup"' in html    # y «Cambiar»
         detail = html[html.index('class="mt-view-pdetail"'):]
         assert "mt-task-history" not in detail                       # el historial ya está en el panel
-    finally:
-        maintenance._release("trash_check")
 
 
 def test_the_background_tab(app, admin):

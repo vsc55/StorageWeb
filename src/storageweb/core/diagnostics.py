@@ -20,14 +20,15 @@ from pathlib import Path
 import platform
 import re
 import shutil
-import sqlite3
 import sys
 import time
 
 from .. import __version__, metrics, versions
-from . import alerts
+from . import alerts, processes
 from ..clock import iso_from_ts
-from ..db.connection import available_migrations, db_size, journal_mode, schema_version
+from ..databases import SQLITE, engine_of
+from ..db.connection import available_migrations, engine_name, finder_path, journal_mode, schema_version, size_of
+from ..db.types import Connection, DatabaseError
 from ..i18n import _, _l, ngettext
 from ..settings import location_types
 
@@ -40,7 +41,8 @@ ECOSYSTEM_KINDS = {"PyPI": "Python", "npm": "JavaScript"}
 _TOOL_EXTRAS = frozenset({"dev", "docs"})
 # Lo que activa cada extra que no es un tipo de ubicación (esos dicen su nombre: location_types)
 EXTRA_FEATURES = {"thumbnails": _l("Thumbnails"), "search": _l("Search inside PDF files"), "saml": _l("SAML 2.0"),
-                  "ldap": _l("LDAP / AD"), "msal": _l("Entra ID with MSAL")}
+                  "ldap": _l("LDAP / AD"), "msal": _l("Entra ID with MSAL"), "postgresql": _l("Database in PostgreSQL"),
+                  "mysql": _l("Database in MySQL or MariaDB")}
 
 
 def _safe(fn, default=""):
@@ -135,9 +137,11 @@ def system(debug: bool = False, threads: int = 0) -> dict:
         "run_mode": run_mode(debug),
         "container": container(),
         "pid": os.getpid(),
-        "started_at": iso_from_ts(metrics.START_TIME),
-        "uptime_seconds": int(now - metrics.START_TIME),
+        "started_at": iso_from_ts(metrics.service_start()),
+        "uptime_seconds": int(now - metrics.service_start()),
         "threads": int(threads or 0),
+        "process": processes.number(),
+        "processes": processes.count(),
         "python": _safe(platform.python_version),
         "python_impl": _safe(platform.python_implementation),
         "python_exe": sys.executable or "",
@@ -158,16 +162,62 @@ def system(debug: bool = False, threads: int = 0) -> dict:
 
 # --------------------------------------------------------------------------- base de datos
 
-def database(conn: sqlite3.Connection, path: str) -> dict:
-    """El motor, la versión del esquema frente a las migraciones que trae esta versión, el modo y el tamaño."""
+# Los sistemas de ficheros de red de Linux, como salen en /proc/self/mountinfo, y con «fuse.» delante los que van por
+# FUSE. ``9p`` es una carpeta de Windows dentro de WSL o de Docker Desktop: tampoco comparte memoria entre los dos lados
+_NETWORK_FILESYSTEMS = frozenset({"nfs", "nfs4", "cifs", "smb3", "smbfs", "9p", "afs", "ceph", "glusterfs", "lustre",
+                                  "beegfs", "davfs", "sshfs", "rclone", "s3fs", "vboxsf", "grpcfuse"})
+_MOUNT_ESCAPE_RE = re.compile(r"\\([0-7]{3})")          # un espacio en la ruta de un montaje va como \040
+_DRIVE_REMOTE = 4                                       # GetDriveTypeW
+
+
+def _mounted_as(path: str, mountinfo: str) -> str:
+    """El sistema de ficheros en el que está ``path`` (absoluta) según ``mountinfo``: el del montaje más cercano y, si
+    hay varios en el mismo sitio, el último, que tapa a los otros."""
+    best, kind = -1, ""
+    for line in mountinfo.splitlines():
+        before, _sep, after = line.partition(" - ")
+        fields = before.split()
+        if len(fields) < 5 or not after:
+            continue
+        point = _MOUNT_ESCAPE_RE.sub(lambda m: chr(int(m[1], 8)), fields[4]).rstrip("/")
+        if len(point) >= best and (path == point or path.startswith(f"{point}/")):
+            best, kind = len(point), after.split()[0]
+    return kind
+
+
+@functools.cache
+def network_disk(path: str) -> str:
+    """Cómo llega a ``path`` si está en un disco de red (``nfs4``, ``cifs``…; en Windows, ``SMB``), o ``""`` si es del
+    propio equipo, si está en un servidor o si no se sabe. Se mira una vez por proceso: con la base de datos abierta no
+    cambia de disco."""
+    if engine_of(path) != SQLITE:
+        return ""
+    if sys.platform == "win32":
+        import ctypes  # noqa: PLC0415
+        # Tal como se escribió (Z:\, \\nas\datos) y a dónde lleva de verdad, por si pasa por un enlace
+        for where in (lambda: path, lambda: os.path.realpath(path)):
+            drive = str(_safe(lambda where=where: os.path.splitdrive(where())[0]))
+            shared = drive.startswith("\\\\") and not drive.startswith(("\\\\?\\", "\\\\.\\"))
+            if shared or drive and ctypes.windll.kernel32.GetDriveTypeW(f"{drive}\\") == _DRIVE_REMOTE:
+                return "SMB"
+        return ""
+    kind = str(_safe(lambda: _mounted_as(os.path.realpath(path),
+                                         Path("/proc/self/mountinfo").read_text(encoding="utf-8", errors="replace"))))
+    return kind if kind.removeprefix("fuse.") in _NETWORK_FILESYSTEMS else ""
+
+
+def database(conn: Connection, path: str) -> dict:
+    """El motor, la versión del esquema frente a las migraciones que trae esta versión, el modo, el tamaño y si está en
+    un disco de red (:func:`network_disk`)."""
     wal = Path(f"{path}-wal")
     latest = _safe(lambda: available_migrations()[-1][0], default=0)
     schema = _safe(lambda: schema_version(conn), default=0)
-    return {"engine": f"SQLite {sqlite3.sqlite_version}", "path": path,
-            "size": _safe(lambda: db_size(path), default=0),
+    return {"engine": _safe(lambda: engine_name(conn)), "path": path, "finder_path": finder_path(path),
+            "on_server": engine_of(path) != SQLITE, "size": _safe(lambda: size_of(conn), default=0),
             "wal_size": _safe(lambda: wal.stat().st_size, default=0),
             "schema_version": int(schema), "latest_migration": int(latest),
-            "journal": str(_safe(lambda: journal_mode(conn))).upper()}
+            "journal": str(_safe(lambda: journal_mode(conn))).upper(),
+            "network_disk": network_disk(path)}
 
 
 # --------------------------------------------------------------------------- carpetas
@@ -415,8 +465,9 @@ def _installed_state() -> tuple[int, bool, int]:
 @alerts.source("system_info", order=86)
 def _alerts(ctx: alerts.Context) -> list[dict]:
     """Lo que pone en rojo o naranja una pestaña de *Sistema → Información*: componentes que faltan (aviso) o de otra
-    versión (informativo con punto), el esquema de la base de datos atrasado y las carpetas de datos que fallan
-    (avisos). Los problemas de red tienen los suyos (``network``), que marcan también esta página."""
+    versión (informativo con punto), el esquema de la base de datos atrasado, la base de datos en un disco de red y las
+    carpetas de datos que fallan (avisos). Los problemas de red tienen los suyos (``network``), que marcan también esta
+    página."""
     out = []
     missing, stale, js_bad = _installed_state()
     if missing or js_bad:
@@ -432,12 +483,17 @@ def _alerts(ctx: alerts.Context) -> list[dict]:
         try:
             with ctx.database() as conn:
                 have, want = int(schema_version(conn)), int(available_migrations()[-1][0])
-        except (sqlite3.Error, IndexError):
+        except (DatabaseError, IndexError):
             have = want = 0
         if have < want:
             out.append(alerts.alert("warn", "schema_behind", _("The database schema is behind"),
                                     _("Schema %(have)s, expects %(want)s.", have=have, want=want), "about",
                                     _("See it")))
+        kind = network_disk(ctx.cfg["database"])
+        if kind:
+            out.append(alerts.alert("warn", "database_on_network", _("The database is on a network disk"),
+                                    _("It can be damaged there (%(kind)s). Move it to a disk of this server.",
+                                      kind=kind), "about", _("See it")))
     if ctx.boot and ctx.boot.get("data_dir") and "home_template" in (ctx.cfg.get("storage") or {}):
         bad = [r["key"] for r in data_folders(ctx.boot, ctx.cfg) if folder_bad(r)]
         if bad:

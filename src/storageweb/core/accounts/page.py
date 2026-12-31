@@ -4,8 +4,8 @@ dos pasos y las pestañas de cada método). Solo lee: las entradas de la auditor
 from __future__ import annotations
 
 from datetime import datetime, timedelta
-from sqlite3 import Connection
 
+from ...db.types import Connection
 from ... import providers
 from ...clock import iso, utcnow, zone_of
 from ...i18n import _, _l
@@ -222,8 +222,9 @@ def mfa_overview(conn: Connection, cfg: dict) -> dict:
     password_methods = [m.key for m in providers.methods() if m.password and not m.sso]
     users = [u for u in people.list_all(conn, enabled=True) if u["source"] in password_methods]
     rows, totp, keys, key_people, owed = [], 0, 0, 0, []
+    everyone = mfa.status_of(conn, users)
     for user in users:
-        factors = mfa.status(conn, user)
+        factors = everyone[user["id"]]
         must = mfa.required(cfg, user)
         totp += factors["totp"]
         keys += len(factors["passkeys"])

@@ -17,8 +17,8 @@ datos: cada cambio llama a ``settings.store.roles_changed`` y se vuelven a leer.
 from __future__ import annotations
 
 import re
-from sqlite3 import Connection
 
+from ..db.types import Connection
 from ..db.repositories import roles as repo
 from ..i18n import _
 from ..settings import store

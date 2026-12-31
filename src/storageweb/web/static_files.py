@@ -10,11 +10,12 @@ fichero y proceso: los ficheros solo cambian al actualizar, que reinicia el serv
 """
 from __future__ import annotations
 
+import functools
 import hashlib
 import os
 import time
 
-from flask import Flask, request
+from flask import Flask, has_request_context, request
 
 YEAR_SECONDS = 365 * 24 * 3600
 
@@ -49,6 +50,19 @@ def init_static(app: Flask) -> None:
             current = version(app, values["filename"])
             if current:
                 values["v"] = current
+
+    @functools.lru_cache(maxsize=1024)
+    def static_url(_prefix: str, filename: str, _version: str) -> str:
+        return app.url_for("static", filename=filename)
+
+    def url_for(endpoint: str, **values) -> str:
+        """El ``url_for`` de las plantillas. Cada página lleva unas 70 direcciones de ``static/``: la de un fichero
+        solo cambia con su versión y con la carpeta en la que esté StorageWeb (``script_root``)."""
+        if endpoint == "static" and values.keys() == {"filename"} and has_request_context():
+            return static_url(request.script_root, values["filename"], version(app, values["filename"]))
+        return app.url_for(endpoint, **values)
+
+    app.jinja_env.globals["url_for"] = url_for
 
     plain = app.get_send_file_max_age
 

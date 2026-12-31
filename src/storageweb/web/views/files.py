@@ -20,17 +20,21 @@ from ...core import browse as browse_core
 from ...core import files as files_core
 from ...core import quota
 from ...core.audit.details import detail_of, pair
+from ...core.files import locks
 from ...core.finder import duplicates as finder_dups
 from ...core.permissions import PERMISSION_LABELS
 from ...core.safe_paths import NameNotAllowed, PathError, safe_filename
-from ...i18n import _, format_size, ngettext
-from ..context import boot_config, get_db, people_for, person, settings, vscode_link
+from ...i18n import _, format_size, format_time, ngettext
+from ..errors import storage_failed
+from ..context import boot_config, get_db, people_for, person, person_name, settings, vscode_link
 from ...settings.errors import UserError
 from .. import live
 from ..downloads import send_entry, zip_response
 from ..forms import choice, flash_outcome, page_of
 from ..guards import (audit_event, audit_path, client_ip, login_required, rel_or_404, request_via, require_dir, require_perms, require_transfer_perms, require_unblocked,
-                      require_write, root_or_404, root_perms, safe_next, stat_or_502, transfer_guard, wants_json)
+                      release_locks, require_write,
+                      root_or_404, root_perms, safe_next, stat_or_fail, transfer_guard, wants_json)
+from ..receiving import before_body, takes_files
 from ...clock import iso_from_ts
 
 bp = Blueprint("files", __name__)
@@ -50,7 +54,7 @@ def _read_tokens_only_read():
 # trabajos (guards)
 _root = root_or_404
 _rel = rel_or_404
-_stat = stat_or_502
+_stat = stat_or_fail
 _require = require_perms
 
 
@@ -78,8 +82,43 @@ def _thumbable(name: str) -> bool:
     return thumbnails.can_thumb(name, settings()["preview"])
 
 
+# Lo que se puede hacer con una fila del explorador y su ruta de este blueprint
+_ROW_ENDPOINTS = {"browse": "browse", "download": "download", "view": "view", "thumbnail": "thumbnail",
+                  "zip": "zip_folder", "rename": "rename", "release": "release", "delete": "delete"}
+
+
+def _row_urls(root: dict, entries: list[dict], perms: frozenset[str], blocked, can_analyze: bool) -> dict[str, dict]:
+    """Las direcciones de cada fila del explorador, por su ruta: ``""`` si no se puede (sin permiso, no se ve o está
+    en cuarentena; un administrador que puede analizarla sí la descarga). En una carpeta solo cambia el final, así que
+    cada dirección se pide una vez y no una por fila."""
+    base = {key: url_for(f"files.{endpoint}", address=root["address"], path="-")[:-1]
+            for key, endpoint in _ROW_ENDPOINTS.items()}
+    write = current_app.url_map.converters["path"](current_app.url_map).to_url          # como escribe url_for una ruta
+    can_download, out = "download" in perms, {}
+    for e in entries:
+        rel, name, is_dir, is_blocked = e["rel"], e["name"], e["is_dir"], e["rel"] in (blocked or ())
+        tail = write(rel)
+        can = {"browse": is_dir, "download": not is_dir and can_download and (not is_blocked or can_analyze),
+               "view": can_download and not is_blocked and _viewable(name),
+               "thumbnail": not is_dir and can_download and not is_blocked and _thumbable(name),
+               "zip": can_download and not is_blocked}
+        out[rel] = {key: start + tail if can.get(key, True) else "" for key, start in base.items()}
+        if out[rel]["thumbnail"]:
+            out[rel]["thumbnail"] += f"?v={int(e['mtime'] or 0)}"
+    return out
+
+
 def _back(root: dict, rel: str):
     return redirect(url_for("files.browse", address=root["address"], path=rel))
+
+
+def _in_use(held: list) -> dict:
+    """Lo que dice el explorador de algo en uso desde la unidad de red: quién, hasta cuándo y si esta persona puede
+    soltarlo (core/files/locks.py)."""
+    first = held[0]
+    return {"text": _("In use by %(user)s until %(time)s, from the network drive.",
+                      user=person_name(first["username"], id=first["user_id"]), time=format_time(first["expires_at"])),
+            "can_release": any(locks.can_release(g.user, lock) for lock in held)}
 
 
 def _file(address: str, path: str, *perms: str, analysis: bool = False) -> tuple[dict, str, backends.Entry]:
@@ -174,7 +213,7 @@ def browse(address, path):
     except PermissionError:
         abort(403, description=_("The service is not allowed to read this folder."))
     except backends.BackendError as exc:
-        abort(502, description=exc.message)
+        raise storage_failed(exc) from exc
     if wants_json() or g.get("api_token") is not None:
         _audit("folder_listed", r, rel)
         space = storage.space_of(r, rel)
@@ -197,17 +236,20 @@ def browse(address, path):
     listing = _listing(entries, sort, descending)
     _audit("folder_listed", r, rel, detail_of(page=request.args.get("page"), query=request.args.get("q"),
                                                  fragment=request.args.get("fragment")))
-    shown = listing["rows"]
+    shown = storage.with_texts(listing["rows"])
     facts = {e["rel"]: every[e["rel"]] for e in shown} if every is not None else         browse_core.facts(get_db(), g.user, r, [e["rel"] for e in shown])          # cuatro consultas para el trozo
     layout = browse_core.browse_layout(g.user, settings())
     if "copies" in layout["visible_columns"] and every is None:
         _with_copies(r, facts)
     from ...core import integrity  # noqa: PLC0415
-    rows = {"root": r, "rows": shown, "perms": _perms(r), "viewable": _viewable, "facts": facts,
-            "blocked": integrity.blocked(get_db(), settings(), r, [e["rel"] for e in shown if not e["is_dir"]]),
-            "can_analyze": integrity.can_analyze(settings(), g.user),
+    locks_of = locks.in_folder(get_db(), r, rel)
+    perms, can_analyze = _perms(r), integrity.can_analyze(settings(), g.user)
+    blocked = integrity.blocked(get_db(), settings(), r, [e["rel"] for e in shown if not e["is_dir"]])
+    rows = {"root": r, "rows": shown, "perms": perms, "facts": facts, "blocked": blocked, "can_analyze": can_analyze,
+            "urls": _row_urls(r, shown, perms, blocked, can_analyze),
+            "in_use": {e["rel"]: _in_use(held) for e in shown if (held := locks_of(e["rel"]))},
             "columns": layout["visible_columns"],
-            "thumbable": _thumbable, "favorite_keys": favorite_keys,
+            "favorite_keys": favorite_keys,
             "focus": request.args.get("focus", ""),
             "recent_after": time.time() - settings()["storage"]["recent_hours"] * 3600
                             if settings()["storage"]["recent_hours"] else None,
@@ -227,7 +269,7 @@ def browse(address, path):
     vscode_sync = vscode_link("sync", root_key=r["key"], path=rel) if settings()["security"].get("webdav_enabled", True) else ""
     about_url = url_for("files.search_about", address=r["address"]) if finder_dups.available(settings()) else ""
     return render_template("files/browse.html", roots=storage.available_roots(g.user, settings()), vscode_sync=vscode_sync,
-                           about_url=about_url,
+                           about_url=about_url, viewable=_viewable,
                            rel=rel, crumbs=storage.breadcrumbs(rel), entries=entries,
                            listing=listing, **rows,
                            tree=storage.folder_tree(r, rel, settings()["storage"]["show_dotfiles"], hidden, entries),
@@ -336,8 +378,9 @@ def _listing(entries: list[dict], sort: str, descending: bool) -> dict:
 @login_required
 def download(address, path):
     r, rel, entry = _file(address, path, analysis=True)        # (en cuarentena: solo quien puede analizarlo)
+    rv = send_entry(r, rel, entry, guard=transfer_guard([(r, rel)]), analysis=True)
     _audit("download", r, rel)
-    return send_entry(r, rel, entry, guard=transfer_guard([(r, rel)]), analysis=True)
+    return rv
 
 
 # --------------------------------------------------------------------------- subir, crear, renombrar, eliminar
@@ -346,6 +389,7 @@ def download(address, path):
 @bp.route("/upload/<address>/", defaults={"path": ""}, methods=["POST"])
 @bp.route("/upload/<address>/<path:path>", methods=["POST"])
 @login_required
+@takes_files("POST")
 def upload(address, path):
     """Guarda los archivos del formulario, cada uno por su lado: los que no se pueden se dicen con su motivo y los
     demás se suben. Es la vía sin JavaScript; con él, el explorador sube por partes (``/api/uploads``)."""
@@ -353,6 +397,7 @@ def upload(address, path):
     _require(r, "upload")
     rel = _rel(path)
     require_dir(r, rel)
+    before_body()
 
     saved, errors = [], []
     cfg = settings()
@@ -360,7 +405,7 @@ def upload(address, path):
         if not item or not item.filename:
             continue
         try:
-            final, size = files_core.receive(cfg, r, rel, item.filename, item.save)
+            final, size = files_core.receive(get_db(), cfg, r, rel, item.filename, item.save)
         except files_core.UploadRefused as exc:
             if exc.reason == "quota_exceeded":
                 _audit("quota_exceeded", r, backends.join_rel(rel, exc.name), detail_of(size=exc.size))
@@ -371,7 +416,6 @@ def upload(address, path):
             errors.append({"name": exc.name, "error": exc.message})
             continue
         saved.append(backends.name_of(final))
-        quota.record(r, size)
         metrics.inc("storageweb_upload_bytes_total", size, via=request_via())
         _audit("upload", r, final, detail=detail_of(size=size))
 
@@ -399,7 +443,7 @@ def mkdir(address, path):
         name = safe_filename(request.form.get("name", ""))
         new_rel = backends.join_rel(rel, name)
         storage.check_visible_name(settings(), new_rel)
-        r["backend"].mkdir(new_rel)
+        files_core.make_folder(get_db(), r, new_rel)
         _audit("mkdir", r, new_rel)
         if _api():
             return jsonify(name=name, path=new_rel), 201
@@ -409,7 +453,7 @@ def mkdir(address, path):
     except FileExistsError:
         answer = _failed(_("An item with that name already exists."), 409)
     except (OSError, backends.BackendError) as exc:
-        answer = _failed(_("Could not create the folder: %(error)s", error=_reason(exc)), 502)
+        answer = _failed(_("Could not create the folder: %(error)s", error=_reason(exc)), getattr(exc, "status", 502))
     else:
         answer = None
     return answer or _back(r, rel)
@@ -429,10 +473,11 @@ def rename(address, path):
     parent = backends.parent_rel(rel)
     try:
         new_name = safe_filename(request.form.get("name", ""))
-        storage.check_visible_name(settings(), backends.join_rel(parent, new_name))
+        new_rel = backends.join_rel(parent, new_name)
+        storage.check_visible_name(settings(), new_rel)
         storage.check_nothing_hidden_inside(settings(), r["backend"], rel)
-        r["backend"].rename(rel, new_name)
-        files_core.path_moved(get_db(), g.user, r["key"], rel, r["key"], backends.join_rel(parent, new_name))
+        with files_core.relocating(get_db(), g.user, r, rel, r, new_rel, move=True):
+            r["backend"].rename(rel, new_name)
         _audit("rename", r, rel, detail=pair("to", new_name))
         if _api():
             return jsonify(name=new_name, path=backends.join_rel(parent, new_name))
@@ -442,10 +487,25 @@ def rename(address, path):
     except FileExistsError:
         answer = _failed(_("An item with that name already exists."), 409)
     except (OSError, backends.BackendError) as exc:
-        answer = _failed(_("Could not rename: %(error)s", error=_reason(exc)), 502)
+        answer = _failed(_("Could not rename: %(error)s", error=_reason(exc)), getattr(exc, "status", 502))
     else:
         answer = None
     return answer or _back(r, parent)
+
+
+@bp.route("/release/<address>/<path:path>", methods=["POST"])
+@login_required
+def release(address, path):
+    """Suelta lo que alguien tiene en uso desde la unidad de red: quien lo tiene o un administrador."""
+    r = _root(address)
+    rel = _rel(path)
+    if not rel or _stat(r, rel) is None:
+        abort(404)
+    message = _("Released: it can be changed again.") if release_locks(r, rel) else _("It was not in use any more.")
+    if _api():
+        return jsonify(ok=True, message=message)
+    flash(message, "ok")
+    return _back(r, backends.parent_rel(rel))
 
 
 @bp.route("/delete/<address>/<path:path>", methods=["POST"])
@@ -475,7 +535,8 @@ def delete(address, path):
               else _("«%(name)s» deleted for good.", name=backends.name_of(rel)) if forever
               else _("«%(name)s» deleted.", name=backends.name_of(rel)), "ok")
     except (OSError, backends.BackendError, PathError) as exc:
-        return _failed(_("Could not delete: %(error)s", error=_reason(exc)), 502) or _back(r, parent)
+        return (_failed(_("Could not delete: %(error)s", error=_reason(exc)), getattr(exc, "status", 502))
+                or _back(r, parent))
     return _back(r, parent)
 
 

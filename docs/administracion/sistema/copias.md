@@ -15,8 +15,8 @@ sudo storageweb-admin backup-create
 sudo storageweb-admin backup-list
 ```
 
-- **Copia consistente** con el servicio en marcha: usa la API de backup en línea de SQLite y comprueba la integridad de la copia. Copiar el archivo `.db` a mano mientras el servicio escribe puede dar una copia dañada.
-- **Contenido:** `manifest.json` (versión y esquema), `storageweb.db`, `config.json`, `secret_key` y `encryption.key` (la [clave de cifrado](../seguridad/secretos.md) de los ajustes).
+- **Copia consistente** con el servicio en marcha: usa la API de backup en línea de SQLite y comprueba la integridad de la copia. Con la base de datos en [un servidor](../../instalacion/base-de-datos.md#las-copias) se leen todas las filas como estaban en un mismo momento, y la copia es igual: se puede restaurar con cualquier motor. Copiar el archivo `.db` a mano mientras el servicio escribe puede dar una copia dañada.
+- **Contenido:** `manifest.json` (versión y esquema), `storageweb.db`, `storageweb-finder.db` (el [índice de *Buscar*](buscador.md), con las huellas que compara [*Integridad*](../seguridad/integridad.md)), `config.json`, `secret_key` y `encryption.key` (la [clave de cifrado](../seguridad/secretos.md) de los ajustes).
   Nada más: lo que se queda fuera está en [*Qué no lleva*](#que-no-lleva).
 - **Permisos `0600`:** contiene hashes de contraseñas y, con la clave, los secretos de los ajustes (el `client_secret`, contraseñas de ubicaciones), así que guárdala cifrada fuera del servidor.
 - **A mano o programada:** así, tal cual, es una copia **hecha a mano** y no elimina ninguna. Con **`--scheduled`**, para
@@ -38,6 +38,7 @@ sudo storageweb-admin backup-list
 | La lista propia de contraseñas comunes | `<data_dir>/common_passwords.txt` | Se vuelve a descargar o a subir en [*Seguridad → Contraseñas*](../seguridad/contrasenas.md#la-lista-de-contrasenas-comunes) |
 | Las subidas a medias a una ubicación remota | `<data_dir>/uploads/` | Se empiezan de nuevo |
 | Las miniaturas | `<data_dir>/thumbnails/` | Se rehacen solas |
+| Lo que vale una sola vez: los códigos para conectar una aplicación, los inicios de sesión a medias y los códigos de recuperación que aún no se han enseñado | La base de datos, unos minutos | Se empieza otra vez |
 | Las variables de entorno | La unidad de systemd, Compose… | Se vuelven a poner. La clave de `STORAGEWEB_ENCRYPTION_KEY` sí va en la copia |
 
 Para no tener que rehacer nada, incluye `<data_dir>/branding/` y `<data_dir>/common_passwords.txt` en la copia de los archivos.
@@ -206,6 +207,7 @@ sequenceDiagram
     participant D as Base de datos
     A->>S: Restaurar (escribe RESTAURAR)
     S->>S: Mantenimiento: el resto de peticiones recibe 503
+    S->>S: Cancela las tareas en segundo plano y espera a lo que está en marcha
     S->>D: Copia de lo actual («before-restore»)
     S->>D: Sustituye la base de datos y aplica las migraciones
     S->>D: Vuelve a cifrar los secretos con la clave de este servidor
@@ -215,10 +217,11 @@ sequenceDiagram
 ```
 
 1. El servicio se pone **en mantenimiento**: el resto de peticiones (web, unidad de red, API) reciben `503` con `Retry-After` durante el momento que dura.
-2. Se hace una **copia de lo actual**, `storageweb-backup-before-restore-<fecha>.tar.gz`, para poder volver atrás (restaurándola igual).
-3. La base de datos se sustituye por la de la copia con la API de copia de SQLite, que no deja nunca un archivo a medias, y se aplican las migraciones si la copia es de una versión anterior. Las de una versión **más nueva**, y las anteriores a la 0.10.0 (su base de datos ya no es compatible), se rechazan.
-4. Se **cierran todas las sesiones**, para que no revivan las que había cuando se hizo la copia. Quien restaura sigue dentro si su cuenta es un administrador activo en la copia; si no, vuelve a la página de inicio de sesión.
-5. Queda en la auditoría (de la base de datos restaurada) como `backup_restored`.
+2. **Se para todo lo demás.** Lo que está en segundo plano (mover o borrar varios archivos, buscar, las tareas programadas) se cancela, y se espera a las peticiones que ya habían empezado. Si a los 30 segundos algo sigue en marcha, no se restaura nada y la página dice que se intente otra vez. Las descargas no lo impiden.
+3. Se hace una **copia de lo actual**, `storageweb-backup-before-restore-<fecha>.tar.gz`, para poder volver atrás (restaurándola igual).
+4. La base de datos se sustituye por la de la copia, entera o nada (en SQLite, con su API de copia; en un servidor, en una transacción), y se aplican las migraciones si la copia es de una versión anterior. Las de una versión **más nueva**, y las anteriores a la 0.10.0 (su base de datos ya no es compatible), se rechazan.
+5. Se **cierran todas las sesiones**, para que no revivan las que había cuando se hizo la copia. Quien restaura sigue dentro si su cuenta es un administrador activo en la copia; si no, vuelve a la página de inicio de sesión.
+6. Queda en la auditoría (de la base de datos restaurada) como `backup_restored`.
 
 Desde la web **no** se restauran `config.json` ni la `secret_key` (las sesiones firmadas seguirían valiendo), ni, claro, los archivos de los usuarios. Los secretos de la copia se vuelven a cifrar con la clave de este servidor (con la de la copia, que va dentro), así que también funciona con una copia de otro servidor. Si varias instancias comparten la base de datos (`settings_profile`), para las demás antes de restaurar: solo la que restaura se pone en mantenimiento.
 
@@ -341,7 +344,7 @@ Para cuando la web no arranca, o para restaurar también la configuración. Se h
     venv\Scripts\storageweb --config C:\StorageWeb\config.json service start
     ```
 
-La orden comprueba la integridad de la copia, aplica las migraciones pendientes si es de una versión anterior y vuelve a cifrar los secretos con la clave de este servidor (si no tenía, se queda con la de la copia). Rechaza las copias de una versión **más nueva** que la instalada y las de antes de la 0.10.0.
+La orden comprueba la integridad de la copia, restaura también el índice de *Buscar* si lo lleva (si no, se queda el que hay), aplica las migraciones pendientes si es de una versión anterior y vuelve a cifrar los secretos con la clave de este servidor (si no tenía, se queda con la de la copia). Rechaza las copias de una versión **más nueva** que la instalada y las de antes de la 0.10.0.
 
 **En qué se diferencia de restaurar desde la web:**
 

@@ -1,7 +1,8 @@
 """Internacionalización sin Flask: idioma activo, catálogos, plurales, formatos."""
 import re
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 import pytest
 
@@ -111,6 +112,23 @@ def test_format_datetime(locale):
     assert i18n.format_datetime(None) == "—"
     assert i18n.format_datetime("2026-03-01T14:05:00+00:00")
     assert i18n.format_datetime("no es una fecha") == "no es una fecha"
+
+
+@pytest.mark.parametrize("zone", [None, "Europe/Madrid", "Asia/Tokyo"])
+@pytest.mark.parametrize("language", i18n.LOCALES)
+def test_dates_are_those_of_babel(locale, language, zone):
+    """Con los patrones ya preparados (``_datetime_format``) salen igual que pidiéndoselas a Babel."""
+    from babel.dates import format_datetime
+    locale(language)
+    where = ZoneInfo(zone) if zone else timezone.utc
+    token = i18n.set_timezone(where)
+    try:
+        for stamp in (0, 951_782_399, 1_711_846_800, 1_893_455_999):
+            when = datetime.fromtimestamp(stamp, timezone.utc)
+            for fmt in ("short", "medium", "long"):
+                assert i18n.format_datetime(when, fmt) == format_datetime(when.astimezone(where), fmt, locale=language)
+    finally:
+        i18n.reset_timezone(token)
 
 
 def test_core_errors_are_translated(locale):

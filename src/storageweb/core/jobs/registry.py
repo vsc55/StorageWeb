@@ -1,5 +1,6 @@
-"""Las tareas en segundo plano en la memoria del proceso: qué es una (``Job``: cómo va, lo que ve la página), crearla
-(como mucho ``MAX_RUNNING`` a la vez por persona), verlas, cancelarlas y olvidar las terminadas.
+"""Las tareas en segundo plano: qué es una (``Job``: cómo va, lo que ve la página), crearla (como mucho ``MAX_RUNNING``
+a la vez por persona), verlas, cancelarlas y olvidar las terminadas. Cada proceso lleva las suyas en su memoria; las de
+los demás, si son varios, se ven por ``core/processes.py``.
 """
 from __future__ import annotations
 
@@ -9,11 +10,11 @@ import threading
 import time
 import uuid
 
-from ...clock import now_iso
+from ...clock import now_iso, parse_iso, utcnow
 from ...i18n import _
 from ...settings.errors import UserError
 from ...settings import store as settings_store
-from .. import maintenance, people, storage, trash
+from .. import maintenance, people, processes, storage, trash, workers
 from ..permissions import effective_for_root, is_admin, permissions_for, without_admin
 
 
@@ -37,6 +38,12 @@ MAX_RUNNING = 3
 
 
 KEEP_SECONDS = 3600
+
+
+ERRORS_SHOWN = 50
+
+
+KIND = "job"               # en core/processes.py
 
 
 RUNNING, DONE, CANCELLED, STOPPED, FAILED = "running", "done", "cancelled", "stopped", "failed"
@@ -64,8 +71,10 @@ class Job:
     done: int = 0
     trashed: int = 0
     current_item: str = ""
+    failed: int = 0
     errors: list[dict] = field(default_factory=list)        # lo que no se pudo: {name, error} (:meth:`fail`)
     state: str = RUNNING
+    waiting: bool = True       # aún no le ha tocado (``core/workers.py``): empieza al dejar de esperar (:meth:`begin`)
     reason: str = ""
     started_at: str = field(default_factory=now_iso)
     finished_at: str | None = None
@@ -89,6 +98,10 @@ class Job:
     shortcut: bool = False     # … y en su sitio, un acceso directo (.url) a la que se queda
     started_mono: float = field(default_factory=time.monotonic)
 
+    def begin(self) -> None:
+        """Le ha tocado: empieza ahora."""
+        self.waiting, self.started_at, self.started_mono = False, now_iso(), time.monotonic()
+
     def _result(self) -> dict | None:
         """Lo que encontró: de la tarea, o de las que llegaron a hacerse si eran varias."""
         if len(self.runs) == 1:
@@ -99,6 +112,7 @@ class Job:
 
     def fail(self, error: str) -> None:
         """No se pudo con el elemento de ahora (``current_item``): se apunta por qué y se sigue."""
+        self.failed += 1
         self.errors.append({"name": self.current_item, "error": error})
 
     def view(self) -> dict:
@@ -106,7 +120,8 @@ class Job:
         (``percent`` ``None``: la barra va y viene); con varias tareas, ``total`` y ``done`` son tareas, ``current``
         la que va y el porcentaje, el de todas. Al acabar, ``result`` (``maintenance.describe``: titular, tono y
         cifras; con varias, ``describe_many``: una línea por tarea). ``duration_seconds``: desde que empezó (hasta
-        que acabó). ``plan``: los pasos de una tarea que los sabe de antemano (``Run.plan``; el de ahora, ``done``)."""
+        que acabó; ``waiting``: desde que se pidió, porque espera su turno). ``plan``: los pasos de una
+        tarea que los sabe de antemano (``Run.plan``; el de ahora, ``done``)."""
         result, plan = None, []
         if self.runs:
             run, many = self.runs[min(self.current_run, len(self.runs) - 1)], len(self.runs) > 1
@@ -128,15 +143,44 @@ class Job:
                 plan = [str(step) for step in run.plan]
         else:
             total, done, current = self.total, self.done, self.current_item
-            handled = self.done + len(self.errors)
+            handled = self.done + self.failed
             percent = round(handled * 100 / self.total) if self.total else 100
-        return {"id": self.id, "action": self.action, "state": self.state, "total": total, "done": done,
-                "trashed": self.trashed, "skipped": self.skipped, "failed": len(self.errors), "errors": self.errors[-50:],
+        return {"id": self.id, "action": self.action, "state": self.state, "waiting": self.waiting,
+                "total": total, "done": done,
+                "trashed": self.trashed, "skipped": self.skipped, "failed": self.failed,
+                "errors": self.errors[-ERRORS_SHOWN:],
                 "current_item": current, "percent": percent, "source_label": self.src_label, "destination_label": self.dst_label,
                 "reason": self.reason, "started_at": self.started_at, "finished_at": self.finished_at,
                 "cancellable": self.cancellable, "summary": self.summary, "result": result,
                 "tasks": [run.task for run in self.runs], "plan": plan,
                 "duration_seconds": round((self.finished_mono or time.monotonic()) - self.started_mono)}
+
+
+# Lo que necesita otro proceso para enseñar un trabajo y sus tareas de mantenimiento (:meth:`Job.view`)
+_JOB_FIELDS = ("id", "user_id", "action", "total", "src_label", "dst_label", "done", "trashed", "current_item",
+               "failed", "state", "waiting", "reason", "started_at", "finished_at", "current_run", "cancellable",
+               "summary", "skipped")
+_RUN_FIELDS = ("task", "total", "done", "current_item", "figures", "notes", "error", "cancel")
+
+
+def _dump(job: Job) -> dict:
+    duration = round(job.finished_mono - job.started_mono, 1) if job.finished_mono else None
+    return {**{name: getattr(job, name) for name in _JOB_FIELDS}, "duration_seconds": duration,
+            "errors": job.errors[-ERRORS_SHOWN:],
+            "runs": [{**{name: getattr(run, name) for name in _RUN_FIELDS}, "plan": [str(step) for step in run.plan]}
+                     for run in job.runs]}
+
+
+def _load(value: dict) -> Job:
+    """Un trabajo que hace otro proceso, tal como lo dejó la última vez."""
+    duration = value.pop("duration_seconds")
+    runs = [maintenance.Run(**run) for run in value["runs"]]
+    tasks = [maintenance.find_task(run.task) for run in runs]
+    job = Job(**{**value, "runs": runs},
+              labels=[task.shown_hand if task else run.task for task, run in zip(tasks, runs, strict=True)])
+    job.started_mono = time.monotonic() - (utcnow() - parse_iso(job.started_at)).total_seconds()
+    job.finished_mono = job.started_mono + duration if duration is not None else 0.0
+    return job
 
 
 _JOBS: dict[str, Job] = {}
@@ -145,40 +189,51 @@ _JOBS: dict[str, Job] = {}
 _LOCK = threading.Lock()
 
 
-def _prune() -> None:
-    now = time.monotonic()
+def _mine() -> list[Job]:
+    """Los de este proceso."""
+    _prune()
     with _LOCK:
-        for key in [k for k, j in _JOBS.items() if j.state != RUNNING and now - j.finished_mono > KEEP_SECONDS]:
+        return list(_JOBS.values())
+
+
+def _prune() -> None:
+    """Mira cuándo acabó y no ``state``, que se pone un poco antes."""
+    before = time.monotonic() - KEEP_SECONDS
+    with _LOCK:
+        for key in [k for k, j in _JOBS.items() if j.finished_mono and j.finished_mono < before]:
             _JOBS.pop(key, None)
 
 
-def get(job_id: str, user_id: int) -> Job | None:
+def _here(job_id: str) -> Job | None:
     with _LOCK:
-        job = _JOBS.get(str(job_id or ""))
+        return _JOBS.get(job_id)
+
+
+def get(job_id: str, user_id: int) -> Job | None:
+    job = _here(job_id)
+    if job is None:
+        value = processes.other_work(KIND, job_id)
+        job = _load(value) if value else None
     return job if job is not None and job.user_id == user_id else None
 
 
 def for_user(user_id: int) -> list[Job]:
     """Las de la persona: en marcha y las terminadas que aún se guardan (las más nuevas primero)."""
-    _prune()
-    with _LOCK:
-        found = [j for j in _JOBS.values() if j.user_id == user_id]
+    found = [j for j in _mine() if j.user_id == user_id]
+    found += [_load(value) for value in processes.others_work(KIND, user_id)]
     return sorted(found, key=lambda j: j.started_at, reverse=True)
 
 
 def everyone() -> list[Job]:
     """Todas, de todas las personas (Sistema → Mantenimiento → En segundo plano): en marcha y las terminadas que aún
     se guardan, las más nuevas primero."""
-    _prune()
-    with _LOCK:
-        found = list(_JOBS.values())
+    found = [*_mine(), *(_load(value) for value in processes.others_work(KIND))]
     return sorted(found, key=lambda j: j.started_at, reverse=True)
 
 
 def running() -> int:
     """Cuántas hay en marcha ahora, de todos (el Resumen de la administración)."""
-    with _LOCK:
-        return sum(1 for j in _JOBS.values() if j.state == RUNNING)
+    return sum(1 for j in everyone() if j.state == RUNNING)
 
 
 def cancel(job_id: str, user_id: int) -> Job | None:
@@ -186,12 +241,21 @@ def cancel(job_id: str, user_id: int) -> Job | None:
     pare, y si ya acabó o no se puede parar, no hace nada."""
     job = get(job_id, user_id)
     if job is not None and job.state == RUNNING and job.cancellable:
-        job.cancel = True
-        if job.runs:
-            run = job.runs[min(job.current_run, len(job.runs) - 1)]
-            if run.task in job.stoppable:
-                run.cancel = True
+        if _here(job_id) is job:
+            ask_to_stop(job)
+        else:
+            processes.cancel_work(job.id)
     return job
+
+
+def ask_to_stop(job: Job) -> None:
+    """Que ``job`` acabe en cuanto pueda: antes del siguiente elemento o, si sabe, a medias de la tarea que va."""
+    job.cancel = True
+    if job.runs:
+        run = job.runs[min(job.current_run, len(job.runs) - 1)]
+        if run.task in job.stoppable:
+            run.cancel = True
+    workers.JOBS.hurry(job)              # si esperaba su turno, que acabe ya
 
 
 def dismiss(job_id: str, user_id: int) -> bool:
@@ -199,9 +263,19 @@ def dismiss(job_id: str, user_id: int) -> bool:
     job = get(job_id, user_id)
     if job is None or job.state == RUNNING:
         return False
+    discard(job)
+    return True
+
+
+def discard(job: Job) -> None:
+    """Fuera de la lista. También si ``job`` no llega a hacerse (no cabe ni esperando): como si no se hubiera pedido."""
+    _drop(job)
+    processes.drop_work(job.id)
+
+
+def _drop(job: Job) -> None:
     with _LOCK:
         _JOBS.pop(job.id, None)
-    return True
 
 
 def _account(conn, job: Job):
@@ -211,7 +285,8 @@ def _account(conn, job: Job):
     return user if job.is_admin else without_admin(user)
 
 
-def create(user, action: str, items: list[str], src_label: str, dst_label: str = "", total: int | None = None) -> Job:
+def create(user, action: str, items: list[str], src_label: str, dst_label: str = "",
+           total: int | None = None) -> Job:
     """Reserva una tarea nueva (:class:`JobError` si la acción no vale, no hay nada o ya tiene demasiadas).
     ``total``: cuántos son si no es la lista (vaciar)."""
     if action not in ACTIONS:
@@ -222,13 +297,16 @@ def create(user, action: str, items: list[str], src_label: str, dst_label: str =
         raise JobError(_("Too many items at once (at most %(num)s).", num=MAX_ITEMS))
     _prune()
     with _LOCK:
+        too_many = JobError(_("You already have %(num)s jobs running: wait for one to finish.", num=MAX_RUNNING), 429)
         if sum(1 for j in _JOBS.values() if j.user_id == user["id"] and j.state == RUNNING) >= MAX_RUNNING:
-            raise JobError(_("You already have %(num)s jobs running: wait for one to finish.", num=MAX_RUNNING),
-                           429)
+            raise too_many
         job = Job(id=uuid.uuid4().hex, user_id=user["id"], action=action,
                   total=len(items) if total is None else total, src_label=src_label, dst_label=dst_label,
                   is_admin=is_admin(user))
         _JOBS[job.id] = job
+    if not processes.add_work(KIND, job, most=MAX_RUNNING):
+        _drop(job)
+        raise too_many
     return job
 
 
@@ -283,3 +361,6 @@ def _trash_allowed(conn, cfg: dict, job: Job) -> tuple[object | None, str]:
 def clear_cache() -> None:
     with _LOCK:
         _JOBS.clear()
+
+
+processes.share_work(KIND, mine=_mine, dump=_dump, stop=ask_to_stop, drop=_drop)

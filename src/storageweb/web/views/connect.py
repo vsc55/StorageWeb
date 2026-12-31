@@ -19,7 +19,7 @@ from ...core import accounts, connect, blocking, tokens
 from ...providers import AuthDenied
 from ...core import audit
 from ...core.audit.details import detail_of
-from ..context import get_db, settings
+from ..context import get_db, runtime, settings
 from ...i18n import _
 from ..guards import audit_event, client_ip, login_required, require_api_tokens
 
@@ -32,8 +32,8 @@ def token():
         return jsonify(error="tokens_disabled", message=_("API tokens are turned off.")), 403
     data = request.get_json(silent=True) or request.form
     try:
-        user, plain, label, days, reused = connect.redeem(get_db(), data.get("code"), data.get("verifier"),
-                                                         **tokens.policy(settings()))
+        user, plain, label, days, reused = connect.redeem(get_db(), runtime().encryption_key, data.get("code"),
+                                                         data.get("verifier"), **tokens.policy(settings()))
     except connect.ConnectError:
         blocking.record_offense(get_db(), settings(), client_ip(), "token_invalid")
         return jsonify(error="invalid_grant"), 400
@@ -100,7 +100,7 @@ def desktop():
         return jsonify(error="denied", message=exc.message), 403
     try:
         plain, label, days, replaced = connect.desktop_token(
-            get_db(), user, data["client"], str(data.get("device") or ""),
+            get_db(), runtime().encryption_key, user, data["client"], str(data.get("device") or ""),
             proof=str(data.get("access_token") or ""), **tokens.policy(cfg))
     except tokens.TokenError as exc:          # ya tiene los tokens que puede (security.api_token_max_per_user)
         return jsonify(error="too_many_tokens", message=exc.message), 409
@@ -156,8 +156,8 @@ def authorize(client: str):
                 if reuse not in {t["id"] for t in connect.reusable(get_db(), g.user, max_days,
                                                                    security["api_token_max_scope"])}:
                     raise connect.ConnectError(_("That token cannot be reused: choose another one."))
-            code = connect.issue(g.user["id"], app, device, values["challenge"], scope=scope, days=days,
-                                 max_days=max_days, reuse=reuse)
+            code = connect.issue(get_db(), runtime().encryption_key, g.user["id"], app, device, values["challenge"],
+                                 scope=scope, days=days, max_days=max_days, reuse=reuse)
         except connect.ConnectError as exc:
             abort(400, description=exc.message)
         audit_event("app_authorized", app.label, detail=detail_of(label=device))

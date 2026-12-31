@@ -30,8 +30,8 @@ _WARNED: dict[str, float] = {}   # la última vez de cada una (su quota_key: la 
 
 
 class RootNotFound(UserError):
-    """No se puede entrar en esa carpeta. Con texto, si falta en el servidor, su almacenamiento falla o las personales
-    están apagadas; sin él, si no existe o esa persona no la tiene (no se dice cuál de las dos)."""
+    """No se puede entrar en esa carpeta. Con texto, si falta en el servidor o las personales están apagadas; sin
+    él, si no existe o esa persona no la tiene (no se dice cuál de las dos)."""
 
 
 def home_owner(user, *roots: str) -> int | None:
@@ -154,8 +154,7 @@ def disk_folders(conn, cfg: dict, allowed: list[str] | None = None) -> list[dict
     allowed = cfg["storage"].get("allowed_folders") or [] if allowed is None else allowed
 
     def row(kind, name, label, path):
-        base = server_paths.base_of(path, allowed) if allowed else ""
-        return {"kind": kind, "name": name, "label": label, "path": path, "base": base}
+        return {"kind": kind, "name": name, "label": label, "path": path, "base": ""}
 
     found = []
     if not cfg["storage"].get("home_location"):
@@ -168,6 +167,9 @@ def disk_folders(conn, cfg: dict, allowed: list[str] | None = None) -> list[dict
         found += [row("user", u["uid"], u["username"], u["home_path"]) for u in people.with_own_home(conn)]
     found += [row("share", s["uid"], s.get("label") or s["address"], s["path"])
               for s in cfg["storage"].get("shares", []) if not s.get("location_uid")]
+    if allowed:
+        for r, base in zip(found, server_paths.bases_of([r["path"] for r in found], allowed), strict=True):
+            r["base"] = base
     return found
 
 
@@ -282,10 +284,11 @@ def explain_access(user, cfg: dict, group_labels: dict[str, str] | None = None) 
     return result
 
 
-def root_at(user, cfg: dict, address: str) -> dict:
+def root_at(user, cfg: dict, address: str, connect: bool = True) -> dict:
     """La raíz de ``user`` con la dirección ``address`` (lo que llega en una URL, WebDAV o la API), lista para usar
-    (creada si falta y se puede); :class:`RootNotFound` si no la tiene."""
-    return _find(user, cfg, "address", address)
+    (creada si falta y se puede); :class:`RootNotFound` si no la tiene. Sin ``connect``, a una de una ubicación remota
+    no se le pregunta nada."""
+    return _find(user, cfg, "address", address, connect)
 
 
 def root_by_key(user, cfg: dict, key: str) -> dict:
@@ -294,12 +297,15 @@ def root_by_key(user, cfg: dict, key: str) -> dict:
     return _find(user, cfg, "key", key)
 
 
-def _find(user, cfg: dict, field: str, value: str) -> dict:
+def _find(user, cfg: dict, field: str, value: str, connect: bool = True) -> dict:
     """La raíz de ``user`` cuyo ``field`` (``address`` o ``key``) es ``value``. La personal, si están apagadas,
     lo dice (:class:`RootNotFound` con texto): quien tenía un marcador sabe por qué ya no está."""
     if value == HOME and not homes_enabled(cfg):
         raise RootNotFound(_("Personal folders are turned off."))
-    return _ready(cfg, next((r for r in available_roots(user, cfg) if r[field] == value), None))
+    root = next((r for r in available_roots(user, cfg) if r[field] == value), None)
+    if root is not None and not connect and root["path"] is None:
+        return root
+    return _ready(cfg, root)
 
 
 def _warn(root: dict, reason: str) -> None:
@@ -315,7 +321,8 @@ def _warn(root: dict, reason: str) -> None:
 
 def _ready(cfg: dict, root: dict | None) -> dict:
     """``root`` lista para usar: existe en su almacenamiento (o se crea, si se puede); :class:`RootNotFound` si no, y se
-    apunta en el registro (:func:`_warn`) salvo que esa persona no la tenga."""
+    apunta en el registro (:func:`_warn`) salvo que esa persona no la tenga. Si su almacenamiento falla, su
+    :class:`~.backends.BackendError`: decir que no existe haría creer a quien sincroniza que se ha borrado."""
     if root is not None:
         name = root["key"]
         backend = root["backend"]
@@ -323,9 +330,11 @@ def _ready(cfg: dict, root: dict | None) -> dict:
             return root
         try:
             exists = backend.root_exists()
+        except backends.BusyError:                # hay demasiado en marcha: a la carpeta no le pasa nada
+            raise
         except backends.BackendError as exc:
-            _warn(root, exc.message)
-            raise RootNotFound(exc.message) from exc
+            _warn(root, getattr(exc, "detail", exc.message))
+            raise
         if not exists:
             storage = cfg["storage"]
             create = storage["create_home"] if name == "home" else storage["create_shares"]
@@ -335,7 +344,7 @@ def _ready(cfg: dict, root: dict | None) -> dict:
             try:
                 backend.ensure_root(is_home=name == "home")
             except backends.BackendError as exc:
-                _warn(root, exc.message)
-                raise RootNotFound(exc.message) from exc
+                _warn(root, getattr(exc, "detail", exc.message))
+                raise
         return root
     raise RootNotFound("")

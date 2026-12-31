@@ -5,8 +5,8 @@ cada día u hora del periodo, y :func:`story`: lo que ha pasado) y, de la ficha 
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
-from sqlite3 import Connection
 
+from ...db.types import Connection
 from ...clock import iso, parse_iso, utcnow, zone_of
 from ...i18n import _, _l, format_day, format_time, ngettext
 from .. import audit, periods
@@ -69,7 +69,7 @@ def diagram_parts(schema) -> dict:
             elif out["user"] is None:
                 out["user"] = o.name
             continue
-        if o.secret or o.kind == "seconds":
+        if o.secret or o.section == "limits":
             continue
         if o.kind == "port":
             out["port"] = o.name

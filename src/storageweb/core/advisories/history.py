@@ -16,9 +16,9 @@ Puro salvo :func:`record` y la lectura: nunca sale a internet."""
 from __future__ import annotations
 
 from datetime import datetime, timedelta
-from sqlite3 import Connection
 
 from ...clock import parse_iso, utcnow
+from ...db.types import Connection
 from ...db.repositories import advisory_checks as repo
 from ...i18n import format_day
 from ..periods import PERIOD_DAYS, labels

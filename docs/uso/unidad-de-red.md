@@ -38,6 +38,19 @@ Limitaciones del cliente WebDAV de Windows (servicio *WebClient*):
 - De forma predeterminada no sube archivos de más de **50 MB** (`FileSizeLimitInBytes` en `HKLM\SYSTEM\CurrentControlSet\Services\WebClient\Parameters`; el máximo es 4 GB). Para archivos grandes, usa la web (subida por partes) o rclone.
 - Si el servicio *WebClient* está desactivado, actívalo (`services.msc`).
 
+### Word, Excel o PowerPoint no abren desde la unidad
+
+El Explorador entra bien en la unidad, pero al abrir un documento Office dice que no puede acceder a él o que el comando
+falló. Office no usa la contraseña de la unidad: se conecta por su cuenta y tiene que pedirla. Microsoft 365
+[no la pide a ningún servidor](https://learn.microsoft.com/DeployOffice/security/basic-authentication-prompts-blocked)
+que no esté permitido.
+
+Quien administra los equipos tiene que permitirlo con una directiva de Office:
+[cómo se activa y se desactiva](../administracion/seguridad/aplicaciones.md#permitir-el-servidor-en-office). Desde entonces
+Office pide el usuario y el token al abrir el documento.
+
+Sin la directiva, copia el documento a tu equipo, edítalo y vuelve a copiarlo a la unidad.
+
 ## macOS
 
 *Finder → Ir → Conectarse al servidor* (⌘K) → `https://files.empresa.es/dav/` → usuario y token.
@@ -94,7 +107,9 @@ En las carpetas de solo lectura, y con un token de solo lectura, solo se puede v
 
     Ver [Papelera](../administracion/sistema/papelera.md).
 
-- **Bloqueos simulados:** Windows, macOS y Office piden «bloquear» un archivo antes de editarlo. StorageWeb dice que sí, pero no impide que otra persona lo edite a la vez: el último en guardar gana.
+- **Lo que abres queda en uso.** Word, Excel y otros programas reservan el documento mientras lo tienes abierto, y nadie más puede cambiarlo: ni por la unidad de red, ni en la web, ni con la API. Los demás pueden abrirlo y descargarlo. Se suelta al cerrarlo.
+- **Guardar con Word, Excel o PowerPoint** deja el documento con sus enlaces para compartir y sus favoritos. La versión anterior se pierde, como al sobrescribir.
+- **Si algo sigue en uso y ya nadie lo tiene abierto** (el programa se colgó, el equipo se apagó), se suelta solo al caducar, en una hora como mucho si el administrador no lo ha cambiado. Para no esperar, elígelo en la web y pulsa *Liberar* en el panel de detalles: puedes con lo tuyo, y un administrador, con lo de cualquiera.
 - Por WebDAV, cada archivo puede tener como mucho `server.max_request_mb` (y `uploads.max_file_size_mb`, si está puesto). La web no tiene el primer límite porque sube por partes.
 - **Cuotas:** el Explorador de Windows muestra el espacio usado y libre de la unidad según la cuota de tu carpeta (o, sin cuota, el disco del servidor). Lo que no quepa se rechaza con `507 Insufficient Storage` y el motivo; Windows lo muestra como «no hay espacio suficiente».
 - Todo queda en la [auditoría](../referencia/auditoria.md) como desde la web (con `via=webdav` en el detalle).
@@ -103,7 +118,13 @@ En las carpetas de solo lectura, y con un token de solo lectura, solo se puede v
 
 Lo que necesita saber un cliente que habla con la unidad de red (una sincronización, la extensión de VS Code):
 
+- **Bloqueos** (`LOCK` y `UNLOCK`, clase 2 del [RFC 4918](https://www.rfc-editor.org/rfc/rfc4918)): exclusivos y compartidos, de un archivo o de una carpeta entera (`Depth: infinity`). Lo que no trae su token en la cabecera `If` recibe `423`, con el motivo `in_use`. `Timeout` se respeta hasta `security.webdav_lock_minutes`; la respuesta dice cuánto dura. Al mover o borrar algo, sus bloqueos se acaban. No hace falta bloquear para escribir en algo libre.
+
+- **Guardar apartando el archivo:** si un programa mueve el documento a un `.tmp` de la misma carpeta, pone otro en su sitio y borra el `.tmp` antes de 10 minutos, StorageWeb lo toma por un guardado: los enlaces, los favoritos y *Recientes* se quedan en el documento y el `.tmp` no va a la papelera. Con otro nombre que no acabe en `.tmp`, es un cambio de nombre y un borrado.
+- **Propiedades** (`PROPPATCH`): el servidor guarda las que le pongas a un archivo o a una carpeta y las devuelve en `PROPFIND`. Lo siguen al moverlo, al copiarlo y al restaurarlo de la papelera. Caben 50 por archivo, y 8.000 caracteres entre todas; si no, `507`. Las de WebDAV (`DAV:`) y las de StorageWeb (`urn:storageweb`) no se cambian: `403`. Si una falla, no se guarda ninguna, y las demás dicen `424`. Windows guarda así sus fechas: si el archivo cambia después, dejan de salir.
 - **Qué servidor es:** cada respuesta lleva la cabecera `X-StorageWeb-Server` con el identificador de este StorageWeb ([`server.id`](../referencia/configuracion.md), o uno al azar guardado en la base de datos). No cambia aunque cambien la dirección o el puerto: un cliente que sincroniza (la extensión de VS Code) sabe así si una dirección nueva es el mismo servidor.
+- **Una carpeta entera:** `PROPFIND` con `Depth: infinity` da de una vez todo lo que hay dentro, también en sus subcarpetas. Lleva un `ETag`: si lo mandas en `If-None-Match` y nada ha cambiado, la respuesta es un `412` vacío. Solo en carpetas del disco del servidor y hasta 50.000 archivos y carpetas; si no, es un `403` con `propfind-finite-depth` y hay que pedirla carpeta a carpeta (`Depth: 1`).
+- **Una carpeta con miles de archivos:** con `Depth: 1` no hay un máximo. A partir de 5.000, el servidor solo lista unas pocas a la vez ([`server.listing_threads`](../referencia/configuracion.md)); con todas en marcha contesta `503` con `Retry-After`: espera esos segundos y vuelve a pedirla. La respuesta llega siempre entera o es un error, nunca a medias.
 - **Qué carpeta es:** una carpeta se puede pedir por su dirección (`/dav/compartido/`) o por su identificador (`/dav/3f2b6c1e-8a4d-4c2b-9e1f-0a7d5c3b2e19/`), que no cambia aunque el administrador cambie la dirección. Los permisos son los mismos. El listado de `/dav/` da el de cada una en la propiedad `root-key` (espacio de nombres `urn:storageweb`), y `GET /api/v1/roots`, en `key`. Para una unidad de red usa la dirección, que se lee; el identificador es para programas que guardan la carpeta.
 - **Por qué se deniega algo:** las respuestas de error llevan la cabecera `X-StorageWeb-Reason` con un código fijo, para que un programa (la extensión de VS Code, un script) diga el motivo en vez de un error genérico. También en la API con token (`Authorization: Bearer`). Ver la lista en [Códigos de error](../referencia/codigos-de-error.md).
 

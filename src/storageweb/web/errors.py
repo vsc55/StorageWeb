@@ -4,10 +4,14 @@ from __future__ import annotations
 from urllib.parse import urlsplit
 
 from flask import Flask, Response, g, jsonify, render_template, request
-from werkzeug.exceptions import HTTPException
+from werkzeug.exceptions import BadGateway, HTTPException, ServiceUnavailable
 
+from .. import metrics
+from ..core.backends import BackendError, UnreachableError
+from ..core.files import LockedError
 from ..core.safe_paths import PathError
 from ..core.storage import RootNotFound
+from ..db.connection import BusyDatabaseError
 from ..i18n import _, _l
 from ..core.audit.details import detail_of
 
@@ -18,6 +22,32 @@ class InsufficientStorage(HTTPException):
     code = 507
     name = "Insufficient Storage"
     description = "Not enough space for this request."
+
+
+class ServerBusy(ServiceUnavailable):
+    """503 porque ahora mismo no hay sitio para más (con ``Retry-After``), y no por estar en mantenimiento."""
+    title = _l("The server is busy")
+
+
+class StorageDown(ServerBusy):
+    """503 porque la ubicación de esa carpeta no responde: el resto de StorageWeb sigue igual."""
+    title = _l("This folder is not available right now")
+
+
+BUSY_RETRY_SECONDS = 5
+
+
+def storage_failed(exc: Exception, description: str | None = None) -> HTTPException:
+    """Con qué se contesta a un fallo del almacenamiento (para lanzarlo): 503 con ``Retry-After`` si no responde o está
+    ocupado; 502 si es otra cosa. Nunca 404: a quien sincroniza le parecería que se ha borrado. ``description``: el
+    texto, en vez del suyo."""
+    text = description or getattr(exc, "message", None)
+    if isinstance(exc, UnreachableError):
+        g.deny_reason = "location_unreachable"
+        return StorageDown(text, retry_after=exc.retry_after)
+    if getattr(exc, "status", 502) == 503:
+        return ServerBusy(text, retry_after=BUSY_RETRY_SECONDS)
+    return BadGateway(text)
 
 
 ERROR_NAMES = {
@@ -54,7 +84,7 @@ ERROR_DESCRIPTIONS = {
 }
 
 
-def _tips(code: int, signed_in: bool) -> list[tuple[str, str]]:
+def _tips(code: int, signed_in: bool, busy: bool) -> list[tuple[str, str]]:
     """«Qué puedes hacer» con cada error: (icono, texto)."""
     if code == 404:
         return [("search", _("Check that the address is written correctly.")),
@@ -68,7 +98,8 @@ def _tips(code: int, signed_in: bool) -> list[tuple[str, str]]:
     if code == 413:
         return [("upload", _("Send smaller files, or fewer at once."))]
     if code == 423:
-        return [("shield", _("It changed outside StorageWeb: it cannot be opened until an administrator checks it.")),
+        return [("clock", _("Wait until it is closed there, or ask that person to close it."))] if busy else [
+                ("shield", _("It changed outside StorageWeb: it cannot be opened until an administrator checks it.")),
                 ("users", _("If you need it, ask an administrator to review it in Security → Integrity."))]
     if code in (429, 503):
         return [("clock", _("Wait a few minutes before trying again."))]
@@ -77,13 +108,14 @@ def _tips(code: int, signed_in: bool) -> list[tuple[str, str]]:
                           "details."))]
 
 
-def error_page(code: int, name, description: str | None) -> str:
+def error_page(code: int, name, description: str | None, *, busy: bool = False) -> str:
     """La página de un error con la tarjeta de estado (templates/_status_frame.html): sin sesión, con el marco del
     inicio de sesión; con sesión, dentro de la aplicación."""
     signed_in = g.get("user") is not None
     return render_template("error.html", code=code, name=name, description=description,
-                           title=ERROR_TITLES.get(code, name), art_kind=ERROR_ART.get(code, "server"),
-                           tips=_tips(code, signed_in), back=_back_url())
+                           title=name if busy else ERROR_TITLES.get(code, name),
+                           art_kind="wait" if busy else ERROR_ART.get(code, "server"),
+                           tips=_tips(code, signed_in, busy), back=_back_url())
 
 
 def _back_url() -> str | None:
@@ -130,7 +162,8 @@ def register_error_handlers(app: Flask) -> None:
             body = f"{exc.code} {exc.name}"
             if exc.description and exc.description != type(exc).description:
                 body += f"\n{exc.description}"  # p. ej. por qué no cabe en la cuota (lo muestra la extensión)
-            return Response(body, exc.code, mimetype="text/plain")
+            wait = {"Retry-After": str(exc.retry_after)} if isinstance(exc, ServerBusy) else None
+            return Response(body, exc.code, mimetype="text/plain", headers=wait)
         _audit_denied(exc)
         # Si la descripción es la genérica de Werkzeug (en inglés), se usa la traducida
         description = exc.description
@@ -139,7 +172,31 @@ def register_error_handlers(app: Flask) -> None:
         if _from_program():  # un programa con su token (bueno o no): el error en JSON, no la página
             headers = {k: v for k, v in exc.get_headers() if k.lower() != "content-type"}  # Retry-After, Allow…
             return jsonify(error=str(description)), exc.code, headers
+        if isinstance(exc, ServerBusy):
+            page = error_page(exc.code, exc.title, description, busy=True)
+            return page, exc.code, {"Retry-After": str(exc.retry_after)}
         return _render_error(exc.code, ERROR_NAMES.get(exc.code, exc.name), description)
+
+    @app.errorhandler(BackendError)
+    def handle_storage_error(exc: BackendError):
+        return handle_http_error(storage_failed(exc))
+
+    @app.errorhandler(BusyDatabaseError)
+    def handle_busy_database(exc: BusyDatabaseError):
+        app.logger.warning("The database was busy for too long: %s %s", request.method, request.endpoint)
+        metrics.inc("storageweb_no_room_total", kind="database")
+        return app.handle_http_exception(ServerBusy(
+            _("Too much is being saved at once. Try again in a few seconds."), retry_after=BUSY_RETRY_SECONDS))
+
+    @app.errorhandler(LockedError)
+    def handle_locked(exc: LockedError):
+        g.deny_reason = "in_use"
+        if request.blueprint == "dav":
+            from .views.dav import locked_response  # noqa: PLC0415 (las vistas importan de aquí)
+            return locked_response(exc)
+        if _from_program() or request.accept_mimetypes.best == "application/json":
+            return jsonify(error=exc.message), exc.status
+        return error_page(exc.status, _("In use"), exc.message, busy=True), exc.status
 
     @app.errorhandler(PathError)
     @app.errorhandler(RootNotFound)

@@ -68,6 +68,7 @@ La especificación completa está en [`openapi.yaml`](openapi.yaml) (OpenAPI 3.1
 | [Renombrar o mover](#updateItem) | `PATCH /api/v1/files/{address}/{path}` | escritura | rename · mover: rename (misma carpeta) o download + delete + upload |
 | [Eliminar](#deleteItem) | `DELETE /api/v1/files/{address}/{path}` | escritura | `delete` |
 | [Escribir un archivo en una ruta](#writeFile) | `PUT /api/v1/content/{address}/{path}` | escritura | upload (y delete, si sustituye) |
+| [Liberar lo que está en uso](#releaseLock) | `DELETE /api/v1/locks/{address}/{path}` | escritura | — |
 | [Mover o copiar varios](#transfer) | `POST /api/v1/transfers` | escritura | copiar: download + upload · mover: rename (misma carpeta) o download + delete + upload |
 
 **Subidas por partes**
@@ -334,6 +335,9 @@ Token: **lectura** · permiso: `download`
 | `403` | Sin permiso: el rol, una carpeta de solo lectura o un token de lectura (`read_only`, `token_read_only`, `no_permission`) — `error`, `field`, `name` |
 | `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
 | `416` | El `Range` está fuera del archivo |
+| `503` | El servidor está recibiendo o enviando demasiado a la vez y no le queda sitio para esto. `Retry-After` dice
+cuántos segundos esperar.
+ — `error`, `field`, `name` |
 
 ### Una carpeta en ZIP {#zipFolder}
 
@@ -356,6 +360,9 @@ Token: **lectura** · permiso: `download`
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 | `403` | Sin permiso: el rol, una carpeta de solo lectura o un token de lectura (`read_only`, `token_read_only`, `no_permission`) — `error`, `field`, `name` |
 | `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
+| `503` | El servidor está recibiendo o enviando demasiado a la vez y no le queda sitio para esto. `Retry-After` dice
+cuántos segundos esperar.
+ — `error`, `field`, `name` |
 
 ### Varios en un ZIP {#zipItems}
 
@@ -395,6 +402,9 @@ Cuerpo (`application/json`):
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 | `403` | Sin permiso: el rol, una carpeta de solo lectura o un token de lectura (`read_only`, `token_read_only`, `no_permission`) — `error`, `field`, `name` |
 | `404` | Alguno de los elementos no existe |
+| `503` | El servidor está recibiendo o enviando demasiado a la vez y no le queda sitio para esto. `Retry-After` dice
+cuántos segundos esperar.
+ — `error`, `field`, `name` |
 
 ### Buscar por nombre, tipo, tamaño, fecha o contenido {#search}
 
@@ -440,7 +450,8 @@ Token: **lectura**
           "modified_at": "2027-03-15T09:30:00+00:00",
           "address": "home",
           "path": "Proyectos/informe.pdf",
-          "etag": "1805103000000-48213"
+          "etag": "1805103000000-48213",
+          "in_use": null
         }
       ]
     }
@@ -501,7 +512,12 @@ Cuerpo (`multipart/form-data`):
 | `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
 | `409` | Ya hay algo con ese nombre, o falta la carpeta donde iría — `error`, `field`, `name` |
 | `413` | La petición supera `server.max_request_mb` |
+| `423` | Ahora no se puede cambiar: alguien lo tiene en uso desde la unidad de red (`in_use`; el texto dice quién y hasta cuándo) o está en cuarentena por Integridad (`integrity_blocked`) — `error`, `field`, `name` |
 | `502` | El almacenamiento (disco, S3, SMB…) falló — `error`, `field`, `name` |
+| `503` | El servidor está recibiendo o enviando demasiado a la vez y no le queda sitio para esto. `Retry-After` dice
+cuántos segundos esperar.
+ — `error`, `field`, `name` |
+| `507` | No cabe en la cuota de la carpeta o en el almacenamiento — `error`, `field`, `name` |
 
 ??? example "Ejemplo de respuesta (`201`)"
 
@@ -553,12 +569,13 @@ Cuerpo (`application/json`):
 
 | Respuesta | Descripción |
 |---|---|
-| `200` | Hecho — `name`, `type`, `size`, `modified_at`, `address`, `path`, `etag` |
+| `200` | Hecho — `name`, `type`, `size`, `modified_at`, `address`, `path`, `etag`, `in_use` |
 | `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error`, `field`, `name` |
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 | `403` | Sin permiso: el rol, una carpeta de solo lectura o un token de lectura (`read_only`, `token_read_only`, `no_permission`) — `error`, `field`, `name` |
 | `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
 | `409` | Ya hay algo con ese nombre, o falta la carpeta donde iría — `error`, `field`, `name` |
+| `423` | Ahora no se puede cambiar: alguien lo tiene en uso desde la unidad de red (`in_use`; el texto dice quién y hasta cuándo) o está en cuarentena por Integridad (`integrity_blocked`) — `error`, `field`, `name` |
 | `502` | El almacenamiento (disco, S3, SMB…) falló — `error`, `field`, `name` |
 
 ??? example "Ejemplo de respuesta (`200`)"
@@ -571,7 +588,8 @@ Cuerpo (`application/json`):
       "modified_at": "2027-03-15T09:30:00+00:00",
       "address": "home",
       "path": "Proyectos/informe.pdf",
-      "etag": "1805103000000-48213"
+      "etag": "1805103000000-48213",
+      "in_use": null
     }
     ```
 
@@ -599,6 +617,7 @@ Token: **escritura** · permiso: `delete`
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 | `403` | Sin permiso: el rol, una carpeta de solo lectura o un token de lectura (`read_only`, `token_read_only`, `no_permission`) — `error`, `field`, `name` |
 | `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
+| `423` | Ahora no se puede cambiar: alguien lo tiene en uso desde la unidad de red (`in_use`; el texto dice quién y hasta cuándo) o está en cuarentena por Integridad (`integrity_blocked`) — `error`, `field`, `name` |
 | `502` | El almacenamiento (disco, S3, SMB…) falló — `error`, `field`, `name` |
 
 ??? example "Ejemplo de respuesta (`200`)"
@@ -638,8 +657,8 @@ Cuerpo (`application/octet-stream`): datos binarios.
 
 | Respuesta | Descripción |
 |---|---|
-| `200` | Sustituido (cabecera `ETag`) — `name`, `type`, `size`, `modified_at`, `address`, `path`, `etag` |
-| `201` | Creado (cabeceras `ETag` y `Location`) — `name`, `type`, `size`, `modified_at`, `address`, `path`, `etag` |
+| `200` | Sustituido (cabecera `ETag`) — `name`, `type`, `size`, `modified_at`, `address`, `path`, `etag`, `in_use` |
+| `201` | Creado (cabeceras `ETag` y `Location`) — `name`, `type`, `size`, `modified_at`, `address`, `path`, `etag`, `in_use` |
 | `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error`, `field`, `name` |
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 | `403` | Sin permiso: el rol, una carpeta de solo lectura o un token de lectura (`read_only`, `token_read_only`, `no_permission`) — `error`, `field`, `name` |
@@ -647,6 +666,7 @@ Cuerpo (`application/octet-stream`): datos binarios.
 | `409` | Ya hay algo con ese nombre, o falta la carpeta donde iría — `error`, `field`, `name` |
 | `412` | No se cumple `If-Match` o `If-None-Match` |
 | `413` | Supera `uploads.max_file_size_mb` o `server.max_request_mb` |
+| `423` | Ahora no se puede cambiar: alguien lo tiene en uso desde la unidad de red (`in_use`; el texto dice quién y hasta cuándo) o está en cuarentena por Integridad (`integrity_blocked`) — `error`, `field`, `name` |
 | `502` | El almacenamiento (disco, S3, SMB…) falló — `error`, `field`, `name` |
 | `507` | No cabe en la cuota de la carpeta o en el almacenamiento — `error`, `field`, `name` |
 
@@ -660,7 +680,8 @@ Cuerpo (`application/octet-stream`): datos binarios.
       "modified_at": "2027-03-15T09:30:00+00:00",
       "address": "home",
       "path": "Proyectos/informe.pdf",
-      "etag": "1805103000000-48213"
+      "etag": "1805103000000-48213",
+      "in_use": null
     }
     ```
 
@@ -674,7 +695,42 @@ Cuerpo (`application/octet-stream`): datos binarios.
       "modified_at": "2027-03-15T09:30:00+00:00",
       "address": "home",
       "path": "Proyectos/informe.pdf",
-      "etag": "1805103000000-48213"
+      "etag": "1805103000000-48213",
+      "in_use": null
+    }
+    ```
+
+### Liberar lo que está en uso {#releaseLock}
+
+`DELETE /api/v1/locks/{address}/{path}`
+
+Lo que un programa tiene abierto por la unidad de red (Word, Excel…) está **en uso** y nadie más lo cambia
+(`in_use` en sus datos). Aquí se libera sin esperar a que caduque: lo tuyo; un administrador, con un token de
+administración, lo de cualquiera. Quien lo tenía abierto puede no poder guardar lo que estaba haciendo. Queda en
+la auditoría.
+
+Token: **escritura**
+
+| Parámetro | En | Descripción |
+|---|---|---|
+| `address` * | ruta | `home` o la dirección (`address`) de una carpeta compartida (`GET /api/v1/roots`) |
+| `path` * | ruta | Ruta dentro de la carpeta, con barras; cada trozo codificado en la URL (vacío = la raíz) |
+
+| Respuesta | Descripción |
+|---|---|
+| `200` | Liberado — `address`, `path`, `released` |
+| `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
+| `403` | Lo tiene otra persona (`no_permission`), o el token solo lee — `error`, `field`, `name` |
+| `404` | No existe, no la ves o no está en uso — `error`, `field`, `name` |
+| `502` | El almacenamiento (disco, S3, SMB…) falló — `error`, `field`, `name` |
+
+??? example "Ejemplo de respuesta (`200`)"
+
+    ```json
+    {
+      "address": "equipo",
+      "path": "Proyectos/informe.docx",
+      "released": 1
     }
     ```
 
@@ -734,7 +790,8 @@ Cuerpo (`application/json`):
           "modified_at": "2027-03-15T09:30:00+00:00",
           "address": "home",
           "path": "Proyectos/informe.pdf",
-          "etag": "1805103000000-48213"
+          "etag": "1805103000000-48213",
+          "in_use": null
         }
       ],
       "errors": [
@@ -792,6 +849,7 @@ Cuerpo (`application/json`):
 | `403` | Sin permiso: el rol, una carpeta de solo lectura o un token de lectura (`read_only`, `token_read_only`, `no_permission`) — `error`, `field`, `name` |
 | `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
 | `413` | El archivo supera `uploads.max_file_size_mb` — `error`, `field`, `name` |
+| `423` | Ahora no se puede cambiar: alguien lo tiene en uso desde la unidad de red (`in_use`; el texto dice quién y hasta cuándo) o está en cuarentena por Integridad (`integrity_blocked`) — `error`, `field`, `name` |
 | `429` | Ya tienes 20 subidas a medias; termina o cancela alguna — `error`, `field`, `name` |
 | `507` | No cabe en la cuota de la carpeta o en el almacenamiento — `error`, `field`, `name` |
 
@@ -863,6 +921,10 @@ Cuerpo (`application/octet-stream`): datos binarios.
 | `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
 | `409` | El offset no coincide con lo recibido — `error`, `received` |
 | `413` | La parte supera `server.max_request_mb` — `error`, `field`, `name` |
+| `503` | El servidor está recibiendo o enviando demasiado a la vez y no le queda sitio para esto. `Retry-After` dice
+cuántos segundos esperar.
+ — `error`, `field`, `name` |
+| `507` | No cabe en la cuota de la carpeta o en el almacenamiento — `error`, `field`, `name` |
 
 ??? example "Ejemplo de respuesta (`200`)"
 
@@ -911,6 +973,7 @@ Token: **escritura** · permiso: `upload`
 | `403` | Sin permiso: el rol, una carpeta de solo lectura o un token de lectura (`read_only`, `token_read_only`, `no_permission`) — `error`, `field`, `name` |
 | `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
 | `409` | Faltan bytes por recibir — `error`, `received` |
+| `423` | Ahora no se puede cambiar: alguien lo tiene en uso desde la unidad de red (`in_use`; el texto dice quién y hasta cuándo) o está en cuarentena por Integridad (`integrity_blocked`) — `error`, `field`, `name` |
 | `507` | No cabe en la cuota de la carpeta o en el almacenamiento — `error`, `field`, `name` |
 
 ??? example "Ejemplo de respuesta (`200`)"
@@ -1074,6 +1137,9 @@ Token: **lectura** · permiso: view_trash + download
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 | `403` | Sin permiso: el rol, una carpeta de solo lectura o un token de lectura (`read_only`, `token_read_only`, `no_permission`) — `error`, `field`, `name` |
 | `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
+| `503` | El servidor está recibiendo o enviando demasiado a la vez y no le queda sitio para esto. `Retry-After` dice
+cuántos segundos esperar.
+ — `error`, `field`, `name` |
 
 ### Restaurar {#trashRestore}
 
@@ -1116,6 +1182,7 @@ Cuerpo (`application/json`):
 | `403` | Sin permiso: el rol, una carpeta de solo lectura o un token de lectura (`read_only`, `token_read_only`, `no_permission`) — `error`, `field`, `name` |
 | `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
 | `409` | Ya hay algo con ese nombre (`error` y `name`): repite con `on_conflict` — `error`, `field`, `name` |
+| `423` | Ahora no se puede cambiar: alguien lo tiene en uso desde la unidad de red (`in_use`; el texto dice quién y hasta cuándo) o está en cuarentena por Integridad (`integrity_blocked`) — `error`, `field`, `name` |
 
 ??? example "Ejemplo de respuesta (`200`)"
 
@@ -1152,11 +1219,12 @@ Cuerpo (`application/json`):
 
 | Respuesta | Descripción |
 |---|---|
-| `202` | El trabajo, empezado — `id`, `action`, `state`, `total`, `done`, `percent`, `current_item`, `failed`, `errors`, `reason`, `trashed`, `skipped`, `source_label`, `destination_label`, `cancellable`, `summary`, `tasks`, `plan`, `result`, `started_at`, `finished_at`, `duration_seconds` |
+| `202` | El trabajo, empezado — `id`, `action`, `state`, `waiting`, `total`, `done`, `percent`, `current_item`, `failed`, `errors`, `reason`, `trashed`, `skipped`, `source_label`, `destination_label`, `cancellable`, `summary`, `tasks`, `plan`, `result`, `started_at`, `finished_at`, `duration_seconds` |
 | `400` | No hay nada que vaciar |
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 | `403` | Sin permiso: el rol, una carpeta de solo lectura o un token de lectura (`read_only`, `token_read_only`, `no_permission`) — `error`, `field`, `name` |
 | `429` | Ya tienes demasiados trabajos en marcha |
+| `503` | Ya hay demasiados esperando su turno: vuelve a intentarlo en un momento |
 
 ??? example "Ejemplo de respuesta (`202`)"
 
@@ -1165,6 +1233,7 @@ Cuerpo (`application/json`):
       "id": "bbe21247e74046deb4cd51788ab5cece",
       "action": "empty",
       "state": "done",
+      "waiting": false,
       "total": 1,
       "done": 1,
       "percent": 100,
@@ -1428,6 +1497,7 @@ Token: **lectura**
           "id": "bbe21247e74046deb4cd51788ab5cece",
           "action": "copy",
           "state": "running",
+          "waiting": false,
           "total": 40,
           "done": 12,
           "percent": 30,
@@ -1466,7 +1536,7 @@ Token: **lectura**
 
 | Respuesta | Descripción |
 |---|---|
-| `200` | El trabajo — `id`, `action`, `state`, `total`, `done`, `percent`, `current_item`, `failed`, `errors`, `reason`, `trashed`, `skipped`, `source_label`, `destination_label`, `cancellable`, `summary`, `tasks`, `plan`, `result`, `started_at`, `finished_at`, `duration_seconds` |
+| `200` | El trabajo — `id`, `action`, `state`, `waiting`, `total`, `done`, `percent`, `current_item`, `failed`, `errors`, `reason`, `trashed`, `skipped`, `source_label`, `destination_label`, `cancellable`, `summary`, `tasks`, `plan`, `result`, `started_at`, `finished_at`, `duration_seconds` |
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 | `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
 
@@ -1477,6 +1547,7 @@ Token: **lectura**
       "id": "bbe21247e74046deb4cd51788ab5cece",
       "action": "copy",
       "state": "running",
+      "waiting": false,
       "total": 40,
       "done": 12,
       "percent": 30,
@@ -1513,7 +1584,7 @@ Token: **escritura**
 
 | Respuesta | Descripción |
 |---|---|
-| `200` | El trabajo (acabará como `cancelled`) — `id`, `action`, `state`, `total`, `done`, `percent`, `current_item`, `failed`, `errors`, `reason`, `trashed`, `skipped`, `source_label`, `destination_label`, `cancellable`, `summary`, `tasks`, `plan`, `result`, `started_at`, `finished_at`, `duration_seconds` |
+| `200` | El trabajo (acabará como `cancelled`) — `id`, `action`, `state`, `waiting`, `total`, `done`, `percent`, `current_item`, `failed`, `errors`, `reason`, `trashed`, `skipped`, `source_label`, `destination_label`, `cancellable`, `summary`, `tasks`, `plan`, `result`, `started_at`, `finished_at`, `duration_seconds` |
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 | `404` | No existe, o no es tuya (no se dice cuál de las dos) — `error`, `field`, `name` |
 
@@ -1524,6 +1595,7 @@ Token: **escritura**
       "id": "bbe21247e74046deb4cd51788ab5cece",
       "action": "copy",
       "state": "cancelled",
+      "waiting": false,
       "total": 40,
       "done": 12,
       "percent": 30,
@@ -4003,12 +4075,14 @@ Cuerpo (`application/json`):
 
 | Respuesta | Descripción |
 |---|---|
-| `202` | El trabajo en segundo plano — `id`, `action`, `state`, `total`, `done`, `percent`, `current_item`, `failed`, `errors`, `reason`, `trashed`, `skipped`, `source_label`, `destination_label`, `cancellable`, `summary`, `tasks`, `plan`, `result`, `started_at`, `finished_at`, `duration_seconds` |
+| `202` | El trabajo en segundo plano — `id`, `action`, `state`, `waiting`, `total`, `done`, `percent`, `current_item`, `failed`, `errors`, `reason`, `trashed`, `skipped`, `source_label`, `destination_label`, `cancellable`, `summary`, `tasks`, `plan`, `result`, `started_at`, `finished_at`, `duration_seconds` |
 | `400` | Petición no válida (el cuerpo, un nombre, un parámetro) — `error`, `field`, `name` |
 | `401` | Sin token o no vale (revocado, caducado, cuenta desactivada: `X-StorageWeb-Reason`) — `error`, `field`, `name` |
 | `403` | No eres administrador (`no_permission`), o el token no es de administración o están apagados (`admin_token_required`), o no vale desde esta dirección (`network_not_allowed`) — `error`, `field`, `name` |
 | `404` | Alguna tarea no existe |
 | `409` | Alguna ya está en marcha |
+| `429` | Ya tienes demasiados trabajos en marcha |
+| `503` | Ya hay demasiados esperando su turno: vuelve a intentarlo en un momento |
 
 ??? example "Ejemplo de respuesta (`202`)"
 
@@ -4017,6 +4091,7 @@ Cuerpo (`application/json`):
       "id": "bbe21247e74046deb4cd51788ab5cece",
       "action": "maintenance",
       "state": "done",
+      "waiting": false,
       "total": 0,
       "done": 0,
       "percent": 100,

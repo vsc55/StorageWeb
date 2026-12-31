@@ -18,6 +18,8 @@ AUDIT_FORMATS = ("rfc5424", "json", "cef")
 SYSLOG_FACILITIES = {"user": 1, "auth": 4, "authpriv": 10, **{f"local{i}": 16 + i for i in range(8)}}
 SYSLOG_PORTS = {"udp": 514, "tcp": 514, "tls": 6514}
 PAGE_SIZE_RANGE = (50, 5000)
+# ``durability``: lo que se confirma aguanta un corte de luz, o se va más deprisa (storageweb/fsutil.py)
+DURABILITIES = ("full", "normal")
 # Las columnas del explorador además de Nombre, en su orden de serie (core/browse.BROWSE_COLUMNS les pone título y
 # ancho): las claves de tables.browse_columns, tables.browse_widths (más «name») y de lo de cada persona
 BROWSE_COLUMN_KEYS = ("type", "size", "mtime", "added_by", "added_at", "edited_by", "edited_at", "downloads",
@@ -133,19 +135,34 @@ DEFAULTS: dict = {
     "server": {
         "host": "127.0.0.1",
         "port": 8080,
+        # Los procesos que atienden peticiones; con más de uno, cada uno con sus hilos (cli/supervisor.py)
+        "processes": 1,
         "threads": 8,
+        # Cuántos de esos hilos puede ocupar a la vez lo que tarda (los ZIP y las ubicaciones remotas); 0 = la mitad
+        "slow_threads": 0,
+        # Y cuántos, listando una carpeta de miles de archivos por la unidad de red; 0 = uno de cada cuatro
+        "listing_threads": 0,
+        # Los trabajos en segundo plano (copiar, mover, borrar, mantenimiento…) y las búsquedas que se hacen a la
+        # vez; los demás esperan su turno
+        "jobs_at_once": 4,
+        "searches_at_once": 4,
         # True si hay un proxy inverso (nginx) delante que envía X-Forwarded-*
         "behind_proxy": True,
         # Tamaño máximo de cada petición HTTP (cada parte de una subida y la subida clásica sin JS)
         "max_request_mb": 2048,
+        # Al parar, lo que se espera a que acabe lo que está en marcha (Docker corta a los 10 s)
+        "stop_seconds": 7,
         # El identificador de este servidor (core/server_id.py): vacío = uno al azar, guardado en la base de datos
         "id": "",
     },
     # Si se deja vacío se genera y guarda en <data_dir>/secret_key
     "secret_key": "",
     "data_dir": "data",
-    # Vacío = <data_dir>/storageweb.db
+    # Vacío = <data_dir>/storageweb.db. O la dirección de un servidor (databases.py), con la contraseña aparte
     "database": "",
+    "database_password": "",
+    # Esperar a que lo que se guarda esté en el disco (full) o no (normal): DURABILITIES
+    "durability": "full",
     # Juego de ajustes web que usa esta instancia: varias instancias pueden compartir base de datos
     # con ajustes distintos, como si cada una tuviera su config.json
     "settings_profile": "default",
@@ -200,6 +217,21 @@ DEFAULTS: dict = {
         # [{"uid", "label", "type", <opciones del tipo>}]: cada tipo (S3, SMB…) declara sus opciones
         # en su backend (core/backends/<tipo>.py, settings/location_types.py)
         "locations": [],
+        # Cuánto se espera a una ubicación (cada una puede tener lo suyo): a que acepte la conexión y, sin recibir nada,
+        # al consultar (ver una carpeta…), al leer y al escribir
+        "remote_connect_seconds": 10,
+        "remote_query_seconds": 15,
+        "remote_read_seconds": 30,
+        "remote_write_seconds": 60,
+        # Lo que puede durar entera una consulta, aunque vaya contestando
+        "remote_total_seconds": 60,
+        # Cuántas veces se intenta una petición que falla (S3 y Azure)
+        "remote_attempts": 2,
+        # Operaciones a la vez en cada una; 0 = las que caben entre todas (server.slow_threads)
+        "remote_at_once": 0,
+        # Tras tantas veces seguidas sin responder, falla al momento durante tantos segundos
+        "remote_cut_after": 3,
+        "remote_cut_seconds": 30,
         # Ubicación de las carpetas personales: "" = disco local (con home_template); si no, el uid de una ubicación
         # y home_location_template, la ruta dentro de ella
         "home_location": "",
@@ -242,10 +274,10 @@ DEFAULTS: dict = {
         "gone_keep_hours": 48,
         # Las búsquedas que recuerda el historial de cada persona (sin contar las fijadas)
         "max_history": 20,
-        # Cómo se busca: «live» = en el momento, recorriendo las carpetas; «index» = en el índice de la base de datos
+        # Cómo se busca: «live» = en el momento, recorriendo las carpetas; «index» = en el índice, que va en su archivo
         # (core/finder/index.py, la tarea finder_index lo rellena; lo aún no indexado se busca en el momento)
         "engine": "live",
-        # El índice guarda también el texto de dentro (más rápido buscar por contenido; ocupa más la base de datos)
+        # El índice guarda también el texto de dentro (más rápido buscar por contenido; el índice ocupa más)
         "index_content": True,
         # Huellas (con el índice): el SHA-256 de los archivos que comparten tamaño con otro, para encontrar duplicados
         # (core/finder/duplicates.py). En el disco del servidor, siempre; en una ubicación externa, solo en «Dentro y
@@ -387,6 +419,8 @@ DEFAULTS: dict = {
         "webdav_passwords_enabled": False,
         # La unidad de red solo para ver y descargar (la web, igual)
         "webdav_read_only": False,
+        # Lo más que dura un archivo en uso (LOCK) si el programa no lo renueva: si se cuelga, los demás esperan esto
+        "webdav_lock_minutes": 60,
         # Desde qué redes se puede usar la unidad de red (vacío = desde cualquiera)
         "webdav_allowed_networks": [],
         # Quién debe tener la verificación en dos pasos (MFA_POLICIES): off, admins o all. Quien la tenga la usa siempre

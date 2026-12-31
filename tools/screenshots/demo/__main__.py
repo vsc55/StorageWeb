@@ -172,7 +172,6 @@ def main() -> int:
     args = ap.parse_args()
 
     _block_outbound()
-    from waitress.server import create_server
 
     _forget_old_demos()
     base = Path(tempfile.mkdtemp(prefix=DEMO_PREFIX))
@@ -204,8 +203,8 @@ def main() -> int:
             background.delivery.deliver = lambda *_args, **_kwargs: {"waiting": 0, "retry": 0}
         background.start_scheduler(app)         # como «serve»: En segundo plano lo enseña en marcha
         _demo_rounds(app)
-        from storageweb.cli.server import waitress_options
-        server = create_server(app, host="127.0.0.1", port=port, **waitress_options(app.config["SW"]["server"]))
+        from storageweb.cli.server import create_waitress
+        server = create_waitress(app, "127.0.0.1", port)
         threading.Thread(target=server.run, daemon=True).start()
         url = f"http://127.0.0.1:{port}"
 

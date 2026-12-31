@@ -11,17 +11,17 @@ ADMIN_BLUEPRINTS = {"admin", "access", "roles", "groups", "settings", "locations
 VOLATILE = {"sessions": {"last_seen_at", "ip"}, "api_tokens": {"last_used_at", "last_ip", "last_user_agent"}}   # al usarse
 # Quién y cuándo (001_initial.sql): cambian con cualquier escritura, también al usar una sesión o un token
 STAMPS = {"updated_at", "updated_by", "updated_by_id"}
-SKIP_TABLES = {"audit_log", "ip_offenses", "sqlite_sequence"}
+SKIP_TABLES = {"audit_log", "ip_offenses"}
 
 
 def snapshot(app) -> dict:
     """Todas las tablas (menos auditoría/infracciones y columnas que cambian solas al usarse)."""
+    from storageweb.db.connection import table_names
     from storageweb.web.context import get_db
     out = {}
     with app.app_context():
         conn = get_db()
-        tables = [r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")]
-        for t in tables:
+        for t in table_names(conn):
             if t in SKIP_TABLES:
                 continue
             rows = conn.execute(f"SELECT * FROM {t}").fetchall()

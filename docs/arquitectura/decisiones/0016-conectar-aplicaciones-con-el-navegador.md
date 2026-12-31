@@ -13,7 +13,7 @@ El flujo de **OAuth 2.0 con PKCE** (RFC 7636) para aplicaciones nativas, impleme
 
 1. La aplicación genera un `verifier` secreto y abre en el navegador `/connect/<aplicación>?redirect_uri=…&challenge=SHA256(verifier)&state=…&device=…`.
 2. El usuario inicia sesión como siempre (cualquier método, también Entra ID) y la página le pregunta si permite la conexión, con qué alcance y caducidad. Es un formulario con CSRF.
-3. Al aceptar, StorageWeb apunta un **código de un solo uso** (5 minutos, en memoria del proceso) y devuelve el navegador a la aplicación (`vscode://storageweb.storageweb-sync/auth?code=…&state=…`).
+3. Al aceptar, StorageWeb apunta un **código de un solo uso** (5 minutos, en la base de datos) y devuelve el navegador a la aplicación (`vscode://storageweb.storageweb-sync/auth?code=…&state=…`).
 4. La aplicación canjea el código **con el verifier** en `POST /connect/token` y recibe un token de API normal, con nombre «Visual Studio Code (*equipo*)», que se ve y se revoca en *Mi perfil*.
 
 Las direcciones de vuelta están fijadas por aplicación (`CLIENTS`): nunca una web cualquiera. El token se crea al canjear: si no se canjea, no hay token. Escribir usuario y token a mano sigue disponible; la extensión pregunta cuál usar.
@@ -28,6 +28,6 @@ Las direcciones de vuelta están fijadas por aplicación (`CLIENTS`): nunca una 
 ## Consecuencias
 
 - Iniciar sesión desde VS Code es abrir el navegador y pulsar *Permitir*, también con Microsoft.
-- Los códigos pendientes viven en memoria: con varios procesos detrás de un balanceador, el canje tiene que llegar al mismo proceso. Hoy StorageWeb es un solo proceso (Waitress).
+- Los códigos pendientes están en la base de datos (`one_time_values`), así que el canje puede llegar a cualquier proceso y un reinicio no los pierde. El código se guarda como hash.
 - `POST /connect/token` no usa la sesión ni CSRF. Un canje fallido gasta el código y cuenta para el bloqueo de IPs (`token_invalid`).
 - No funciona en VS Code en el navegador (vscode.dev) ni en conexiones remotas, donde la vuelta no es `vscode://`.

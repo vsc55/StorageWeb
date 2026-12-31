@@ -28,10 +28,11 @@ AREAS = {
     "blocking": "Bloqueos e intentos fallidos",
     "settings": "Ajustes y estado",
     "folders": "Carpetas y ubicaciones",
+    "processes": "Varios procesos (`storageweb-shared.db`)",
     "links": "Enlaces para compartir",
     "personal": "Lo de cada persona",
     "trash": "Papelera",
-    "finder": "Índice del buscador",
+    "finder": "Índice del buscador (`storageweb-finder.db`)",
     "integrity": "Integridad y vulnerabilidades",
     "operation": "Operación",
 }
@@ -160,6 +161,19 @@ TABLES: dict[str, Table] = {
     }, "Hasta que se recoge, se retira o pasa `collect_until`."),
 
     # ----------------------------------------------------------------------- dos pasos
+    "one_time_values": Table("access", "Lo que vale una sola vez y unos minutos: los códigos para conectar una "
+                                       "aplicación, los inicios de sesión a medias, los retos de las passkeys, las "
+                                       "respuestas SAML ya usadas, los códigos de recuperación hasta que se enseñan y "
+                                       "de dónde era lo que un programa aparta al guardar por la unidad de red. "
+                                       "No va en las copias de seguridad.", {
+        "id": _ROW,
+        "kind": "Qué es.",
+        "key_hash": "SHA-256 de lo que lo nombra (el código, el reto…), que no se guarda.",
+        "user_id": "De quién es, si ya se sabe.",
+        "value_enc": "Lo que hay que recuperar, **cifrado** (`enc:v1:…`) y atado a su fila. `NULL` = solo dice que "
+                     "ya se usó.",
+        "expires_at": "Hasta cuándo vale. Pasada esa hora no vale, aunque la fila siga.",
+    }, "Hasta que se usa o caduca. Las caducadas las quita cada 15 minutos la tarea `one_time_cleanup`."),
     "mfa_factors": Table("mfa", "La aplicación de códigos (TOTP) de cada cuenta: una como mucho.", {
         "user_id": "De quién es.",
         "method": "El tipo de factor; hoy, solo `totp`.",
@@ -277,6 +291,141 @@ TABLES: dict[str, Table] = {
         "size": "Tamaño total, en bytes.",
     }, "Hasta que termina o pasa `uploads.keep_unused_hours` sin recibir nada."),
 
+    "file_locks": Table("folders", "Lo que alguien tiene en uso por la unidad de red (`LOCK` de WebDAV): nadie más lo "
+                                "cambia hasta que lo suelta o caduca.", {
+        "id": _ROW,
+        "uid": "Su identificador público: el token de WebDAV es `urn:uuid:<uid>`.",
+        "place_key": "El sitio de verdad: el tipo de almacenamiento y la ruta completa. El mismo desde cualquier "
+                     "carpeta compartida que llegue a él.",
+        "root_key": _ROOT,
+        "rel": "La ruta dentro de esa carpeta, por donde se pidió.",
+        "shared": "1 = lo pueden tener varios a la vez; 0 = es solo suyo.",
+        "whole": "1 = también todo lo que hay dentro de la carpeta.",
+        "user_id": "Quién lo tiene.",
+        "client_owner": "Lo que el programa dice de quién lo pide (el XML `<owner>`).",
+        "expires_at": "Hasta cuándo, si no se renueva.",
+    }, "Hasta que se suelta, se borra o se mueve lo bloqueado, o caduca. `updated_at` dice cuándo se renovó."),
+    "file_properties": Table("folders", "Lo que un programa le apunta a un archivo o a una carpeta por la unidad de "
+                                        "red (`PROPPATCH` de WebDAV). Windows pone así sus fechas y sus atributos.", {
+        "id": _ROW,
+        "place_key": "El sitio de verdad, como en `file_locks`.",
+        "props": "Las propiedades, en JSON: su nombre, con su espacio de nombres, y su XML.",
+        "version": "Cómo era el archivo al apuntarlas (fecha y tamaño). Si ha cambiado, las fechas de Windows no se "
+                   "devuelven. `NULL` en una carpeta.",
+    }, "Mientras exista el archivo; lo sigue al moverlo, al copiarlo y en la papelera. Las de lo que se borró fuera de "
+       "StorageWeb las quita cada día la tarea `property_cleanup`."),
+    "pending_operations": Table("folders", "Lo que se está moviendo, sustituyendo o borrando ahora mismo. Se apunta "
+                                           "antes de empezar, para terminarlo si el servidor se corta a mitad.", {
+        "id": _ROW,
+        "action": "`move`, `copy` (encima de algo) o `delete`.",
+        "user_id": "Quién lo hace.",
+        "root_key": _ROOT,
+        "rel": "Lo que se mueve, se copia o se borra, dentro de ella.",
+        "new_root_key": "La carpeta de destino. `NULL` al borrar.",
+        "new_rel": "La ruta que tendrá allí.",
+        "incoming_rel": "Con qué nombre se prepara lo nuevo. `NULL` si no se sustituye nada.",
+        "aside_rel": "Con qué nombre se aparta lo de antes mientras se sustituye. Al borrar, solo si se restaura algo "
+                     "en su lugar y no hay papelera.",
+        "place_key": "El sitio de verdad de lo que se mueve o se borra, como en `file_locks`: mientras dura, nadie lo "
+                     "bloquea.",
+        "new_place_key": "El del destino.",
+    }, "Hasta que termina. `updated_at` se renueva mientras dura; la que lleva unos minutos sin renovarse es de un "
+       "servidor que se cortó, y se resuelve sola."),
+
+    # ----------------------------------------------------------------------- procesos
+    "processes": Table("processes", "Los procesos que están sirviendo, si son varios. Con uno solo, el archivo no "
+                                    "existe.", {
+        "id": "Un nombre al azar, nuevo en cada arranque.",
+        "os_pid": "Su número en el sistema operativo.",
+        "is_restoring": "`1` = está restaurando una copia.",
+        "is_paused": "`1` = ha parado mientras otro restaura una copia.",
+        "in_use": "Lo que tiene ocupado y lo que gasta, en JSON, para las métricas.",
+    }, "Mientras sirve."),
+    "background_work": Table("processes", "Los trabajos en segundo plano y las búsquedas de cada proceso, para "
+                                          "seguirlos y cancelarlos desde otro.", {
+        "id": "El del trabajo o el de la búsqueda.",
+        "kind": "`job` (un trabajo) o `search` (una búsqueda).",
+        "process_id": "El proceso que lo hace.",
+        "user_id": "Quién lo pidió.",
+        "is_running": "`0` = ha acabado.",
+        "cancel_requested": "`1` = alguien ha pedido pararlo. Lo ve quien lo hace.",
+        "value": "Cómo va, en JSON.",
+    }, "Una hora después de acabar (una búsqueda, diez minutos), o hasta que se quita de la lista."),
+    "search_results": Table("processes", "Lo que lleva encontrado cada búsqueda.", {
+        "work_id": "De qué búsqueda.",
+        "position": "En qué orden se encontró, desde 0.",
+        "value": "El archivo o la carpeta, en JSON.",
+    }, "Lo que dura su búsqueda."),
+    "process_counters": Table("processes", "Los contadores de las métricas de cada proceso, para sumarlos.", {
+        "name": "La métrica.",
+        "labels": "Sus etiquetas, en JSON.",
+        "process_id": "De qué proceso es. Vacío = lo que sumaron los que ya no están.",
+        "value": "Lo que lleva contado.",
+    }, "Hasta volver a arrancar."),
+    "change_marks": Table("processes", "Lo que ha cambiado, para las páginas que se ponen al día solas.", {
+        "id": "Crece con cada cambio: la versión de una página es el mayor de lo que mira.",
+        "watch_id": "Lo que ha cambiado (una carpeta, la papelera…), como resumen: no dice cuál es.",
+    }, "Un día."),
+    "claims": Table("processes", "Lo que alguien está haciendo ahora mismo y no puede hacer nadie más a la vez.", {
+        "claim_key": "Qué es: el sitio donde se guarda (el mismo desde cualquier carpeta que llegue a él) o una "
+                     "tarea de mantenimiento, entre otras.",
+        "process_id": "El proceso que lo hace. Si muere, queda libre.",
+    }, "Lo que tarda en hacerse."),
+    "process_turns": Table("processes", "Quién hace lo que hace un solo proceso.", {
+        "name": "`tasks` (las tareas de mantenimiento) o `notifications` (enviar las notificaciones).",
+        "process_id": "El que lo hace.",
+        "expires_mono": "Hasta cuándo, en segundos desde que arrancó el equipo. Lo renueva mientras sirve; si no, "
+                        "pasa a otro.",
+    }, "Mientras sirve."),
+    "shown_values": Table("processes", "Cómo va lo que hay una vez para todos, para enseñarlo desde cualquiera.", {
+        "name": "`tasks` (el programador), `vulnerabilities` (la comprobación de vulnerabilidades) o el nombre de "
+                "una ubicación (si está cortada).",
+        "value": "Cómo va, en JSON.",
+    }, "Hasta volver a arrancar."),
+    "written_paths": Table("processes", "Lo que ha escrito StorageWeb: el índice de *Buscar* repasa su carpeta, e "
+                                        "Integridad no lo cuenta como cambiado por fuera.", {
+        "place": "En qué almacenamiento y carpeta.",
+        "rel": "La ruta dentro de `place`.",
+        "is_pending": "`1` = el índice todavía no ha repasado su carpeta.",
+        "written_mono": "Cuándo se escribió, en segundos desde que arrancó el equipo.",
+    }, "Seis horas."),
+    "seats": Table("processes", "Los sitios ocupados de lo que tiene un límite entre todos: trabajos, búsquedas, "
+                                "operaciones con cada ubicación e intentos de inicio de sesión a medias.", {
+        "id": "Uno por sitio.",
+        "name": "De qué es: `jobs`, `searches`, una ubicación o la dirección o la cuenta de un intento.",
+        "who": "De quién es o de qué clase, para repartir. Vacío si da igual.",
+        "process_id": "El proceso que lo ocupa. Si muere, queda libre.",
+        "is_waiting": "`1` = espera su turno.",
+        "since_mono": "Desde cuándo, en segundos desde que arrancó el equipo.",
+    }, "Lo que dura lo que lo ocupa."),
+    "folder_usage": Table("processes", "Lo que ocupa cada carpeta con cuota: la última medida y lo apuntado desde "
+                                       "entonces.", {
+        "folder_key": "La ubicación y la ruta de la carpeta, o la que tenga en común con otras.",
+        "used_bytes": "Lo que ocupa.",
+        "size_complete": "`0` = no dio tiempo a contarla entera: ocupa al menos eso.",
+        "is_stale": "`1` = hay que volver a medirla.",
+        "is_unknown": "`1` = todavía no se ha podido medir.",
+        "measured_mono": "Cuándo se midió, en segundos desde que arrancó el equipo.",
+        "measured_at": "Cuándo se midió.",
+        "retry_mono": "Si no se pudo medir, hasta cuándo no se vuelve a probar, en segundos desde que arrancó el "
+                      "equipo.",
+    }, "Hasta volver a arrancar."),
+    "quota_reservations": Table("processes", "Lo que se está guardando ahora en cada carpeta con cuota: ya cuenta, "
+                                             "aunque no haya acabado.", {
+        "id": "Uno por cada cosa que se guarda.",
+        "folder_key": "En qué carpeta (`folder_usage`).",
+        "process_id": "El proceso que lo guarda. Si muere, se devuelve.",
+        "held_bytes": "Cuánto se ha apartado.",
+    }, "Lo que tarda en guardarse."),
+    "quota_measures": Table("processes", "Las medidas en marcha, con lo que se escribe y se borra mientras tanto.", {
+        "id": "Uno por medida.",
+        "folder_key": "De qué carpeta (`folder_usage`).",
+        "process_id": "El proceso que la hace.",
+        "added_bytes": "Lo que se ha escrito desde que empezó.",
+        "removed_bytes": "Lo que se ha borrado desde que empezó.",
+        "is_doubtful": "`1` = ha cambiado algo que no se sabe cuánto ocupa: al acabar, se mide otra vez.",
+    }, "Lo que dura la medida."),
+
     # ----------------------------------------------------------------------- enlaces
     "share_links": Table("links", "Los enlaces para compartir con gente sin cuenta.", {
         "id": _ROW,
@@ -326,6 +475,7 @@ TABLES: dict[str, Table] = {
     }, "Hasta que se quita o se elimina el archivo."),
     "recent_items": Table("personal", "Lo último que cada persona abrió, descargó, subió, copió o editó en la web: una "
                                       "fila por archivo.", {
+        "id": "Su número, nuevo cada vez que se usa: dentro del mismo segundo, el mayor es lo último.",
         "user_id": "De quién es.",
         "root_key": _ROOT,
         "rel": "La ruta dentro de ella.",

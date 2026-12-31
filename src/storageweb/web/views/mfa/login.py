@@ -11,7 +11,7 @@ from ....core import audit
 from ....core import people
 from ....core.audit.details import detail_of
 from ....i18n import _
-from ...context import get_db, settings, throttle_action, throttle_message
+from ...context import get_db, settings, start_attempt, throttle_action, throttle_message
 from ...guards import audit_event, clear_session, client_ip, safe_next, start_session, to_login
 from .common import (HOLD_SECONDS, _CHALLENGE, _PENDING, _assert, _body, _error, _issue, _issuer, _keep_codes,
                      _key, _limiter, _no_passkeys, _reason, _register, _resident, _show_codes, _too_many, bp,
@@ -76,8 +76,8 @@ def _held_enroll(json: bool = False):
 
 
 def _blocked(user, held: dict) -> int:
-    """Segundos que faltan para poder probar otro código (``0`` = ya; :meth:`LoginThrottle.wait`)."""
-    wait = _limiter().wait(client_ip(), held["username"])
+    """Segundos que faltan para poder probar otro código (``0`` = ya; ``context.start_attempt``)."""
+    wait = start_attempt(client_ip(), held["username"])
     if wait:
         audit.log(get_db(), throttle_action(wait), username=user["username"], ip=client_ip(), detail=detail_of(stage="mfa", wait=wait))
     return wait
@@ -176,7 +176,7 @@ def login_enroll():
         return answer
     if request.method == "POST":
         code = request.form.get("code") or ""
-        if wait := _limiter().wait(client_ip(), held["username"]):
+        if wait := start_attempt(client_ip(), held["username"]):
             flash(throttle_message(wait), "error")
         else:
             codes = mfa.enroll_confirm(get_db(), _key(), user, code)

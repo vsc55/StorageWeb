@@ -7,7 +7,7 @@ import pytest
 from storageweb.clock import iso_ago, iso_in, local_today, parse_iso, zone_of
 from storageweb.core import connect, tokens
 from storageweb.core.audit.details import detail_pairs
-from storageweb.web.context import get_db, settings
+from storageweb.web.context import get_db, runtime, settings
 from tests.helpers import U, add_user, api_token, get_user, last_audit, signed_in, update_settings, visible
 
 PAGE = "/admin/settings/sessions"
@@ -173,10 +173,11 @@ def test_connecting_again_keeps_it_too(app, ana):
     """El que sustituye al de la cuenta del equipo conserva la caducidad fijada, y la aplicación recibe los días de verdad."""
     with app.app_context():
         conn, user = get_db(), get_user(app, "ana")
-        connect.desktop_token(conn, user, "vscode", "PC", proof="uno")
+        connect.desktop_token(conn, runtime().encryption_key, user, "vscode", "PC", proof="uno")
         old = tokens.list_all(conn)[0]
         tokens.change_expiry(conn, old, settings(), on=local_today(settings()) + timedelta(days=3), locked=True)
-        _plain, _label, days, replaced = connect.desktop_token(conn, user, "vscode", "PC", proof="uno")
+        _plain, _label, days, replaced = connect.desktop_token(conn, runtime().encryption_key, user, "vscode", "PC",
+                                                                proof="uno")
         new = tokens.list_all(conn)[0]
         assert replaced and days in (3, 4) and new["expiry_locked"] == 1
         assert new["expires_at"] == tokens.get_by_id(conn, old["id"])["expires_at"]

@@ -112,14 +112,17 @@ Los colores, las medidas, las piezas comunes, la cabecera, las pestañas, los fi
 
 ## Añadir una migración de base de datos
 
-1. Crea `src/storageweb/db/migrations/NNN_descripcion.sql` con el número siguiente al último que haya. **Nunca** modifiques una migración que ya haya corrido, aunque sea solo en el servidor de desarrollo.
+1. Crea `src/storageweb/db/migrations/NNN_descripcion.sql` con el número siguiente al último que haya (las tablas del índice de *Buscar*, en `migrations/finder/`, con su propia cuenta). **Nunca** modifiques una migración que ya haya corrido, aunque sea solo en el servidor de desarrollo.
 2. Una tabla nueva lleva:
     - su `id` y, si sale en una dirección, en la API o en la auditoría, un `uid TEXT NOT NULL UNIQUE` que pone el repositorio con `uids.new()`;
     - `created_at` y `updated_at`; si sus filas las cambia una persona, además `created_by`, `created_by_id`, `updated_by` y `updated_by_id`;
     - `NULL` en lo que puede no tener valor, nunca un texto vacío (`DEFAULT ''`);
     - sus índices, con el nombre `idx_<tabla>_<columnas>`.
 3. SQL válido para SQLite, sin `BEGIN`/`COMMIT` (se añaden solos). SQLite tiene un `ALTER TABLE` limitado; para cambios complejos, crea una tabla nueva, copia los datos y renómbrala. En ese caso empieza el archivo con la línea `-- foreign_keys: off`: si no, borrar la tabla vieja borraría en cascada sus filas relacionadas (sesiones, pertenencias…). El migrador comprueba las claves ajenas antes de confirmar.
-4. Añade o actualiza las funciones del repositorio en `db/repositories/`. Quién y cuándo se escriben en la misma sentencia: `created()` en el `INSERT` y `updated_sql()` en el `UPDATE` (`touched_sql()` si la tabla solo tiene la fecha); `tests/unit/test_authorship.py` falla si falta. Un repositorio nuevo se usa solo desde su módulo de `core`: apúntalo en `DOORS` (`tests/unit/test_data_doors.py`).
+    - `db/schema.py` la pasa a PostgreSQL, MySQL y MariaDB, y `tests/unit/test_schema.py` falla si hay algo que no entiende. Los tipos son `INTEGER`, `REAL`, `TEXT` y `BLOB`.
+    - Un disparador se escribe también en `migrations/postgresql/` y en `migrations/mysql/` (vale para MariaDB), con el mismo número.
+    - Un texto que va en un índice tiene en MySQL un tope de 190 letras. Si puede pasar de ahí, como una ruta, apúntalo en `LONG`.
+4. Añade o actualiza las funciones del repositorio en `db/repositories/`. Quién y cuándo se escriben en la misma sentencia: `created()` en el `INSERT` y `updated_sql()` en el `UPDATE` (`touched_sql()` si la tabla solo tiene la fecha); `tests/unit/test_authorship.py` falla si falta. Las consultas tienen que valer en cualquier motor: lo que cada uno escribe a su manera está en `db/sql.py`. Un repositorio nuevo se usa solo desde su módulo de `core`: apúntalo en `DOORS` (`tests/unit/test_data_doors.py`).
 5. Los tests de `tests/unit/test_migrations.py` comprueban la numeración, la idempotencia, los nombres de los índices y los textos vacíos. Añade uno con datos si la migración los transforma.
 6. Explica las tablas y las columnas nuevas en `src/storageweb/db/dictionary.py` y ejecuta `python tools/gen_docs.py`: de ahí sale la [referencia de la base de datos](../referencia/base-de-datos.md). `tests/unit/test_dictionary.py` falla si falta o sobra alguna.
 7. Si cambia cómo está pensado algo, actualiza [Datos](../arquitectura/datos.md). Añade una nota en el `CHANGELOG.md`.

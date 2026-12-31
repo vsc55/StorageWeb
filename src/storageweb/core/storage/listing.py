@@ -3,9 +3,10 @@ espacio libre, las migas de pan y cómo se escriben la fecha y el tipo de cada f
 """
 from __future__ import annotations
 
+import time
 from datetime import datetime, timezone
 from pathlib import PurePosixPath
-from typing import Callable
+from typing import Callable, Iterator
 
 from ...i18n import _, format_datetime, format_size
 from ...settings.errors import UserError
@@ -52,33 +53,43 @@ def ext_of(name: str, is_dir: bool = False) -> str:
     return ext if len(ext) <= 8 else ""
 
 
+def _is_visible(rel: str, entry: backends.Entry, hidden: Callable[[str, bool], bool] | None) -> bool:
+    """Si algo se enseña al listar: ni lo interno (subidas a medias y la papelera), ni lo oculto para todos, ni un
+    nombre que no vale (un servidor remoto no puede colar «..» ni «a/b»)."""
+    return (not is_internal_name(entry.name) and backends.is_safe_name(entry.name)
+            and not (hidden and hidden(rel, entry.is_dir)))
+
+
+def each_visible(root: dict, rel: str, hidden: Callable[[str, bool], bool] | None = None,
+                 with_ids: bool = False) -> Iterator[tuple[str, backends.Entry]]:
+    """``(ruta, Entry)`` de lo que se enseña de una carpeta, según lo da el almacenamiento: sin ordenar y sin guardar la
+    lista, que puede ser muy larga. ``hidden`` y ``with_ids``, como en :func:`list_directory`."""
+    base_rel = backends.clean_rel(rel)
+    prefix = f"{base_rel}/" if base_rel else ""
+    backend = root["backend"]
+    for entry in (backend.listdir_ids(base_rel) if with_ids else backend.each(base_rel)):
+        entry_rel = prefix + entry.name
+        if _is_visible(entry_rel, entry, hidden):
+            yield entry_rel, entry
+
+
 def list_directory(root: dict, rel: str, show_dotfiles: bool, sort: str = "name",
                    descending: bool = False, hidden: Callable[[str, bool], bool] | None = None,
                    with_ids: bool = False) -> list[dict]:
     """Contenido de una carpeta: las carpetas siempre primero, luego ordenado por ``sort``. ``hidden``: lo que
-    no se muestra a nadie (``patterns.of(cfg)``). Cada una lleva también lo que su almacenamiento dio gratis
-    (``etag``, ``storage_id``, ``hash``, ``hash_kind``; ``with_ids``: el id aunque cueste algo más, el índice de Buscar)."""
-    base_rel = backends.clean_rel(rel)
+    no se muestra a nadie (``patterns.of(cfg)``). Para enseñarlo faltan sus textos: :func:`with_texts`. Cada una lleva
+    también lo que su almacenamiento dio gratis (``etag``, ``storage_id``, ``hash``, ``hash_kind``; ``with_ids``: el id
+    aunque cueste algo más, el índice de Buscar)."""
     entries = []
-    backend = root["backend"]
-    for entry in (backend.listdir_ids(base_rel) if with_ids else backend.listdir(base_rel)):
-        if is_internal_name(entry.name):        # subidas a medias y la papelera
-            continue
-        if not backends.is_safe_name(entry.name):  # un servidor remoto no puede colar «..» ni «a/b»
-            continue
+    for entry_rel, entry in each_visible(root, rel, hidden, with_ids):
         if not show_dotfiles and entry.name.startswith("."):
-            continue
-        if hidden and hidden(f"{base_rel}/{entry.name}".lstrip("/"), entry.is_dir):
             continue
         entries.append({
             "name": entry.name,
             "is_dir": entry.is_dir,
-            "ext": ext_of(entry.name, entry.is_dir),
             "size": 0 if entry.is_dir else entry.size,
             "mtime": entry.mtime,
-            "size_text": "" if entry.is_dir else format_size(entry.size),
-            "mtime_text": mtime_text(entry.mtime),
-            "rel": f"{base_rel}/{entry.name}".lstrip("/"),
+            "rel": entry_rel,
             "etag": entry.etag, "storage_id": entry.storage_id, "hash": entry.hash, "hash_kind": entry.hash_kind,
         })
     if sort not in SORT_KEYS:
@@ -88,6 +99,42 @@ def list_directory(root: dict, rel: str, show_dotfiles: bool, sort: str = "name"
     entries.sort(key=keys[sort], reverse=descending)
     entries.sort(key=lambda e: not e["is_dir"])        # carpetas primero (sort estable)
     return entries
+
+
+def with_texts(entries: list[dict]) -> list[dict]:
+    """Las mismas, con lo que se enseña de cada una (``ext``, ``size_text``, ``mtime_text``). Aparte de
+    :func:`list_directory`: escribir la fecha y el tamaño de cada una cuesta tanto como listarlas, y solo hacen falta
+    los de las filas que se pintan."""
+    for e in entries:
+        e.update(ext=ext_of(e["name"], e["is_dir"]), size_text="" if e["is_dir"] else format_size(e["size"]),
+                 mtime_text=mtime_text(e["mtime"]))
+    return entries
+
+
+MAX_WHOLE_ENTRIES = 50_000       # lo que se lista de una vez con todo lo de dentro
+MAX_WHOLE_SECONDS = 15
+
+
+class ListingTooLarge(Exception):
+    """Con todo lo de dentro no se lista de una vez: que se pida carpeta a carpeta."""
+
+
+def list_whole(root: dict, rel: str,
+               hidden: Callable[[str, bool], bool] | None = None) -> list[tuple[str, backends.Entry]]:
+    """``(ruta, Entry)`` de todo lo que hay en una carpeta del disco del servidor, también en sus subcarpetas, con los
+    que empiezan por punto y siempre en el mismo orden. :class:`ListingTooLarge` si no está en el disco (cada
+    subcarpeta sería una petición al almacenamiento) o si pasa de :data:`MAX_WHOLE_ENTRIES` o de
+    :data:`MAX_WHOLE_SECONDS`. Una subcarpeta que no se puede leer es un error: callarla parecería que se ha borrado."""
+    backend = root["backend"]
+    if backend.local_path(rel) is None:
+        raise ListingTooLarge
+    found: list[tuple[str, backends.Entry]] = []
+    deadline = time.monotonic() + MAX_WHOLE_SECONDS
+    for child in backend.walk(rel, lambda child_rel, entry: _is_visible(child_rel, entry, hidden)):
+        found.append(child)
+        if len(found) > MAX_WHOLE_ENTRIES or time.monotonic() > deadline:
+            raise ListingTooLarge
+    return found
 
 
 MAX_TREE_LEVELS = 8

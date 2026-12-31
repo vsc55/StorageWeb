@@ -21,6 +21,7 @@ storageweb [--config RUTA] <comando> [opciones]
 | [`serve`](#serve) | Arranca el servidor web |
 | [`service`](#service) | Servicio de Windows: instalar, quitar, arrancar, parar o ver su estado |
 | [`db-init`](#db-init) | Crea la base de datos o aplica las migraciones pendientes |
+| [`db-copy`](#db-copy) | Copia la base de datos a otro sitio, también de SQLite a un servidor o al revés (con el servicio parado) |
 | [`user-create`](#user-create) | Crea un usuario (local, si no se dice otro método) |
 | [`user-password`](#user-password) | Cambia la contraseña de un usuario local |
 | [`user-update`](#user-update) | Modifica rol, grupos, carpeta, idioma o estado de un usuario |
@@ -81,6 +82,20 @@ Crea la base de datos o aplica las migraciones pendientes.
 storageweb db-init
 ```
 
+
+### `db-copy` {#db-copy}
+
+Copia la base de datos a otro sitio, también de SQLite a un servidor o al revés (con el servicio parado).
+
+```text
+storageweb db-copy <target> [--dry-run] [--password-stdin]
+```
+
+| Argumento | Descripción |
+|---|---|
+| `target` | Adónde se copia: la ruta de un archivo, postgresql://usuario@servidor/base o mysql://usuario@servidor/base |
+| `--dry-run` | Solo comprueba que se puede, sin copiar nada |
+| `--password-stdin` | Lee la contraseña del servidor de la entrada estándar |
 
 ### `user-create` {#user-create}
 

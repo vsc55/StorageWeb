@@ -28,6 +28,13 @@ Un ADR (*Architecture Decision Record*) explica **por qué** se tomó una decisi
 | [0022](0022-ubicaciones-con-uid.md) | Las ubicaciones se identifican por un uid, no por un nombre | Aceptada |
 | [0023](0023-grupos-por-uid.md) | Los grupos se nombran por su uid; lo de serie, con uid fijos de un rango reservado | Aceptada |
 | [0024](0024-carpetas-compartidas-por-uid.md) | Las carpetas compartidas se identifican por su uid; su address es su dirección | Aceptada |
+| [0025](0025-seguir-con-flask-y-waitress.md) | Seguir con Flask y Waitress, sin cerrar la puerta a ASGI | Aceptada |
+| [0026](0026-otros-motores-de-base-de-datos.md) | Otros motores de base de datos, con SQLite de serie | Aceptada |
+| [0027](0027-lo-confirmado-no-se-pierde.md) | Lo que se confirma no se pierde en un corte | Aceptada |
+| [0028](0028-bloqueos-de-webdav.md) | Los bloqueos de WebDAV, de verdad | Aceptada |
+| [0029](0029-limites-de-las-ubicaciones-remotas.md) | Cada ubicación remota, con sus límites y su corte | Aceptada |
+| [0030](0030-varios-procesos.md) | Varios procesos, por elección | Aceptada |
+| [0031](0031-indice-en-su-archivo.md) | El índice de Buscar, en su propio archivo | Aceptada |
 
 ## Cómo proponer uno
 

@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-28 17:44+0100\n"
+"POT-Creation-Date: 2026-12-30 16:23+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -74,7 +74,7 @@ msgstr ""
 msgid "--keep must be greater than 0"
 msgstr ""
 
-#: storageweb/cli/backup.py
+#: storageweb/cli/backup.py storageweb/cli/database.py
 #, python-format
 msgid "Error: %(error)s"
 msgstr ""
@@ -283,6 +283,53 @@ msgstr ""
 msgid ""
 "Web settings of the profile %(profile)s discarded: the default values apply again, except what "
 "config.json and the environment set (the service notices on the next request)."
+msgstr ""
+
+#: storageweb/cli/database.py
+msgid ""
+"Where to copy it: the path of a file, postgresql://user@server/database or "
+"mysql://user@server/database"
+msgstr ""
+
+#: storageweb/cli/database.py
+msgid "Only check that it can be done, without copying anything"
+msgstr ""
+
+#: storageweb/cli/database.py
+msgid "Read the password of the server from the standard input"
+msgstr ""
+
+#: storageweb/cli/database.py
+msgid ""
+"Copy the database to another place, also from SQLite to a server or back (with the service "
+"stopped)"
+msgstr ""
+
+#: storageweb/cli/database.py
+msgid "Password of the database server: "
+msgstr ""
+
+#: storageweb/cli/database.py
+#, python-format
+msgid "It can be copied: %(num)s row. Nothing has been changed."
+msgid_plural "It can be copied: %(num)s rows. Nothing has been changed."
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/cli/database.py
+#, python-format
+msgid "Copied and checked: %(num)s row."
+msgid_plural "Copied and checked: %(num)s rows."
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/cli/database.py
+#, python-format
+msgid "To use it, set «database» to %(path)s in config.json and start StorageWeb."
+msgstr ""
+
+#: storageweb/cli/database.py
+msgid "The password goes in «database_password» or in the variable STORAGEWEB_DATABASE_PASSWORD."
 msgstr ""
 
 #: storageweb/cli/secrets.py
@@ -1863,10 +1910,6 @@ msgid "Invalid scope or expiry."
 msgstr ""
 
 #: storageweb/core/connect.py
-msgid "Too many pending authorizations. Try again in a few minutes."
-msgstr ""
-
-#: storageweb/core/connect.py
 msgid "The code is not valid or has expired."
 msgstr ""
 
@@ -1877,9 +1920,11 @@ msgstr ""
 msgid "Audit log"
 msgstr ""
 
-#: storageweb/core/database.py storageweb/core/features.py storageweb/core/finder/index.py
-#: storageweb/core/jobs/index.py storageweb/web/templates/admin/overview/security.html
+#: storageweb/core/backups/page.py storageweb/core/database.py storageweb/core/features.py
+#: storageweb/core/finder/index.py storageweb/core/jobs/index.py
+#: storageweb/web/templates/admin/overview/security.html
 #: storageweb/web/templates/admin/overview/zones.html
+#: storageweb/web/templates/admin/settings/about/_database.html
 msgid "Search index"
 msgstr ""
 
@@ -2221,6 +2266,45 @@ msgstr ""
 msgid "From %(before)s to %(after)s."
 msgstr ""
 
+#: storageweb/core/database_copy.py
+#, python-format
+msgid "The database is already there: %(path)s"
+msgstr ""
+
+#: storageweb/core/database_copy.py storageweb/settings/runtime.py
+#, python-format
+msgid "The library to connect to %(engine)s is missing: install %(package)s."
+msgstr ""
+
+#: storageweb/core/database_copy.py storageweb/settings/runtime.py
+#, python-format
+msgid "The database %(path)s cannot be used: %(error)s"
+msgstr ""
+
+#: storageweb/core/database_copy.py
+#, python-format
+msgid "%(path)s already has accounts: the copy only goes to an empty database."
+msgstr ""
+
+#: storageweb/core/database_copy.py
+#, python-format
+msgid "The account cannot create tables in %(path)s: it needs every permission on that database."
+msgstr ""
+
+#: storageweb/core/database_copy.py
+msgid "The database is damaged: restore a backup before copying it."
+msgstr ""
+
+#: storageweb/core/database_copy.py
+#, python-format
+msgid "The copy could not be made: %(error)s"
+msgstr ""
+
+#: storageweb/core/database_copy.py
+#, python-format
+msgid "The copy is not the same as the original (%(tables)s): do not use it."
+msgstr ""
+
 #: storageweb/core/diagnostics.py storageweb/core/features.py storageweb/core/preview/thumbnails.py
 #: storageweb/web/templates/admin/settings/preview.html
 #: storageweb/web/templates/admin/settings/preview/_now.html
@@ -2242,6 +2326,14 @@ msgstr ""
 
 #: storageweb/core/diagnostics.py
 msgid "Entra ID with MSAL"
+msgstr ""
+
+#: storageweb/core/diagnostics.py
+msgid "Database in PostgreSQL"
+msgstr ""
+
+#: storageweb/core/diagnostics.py
+msgid "Database in MySQL or MariaDB"
 msgstr ""
 
 #: storageweb/core/diagnostics.py
@@ -2274,6 +2366,15 @@ msgstr ""
 #: storageweb/core/diagnostics.py
 #, python-format
 msgid "Schema %(have)s, expects %(want)s."
+msgstr ""
+
+#: storageweb/core/diagnostics.py
+msgid "The database is on a network disk"
+msgstr ""
+
+#: storageweb/core/diagnostics.py
+#, python-format
+msgid "It can be damaged there (%(kind)s). Move it to a disk of this server."
 msgstr ""
 
 #: storageweb/core/diagnostics.py
@@ -3289,6 +3390,20 @@ msgstr ""
 msgid "Set it"
 msgstr ""
 
+#: storageweb/core/one_time.py
+msgid "Expired one-time codes"
+msgstr ""
+
+#: storageweb/core/one_time.py
+msgid "Removes the codes and the unfinished sign-ins that are no longer valid."
+msgstr ""
+
+#: storageweb/core/links/__init__.py storageweb/core/one_time.py
+#: storageweb/web/templates/admin/settings/_people_list.html
+#: storageweb/web/templates/profile/profile.html
+msgid "Expired"
+msgstr ""
+
 #: storageweb/core/overview.py
 #, python-format
 msgid "%(disk)s: %(free)s free of %(total)s (%(uses)s)"
@@ -4101,6 +4216,14 @@ msgstr ""
 msgid "It cannot be read: %(error)s"
 msgstr ""
 
+#: storageweb/core/slots.py
+msgid "There are too many slow operations right now: try again in a moment."
+msgstr ""
+
+#: storageweb/core/slots.py
+msgid "Too many big folders are being listed right now: try again in a moment."
+msgstr ""
+
 #: storageweb/core/token_offers.py
 #, python-format
 msgid "%(name)s already has a token called «%(label)s» to pick up."
@@ -4280,7 +4403,7 @@ msgstr ""
 msgid "The file exceeds the maximum allowed (%(max)s MB)"
 msgstr ""
 
-#: storageweb/core/uploads.py
+#: storageweb/core/uploads.py storageweb/web/receiving.py
 msgid "Not enough space on the server for this file"
 msgstr ""
 
@@ -4316,6 +4439,10 @@ msgstr ""
 #: storageweb/core/blocking/services.py storageweb/core/vias.py
 #: storageweb/web/templates/admin/settings/apps.html
 msgid "API"
+msgstr ""
+
+#: storageweb/core/workers.py
+msgid "The server already has too much waiting: try again in a moment."
 msgstr ""
 
 #: storageweb/core/accounts/auth_methods.py storageweb/providers/ldap/method.py
@@ -5444,6 +5571,10 @@ msgid "compacted the database"
 msgstr ""
 
 #: storageweb/core/audit/sentences.py
+msgid "brought the database here from another place"
+msgstr ""
+
+#: storageweb/core/audit/sentences.py
 msgid "emptied the search index"
 msgstr ""
 
@@ -5667,6 +5798,11 @@ msgstr ""
 #: storageweb/core/audit/sentences.py
 #, python-format
 msgid "edited %(target)s"
+msgstr ""
+
+#: storageweb/core/audit/sentences.py
+#, python-format
+msgid "released %(target)s, which was in use"
 msgstr ""
 
 #: storageweb/core/audit/sentences.py
@@ -6065,6 +6201,20 @@ msgid "SAS token"
 msgstr ""
 
 #: storageweb/core/backends/base.py
+msgid "Someone else is saving this file right now: try again in a moment."
+msgstr ""
+
+#: storageweb/core/backends/base.py
+#, python-format
+msgid "The storage location %(name)s is not responding: try again in a few minutes."
+msgstr ""
+
+#: storageweb/core/backends/base.py
+#, python-format
+msgid "The storage location %(name)s is taking too long to answer: try again in a few minutes."
+msgstr ""
+
+#: storageweb/core/backends/base.py
 #, python-format
 msgid ""
 "The certificate of the server could not be verified (%(error)s). If the server uses its own "
@@ -6074,6 +6224,10 @@ msgstr ""
 #: storageweb/core/backends/base.py
 #, python-format
 msgid "The folder does not exist on the server: %(where)s"
+msgstr ""
+
+#: storageweb/core/backends/base.py
+msgid "It did not finish in the longest time for a query."
 msgstr ""
 
 #: storageweb/core/backends/base.py
@@ -6123,6 +6277,7 @@ msgstr ""
 
 #: storageweb/core/backends/ftp.py storageweb/core/backends/sftp.py storageweb/core/backends/smb.py
 #: storageweb/core/backends/webdav.py storageweb/providers/ldap/method.py
+#: storageweb/web/templates/admin/settings/about/_database.html
 #: storageweb/web/templates/admin/settings/about/_server.html
 #: storageweb/web/templates/admin/settings/auth/ldap_add.html storageweb/web/views/settings/audit.py
 msgid "Server"
@@ -6142,14 +6297,6 @@ msgstr ""
 #: storageweb/web/templates/admin/settings/notifications/_email.html
 #: storageweb/web/views/settings/notifications.py
 msgid "Port"
-msgstr ""
-
-#: storageweb/core/backends/ftp.py storageweb/core/backends/sftp.py storageweb/core/backends/webdav.py
-msgid "Wait for the server (seconds)"
-msgstr ""
-
-#: storageweb/core/backends/ftp.py storageweb/core/backends/sftp.py storageweb/core/backends/webdav.py
-msgid "How long to wait for the server before giving up. Raise it for a slow or distant server."
 msgstr ""
 
 #: storageweb/core/backends/ftp.py storageweb/core/backends/sftp.py storageweb/core/backends/smb.py
@@ -6202,6 +6349,11 @@ msgstr ""
 #: storageweb/web/templates/links/_macros.html storageweb/web/templates/links/public.html
 #: storageweb/web/templates/profile/profile.html
 msgid "Password"
+msgstr ""
+
+#: storageweb/core/backends/gate.py
+#, python-format
+msgid "There is too much going on in the storage location %(name)s right now: try again in a moment."
 msgstr ""
 
 #: storageweb/core/backends/s3.py
@@ -6446,6 +6598,12 @@ msgstr ""
 msgid "Another restore is already in progress."
 msgstr ""
 
+#: storageweb/core/backups/__init__.py
+msgid ""
+"Something is still running on the server (a task, an upload…), and it cannot be restored "
+"meanwhile. Wait for it to finish and try again."
+msgstr ""
+
 #: storageweb/core/backups/__init__.py storageweb/web/templates/admin/settings/backups/_upcoming.html
 msgid "Automatic backup"
 msgstr ""
@@ -6531,12 +6689,12 @@ msgid "The last backup could not be sent outside the server"
 msgstr ""
 
 #: storageweb/core/backups/archive.py
-msgid "The database copy fails PRAGMA integrity_check"
+#, python-format
+msgid "The database %(path)s does not exist"
 msgstr ""
 
 #: storageweb/core/backups/archive.py
-#, python-format
-msgid "The database %(path)s does not exist"
+msgid "The database copy fails PRAGMA integrity_check"
 msgstr ""
 
 #: storageweb/core/backups/archive.py
@@ -6652,6 +6810,10 @@ msgstr ""
 
 #: storageweb/core/backups/page.py
 msgid "Users, groups, shared folders, settings saved from the web, tokens and the audit log"
+msgstr ""
+
+#: storageweb/core/backups/page.py
+msgid "What Search finds, and the fingerprints that Integrity compares"
 msgstr ""
 
 #: storageweb/core/backups/page.py
@@ -7248,6 +7410,19 @@ msgstr ""
 msgid "Email of the notifications"
 msgstr ""
 
+#: storageweb/core/files/locks.py
+#, python-format
+msgid "«%(name)s» is in use by %(user)s until %(time)s, from the network drive."
+msgstr ""
+
+#: storageweb/core/files/locks.py
+msgid "Someone is moving or deleting this right now: try again in a moment."
+msgstr ""
+
+#: storageweb/core/files/locks.py
+msgid "Too many files in use at once: close some first."
+msgstr ""
+
 #: storageweb/core/files/page.py
 msgid "Too large"
 msgstr ""
@@ -7283,6 +7458,22 @@ msgstr ""
 #: storageweb/core/files/page.py storageweb/web/templates/admin/users/_macros.html
 #: storageweb/web/templates/admin/users/_record.html storageweb/web/templates/admin/users/form.html
 msgid "Personal folder"
+msgstr ""
+
+#: storageweb/core/files/properties.py
+msgid "Properties of deleted files"
+msgstr ""
+
+#: storageweb/core/files/properties.py
+msgid "Removes what programs noted through the network drive about files that are no longer there."
+msgstr ""
+
+#: storageweb/core/files/properties.py storageweb/core/finder/index.py
+msgid "Files no longer there"
+msgstr ""
+
+#: storageweb/core/files/properties.py storageweb/core/trash/checking.py
+msgid "Part of the round: it goes on in the next run."
 msgstr ""
 
 #: storageweb/core/files/transfer.py
@@ -7347,10 +7538,6 @@ msgstr ""
 
 #: storageweb/core/finder/index.py
 msgid "Files added or updated"
-msgstr ""
-
-#: storageweb/core/finder/index.py
-msgid "Files no longer there"
 msgstr ""
 
 #: storageweb/core/finder/index.py
@@ -7861,11 +8048,6 @@ msgstr ""
 #: storageweb/core/links/__init__.py storageweb/web/templates/admin/settings/_people_list.html
 #: storageweb/web/templates/links/activity.html storageweb/web/templates/profile/profile.html
 msgid "Revoked"
-msgstr ""
-
-#: storageweb/core/links/__init__.py storageweb/web/templates/admin/settings/_people_list.html
-#: storageweb/web/templates/profile/profile.html
-msgid "Expired"
 msgstr ""
 
 #: storageweb/core/links/__init__.py
@@ -8405,6 +8587,30 @@ msgid "Writes that did not fit in the quota"
 msgstr ""
 
 #: storageweb/core/monitoring/catalog.py
+msgid "Requests answered 503: too much in progress already"
+msgstr ""
+
+#: storageweb/core/monitoring/catalog.py
+msgid "Times a storage location was left alone for not answering"
+msgstr ""
+
+#: storageweb/core/monitoring/catalog.py
+msgid "Connections, threads, downloads and jobs in use now, by kind"
+msgstr ""
+
+#: storageweb/core/monitoring/catalog.py
+msgid "The most there can be of each at once"
+msgstr ""
+
+#: storageweb/core/monitoring/catalog.py
+msgid "Requests, jobs and searches waiting for their turn"
+msgstr ""
+
+#: storageweb/core/monitoring/catalog.py
+msgid "Disk space held for what is being received"
+msgstr ""
+
+#: storageweb/core/monitoring/catalog.py
 msgid "Accounts by origin and state"
 msgstr ""
 
@@ -8438,6 +8644,18 @@ msgstr ""
 
 #: storageweb/core/monitoring/catalog.py
 msgid "When each location was last tested"
+msgstr ""
+
+#: storageweb/core/monitoring/catalog.py
+msgid "What is being asked to each storage location now"
+msgstr ""
+
+#: storageweb/core/monitoring/catalog.py
+msgid "The most that is asked to each one at once"
+msgstr ""
+
+#: storageweb/core/monitoring/catalog.py
+msgid "Whether it is left alone for not answering"
 msgstr ""
 
 #: storageweb/core/monitoring/catalog.py
@@ -8481,6 +8699,10 @@ msgid "The database, with its WAL"
 msgstr ""
 
 #: storageweb/core/monitoring/catalog.py
+msgid "What a change waits to be written in the database, by file"
+msgstr ""
+
+#: storageweb/core/monitoring/catalog.py
 msgid "Open cases of Integrity, by kind"
 msgstr ""
 
@@ -8521,7 +8743,7 @@ msgid "The StorageWeb version"
 msgstr ""
 
 #: storageweb/core/monitoring/catalog.py
-msgid "When this process started"
+msgid "When StorageWeb started"
 msgstr ""
 
 #: storageweb/core/monitoring/catalog.py
@@ -8782,6 +9004,10 @@ msgstr ""
 
 #: storageweb/core/monitoring/recipes.py
 msgid "StorageWeb is answering with server errors"
+msgstr ""
+
+#: storageweb/core/monitoring/recipes.py
+msgid "StorageWeb has no free thread: requests are waiting"
 msgstr ""
 
 #: storageweb/core/monitoring/recipes.py
@@ -9749,10 +9975,6 @@ msgstr ""
 
 #: storageweb/core/trash/checking.py
 msgid "Places that did not answer"
-msgstr ""
-
-#: storageweb/core/trash/checking.py
-msgid "Part of the round: it goes on in the next run."
 msgstr ""
 
 #: storageweb/core/trash/checking.py
@@ -11720,7 +11942,7 @@ msgstr ""
 
 #: storageweb/settings/location_types.py
 #, python-format
-msgid "%(field)s must be a number of seconds (1-%(max)s)"
+msgid "%(field)s must be a number from 1 to %(max)s, or empty"
 msgstr ""
 
 #: storageweb/settings/location_types.py
@@ -11736,6 +11958,78 @@ msgstr ""
 #: storageweb/settings/location_types.py
 #, python-format
 msgid "%(field)s must start with https://"
+msgstr ""
+
+#: storageweb/settings/location_types.py
+msgid "Wait to connect (seconds)"
+msgstr ""
+
+#: storageweb/settings/location_types.py
+msgid "Raise it for a distant server, or one that wakes up slowly."
+msgstr ""
+
+#: storageweb/settings/location_types.py
+msgid "Wait when browsing (seconds)"
+msgstr ""
+
+#: storageweb/settings/location_types.py
+msgid "Seconds without receiving anything when somebody opens a folder."
+msgstr ""
+
+#: storageweb/settings/location_types.py
+msgid "Longest time for a query (seconds)"
+msgstr ""
+
+#: storageweb/settings/location_types.py
+msgid "Even if it keeps answering. Transfers and what runs in the background have no such limit."
+msgstr ""
+
+#: storageweb/settings/location_types.py
+msgid "Wait when reading (seconds)"
+msgstr ""
+
+#: storageweb/settings/location_types.py
+msgid "Seconds without receiving anything. A long download that moves on is not cut."
+msgstr ""
+
+#: storageweb/settings/location_types.py
+msgid "Wait when saving (seconds)"
+msgstr ""
+
+#: storageweb/settings/location_types.py
+msgid "Also when moving and deleting: some servers say nothing until they finish."
+msgstr ""
+
+#: storageweb/settings/location_types.py
+msgid "Attempts per request"
+msgstr ""
+
+#: storageweb/settings/location_types.py
+msgid "1: a request that fails is not repeated."
+msgstr ""
+
+#: storageweb/settings/location_types.py
+msgid "Operations at once"
+msgstr ""
+
+#: storageweb/settings/location_types.py
+msgid "Lower it for a server that takes few connections."
+msgstr ""
+
+#: storageweb/settings/location_types.py
+msgid "Failures before leaving it alone"
+msgstr ""
+
+#: storageweb/settings/location_types.py
+msgid "In a row. Then its folders fail at once, without holding anybody back."
+msgstr ""
+
+#: storageweb/settings/location_types.py
+msgid "How long it is left alone (seconds)"
+msgstr ""
+
+#: storageweb/settings/location_types.py
+msgid "Then it is tried once: if it answers, it comes back by itself."
 msgstr ""
 
 #: storageweb/settings/loader/check_storage.py storageweb/settings/location_types.py
@@ -11804,6 +12098,13 @@ msgid ""
 "The database %(path)s is from a newer StorageWeb version (schema %(version)s; this one knows up "
 "to %(latest)s). It has not been changed. Install that version again, or restore a backup made "
 "with this one."
+msgstr ""
+
+#: storageweb/settings/runtime.py
+#, python-format
+msgid ""
+"The database %(path)s is locked and cannot be used. If it is on a network disk, move it to a disk"
+" of this server. If it is not, another program has it open."
 msgstr ""
 
 #: storageweb/settings/secretbox.py
@@ -12183,6 +12484,11 @@ msgstr ""
 #: storageweb/settings/fields/security.py storageweb/web/templates/admin/access/folder.html
 #: storageweb/web/templates/admin/settings/apps/_drive.html
 msgid "Read only for everyone"
+msgstr ""
+
+#: storageweb/settings/fields/security.py storageweb/web/templates/admin/settings/apps/_drive.html
+#: storageweb/web/views/settings/security_forms.py
+msgid "Keep a file in use for at most (minutes)"
 msgstr ""
 
 #: storageweb/settings/fields/security.py storageweb/web/templates/admin/settings/apps/_drive.html
@@ -12970,6 +13276,20 @@ msgstr ""
 msgid "server.id must have between 8 and 64 letters, digits, «.», «_» or «-»"
 msgstr ""
 
+#: storageweb/settings/loader/check_startup.py
+#, python-format
+msgid "durability must be one of: %(options)s"
+msgstr ""
+
+#: storageweb/settings/loader/check_startup.py
+#, python-format
+msgid "database must be the path of a file or an address like %(example)s"
+msgstr ""
+
+#: storageweb/settings/loader/check_startup.py
+msgid "database must not carry the password: put it in database_password"
+msgstr ""
+
 #: storageweb/settings/loader/check_storage.py
 #, python-format
 msgid "Storage location %(name)s uses the credential %(uid)s, which does not exist"
@@ -13414,6 +13734,14 @@ msgid "For Excel or a spreadsheet"
 msgstr ""
 
 #: storageweb/web/errors.py
+msgid "The server is busy"
+msgstr ""
+
+#: storageweb/web/errors.py
+msgid "This folder is not available right now"
+msgstr ""
+
+#: storageweb/web/errors.py
 msgid "Bad request"
 msgstr ""
 
@@ -13528,6 +13856,10 @@ msgid "Send smaller files, or fewer at once."
 msgstr ""
 
 #: storageweb/web/errors.py
+msgid "Wait until it is closed there, or ask that person to close it."
+msgstr ""
+
+#: storageweb/web/errors.py
 msgid "It changed outside StorageWeb: it cannot be opened until an administrator checks it."
 msgstr ""
 
@@ -13545,6 +13877,18 @@ msgstr ""
 
 #: storageweb/web/errors.py
 msgid "If it keeps happening, tell the administrator when it happened: the server log has the details."
+msgstr ""
+
+#: storageweb/web/errors.py
+msgid "Too much is being saved at once. Try again in a few seconds."
+msgstr ""
+
+#: storageweb/web/errors.py storageweb/web/templates/admin/access/folder.html
+#: storageweb/web/templates/admin/locations/disk.html
+#: storageweb/web/templates/admin/locations/index.html
+#: storageweb/web/templates/admin/settings/auth/saml.html
+#: storageweb/web/templates/admin/users/_macros.html
+msgid "In use"
 msgstr ""
 
 #: storageweb/web/errors.py
@@ -14365,6 +14709,7 @@ msgid "Stopped: %(reason)s"
 msgstr ""
 
 #: storageweb/web/js_messages.py storageweb/web/templates/admin/settings/maintenance/_background.html
+#: storageweb/web/views/settings/maintenance.py
 msgid "Background jobs"
 msgstr ""
 
@@ -14415,6 +14760,10 @@ msgstr ""
 
 #: storageweb/web/js_messages.py storageweb/web/templates/admin/settings/maintenance/_views.html
 msgid "Running…"
+msgstr ""
+
+#: storageweb/web/js_messages.py storageweb/web/views/settings/maintenance.py
+msgid "Waiting for its turn"
 msgstr ""
 
 #: storageweb/web/js_messages.py
@@ -15486,6 +15835,7 @@ msgstr ""
 #: storageweb/web/templates/admin/settings/backups/_now.html
 #: storageweb/web/templates/admin/settings/backups/_reach.html
 #: storageweb/web/templates/admin/settings/blocking/_now.html
+#: storageweb/web/templates/admin/settings/maintenance/_background.html
 #: storageweb/web/templates/admin/settings/monitoring/_now.html
 #: storageweb/web/templates/admin/settings/notifications/_personal.html
 #, python-format
@@ -15928,6 +16278,10 @@ msgstr ""
 msgid "Info"
 msgstr ""
 
+#: storageweb/web/receiving.py
+msgid "The server is receiving too many files right now. Try again in a while."
+msgstr ""
+
 #: storageweb/web/search.py storageweb/web/templates/admin/groups/_import_results.html
 #: storageweb/web/templates/admin/groups/_macros.html storageweb/web/templates/admin/groups/list.html
 #: storageweb/web/templates/admin/locations/_explore.html
@@ -16115,6 +16469,10 @@ msgstr ""
 
 #: storageweb/web/api/v1/admin/links.py storageweb/web/api/v1/links.py
 msgid "It was already revoked."
+msgstr ""
+
+#: storageweb/web/api/v1/locks.py
+msgid "It is not in use."
 msgstr ""
 
 #: storageweb/web/api/v1/search.py
@@ -16334,6 +16692,11 @@ msgstr ""
 
 #: storageweb/web/guards/file_access.py
 msgid "It already exists."
+msgstr ""
+
+#: storageweb/web/guards/file_access.py
+#, python-format
+msgid "Only %(user)s or an administrator can release it."
 msgstr ""
 
 #: storageweb/web/guards/gates.py
@@ -17808,13 +18171,6 @@ msgstr ""
 #: storageweb/web/templates/admin/access/folder.html
 #, python-format
 msgid "It only warns (from 90%% and when exceeded)."
-msgstr ""
-
-#: storageweb/web/templates/admin/access/folder.html storageweb/web/templates/admin/locations/disk.html
-#: storageweb/web/templates/admin/locations/index.html
-#: storageweb/web/templates/admin/settings/auth/saml.html
-#: storageweb/web/templates/admin/users/_macros.html
-msgid "In use"
 msgstr ""
 
 #: storageweb/web/templates/admin/access/folder.html
@@ -19653,6 +20009,11 @@ msgid ""
 msgstr ""
 
 #: storageweb/web/templates/admin/locations/edit.html
+#, python-format
+msgid "%(value)s, the general one"
+msgstr ""
+
+#: storageweb/web/templates/admin/locations/edit.html
 msgid "no folder uses it yet"
 msgstr ""
 
@@ -19688,6 +20049,19 @@ msgstr ""
 
 #: storageweb/web/templates/admin/locations/edit.html
 msgid "Reactivate"
+msgstr ""
+
+#: storageweb/web/templates/admin/locations/edit.html
+msgid "Right now"
+msgstr ""
+
+#: storageweb/web/templates/admin/locations/edit.html
+msgid "Does not answer"
+msgstr ""
+
+#: storageweb/web/templates/admin/locations/edit.html
+#, python-format
+msgid "for %(time)s: tried again by itself every %(num)s s"
 msgstr ""
 
 #: storageweb/web/templates/admin/locations/edit.html
@@ -19751,6 +20125,11 @@ msgstr ""
 
 #: storageweb/web/templates/admin/locations/edit.html
 msgid "Counts for the quota"
+msgstr ""
+
+#: storageweb/web/templates/admin/locations/edit.html
+#, python-format
+msgid "%(num)s of %(limit)s operations right now"
 msgstr ""
 
 #: storageweb/web/templates/admin/locations/edit.html
@@ -20243,6 +20622,14 @@ msgstr ""
 
 #: storageweb/web/templates/admin/locations/edit.html
 msgid "The account StorageWeb enters with; better one only for it."
+msgstr ""
+
+#: storageweb/web/templates/admin/locations/edit.html
+msgid "If it does not answer"
+msgstr ""
+
+#: storageweb/web/templates/admin/locations/edit.html
+msgid "How long it is waited for, so that it does not hold back the rest."
 msgstr ""
 
 #: storageweb/web/templates/admin/locations/edit.html
@@ -24413,6 +24800,7 @@ msgid_plural "%(num)s ready to update"
 msgstr[0] ""
 msgstr[1] ""
 
+#: storageweb/web/templates/admin/settings/maintenance/_background.html
 #: storageweb/web/templates/admin/settings/notifications/_band.html
 #: storageweb/web/templates/admin/settings/vulnerabilities.html
 #: storageweb/web/templates/admin/settings/vulnerabilities/_band.html
@@ -24565,6 +24953,11 @@ msgid "this version expects %(num)s"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/about/_database.html
+#, python-format
+msgid "on a network disk (%(kind)s)"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/about/_database.html
 msgid "Journal"
 msgstr ""
 
@@ -24661,6 +25054,11 @@ msgstr ""
 #: storageweb/web/templates/admin/settings/about/_installation.html
 #: storageweb/web/views/settings/audit.py
 msgid "Process"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/about/_installation.html
+#, python-format
+msgid "%(number)s of %(count)s"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/about/_installation.html
@@ -25478,6 +25876,12 @@ msgstr ""
 
 #: storageweb/web/templates/admin/settings/apps/_drive.html
 msgid "Through WebDAV things are seen and downloaded, but nothing changes (the web stays the same)."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/apps/_drive.html
+msgid ""
+"Whoever opens a document from the network drive has it to themselves until they close it. If "
+"their program hangs, the rest wait this long."
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/apps/_drive.html
@@ -31389,7 +31793,7 @@ msgid "Keep the text inside the files"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/finder/_engine.html
-msgid "Searching by content is immediate; the database grows (up to 1 MB of text per file)."
+msgid "Searching by content is immediate; the index grows (up to 1 MB of text per file)."
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/finder/_engine.html
@@ -31934,6 +32338,7 @@ msgid "«It is correct» for everything inside it"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/integrity/_pending_review.html
+#: storageweb/web/templates/files/browse.html
 msgid "Release"
 msgstr ""
 
@@ -32453,6 +32858,26 @@ msgid ""
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/maintenance/_background.html
+msgid "In use now"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/maintenance/_background.html
+#, python-format
+msgid "%(num)s request found no room since it started"
+msgid_plural "%(num)s requests found no room since it started"
+msgstr[0] ""
+msgstr[1] ""
+
+#: storageweb/web/templates/admin/settings/maintenance/_background.html
+msgid "nobody has been left without room since it started"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/maintenance/_background.html
+#, python-format
+msgid "a change waits %(time)s for the database"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/maintenance/_background.html
 msgid "of everyone, running and just finished"
 msgstr ""
 
@@ -32511,7 +32936,17 @@ msgstr ""
 
 #: storageweb/web/templates/admin/settings/maintenance/_database.html
 #, python-format
+msgid "on the server %(size)s"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/maintenance/_database.html
+#, python-format
 msgid "the file %(size)s"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/maintenance/_database.html
+#, python-format
+msgid "search index %(size)s"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/maintenance/_database.html
@@ -32549,6 +32984,10 @@ msgstr ""
 #: storageweb/web/templates/admin/settings/maintenance/_database.html
 #, python-format
 msgid "checked %(time)s ago"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/maintenance/_database.html
+msgid "Check it below: only the search index; the rest is up to the server"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/maintenance/_database.html
@@ -32600,6 +33039,13 @@ msgstr ""
 
 #: storageweb/web/templates/admin/settings/maintenance/_database.html
 msgid "This SQLite does not say what each table takes (it is built without dbstat): the lines count rows."
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/maintenance/_database.html
+#, python-format
+msgid ""
+"The server recovers its own space: this only rewrites the search index, without its free space "
+"(about %(size)s now)."
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/maintenance/_database.html
@@ -37752,13 +38198,17 @@ msgstr ""
 msgid "Copy made by"
 msgstr ""
 
+#: storageweb/web/templates/files/_file_rows.html storageweb/web/templates/files/_recent_macros.html
+msgid "Changed recently"
+msgstr ""
+
+#: storageweb/web/templates/files/_file_rows.html
+msgid "In your favorites"
+msgstr ""
+
 #: storageweb/web/templates/files/_file_rows.html
 #, python-format
 msgid "%(ext)s file"
-msgstr ""
-
-#: storageweb/web/templates/files/_file_rows.html storageweb/web/templates/files/_recent_macros.html
-msgid "Changed recently"
 msgstr ""
 
 #: storageweb/web/templates/files/_file_rows.html storageweb/web/templates/files/_recent_macros.html
@@ -37772,10 +38222,6 @@ msgid "%(num)d active share link"
 msgid_plural "%(num)d active share links"
 msgstr[0] ""
 msgstr[1] ""
-
-#: storageweb/web/templates/files/_file_rows.html
-msgid "In your favorites"
-msgstr ""
 
 #: storageweb/web/templates/files/_file_rows.html
 #, python-format
@@ -38201,6 +38647,10 @@ msgstr ""
 msgid ""
 "You can analyze it: download it to look at it (it is recorded in the audit log) and see its "
 "identical copies below."
+msgstr ""
+
+#: storageweb/web/templates/files/browse.html
+msgid "Release it? Whoever has it open may not be able to save what they are doing."
 msgstr ""
 
 #: storageweb/web/templates/files/edit.html
@@ -40227,6 +40677,11 @@ msgid "write error"
 msgstr ""
 
 #: storageweb/web/views/files.py
+#, python-format
+msgid "In use by %(user)s until %(time)s, from the network drive."
+msgstr ""
+
+#: storageweb/web/views/files.py
 msgid "Your file browser was changed somewhere else: here is how it is now."
 msgstr ""
 
@@ -40244,6 +40699,14 @@ msgstr ""
 
 #: storageweb/web/views/files.py
 msgid "Renamed."
+msgstr ""
+
+#: storageweb/web/views/files.py
+msgid "Released: it can be changed again."
+msgstr ""
+
+#: storageweb/web/views/files.py
+msgid "It was not in use any more."
 msgstr ""
 
 #: storageweb/web/views/files.py
@@ -40944,6 +41407,10 @@ msgstr ""
 msgid "Wrong password."
 msgstr ""
 
+#: storageweb/web/views/links/public.py
+msgid "The folder is in use: try again later."
+msgstr ""
+
 #: storageweb/web/views/mfa/login.py
 msgid "The sign-in waited too long for the code. Sign in again."
 msgstr ""
@@ -41189,6 +41656,19 @@ msgstr ""
 
 #: storageweb/web/views/settings/about.py
 #, python-format
+msgid "Schema %(have)s, expects %(want)s"
+msgstr ""
+
+#: storageweb/web/views/settings/about.py
+msgid "On a network disk"
+msgstr ""
+
+#: storageweb/web/views/settings/about.py
+msgid "Schema up to date"
+msgstr ""
+
+#: storageweb/web/views/settings/about.py
+#, python-format
 msgid "%(version)s · %(time)s running"
 msgstr ""
 
@@ -41198,15 +41678,6 @@ msgid "%(num)s processor"
 msgid_plural "%(num)s processors"
 msgstr[0] ""
 msgstr[1] ""
-
-#: storageweb/web/views/settings/about.py
-msgid "Schema up to date"
-msgstr ""
-
-#: storageweb/web/views/settings/about.py
-#, python-format
-msgid "Schema %(have)s, expects %(want)s"
-msgstr ""
 
 #: storageweb/web/views/settings/about.py
 #, python-format
@@ -41713,10 +42184,6 @@ msgid ""
 msgstr ""
 
 #: storageweb/web/views/settings/device_flow.py
-msgid "The sign-in was lost because the server restarted (it is only kept in memory). Start again."
-msgstr ""
-
-#: storageweb/web/views/settings/device_flow.py
 msgid "The sign-in code has expired or was cancelled. Start again."
 msgstr ""
 
@@ -42010,8 +42477,8 @@ msgstr ""
 
 #: storageweb/web/views/settings/forms.py
 msgid ""
-"How the Search page searches: at the moment, walking the folders, or in an index of the database "
-"(much faster); its limits, what is read inside the files and the state of the index."
+"How the Search page searches: at the moment, walking the folders, or in an index (much faster); "
+"its limits, what is read inside the files and the state of the index."
 msgstr ""
 
 #: storageweb/web/views/settings/forms.py
@@ -42434,6 +42901,30 @@ msgid "Stopped"
 msgstr ""
 
 #: storageweb/web/views/settings/maintenance.py
+msgid "Open connections"
+msgstr ""
+
+#: storageweb/web/views/settings/maintenance.py
+msgid "Requests being answered"
+msgstr ""
+
+#: storageweb/web/views/settings/maintenance.py
+msgid "Downloads from the server disk"
+msgstr ""
+
+#: storageweb/web/views/settings/maintenance.py
+msgid "ZIP files and remote locations"
+msgstr ""
+
+#: storageweb/web/views/settings/maintenance.py
+msgid "Big folders listed by the network drive"
+msgstr ""
+
+#: storageweb/web/views/settings/maintenance.py
+msgid "Searches"
+msgstr ""
+
+#: storageweb/web/views/settings/maintenance.py
 msgid "no round"
 msgstr ""
 
@@ -42450,6 +42941,15 @@ msgstr ""
 
 #: storageweb/web/views/settings/maintenance.py
 msgid "Sending notifications"
+msgstr ""
+
+#: storageweb/web/views/settings/maintenance.py
+msgid "Checking that the downloads in progress can go on"
+msgstr ""
+
+#: storageweb/web/views/settings/maintenance.py
+#, python-format
+msgid "Downloads: %(num)s"
 msgstr ""
 
 #: storageweb/web/views/settings/maintenance.py

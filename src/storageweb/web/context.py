@@ -5,16 +5,16 @@ la conexión y la configuración como argumentos.
 """
 from __future__ import annotations
 
-from sqlite3 import Connection
 from urllib.parse import quote, urlencode, urlsplit
 
 from flask import current_app, g, request, url_for
 
-from .. import vsix
+from .. import vsix, workload
 from ..core import alerts, maintenance, network, people
 from ..core.throttle import LoginThrottle
 from ..i18n import _, ngettext
-from ..db import connect
+from ..db.types import Connection
+from ..db.pool import Pool
 from ..settings import RuntimeSettings
 
 
@@ -52,6 +52,17 @@ def people_for(rows, uid_column: str | None = None, id_column: str | None = None
     return ""
 
 
+def begin_request() -> None:
+    """La petición está en marcha (``workload.py``): parar o restaurar la esperan."""
+    g.work = workload.begin(workload.REQUEST)
+
+
+def end_request(_exc: BaseException | None = None) -> None:
+    work = g.pop("work", None)
+    if work is not None:
+        workload.end(work)
+
+
 def static_request() -> bool:
     """Una petición de un fichero de ``static/``: no necesita la base de datos, los ajustes, la sesión ni el idioma
     (los hooks de cada petición se la saltan; solo sus cabeceras de seguridad). Son públicos: también sin sesión."""
@@ -59,19 +70,23 @@ def static_request() -> bool:
 
 
 def get_db() -> Connection:
-    """La conexión de esta petición con la base de datos: se abre la primera vez que se pide y se cierra al acabar."""
+    """La conexión de esta petición con la base de datos: se coge la primera vez que se pide y se devuelve al acabar
+    (``db/pool.py``)."""
     if "db" not in g:
         # En desarrollo, una conexión que apunta cada consulta con su tiempo (web/devtools/, para debug.js)
-        factory = current_app.config.get("SW_DB_FACTORY")
-        g.db = connect(current_app.config["SW"]["database"], factory) if factory else \
-            connect(current_app.config["SW"]["database"])
+        g.db = db_pool().take(current_app.config.get("SW_DB_FACTORY"))
     return g.db
 
 
+def db_pool() -> Pool:
+    return current_app.extensions["storageweb.db_pool"]
+
+
 def close_db(_exc=None) -> None:
+    """Devuelve la conexión. Si hace falta otra vez en la misma petición, :func:`get_db` coge otra."""
     db = g.pop("db", None)
     if db is not None:
-        db.close()
+        db_pool().give_back(db)
 
 
 def boot_config() -> dict:
@@ -103,6 +118,22 @@ def login_limiter(conn: Connection | None = None) -> LoginThrottle:
     sec = settings()["security"]
     return LoginThrottle(conn or get_db(), sec["ip_max_failures"], sec["block_minutes"] * 60,
                          sec["account_max_failures"], sec["account_free_failures"], sec["account_max_wait_seconds"])
+
+
+def start_attempt(ip: str, username: str | None, scope: str = "") -> int:
+    """Antes de comprobar una contraseña, un código o una passkey: los segundos que faltan para poder intentarlo
+    (``0``, adelante). El intento cuenta como en curso (:meth:`LoginThrottle.start`) hasta que acaba la petición o, si
+    va a seguir con otra cosa, hasta :func:`end_attempt`."""
+    end_attempt()
+    wait, g.sw_attempt = login_limiter().start(ip, username, scope)
+    return wait
+
+
+def end_attempt(_exc=None) -> None:
+    """Cierra el intento de esta petición, si hay alguno."""
+    attempt = g.pop("sw_attempt", None)
+    if attempt is not None:
+        attempt.end()
 
 
 throttle = login_limiter       # lo frenado ahora (Seguridad → Bloqueos), con los mismos ajustes

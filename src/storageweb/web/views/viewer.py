@@ -16,6 +16,7 @@ from ...core import backends, preview, storage
 from ...core.audit.details import detail_of
 from ...core.preview import markdown
 from ...i18n import _, format_size
+from ..errors import storage_failed
 from ..context import settings
 from ..downloads import SANDBOX, send_entry
 from ..guards import login_required, safe_next, transfer_guard
@@ -32,7 +33,7 @@ def _read_text(r: dict, rel: str, entry, limit: int) -> preview.Content:
     except FileNotFoundError:
         abort(404)
     except backends.BackendError as exc:
-        abort(502, description=exc.message)
+        raise storage_failed(exc) from exc
 
 
 def _lang_label(name: str) -> str:
@@ -125,12 +126,12 @@ def inline(address, path):
     kind = preview.kind_of(name, settings()["preview"])
     if kind not in preview.MEDIA_SETTINGS:
         abort(404)
+    rv = send_entry(r, rel, entry, mimetype=preview.mime_of(name), csp=_INLINE_CSP.get(kind, SANDBOX),
+                    guard=transfer_guard([(r, rel)]))
     # Una vez por vista: el reproductor pide el vídeo por trozos (y al saltar, otros); solo cuenta la primera petición
     first = request.range is None or not request.range.ranges or request.range.ranges[0][0] == 0
     if first and request.method != "HEAD":
         _audit("download", r, rel, detail_of(mode="view"))
-    rv = send_entry(r, rel, entry, mimetype=preview.mime_of(name), csp=_INLINE_CSP.get(kind, SANDBOX),
-                    guard=transfer_guard([(r, rel)]))
     if kind == "pdf":
         rv.headers["X-Frame-Options"] = "SAMEORIGIN"     # el visor lo pone en un marco (el resto: DENY)
     rv.headers["Cross-Origin-Resource-Policy"] = "same-origin"   # ninguna otra web lo incrusta
@@ -185,7 +186,7 @@ def view(address, path):
             window = preview.read_window(r["backend"], rel, entry.size, start, limit=limit)
             first_line = preview.line_at(r["backend"], rel, window.start)
         except (backends.BackendError, OSError) as exc:
-            abort(502, description=getattr(exc, "message", None) or _reason(exc))
+            raise storage_failed(exc, _reason(exc)) from exc
         if request.args.get("fragment") == "text":
             return _part(window, name, first_line)
         content = preview.Content(text=window.text, encoding=window.encoding, reason=window.reason)

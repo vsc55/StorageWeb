@@ -6,7 +6,8 @@ proceso, y solo el proceso que arrancó el Administrador puede hablar con él) c
 añade las rutas del venv y llama a :func:`run`.
 
 :class:`Runner` (Waitress que se para desde otro hilo) no depende de Windows y se prueba en cualquier
-sistema; lo de ``ctypes`` solo se carga dentro de :func:`run`.
+sistema; lo de ``ctypes`` solo se carga dentro de :func:`run`. Con ``server.processes`` mayor que 1 hace lo mismo
+``supervisor.Supervisor``, que tiene la misma forma (:func:`make_runner`).
 """
 from __future__ import annotations
 
@@ -30,6 +31,7 @@ ERROR_FAILED_SERVICE_CONTROLLER_CONNECT = 1063
 ERROR_SERVICE_SPECIFIC_ERROR = 1066
 
 LOG_NAME = "service.log"
+SHUTDOWN_SECONDS = 3.0             # al apagar el equipo: Windows espera 5 de serie
 
 
 class Runner:
@@ -46,7 +48,7 @@ class Runner:
     def start(self) -> bool:
         """Crea la aplicación y el servidor (escuchando ya). False si antes se pidió parar."""
         from .. import create_app
-        from .server import create_waitress
+        from .server import close_all, create_waitress, port_of
 
         from ..web.background import start_scheduler
 
@@ -54,48 +56,48 @@ class Runner:
         server = create_waitress(app, port=self.port)
         with self._lock:
             if self._stopping:
-                _close_all(server)
+                close_all(server)
                 return False
             self.server, self.app = server, app
         start_scheduler(app)                 # las tareas de mantenimiento, a su hora (web/background.py)
         srv = app.config["SW"]["server"]
-        log.info("StorageWeb service listening on http://%s:%s (config: %s)", srv["host"], server.effective_port,
+        log.info("StorageWeb service listening on http://%s:%s (config: %s)", srv["host"], port_of(server),
                  app.config["SW"]["_config_path"])
         return True
 
     def run(self) -> None:
         """Atiende peticiones hasta que :meth:`stop` cierra todas las conexiones."""
-        try:
-            self.server.run()
-        finally:
-            self.server.task_dispatcher.shutdown()
+        from .server import run_server
 
-    def stop(self) -> None:
-        """Para el servidor desde otro hilo (el que recibe las órdenes de Windows); :meth:`run` termina entonces. Si
-        todavía está arrancando, lo deja apuntado para que no llegue a atender."""
-        from ..web.background import stop_scheduler
+        run_server(self.server)
+
+    def stop(self, seconds: float | None = None) -> None:
+        """Para el servidor desde otro hilo (``server.stop_server``: espera a lo que está en marcha, hasta ``seconds``);
+        :meth:`run` termina entonces. Si todavía está arrancando, lo deja apuntado para que no llegue a atender."""
+        from .server import stop_server
 
         with self._lock:
             self._stopping = True
             server, app = self.server, self.app
-        if app is not None:
-            stop_scheduler(app)
-        if server is None:
-            return
-        trigger = getattr(server, "trigger", None)
-        if trigger is not None:
-            # Se cierra desde el bucle de Waitress (no es seguro tocar sus sockets desde otro hilo): sin
-            # conexiones ni socket de escucha, el bucle termina y run() vuelve
-            trigger.pull_trigger(lambda: _close_all(server))
-        else:
-            _close_all(server)
+        if server is not None:
+            stop_server(server, app, seconds)
+
+    @property
+    def stop_seconds(self) -> float:
+        """Lo que puede tardar en parar."""
+        return self.app.config["SW"]["server"]["stop_seconds"] if self.app is not None else 0
 
 
-def _close_all(server) -> None:
-    from waitress import wasyncore
+def make_runner(config_path: str | None):
+    """Lo que sirve: un solo proceso, o quien arranca varios. Lo que escriban va al registro del servicio."""
+    from ..settings import load_config
+    from .supervisor import Supervisor
 
-    socket_map = getattr(server, "_map", None)
-    wasyncore.close_all(socket_map if socket_map is not None else server.map, ignore_all=True)
+    try:
+        count = load_config(config_path)["server"]["processes"]
+    except Exception:  # noqa: BLE001 — lo dirá al arrancar, que es cuando se puede contar
+        count = 1
+    return Supervisor(config_path, count, records=logging.getLogger().handlers) if count > 1 else Runner(config_path)
 
 
 def log_path(config_path: str | None) -> Path:
@@ -149,7 +151,7 @@ def run(name: str, config_path: str | None) -> int:
     advapi32.SetServiceStatus.restype = wintypes.BOOL
 
     path = _setup_logging(config_path)
-    runner = Runner(config_path)
+    runner = make_runner(config_path)
     state = {"handle": None, "checkpoint": 0}
 
     def report(current: int, *, wait_hint: int = 0, exit_code: int = NO_ERROR, specific: int = 0) -> None:
@@ -163,9 +165,11 @@ def run(name: str, config_path: str | None) -> int:
 
     def handler(control, _event_type, _event_data, _context):
         if control in (SERVICE_CONTROL_STOP, SERVICE_CONTROL_SHUTDOWN):
-            log.info("Stopping the StorageWeb service")
-            report(SERVICE_STOP_PENDING, wait_hint=20000)
-            runner.stop()
+            # Al apagar el equipo, Windows da unos segundos a todos los servicios juntos
+            seconds = SHUTDOWN_SECONDS if control == SERVICE_CONTROL_SHUTDOWN else None
+            report(SERVICE_STOP_PENDING, wait_hint=int(runner.stop_seconds * 1000) + 20000)
+            # En su hilo: quien da las órdenes espera la respuesta enseguida
+            threading.Thread(target=runner.stop, args=(seconds,), name="storageweb-stop").start()
             return NO_ERROR
         if control == SERVICE_CONTROL_INTERROGATE:
             return NO_ERROR

@@ -7,7 +7,7 @@ import time
 
 import pytest
 
-from storageweb.core import backends, quota, storage
+from storageweb.core import backends, quota, quota_ledger, storage
 from storageweb.core.backends.local import LocalBackend
 from storageweb.i18n import set_locale
 from storageweb.settings import load_config
@@ -39,9 +39,9 @@ def _wait(r, seconds=5.0):
 
 def _age(r, seconds):
     """Hace como si la medida tuviera ``seconds`` segundos."""
-    hit = quota._cache[quota._key(r)]
-    hit.measured_mono -= seconds
-    hit.measured_at -= seconds
+    with quota_ledger.change(quota._key(r)) as folder:
+        folder.usage.measured_mono -= seconds
+        folder.usage.measured_at -= seconds
 
 
 def test_counts_writes_and_reconciles_in_the_background(root):

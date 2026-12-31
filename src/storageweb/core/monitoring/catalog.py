@@ -15,6 +15,7 @@ GROUPS = {"requests": _l("Requests"), "accounts": _l("Accounts and access"), "st
           "server": _l("The server")}
 KIND_LABELS = {"counter": _l("counter"), "gauge": _l("gauge"), "summary": _l("summary")}
 DURATION = "storageweb_http_request_duration_seconds"      # un resumen: llega en dos familias, _sum y _count
+DB_WAIT = "storageweb_db_wait_seconds"                     # otro
 
 # Cada métrica: su grupo, lo que es y cómo se lee su valor (unit: count —la suma—, bytes, time —la más reciente, una
 # fecha—, duration —la media, en ms—, seconds —la suma, en segundos—, up —cuántas responden de cuántas—, ok —cuántas
@@ -26,6 +27,13 @@ METRICS = {
     "storageweb_upload_bytes_total": ("requests", _l("Bytes uploaded, by way: web, API, WebDAV"), "bytes"),
     "storageweb_download_bytes_total": ("requests", _l("Bytes downloaded, by way: web, WebDAV"), "bytes"),
     "storageweb_quota_rejections_total": ("requests", _l("Writes that did not fit in the quota"), "count"),
+    "storageweb_no_room_total": ("requests", _l("Requests answered 503: too much in progress already"), "count"),
+    "storageweb_location_cuts_total": ("requests", _l("Times a storage location was left alone for not answering"),
+                                       "count"),
+    "storageweb_in_use": ("requests", _l("Connections, threads, downloads and jobs in use now, by kind"), "count"),
+    "storageweb_in_use_limit": ("requests", _l("The most there can be of each at once"), "count"),
+    "storageweb_waiting": ("requests", _l("Requests, jobs and searches waiting for their turn"), "count"),
+    "storageweb_receiving_bytes": ("requests", _l("Disk space held for what is being received"), "bytes"),
     "storageweb_users": ("accounts", _l("Accounts by origin and state"), "count"),
     "storageweb_sessions": ("accounts", _l("Open web sessions"), "count"),
     "storageweb_api_tokens": ("accounts", _l("API tokens in force"), "count"),
@@ -35,6 +43,9 @@ METRICS = {
     "storageweb_share_free_bytes": ("storage", _l("Free space where each shared folder is stored"), "bytes"),
     "storageweb_location_up": ("storage", _l("Whether each storage location answered its last test"), "up"),
     "storageweb_location_last_check_timestamp_seconds": ("storage", _l("When each location was last tested"), "time"),
+    "storageweb_location_in_use": ("storage", _l("What is being asked to each storage location now"), "count"),
+    "storageweb_location_in_use_limit": ("storage", _l("The most that is asked to each one at once"), "count"),
+    "storageweb_location_cut": ("storage", _l("Whether it is left alone for not answering"), "flag"),
     "storageweb_trash_items": ("storage", _l("Items in the trash of each folder (home: all personal folders)"), "count"),
     "storageweb_trash_bytes": ("storage", _l("What the trash of each folder takes (home: all personal folders)"), "bytes"),
     "storageweb_maintenance_task_last_run_timestamp_seconds": ("upkeep", _l("When each maintenance task last ran"), "time"),
@@ -45,6 +56,7 @@ METRICS = {
     "storageweb_backup_offsite_ok": ("upkeep", _l("Whether the last backup sent outside the server arrived"), "flag"),
     "storageweb_backup_offsite_last_timestamp_seconds": ("upkeep", _l("When a backup was last sent outside the server"), "time"),
     "storageweb_database_size_bytes": ("upkeep", _l("The database, with its WAL"), "bytes"),
+    DB_WAIT: ("upkeep", _l("What a change waits to be written in the database, by file"), "duration"),
     "storageweb_integrity_open_cases": ("security", _l("Open cases of Integrity, by kind"), "count"),
     "storageweb_vulnerabilities": ("security", _l("Vulnerabilities of the last check, by severity"), "count"),
     "storageweb_dependencies_behind": ("security", _l("Libraries with a newer version to install"), "count"),
@@ -55,7 +67,7 @@ METRICS = {
     "storageweb_audit_forward_errors_total": ("alerts", _l("Audit events that could not be forwarded"), "count"),
     "storageweb_audit_forward_dropped_total": ("alerts", _l("Audit events dropped: the queue was full"), "count"),
     "storageweb_info": ("server", _l("The StorageWeb version"), "info"),
-    "storageweb_start_time_seconds": ("server", _l("When this process started"), "time"),
+    "storageweb_start_time_seconds": ("server", _l("When StorageWeb started"), "time"),
     "process_start_time_seconds": ("server", _l("When this process started (the usual name)"), "time"),
     "process_cpu_seconds_total": ("server", _l("CPU spent by the process"), "seconds"),
     "process_resident_memory_bytes": ("server", _l("Memory the process takes now"), "bytes"),
@@ -145,7 +157,7 @@ def glance(families: list[metrics.Family]) -> list[dict]:
     alerts = {labels.get("tone"): v for labels, v in by_name.get("storageweb_alerts", ())}
     return [
         {"key": "requests", "page": "", "value": int(requests), "errors": int(errors),
-         "since": iso_from_ts(metrics.START_TIME), "tone": "warn" if errors else ""},
+         "since": iso_from_ts(metrics.service_start()), "tone": "warn" if errors else ""},
         {"key": "sessions", "page": "sessions", "value": int(total("storageweb_sessions")),
          "tokens": int(total("storageweb_api_tokens")), "tone": ""},
         {"key": "locations", "page": "locations", "value": up, "of": len(places),

@@ -11,9 +11,10 @@ from __future__ import annotations
 
 import os
 import secrets
-from sqlite3 import Connection
 
 from . import state
+from ..db.types import Connection
+from ..db.connection import write_lock
 from ..settings.env import env_name
 
 STATE_KEY = "state:server_id"
@@ -28,9 +29,12 @@ def server_id(conn: Connection, cfg: dict) -> str:
     stored = state.get(conn, STATE_KEY) or {}
     if stored.get("id"):
         return stored["id"]
-    new = secrets.token_hex(16)
-    state.put(conn, STATE_KEY, {"id": new})
-    return new
+    with write_lock(conn, "server_id"):              # dos primeras peticiones a la vez: el mismo para las dos
+        stored = state.get(conn, STATE_KEY) or {}
+        if not stored.get("id"):
+            stored = {"id": secrets.token_hex(16)}
+            state.put(conn, STATE_KEY, stored)
+    return stored["id"]
 
 
 def origin(cfg: dict, environ=None) -> str:

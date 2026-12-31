@@ -16,8 +16,6 @@ import binascii
 from datetime import datetime, timedelta
 import importlib.util
 import secrets
-import threading
-import time
 import urllib.parse
 import xml.etree.ElementTree as ET
 from xml.sax.saxutils import escape, quoteattr
@@ -115,21 +113,6 @@ def authn_request(idp: IdP, *, acs_url: str, entity_id: str, relay: str, sign_ke
 
 
 # --------------------------------------------------------------------------- la respuesta
-
-_used_lock = threading.Lock()
-_used: dict[str, float] = {}          # ID de aserción → hasta cuándo se recuerda (no se acepta dos veces)
-
-
-def _first_use(assertion_id: str, until: float) -> bool:
-    now = time.time()
-    with _used_lock:
-        for key in [k for k, t in _used.items() if t < now]:
-            _used.pop(key, None)
-        if assertion_id in _used:
-            return False
-        _used[assertion_id] = max(until, now + 600)
-        return True
-
 
 def _verify(data: bytes, idp: IdP, only: str = ""):
     """El elemento firmado de ``data`` (la firma, hija directa de su raíz) si la hizo uno de los certificados del
@@ -230,8 +213,8 @@ def read_response(encoded: str, idp: IdP, *, acs_url: str, entity_id: str, reque
     if not confirmed:
         raise SSOError("invalid_subject", "no bearer confirmation for this sign-in and this address")
     assertion_id = assertion.get("ID", "")
-    if not assertion_id or not _first_use(assertion_id, (not_after or now + timedelta(hours=1)).timestamp()):
-        raise SSOError("replay", "this assertion was already used")
+    if not assertion_id:
+        raise SSOError("invalid_assertion", "the assertion has no ID")
 
     name_id = subject.find(f"{{{SAML}}}NameID") if subject is not None else None
     attributes: dict[str, list[str]] = {}
@@ -239,7 +222,8 @@ def read_response(encoded: str, idp: IdP, *, acs_url: str, entity_id: str, reque
         values = [(v.text or "").strip() for v in attr.findall(f"{{{SAML}}}AttributeValue")]
         attributes.setdefault(attr.get("Name", ""), []).extend(v for v in values if v)
     authn = assertion.find(f".//{{{SAML}}}AuthnStatement")
-    return {"name_id": (name_id.text or "").strip() if name_id is not None else "",
+    return {"assertion_id": assertion_id, "until_ts": (not_after or now + timedelta(hours=1)).timestamp(),
+            "name_id": (name_id.text or "").strip() if name_id is not None else "",
             "name_id_format": name_id.get("Format", "") if name_id is not None else "",
             "attributes": attributes, "session_index": authn.get("SessionIndex", "") if authn is not None else "",
             "authn_context": (authn.findtext(f".//{{{SAML}}}AuthnContextClassRef") or "") if authn is not None else ""}

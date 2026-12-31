@@ -17,17 +17,18 @@ Una subida a medias que nadie sigue (más de ``uploads.keep_unused_hours`` sin p
 from __future__ import annotations
 
 import logging
+from collections.abc import Callable
 from pathlib import Path
 from typing import BinaryIO
 
-from sqlite3 import Connection
-
+from ..clock import iso_ago
+from ..db.types import Connection
 from ..db.repositories import uploads as repo
 from ..fsutil import COPY_BLOCK, MB
 from ..i18n import N_, _, _l
 from . import maintenance
 from .safe_paths import UPLOAD_TMP_PREFIX
-from .backends import Backend, BackendError
+from .backends import Backend, BackendError, claim, leftovers, staging_dir
 from ..settings.errors import UserError
 
 log = logging.getLogger(__name__)
@@ -36,6 +37,8 @@ MAX_CHUNK = 32 * MB          # tamaño de parte que usa el navegador
 # Subidas a medias de una persona a la vez. El navegador y la extensión suben de una en una; sin tope, alguien podía
 # abrir miles y llenar el disco de .part (que no cuentan para la cuota hasta acabar)
 MAX_PENDING = 20
+
+WAITING_MINUTES = 10         # la de otra persona cuenta para la cuota mientras sigan llegando partes
 
 # La puerta a las subidas por partes pendientes (db/repositories/uploads): nada fuera de core/uploads lo importa
 create = repo.create
@@ -92,10 +95,25 @@ def received(part: Path) -> int:
 
 
 def append(part: Path, stream: BinaryIO, offset: int, total: int) -> int:
-    """Añade el contenido de ``stream`` al .part en ``offset``. Devuelve el nuevo tamaño."""
+    """Añade el contenido de ``stream`` al .part en ``offset``. Devuelve el nuevo tamaño. La misma parte dos veces a la
+    vez (el cliente la reintenta sin que la primera haya terminado) se añade una: la otra recibe un 409."""
+    with claim(f"upload|{part}"):
+        return _append(part, stream, offset, total)
+
+
+def expect(part: Path, offset: int, size: int, total: int) -> int:
+    """Lo que ya hay en el .part, si le toca una parte de ``size`` bytes en ``offset``. ``UploadError`` si va en otro
+    sitio (409) o si trae más de lo que falta (400)."""
     current = received(part)
     if offset != current:
         raise UploadError(_("Wrong offset"), 409, received=current)
+    if current + size > total:
+        raise UploadError(_("More data received than declared"), 400, received=current)
+    return current
+
+
+def _append(part: Path, stream: BinaryIO, offset: int, total: int) -> int:
+    current = expect(part, offset, 0, total)
     written = 0
     with open(part, "ab") as fh:
         while True:
@@ -110,17 +128,17 @@ def append(part: Path, stream: BinaryIO, offset: int, total: int) -> int:
     return current + written
 
 
-def finalize(part: Path, backend: Backend, dir_rel: str, name: str, total: int) -> str:
+def finalize(part: Path, backend: Backend, dir_rel: str, name: str, total: int,
+             check: Callable[[str], None] | None = None) -> str:
     """Guarda la subida completa como ``name`` (o ``name (1)``…) y devuelve su ruta relativa."""
-    size = received(part)
-    if size != total:
-        raise UploadError(_("The upload is incomplete"), 409, received=size)
-    try:
-        final = backend.unique_rel(dir_rel, name)
-        backend.store(part, final)
-    except BackendError as exc:
-        raise UploadError(exc.message, 502) from exc
-    return final
+    with claim(f"upload|{part}"):
+        size = received(part)
+        if size != total:
+            raise UploadError(_("The upload is incomplete"), 409, received=size)
+        try:
+            return backend.save_new(part, dir_rel, name, check)
+        except BackendError as exc:
+            raise UploadError(exc.message, exc.status) from exc
 
 
 def discard(part: Path) -> None:
@@ -128,6 +146,13 @@ def discard(part: Path) -> None:
         part.unlink()
     except FileNotFoundError:
         pass
+
+
+def waiting(conn: Connection, root_key: str, user_id: int, *, shared: bool) -> int:
+    """Los bytes que se están subiendo a una carpeta y todavía no cuentan en su cuota: los de esa persona y, si es
+    ``shared``, los de las demás que siguen en marcha (una subida que alguien dejó a medias no se queda con el sitio de
+    todos)."""
+    return repo.waiting(conn, root_key, user_id, iso_ago(minutes=WAITING_MINUTES) if shared else None)
 
 
 def _drop(conn: Connection, rows) -> int:
@@ -193,6 +218,7 @@ def _cleanup_task(conn: Connection, cfg: dict, run) -> None:
     removed = discard_stale(conn, hours)
     if removed:
         log.info("Abandoned uploads removed: %s", removed)
+    leftovers.clean(staging_dir(cfg), {row["id"] for row in repo.list_all(conn)})
     run.figure("removed", removed, N_("Uploads unfinished for more than %(hours)s hours deleted"), "fixed",
                hours=hours)
 

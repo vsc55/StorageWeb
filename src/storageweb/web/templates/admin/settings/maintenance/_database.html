@@ -9,7 +9,7 @@
 <div class="stack" id="mt-db">
   <div class="stat-grid security-tiles" role="list">
     {% call stat_tile(_("Size"), db.size|filesize, icon='package') -%}
-      <span class="nowrap">{{ _("the file %(size)s", size=db.file_size|filesize) }}</span> · <span class="nowrap">{{ _("WAL log %(size)s", size=db.wal_size|filesize) }}</span>
+      <span class="nowrap">{% if db.on_server %}{{ _("on the server %(size)s", size=db.file_size|filesize) }}{% else %}{{ _("the file %(size)s", size=db.file_size|filesize) }}{% endif %}</span> · <span class="nowrap">{{ _("search index %(size)s", size=db.finder_size|filesize) }}</span>{% if not db.on_server %} · <span class="nowrap">{{ _("WAL log %(size)s", size=db.wal_size|filesize) }}</span>{% endif %}
     {%- endcall %}
     {% call stat_tile(_("Can be recovered"), db.free|filesize, icon='minimize') -%}
       {{ ngettext("%(num)s free page (%(percent)s%%)", "%(num)s free pages (%(percent)s%%)", db.pages.free, percent=db.free_percent) }}
@@ -17,10 +17,10 @@
     {%- endcall %}
     {% call stat_tile(_("Integrity"), (_("Correct") if integrity.ok else _("With problems")) if integrity else _("Not checked"), state=('bad' if integrity and not integrity.ok else None), icon=('alert' if integrity and not integrity.ok else 'check-circle')) -%}
       {%- if integrity %}{{ _("checked %(time)s ago", time=integrity.at|ago) }}{% if not integrity.ok %} · {{ integrity.problems|first }}{% endif %}
-      {%- else %}{{ _("Check it below: it reads the whole file") }}{% endif %}
+      {%- else %}{% if db.on_server %}{{ _("Check it below: only the search index; the rest is up to the server") }}{% else %}{{ _("Check it below: it reads the whole file") }}{% endif %}{% endif %}
     {%- endcall %}
     {% call stat_tile(_("Schema"), db.schema_version|string, icon='list') -%}
-      {{ _("%(mode)s mode", mode=db.journal) }} · SQLite {{ db.sqlite }}
+      {% if db.journal %}{{ _("%(mode)s mode", mode=db.journal) }} · {% endif %}{{ db.engine }}
     {%- endcall %}
   </div>
 
@@ -56,7 +56,8 @@
   <section class="card mt-db-actions" aria-labelledby="mt-db-compact-title">
     <span class="icon-box is-big" aria-hidden="true"><svg class="icon"><use href="#i-minimize"></use></svg></span>
     <div class="mt-db-actions-text"><h3 class="card-title" id="mt-db-compact-title">{{ _("Compact the database") }}</h3>
-      <span class="muted small">{{ _("It rewrites the file without the free space (about %(size)s now); meanwhile the web waits.", size=db.free|filesize) }}
+      <span class="muted small">{% if db.on_server %}{{ _("The server recovers its own space: this only rewrites the search index, without its free space (about %(size)s now).", size=db.free|filesize) }}
+        {%- else %}{{ _("It rewrites the file without the free space (about %(size)s now); meanwhile the web waits.", size=db.free|filesize) }}{% endif %}
         {%- if db.last_vacuum %} {{ _("Last time: %(time)s, %(name)s", time=db.last_vacuum.at|datetime, name=person_name(db.last_vacuum.username, uid=db.last_vacuum.user_uid)) }}{% if db.last_vacuum.before %} · {{ db.last_vacuum.before }} → {{ db.last_vacuum.after }}{% endif %}.{% endif %}</span></div>
     <div class="mt-db-actions-buttons">
     <form method="post" action="{{ url_for('settings.maintenance_run') }}" class="inline"

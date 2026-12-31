@@ -82,6 +82,11 @@
 <span class="mark mark-blocked" title="{{ _('Blocked by Integrity: it changed outside StorageWeb or no longer matches. An administrator has to release it.') }}"><svg class="icon icon-xs" aria-hidden="true"><use href="#i-lock"></use></svg><span class="sr-only">{{ _("Blocked by Integrity") }}</span></span>
 {%- endmacro %}
 
+{# En uso desde la unidad de red (``text``: quién y hasta cuándo): no se puede cambiar #}
+{% macro in_use_mark(text) -%}
+<span class="mark mark-in-use" title="{{ text }}"><svg class="icon icon-xs" aria-hidden="true"><use href="#i-user"></use></svg><span class="sr-only">{{ text }}</span></span>
+{%- endmacro %}
+
 {% macro entry_href(root, rel, name, is_dir=False) -%}
 {{ url_for('files.browse', address=root, path=rel) if is_dir else url_for('files.view' if viewable(name) else 'files.download', address=root, path=rel) }}
 {%- endmacro %}

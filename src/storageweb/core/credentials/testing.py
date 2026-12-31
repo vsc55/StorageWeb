@@ -116,9 +116,7 @@ def note(conn, found: dict[str, dict]) -> None:
     from .. import maintenance  # noqa: PLC0415
     if not found:
         return
-    current = last_tests(maintenance.state(conn))
-    current.update(found)
-    maintenance.put_state(conn, TESTS_KEY, current)
+    maintenance.change_state(conn, TESTS_KEY, lambda before: {**(before or {}), **found})
 
 
 def test_uses(conn, cfg: dict, uid: str) -> dict[str, dict]:

@@ -2,22 +2,24 @@
 abrió, descargó, subió o editó desde la web. Las reglas, en ``core/recent.py``."""
 from __future__ import annotations
 
-from sqlite3 import Connection
-
 from ... import changes
-from ..connection import contains, created, owner_filter, subtree, updated_sql
+from ..types import Connection
+from ..connection import created
+from ..sql import contains, day_of, owner_filter, subtree
 
 
 def touch(conn: Connection, user_id: int, root_key: str, rel: str, rel_fold: str, action: str, last_used_at: str) -> None:
-    """Apunta (o pone al día) ``rel`` en los recientes de ``user_id``. ``REPLACE`` (borrar e insertar) le da un rowid
+    """Apunta (o pone al día) ``rel`` en los recientes de ``user_id``. Borrar e insertar le da un id
     nuevo: es el desempate de :func:`page` entre lo del mismo segundo (lo último que se tocó, primero)."""
-    conn.execute("REPLACE INTO recent_items (user_id, root_key, rel, rel_fold, action, last_used_at, created_by, created_by_id) "
-                 "VALUES (?, ?, ?, ?, ?, ?, ?, ?)", (user_id, root_key, rel, rel_fold, action, last_used_at, *created().values()))
+    conn.execute("DELETE FROM recent_items WHERE user_id = ? AND root_key = ? AND rel = ?", (user_id, root_key, rel))
+    conn.execute("INSERT INTO recent_items (user_id, root_key, rel, rel_fold, action, last_used_at, created_by, "
+                 "created_by_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                 (user_id, root_key, rel, rel_fold, action, last_used_at, *created().values()))
     conn.commit()
     changes.bump(changes.recent_of(user_id))    # sus Recientes abiertos se ponen al día
 
 
-_like = contains          # «contiene», con los comodines escapados (db/connection)
+_like = contains          # «contiene», con los comodines escapados (db/sql)
 
 
 def _where(user_id: int, roots, queries, actions=(), since: str | None = None, until: str | None = None) -> tuple[str, list]:
@@ -49,8 +51,8 @@ def page(conn: Connection, user_id: int, roots, queries=(), limit: int = 30, off
          since: str | None = None, until: str | None = None) -> list:
     """Un trozo de los recientes de ``user_id``, lo más nuevo primero (por el índice ``idx_recent_items_user_last_used_at``)."""
     where, args = _where(user_id, roots, queries, actions, since, until)
-    return conn.execute(f"SELECT * FROM recent_items WHERE {where} ORDER BY last_used_at DESC, rowid DESC LIMIT ? OFFSET ?",
-                        (*args, limit, offset)).fetchall()
+    return conn.execute(f"SELECT * FROM recent_items WHERE {where} "
+                        "ORDER BY last_used_at DESC, id DESC LIMIT ? OFFSET ?", (*args, limit, offset)).fetchall()
 
 
 def count(conn: Connection, user_id: int, roots, queries=(), actions=(), since: str | None = None,
@@ -72,14 +74,15 @@ def per_day(conn: Connection, user_id: int, roots, start: str, end: str, tz_offs
     """Cuántos por día entre dos fechas (el día en la zona de ``tz_offset``, p. ej. ``+60 minutes``): el calendario."""
     where, args = _where(user_id, roots, queries, actions, start, end)
     return {row[0]: row[1] for row in conn.execute(
-        f"SELECT date(last_used_at, ?) AS date, COUNT(*) FROM recent_items WHERE {where} GROUP BY date", (tz_offset, *args))}
+        f"SELECT {day_of('last_used_at')} AS date, COUNT(*) FROM recent_items WHERE {where} GROUP BY date",
+        (tz_offset, *args))}
 
 
 def between(conn: Connection, user_id: int, roots, start: str, end: str, queries=(), actions=(),
             limit: int = 500) -> list:
     """Los de un rango de fechas (un día del calendario), lo más nuevo primero."""
     where, args = _where(user_id, roots, queries, actions, start, end)
-    return conn.execute(f"SELECT * FROM recent_items WHERE {where} ORDER BY last_used_at DESC, rowid DESC LIMIT ?",
+    return conn.execute(f"SELECT * FROM recent_items WHERE {where} ORDER BY last_used_at DESC, id DESC LIMIT ?",
                         (*args, limit)).fetchall()
 
 
@@ -103,14 +106,13 @@ def remove(conn: Connection, user_id: int, root_key: str, rel: str) -> int:
 
 
 def remove_many(conn: Connection, user_id: int, items) -> int:
-    """:func:`remove` de varios ``(root_key, rel)`` de una vez: una sentencia y una transacción (la página de «Recientes»
+    """:func:`remove` de varios ``(root_key, rel)`` de una vez, en una transacción (la página de «Recientes»
     quita así lo eliminado para siempre que encuentra)."""
     items = list(items)
     if not items:
         return 0
-    rows = ", ".join("(?, ?)" for _ in items)
-    cur = conn.execute(f"DELETE FROM recent_items WHERE user_id = ? AND (root_key, rel) IN (VALUES {rows})",
-                       (user_id, *(value for item in items for value in item)))
+    cur = conn.executemany("DELETE FROM recent_items WHERE user_id = ? AND root_key = ? AND rel = ?",
+                           [(user_id, *item) for item in items])
     conn.commit()
     changes.bump(changes.recent_of(user_id))    # sus Recientes abiertos se ponen al día
     return cur.rowcount
@@ -139,17 +141,18 @@ def moved(conn: Connection, root_key: str, rel: str, new_root_key: str, new_rel:
     Si alguien ya tenía la nueva ruta, se queda la más reciente de las dos."""
     owner, args = owner_filter(user_id)
     inside, paths = subtree("rel", rel)
-    rows = conn.execute(f"SELECT * FROM recent_items WHERE root_key = ? AND {inside}{owner}", (root_key, *paths, *args)).fetchall()
+    rows = conn.execute(f"SELECT * FROM recent_items WHERE root_key = ? AND {inside}{owner} ORDER BY id",
+                        (root_key, *paths, *args)).fetchall()
     conn.execute(f"DELETE FROM recent_items WHERE root_key = ? AND {inside}{owner}", (root_key, *paths, *args))
     for row in rows:
         moved_rel = new_rel + row["rel"][len(rel):]
-        stamp, values = updated_sql()
-        conn.execute(f"""INSERT INTO recent_items (user_id, root_key, rel, rel_fold, action, last_used_at, created_by, created_by_id)
-                         VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-                         ON CONFLICT (user_id, root_key, rel) DO UPDATE SET action = excluded.action, last_used_at = excluded.last_used_at, {stamp}
-                         WHERE excluded.last_used_at > recent_items.last_used_at""",
-                     (row["user_id"], new_root_key, moved_rel, fold_of(moved_rel), row["action"], row["last_used_at"], *created().values(),
-                      *values))
+        conn.execute("DELETE FROM recent_items WHERE user_id = ? AND root_key = ? AND rel = ? AND last_used_at < ?",
+                     (row["user_id"], new_root_key, moved_rel, row["last_used_at"]))
+        conn.execute("""INSERT INTO recent_items (user_id, root_key, rel, rel_fold, action, last_used_at, created_by,
+                                                  created_by_id)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING""",
+                     (row["user_id"], new_root_key, moved_rel, fold_of(moved_rel), row["action"], row["last_used_at"],
+                      *created().values()))
     conn.commit()
     changes.bump(changes.RECENT)                # mover o borrar toca los recientes de todos
 

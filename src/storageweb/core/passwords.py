@@ -15,8 +15,7 @@ from collections.abc import Callable, Iterable
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
-from sqlite3 import Connection
-
+from ..db.types import Connection
 from . import alerts, audit
 from ..i18n import N_, _, _l
 from ..providers import local, wordlists

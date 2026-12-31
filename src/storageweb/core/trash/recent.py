@@ -1,8 +1,7 @@
 """«Recientes»: lo borrado después de abrirlo, en gris con Restaurar; lo eliminado para siempre, fuera."""
 from __future__ import annotations
 
-from sqlite3 import Connection
-
+from ...db.types import Connection
 from ...db.repositories import trash as repo
 from .. import backends, storage
 from .. import recent as recent_core

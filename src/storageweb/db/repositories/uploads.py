@@ -1,9 +1,8 @@
 """Repositorio de subidas por partes en curso."""
 from __future__ import annotations
 
-from sqlite3 import Connection
-
 from ..connection import created, now_iso, updated_sql
+from ..types import Connection
 from ...clock import iso_ago
 
 
@@ -43,6 +42,14 @@ def stale(conn: Connection, max_age_hours: int) -> list:
 def list_for_user(conn: Connection, user_id: int) -> list:
     """Las subidas a medias de una persona."""
     return conn.execute("SELECT * FROM uploads WHERE user_id = ?", (user_id,)).fetchall()
+
+
+def waiting(conn: Connection, root_key: str, user_id: int, others_since: str | None) -> int:
+    """Lo que suman las subidas a medias de una carpeta: las de esa persona y, con ``others_since``, las de las demás
+    que han avanzado desde entonces."""
+    others, args = (" OR updated_at >= ?", (others_since,)) if others_since else ("", ())
+    return conn.execute(f"SELECT COALESCE(SUM(size), 0) FROM uploads WHERE root_key = ? AND (user_id = ?{others})",
+                        (root_key, user_id, *args)).fetchone()[0]
 
 
 def list_all(conn: Connection) -> list:

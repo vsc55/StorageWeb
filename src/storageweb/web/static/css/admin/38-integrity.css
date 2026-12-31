@@ -2,6 +2,7 @@
    orden (base.html); el orden importa (a igual especificidad, gana la regla de después) */
 /* Seguridad → Integridad (integrity.html): el aviso crítico de un cambio masivo (I4), las cifras y la lista (I1), la
    evolución (un SVG: las barras se colorean por clase, sin estilos en línea) y los ajustes (I5) */
+.integrity-off { margin: 0 0 16px; }                    /* el aviso de que falta el índice */
 .integrity-mass { display: flex; gap: 14px; align-items: flex-start; padding: 16px 18px; margin-bottom: 16px; border-radius: 12px;
   border: 1px solid var(--danger-line); background: color-mix(in srgb, var(--danger) 12%, var(--surface)); }
 .integrity-mass-icon { width: 22px; height: 22px; color: var(--danger); flex: none; }

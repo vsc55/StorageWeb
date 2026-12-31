@@ -1,16 +1,18 @@
 """Almacenamiento en un servidor WebDAV: Nextcloud, ownCloud, SharePoint, NAS (Synology, QNAP…).
 
-Sin dependencias: HTTP con ``urllib``. ``PROPFIND`` para consultar y listar, ``GET`` con ``Range`` para
-leer desde cualquier posición, ``PUT``, ``MKCOL``, ``MOVE`` y ``DELETE`` para el resto. Autenticación
-básica sobre HTTPS (en Nextcloud, mejor con una contraseña de aplicación).
+Sin dependencias: HTTP con ``urllib``, por las conexiones que hayan quedado libres (``idle.py``). ``PROPFIND`` para
+consultar y listar, ``GET`` con ``Range`` para leer desde cualquier posición, ``PUT``, ``MKCOL``, ``MOVE`` y ``DELETE``
+para el resto. Autenticación básica sobre HTTPS (en Nextcloud, mejor con una contraseña de aplicación).
 
 Dirección de ejemplo en Nextcloud: ``https://nube.empresa.es/remote.php/dav/files/<usuario>/``.
 """
 from __future__ import annotations
 
 import base64
+import http.client
 import io
 import posixpath
+import secrets
 import ssl
 import urllib.error
 import urllib.parse
@@ -22,11 +24,13 @@ from pathlib import Path
 from ... import xmlsafe
 from ...i18n import _, _l
 from ...settings.location_types import LocationSchema, Option
+from ..safe_paths import UPLOAD_TMP_PREFIX
+from . import waits
 from .base import (BackendError, Entry, RangedReader, RemoteBackend, certificate_error, clean_rel, join_rel,
-                   name_of)
+                   limits_of, name_of)
+from .idle import IdleConnections
 from ...tls import NoRedirect, client_context
 
-TIMEOUT = 30         # sin la opción «timeout» de la ubicación (la de serie)
 DAV = "{DAV:}"
 # getetag: la marca de cambio; oc:fileid y oc:checksums (Nextcloud, ownCloud): el id que sobrevive a mover y la huella
 # que envió el cliente. Un servidor que no las tiene las contesta con 404 en su propstat (se ignoran)
@@ -35,6 +39,10 @@ PROPFIND_BODY = (b'<?xml version="1.0" encoding="utf-8"?><d:propfind xmlns:d="DA
                  b"<oc:checksums/></d:prop></d:propfind>")
 OC = "{http://owncloud.org/ns}"
 CHECKSUM_KINDS = ("SHA256", "SHA1", "MD5")       # la mejor que dé, en este orden
+# Lo que se puede pedir otra vez si la conexión que había libre se cierra sin contestar: solo leer. Un MOVE o un DELETE
+# puede haberse hecho, así que va en una conexión nueva
+REPEATABLE = {"GET", "HEAD", "PROPFIND"}
+SKIP_BYTES = 256 * 1024
 QUOTA_BODY = (b'<?xml version="1.0" encoding="utf-8"?><d:propfind xmlns:d="DAV:"><d:prop>'
               b"<d:quota-available-bytes/><d:quota-used-bytes/></d:prop></d:propfind>")
 
@@ -43,6 +51,10 @@ class WebDAVError(Exception):
     def __init__(self, status: int, reason: str = ""):
         super().__init__(f"HTTP {status} {reason}".strip())
         self.status = status
+
+
+class NameRefused(BackendError):
+    """El servidor no deja escribir con el nombre temporal."""
 
 
 def _error(exc: Exception) -> BackendError:
@@ -60,15 +72,114 @@ def _error(exc: Exception) -> BackendError:
 
 
 class Response:
-    def __init__(self, status: int, headers: dict, body):
-        self.status, self.headers, self.body = status, headers, body  # body: bytes o fichero para leer
+    """``body``: bytes o fichero para leer. ``conn``: la conexión por la que llega, que queda libre al cerrar."""
+
+    def __init__(self, status: int, headers: dict, body, conn: _Connection | None = None):
+        self.status, self.headers, self.body, self.conn = status, headers, body, conn
 
     def read(self, n: int = -1) -> bytes:
         return self.body.read(n) if hasattr(self.body, "read") else self.body
 
     def close(self) -> None:
-        if hasattr(self.body, "close"):
+        if self.conn is not None:
+            self.conn.done(self.body)
+        elif hasattr(self.body, "close"):
             self.body.close()
+
+
+class _Connection:
+    """Lo que ``urllib`` toma por una conexión nueva (``http.client.HTTPConnection``): una que estaba libre, si la hay.
+    ``urllib`` las cierra siempre; aquí decide :meth:`done`."""
+
+    sock = None                              # para urllib no hay nada que cerrar
+
+    def __init__(self, idle: IdleConnections, seconds: float):
+        self.idle, self.seconds = idle, seconds
+        self.conn = self.answer = None
+
+    def to(self, kind: type, host: str, **options) -> _Connection:
+        """``kind`` y lo demás: con qué abriría ``urllib`` la suya."""
+        self.kind, self.host, self.options, self.tunnel = kind, host, options, None
+        return self
+
+    def set_debuglevel(self, _level: int) -> None:
+        pass
+
+    def set_tunnel(self, host: str, port: int | None = None, headers: dict | None = None) -> None:
+        self.tunnel = (host, port, headers)
+
+    @property
+    def key(self) -> tuple:
+        return self.kind, self.host, self.tunnel and self.tunnel[0], self.options.get("context")
+
+    def request(self, method: str, url: str, body=None, headers: dict | None = None, **options) -> None:
+        asked = (method, url, body, {name: value for name, value in headers.items() if name != "Connection"})
+        found = self.idle.take(self.key) if method in REPEATABLE else None
+        if found:
+            self.conn = found[0]
+            self.conn.sock.settimeout(self.seconds)
+            try:
+                self.conn.request(*asked, **options)
+                self.answer = self.conn.getresponse()
+                return
+            except ConnectionError:          # se cerró justo ahora
+                self.close()
+        self.conn = self._new()
+        self.conn.request(*asked, **options)
+
+    def _new(self) -> http.client.HTTPConnection:
+        """``urllib`` tiene un solo tiempo máximo, que aquí es el de conectar; una vez conectado vale
+        ``seconds``."""
+        conn = self.kind(self.host, **self.options)
+        if self.tunnel:
+            conn.set_tunnel(self.tunnel[0], self.tunnel[1], headers=self.tunnel[2])
+        try:
+            conn.connect()
+        except BaseException:
+            conn.close()
+            raise
+        waits.tell_when_sent(conn.sock).settimeout(self.seconds)
+        return conn
+
+    def getresponse(self) -> http.client.HTTPResponse:
+        return self.answer or self.conn.getresponse()
+
+    def close(self) -> None:
+        """Ha fallado: esa no vale, y las que estén libres seguramente tampoco."""
+        if self.conn is not None:
+            self.conn.close()
+        self.idle.close()
+
+    def done(self, answer: http.client.HTTPResponse) -> None:
+        """Se ha acabado con la respuesta. Si se leyó entera y el servidor no cierra, la conexión queda libre."""
+        whole = answer.isclosed()
+        answer.close()
+        if whole and self.conn.sock is not None:
+            self.idle.give(self.conn, self.key)
+        else:
+            self.conn.close()
+
+
+def _whole(answer: http.client.HTTPResponse) -> bytes:
+    """La respuesta entera, según va llegando: la de una carpeta grande puede tardar, y se mira si queda tiempo."""
+    parts = []
+    while part := answer.read1(SKIP_BYTES):
+        parts.append(part)
+        waits.go_on()
+    return b"".join(parts)
+
+
+def _handlers(context, conn: _Connection) -> tuple:
+    """Los de ``urllib``, para que pidan por ``conn``."""
+    class Http(urllib.request.HTTPHandler):
+        def http_open(self, req):
+            return self.do_open(lambda *args, **options: conn.to(http.client.HTTPConnection, *args, **options), req)
+
+    class Https(urllib.request.HTTPSHandler):
+        def https_open(self, req):
+            return self.do_open(lambda *args, **options: conn.to(http.client.HTTPSConnection, *args, **options), req,
+                                context=context)
+    return Http(), Https(context=context)
 
 
 class WebDAVClient:
@@ -79,12 +190,17 @@ class WebDAVClient:
 
     def __init__(self, location: dict):
         self.base_url = location["url"].rstrip("/") + "/"
-        self.timeout = int(location.get("timeout_seconds") or TIMEOUT)
+        self.saves_whole = "/remote.php/" in self.base_url      # ya guarda sin dejar nada a medias (store)
+        self.limits = limits_of(location)
         self.headers = {"User-Agent": "StorageWeb"}
         if location.get("username"):
             token = f"{location['username']}:{location.get('password') or ''}".encode()
             self.headers["Authorization"] = "Basic " + base64.b64encode(token).decode()
         self.verify = bool(location.get("tls_verify", True))
+        self.idle = IdleConnections(http.client.HTTPConnection.close)
+
+    def close(self) -> None:
+        self.idle.close()
 
     @property
     def context(self):
@@ -103,13 +219,15 @@ class WebDAVClient:
         que cierra quien lo pide."""
         req = urllib.request.Request(  # noqa: S310 (la URL configurada)
             url, data=body, method=method, headers={**self.headers, **headers})
-        opener = urllib.request.build_opener(NoRedirect, urllib.request.HTTPSHandler(context=self.context))
+        conn = _Connection(self.idle, waits.seconds(self.limits))
+        opener = urllib.request.build_opener(NoRedirect, *_handlers(self.context, conn))
         try:
-            resp = opener.open(req, timeout=self.timeout)
+            resp = opener.open(req, timeout=self.limits.connect_seconds)
         except urllib.error.HTTPError as exc:
-            data = exc.read()
-            exc.close()
-            return Response(exc.code, dict(exc.headers or {}), data)
+            try:
+                return Response(exc.code, dict(exc.headers or {}), exc.read())
+            finally:
+                conn.done(exc.fp)
         except (urllib.error.URLError, OSError) as exc:
             reason = getattr(exc, "reason", exc)
             if isinstance(reason, ssl.SSLCertVerificationError):
@@ -117,9 +235,11 @@ class WebDAVClient:
                 raise certificate_error(exc) from exc
             raise BackendError(_("Cannot connect to the WebDAV server: %(error)s", error=reason)) from exc
         if stream:
-            return Response(resp.status, dict(resp.headers), resp)
-        with resp:
-            return Response(resp.status, dict(resp.headers), resp.read())
+            return Response(resp.status, dict(resp.headers), resp, conn)
+        try:
+            return Response(resp.status, dict(resp.headers), _whole(resp))
+        finally:
+            conn.done(resp)
 
     def request(self, method: str, path: str, headers: dict | None = None, body=None, stream: bool = False,
                 ok=(200, 201, 204, 207)) -> Response:
@@ -229,9 +349,6 @@ class WebDAVBackend(RemoteBackend):
                    "Comprobar el certificado TLS del servidor. Desactívalo solo con certificados propios.",
                    kind="bool", default=True,
                    help=_l("Turn it off only for servers with their own certificate (many NAS).")),
-            Option("timeout_seconds", _l("Wait for the server (seconds)"),
-                   "Segundos que se espera al servidor (conectar y cada respuesta) antes de dar la operación por fallida (de 1 a 600). Súbelo para un servidor lento o lejano.", kind="seconds", default=30,
-                   help=_l("How long to wait for the server before giving up. Raise it for a slow or distant server.")),
             Option("username", _l("User"), "Usuario.", section="credentials"),
             Option("password", _l("Password"), "Contraseña o contraseña de aplicación (secreto).", kind="secret",
                    section="credentials"),
@@ -257,6 +374,9 @@ class WebDAVBackend(RemoteBackend):
 
     def describe(self) -> str:
         return self.client.url(self.base)
+
+    def _fail(self, exc: Exception) -> BackendError:
+        return _error(exc)
 
     def _p(self, rel: str) -> str:
         return join_rel(self.base, self._clean(rel))
@@ -310,8 +430,10 @@ class WebDAVBackend(RemoteBackend):
                                            ok=(200, 206))
             except WebDAVError as exc:
                 raise _error(exc) from exc
-            if pos and resp.status == 200:  # el servidor no admite Range: se descarta lo anterior
-                resp.read(pos)
+            if pos and resp.status == 200:  # el servidor no admite Range: se descarta lo anterior, por trozos
+                left = pos
+                while left and (data := resp.read(min(left, SKIP_BYTES))):
+                    left -= len(data)
             return resp
         return io.BufferedReader(RangedReader(fetch, entry.size), 256 * 1024), entry.size, entry.mtime
 
@@ -334,6 +456,13 @@ class WebDAVBackend(RemoteBackend):
                 raise FileExistsError(name_of(new_rel)) from exc
             raise _error(exc) from exc
 
+    def _replace(self, rel: str, new_rel: str) -> None:
+        try:
+            self.client.request("MOVE", self._p(rel), {"Destination": self.client.url(self._p(new_rel)),
+                                                       "Overwrite": "T"}, ok=(201, 204))
+        except WebDAVError as exc:
+            raise _error(exc) from exc
+
     def delete(self, rel: str) -> None:
         entry = self._existing(rel)
         try:  # una carpeta se borra con todo su contenido
@@ -342,6 +471,21 @@ class WebDAVBackend(RemoteBackend):
             raise _error(exc) from exc
 
     def store(self, local: Path, rel: str) -> None:
+        # Nextcloud y ownCloud ya guardan así, y al mover encima se perderían las versiones y los enlaces del archivo.
+        # Un servidor que no admite el nombre temporal (otro StorageWeb, que también guarda así), directo desde entonces
+        if not self.client.saves_whole:
+            try:
+                super().store(local, rel)
+                return
+            except NameRefused:
+                self.client.saves_whole = True
+        self._send(local, rel)
+        local.unlink(missing_ok=True)
+
+    def beside(self, rel: str) -> str:
+        return f"{clean_rel(rel)}.{secrets.token_hex(6)}.tmp"       # otro StorageWeb no admite los nombres internos
+
+    def _send(self, local: Path, rel: str) -> None:
         size = local.stat().st_size
         try:
             with open(local, "rb") as src:
@@ -349,8 +493,9 @@ class WebDAVBackend(RemoteBackend):
                                                           "Content-Type": "application/octet-stream"}, src,
                                     ok=(200, 201, 204))
         except WebDAVError as exc:
+            if exc.status == 403 and name_of(rel).startswith(UPLOAD_TMP_PREFIX):
+                raise NameRefused(_error(exc).message) from exc
             raise _error(exc) from exc
-        local.unlink(missing_ok=True)
 
     def ensure_root(self, is_home: bool = False) -> None:
         built = ""

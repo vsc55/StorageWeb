@@ -15,9 +15,9 @@ import ntpath
 import os
 import posixpath
 from dataclasses import dataclass, field
-from sqlite3 import Connection
 
 from ... import patterns
+from ...db.types import Connection
 from ...db.repositories import finder_index as repo
 from ...text import fold
 from .. import audit, preview

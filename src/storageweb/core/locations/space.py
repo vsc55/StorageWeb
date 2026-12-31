@@ -11,8 +11,8 @@ from __future__ import annotations
 
 import time
 from datetime import date, timedelta
-from sqlite3 import Connection
 
+from ...db.types import Connection
 from ...clock import local_today, now_iso, utcnow
 from ...i18n import _, duration_since, format_duration, format_size
 from ...settings import location_types
@@ -54,7 +54,7 @@ def measure(cfg: dict, loc: dict, checked: bool = False) -> dict:
             backend.check()
         space = backend.measure_space("") or {}
     except Exception as exc:  # noqa: BLE001 (red, credenciales…: se anota y se enseña)
-        return {"ok": False, "error": backends.error_text(exc)[:200], "at": at}
+        return {"ok": False, "error": (getattr(exc, "detail", None) or backends.error_text(exc))[:200], "at": at}
     if space.get("unlimited"):
         return {"ok": True, "unlimited": True, "at": at}
     if space.get("total"):
@@ -123,7 +123,11 @@ def note(conn: Connection, cfg: dict, found: dict[str, dict]) -> None:
     su historia; si la medida falla se guarda la última buena (``last_good``), y lo de StorageWeb se conserva hasta
     la próxima vez que se mida. Las ubicaciones que ya no existen se olvidan."""
     from .. import maintenance  # noqa: PLC0415 (maintenance importa, a través de offsite, locations)
-    state = maintenance.state(conn).get(SPACE_KEY) or {}
+    maintenance.change_state(conn, SPACE_KEY, lambda before: _with_measures(before or {}, cfg, found))
+
+
+def _with_measures(state: dict, cfg: dict, found: dict[str, dict]) -> dict:
+    """Lo guardado (``state``) con lo que se acaba de medir."""
     known = dict(state.get("locations") or {})
     today = local_today(cfg).isoformat()
     for name, got in found.items():
@@ -145,7 +149,7 @@ def note(conn: Connection, cfg: dict, found: dict[str, dict]) -> None:
         new["history"] = keep_days(history, cfg)
         known[name] = new
     names = {loc["uid"] for loc in cfg["storage"].get("locations", [])}
-    maintenance.put_state(conn, SPACE_KEY, {**state, "locations": {k: v for k, v in known.items() if k in names}})
+    return {**state, "locations": {k: v for k, v in known.items() if k in names}}
 
 
 def rate(history: list[dict], days: int = RATE_DAYS) -> float | None:

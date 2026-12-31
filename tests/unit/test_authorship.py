@@ -8,10 +8,11 @@ from __future__ import annotations
 
 import ast
 import re
-import sqlite3
+import sys
 from pathlib import Path
 
-from storageweb.db.connection import MIGRATIONS_DIR
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools"))
+from gen_docs import empty_database
 
 PACKAGE = Path(__file__).resolve().parents[2] / "src" / "storageweb"
 SOURCES = [*sorted((PACKAGE / "db").rglob("*.py")), *sorted((PACKAGE / "settings").rglob("*.py"))]
@@ -19,9 +20,7 @@ WRITE = re.compile(r"\b(INSERT(?:\s+OR\s+\w+)?\s+INTO|REPLACE\s+INTO|UPDATE(?:\s
 
 
 def _schema() -> dict[str, set[str]]:
-    conn = sqlite3.connect(":memory:")
-    for path in sorted(MIGRATIONS_DIR.glob("[0-9][0-9][0-9]_*.sql")):          # 001 y las que vienen detrás
-        conn.executescript(path.read_text(encoding="utf-8"))
+    conn = empty_database()
     tables = [r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table' AND sql NOT LIKE "
                                          "'CREATE VIRTUAL%' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE 'finder_text_%'")]
     return {t: {r[1] for r in conn.execute(f'PRAGMA table_info("{t}")')} for t in tables}
@@ -73,9 +72,7 @@ def test_every_write_says_who_and_when():
 
 def test_every_by_id_is_a_foreign_key_to_users():
     """Todo ``*_by_id`` es clave ajena a ``users(id)`` con ``ON DELETE SET NULL`` (borrar una cuenta deja el nombre)."""
-    conn = sqlite3.connect(":memory:")
-    for path in sorted(MIGRATIONS_DIR.glob("[0-9][0-9][0-9]_*.sql")):          # 001 y las que vienen detrás
-        conn.executescript(path.read_text(encoding="utf-8"))
+    conn = empty_database()
     loose = []
     for table, cols in _schema().items():
         fks = {r[3]: (r[2], r[6]) for r in conn.execute(f'PRAGMA foreign_key_list("{table}")')}

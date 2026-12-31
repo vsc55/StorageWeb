@@ -4,6 +4,7 @@ from __future__ import annotations
 import logging
 import re
 import time
+from contextlib import nullcontext
 
 from ...fsutil import MB  # noqa: F401 (lo usan limits.py y las pruebas)
 from ...settings.errors import UserError
@@ -109,6 +110,16 @@ def _account(root: dict, delta: int, size_complete: bool = True) -> None:
         quota.invalidate(root)
 
 
+def _room(root: dict, cfg: dict, size: int, size_complete: bool, *, counted: bool, freed: int = 0):
+    """Para ``with``: el sitio en la cuota de lo que sale de la papelera (``quota.reserve``). ``counted``: ya contaba
+    en esa carpeta, así que no hace falta. ``freed``: lo que deja de contar porque se sustituye."""
+    if counted:
+        return nullcontext()
+    room = quota.reserve(root, cfg, size, freed)
+    room.uncertain = not size_complete
+    return room
+
+
 def _base(root: dict) -> str:
     """La ruta de la carpeta de StorageWeb (en el disco o dentro de su ubicación), como la da ``storage.make_root``."""
     key = str(root.get("quota_key") or "")
@@ -123,6 +134,44 @@ def _ensure_dir(backend, rel: str) -> None:
     except FileExistsError:
         if not backend.is_dir(rel):
             raise
+
+
+def _move(backend, rel: str, new_rel: str) -> None:
+    """Mueve ``rel`` a ``new_rel``, donde no hay nada; si falla, lo que hubiera llegado vuelve."""
+    try:
+        backend.move(rel, new_rel)
+    except FileExistsError:             # lo que hay allí es de otro
+        raise
+    except BaseException:
+        _put_back(backend, new_rel, rel)
+        raise
+
+
+def _put_back(backend, moved: str, rel: str) -> bool:
+    """Devuelve a ``rel`` lo que se movió a ``moved``, entero o la parte que llegara: en S3 y Azure una carpeta se mueve
+    archivo a archivo. ``False`` si algo no ha podido volver, y sigue en ``moved``."""
+    try:
+        there, before = backend.stat(moved), backend.stat(rel)
+        if there is None:
+            return True
+        if before is None:
+            backend.move(moved, rel)
+            return True
+        if there.is_dir != before.is_dir:
+            return False
+        if there.is_dir:
+            back = [_put_back(backend, backends.join_rel(moved, entry.name), backends.join_rel(rel, entry.name))
+                    for entry in backend.listdir(moved)]
+            if not all(back):
+                return False
+        elif there.size != before.size:
+            return False
+        if backend.stat(moved) is not None:         # la carpeta vacía, o el archivo que se copió y no se llegó a quitar
+            backend.delete(moved)
+        return True
+    except Exception:  # noqa: BLE001 (el fallo de verdad es el que se ve; aquí, que no se pierda nada)
+        _log.warning("Could not put %s back in its place after a failure: it is still in %s", rel, moved, exc_info=True)
+        return False
 
 
 def _remove_quietly(backend, rel: str) -> None:

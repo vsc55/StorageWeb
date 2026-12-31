@@ -4,6 +4,7 @@ Resumen de un método mal configurado. Una cuenta de servicio (``people.SERVICE`
 """
 from __future__ import annotations
 
+from ...db.types import DatabaseError
 from ... import providers
 from ...providers import AuthMethod
 from ..alerts import alert, source
@@ -94,8 +95,6 @@ def _auth_alerts(ctx):
 
 def _owed_alert(ctx) -> list[dict]:
     """Cuentas a las que la política exige la verificación en dos pasos y aún no la tienen (la pestaña *Dos pasos*)."""
-    import sqlite3  # noqa: PLC0415
-
     from .. import mfa  # noqa: PLC0415
     sec = ctx.cfg.get("security") or {}
     if sec.get("mfa_required", "off") == "off" or not ctx.cfg.get("database"):
@@ -105,7 +104,7 @@ def _owed_alert(ctx) -> list[dict]:
             have = mfa.enrolled_ids(conn)
             owed = sum(1 for u in people.list_all(conn, enabled=True)
                        if u["id"] not in have and mfa.required(ctx.cfg, u))
-    except sqlite3.Error:
+    except DatabaseError:
         return []
     if not owed:
         return []

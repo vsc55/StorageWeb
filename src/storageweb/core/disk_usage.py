@@ -11,8 +11,8 @@ from __future__ import annotations
 import os
 import time
 from collections.abc import Iterable
-from sqlite3 import Connection
 
+from ..db.types import Connection
 from ..clock import iso_ago, now_iso
 from ..i18n import _l
 from ..settings import server_paths

@@ -644,4 +644,44 @@ def test_a_folder_that_cannot_be_opened_is_logged(make_app, tmp_path, monkeypatc
         raise backends.BackendError("sin permiso")
     monkeypatch.setattr(backends.LocalBackend, "root_exists", refused)
     code, lines = opened("ventas")
-    assert code == 404 and len(lines) == 1 and lines[0].endswith("cannot be opened: sin permiso")
+    assert code == 502 and len(lines) == 1 and lines[0].endswith("cannot be opened: sin permiso")
+
+
+# --------------------------------------------------------------------------- las filas del explorador
+
+ODD_NAMES = ("a & b.txt", "100% #1.png", "it's (1); x=y@z.md", "ñandú +.log", "sin extensión")
+
+
+def test_the_addresses_of_the_rows_are_those_of_url_for(app, logged, home):
+    """Se escriben sin pedir a ``url_for`` una por fila (files._row_urls): tienen que ser las mismas."""
+    from html import unescape
+    from flask import url_for
+    client, _token = logged
+    (home / "sub dir").mkdir()
+    for name in ODD_NAMES:
+        (home / "sub dir" / name).write_bytes(b"x")
+    page = client.get("/f/home/sub%20dir").get_data(as_text=True)
+    with app.test_request_context():
+        for name in ODD_NAMES:
+            def to(endpoint, name=name):
+                return url_for(f"files.{endpoint}", address="home", path=f"sub dir/{name}")
+            row = next(r for r in map(unescape, page.split("<tr ")) if f'data-name="{name}"' in r)
+            assert f'data-download-url="{to("download")}"' in row and f'data-zip-url="{to("zip_folder")}"' in row
+            assert f'action="{to("rename")}"' in row and f'action="{to("delete")}"' in row
+            sees = name.endswith((".txt", ".png", ".md", ".log"))
+            assert f'data-view-url="{to("view") if sees else ""}"' in row
+
+
+def test_a_row_does_not_ask_for_its_addresses_again(app, logged, home, monkeypatch):
+    client, _token = logged
+    asked, real = [], app.url_for
+    monkeypatch.setattr(app, "url_for", lambda *a, **k: asked.append(a) or real(*a, **k))
+
+    def count(files: int) -> int:
+        for n in range(files):
+            (home / f"f{n}.txt").write_bytes(b"x")
+        client.get("/f/home/")                   # las de static/, ya escritas
+        asked.clear()
+        assert client.get("/f/home/").status_code == 200
+        return len(asked)
+    assert count(12) == count(2)

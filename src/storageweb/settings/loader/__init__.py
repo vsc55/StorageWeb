@@ -49,6 +49,7 @@ from .secret_keys import (  # noqa: F401
     is_encrypted,
 )
 from . import check_startup  # noqa: F401
+from .check_startup import place_of_database  # noqa: F401
 from .check_storage import (  # noqa: F401
     _browse,
     _locations,

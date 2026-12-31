@@ -6,6 +6,7 @@ from __future__ import annotations
 from .. import audit, backends, favorites, links, quota, recent, storage
 from ..audit.details import detail_of
 from ..safe_paths import safe_filename
+from . import locks
 
 
 def path_moved(conn, user, src_root_key: str, rel: str, dst_root_key: str, new_rel: str) -> None:
@@ -30,20 +31,19 @@ def leave_shortcut(conn, cfg: dict, user, root: dict, rel: str, dst_root: dict, 
     url = f"{base}/f/{quote(dst_root['address'])}/{quote(folder)}?{urlencode({'focus': name})}"
     body = ("[InternetShortcut]" + chr(13) + chr(10) + f"URL={url}" + chr(13) + chr(10)).encode()
     backend, dir_rel = root["backend"], backends.parent_rel(rel)
-    new_rel = backend.unique_rel(dir_rel, safe_filename(backends.name_of(rel) + ".url"))
-    if storage.is_hidden(cfg, new_rel, False):
-        return None
-    try:
-        quota.check(root, cfg, len(body))
-    except quota.QuotaExceeded:
+    name = safe_filename(backends.name_of(rel) + ".url")
+    if storage.is_hidden(cfg, backends.join_rel(dir_rel, name), False):
         return None
     staging = backend.staging_file(dir_rel)
     try:
-        staging.write_bytes(body)
-        backend.store(staging, new_rel)
+        with quota.reserve(root, cfg, len(body)):
+            staging.write_bytes(body)
+            new_rel = backend.save_new(staging, dir_rel, name,
+                                       check=lambda new: locks.require_free(conn, root, new, member=True))
+    except (quota.QuotaExceeded, locks.LockedError):
+        return None
     finally:
         staging.unlink(missing_ok=True)
-    quota.record(root, len(body))
     audit.log(conn, "upload", f"{root['address']}:/{new_rel}", username=user["username"], detail=detail_of(mode="shortcut"))
     return new_rel
 

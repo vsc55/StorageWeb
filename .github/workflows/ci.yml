@@ -40,12 +40,118 @@ jobs:
       - name: Instalar las dependencias fijadas (con hashes) y el paquete editable
         run: python tools/deps.py sync
 
+      # Una prueba parada veinte minutos no va a acabar (la del navegador, la más larga, tarda unos ocho): se corta, y
+      # sale en qué línea estaba
       - name: Pytest
-        run: python -m pytest -q -x
+        run: python -m pytest -q -x -o faulthandler_timeout=1200 -o faulthandler_exit_on_timeout=true
         env:
           # Tests de navegador (tests/browser, con Chrome sin ventana): en Linux son obligatorios, así que si
           # faltan Node o Chrome falla en vez de omitirlos; en Windows se hacen si están (suelen estar)
           STORAGEWEB_REQUIRE_BROWSER: ${{ matrix.os == 'ubuntu-latest' && '1' || '' }}
+
+  postgresql:
+    # La versión más antigua que se admite, con todas las pruebas; la última, con las que hablan con el servidor
+    name: Tests con PostgreSQL ${{ matrix.version }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - version: "16"
+            tests: ""
+          - version: "18"
+            tests: tests/unit/test_servers.py tests/unit/test_schema.py tests/unit/test_backup.py tests/integration/system/test_database_copy.py
+    services:
+      postgres:
+        image: postgres:${{ matrix.version }}
+        env:
+          POSTGRES_PASSWORD: solo-para-las-pruebas
+        ports: ["5432:5432"]
+        # Las pruebas dejan más de mil esquemas hasta el final, y lo que anota de cada tabla va en la memoria compartida
+        options: --health-cmd pg_isready --health-interval 2s --health-retries 30 --shm-size 1g
+    env:
+      PGPASSWORD: solo-para-las-pruebas
+      STORAGEWEB_TEST_DATABASE: postgresql://postgres:solo-para-las-pruebas@127.0.0.1/pruebas
+      STORAGEWEB_TEST_POSTGRESQL: postgresql://postgres:solo-para-las-pruebas@127.0.0.1/esquema
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.15"
+          cache: pip
+          cache-dependency-path: requirements/dev.txt
+      - name: Instalar las dependencias fijadas (con hashes) y el paquete editable
+        run: python tools/deps.py sync
+      # Sin esperar al disco: aquí no hay nada que perder
+      - name: Preparar el servidor
+        run: |
+          for order in "ALTER SYSTEM SET fsync = off" "SELECT pg_reload_conf()" "CREATE DATABASE pruebas" "CREATE DATABASE esquema"; do
+            psql -h 127.0.0.1 -U postgres -c "$order"
+          done
+      # Las del navegador ya se hacen en «tests»: no cambian con el motor
+      - name: Pytest
+        run: >-
+          python -m pytest -q -o faulthandler_timeout=1200 -o faulthandler_exit_on_timeout=true
+          --ignore=tests/integration/web/test_browser.py ${{ matrix.tests }}
+
+  mysql:
+    # Las versiones más antiguas que se admiten, con todas las pruebas; las últimas, con las que hablan con el servidor
+    name: Tests con ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: MySQL 8.4
+            image: mysql:8.4
+            engine: MYSQL
+            tests: ""
+          - name: MySQL 9
+            image: mysql:9
+            engine: MYSQL
+            tests: tests/unit/test_mysql.py tests/unit/test_servers.py tests/unit/test_schema.py tests/integration/system/test_database_copy.py
+          - name: MariaDB 10.11
+            image: mariadb:10.11
+            engine: MARIADB
+            tests: ""
+          - name: MariaDB 12
+            image: mariadb:12
+            engine: MARIADB
+            tests: tests/unit/test_mysql.py tests/unit/test_servers.py tests/unit/test_schema.py tests/integration/system/test_database_copy.py
+    services:
+      db:
+        image: ${{ matrix.image }}
+        env:
+          MYSQL_ROOT_PASSWORD: solo-para-las-pruebas
+          MYSQL_DATABASE: esquema
+        ports: ["3306:3306"]
+        # Con los datos en la memoria: crear las tablas es lo que más tarda, y aquí no hay nada que perder
+        options: --tmpfs /var/lib/mysql
+    env:
+      STORAGEWEB_TEST_DATABASE: mysql://root:solo-para-las-pruebas@127.0.0.1/pruebas
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.15"
+          cache: pip
+          cache-dependency-path: requirements/dev.txt
+      - name: Instalar las dependencias fijadas (con hashes) y el paquete editable
+        run: python tools/deps.py sync
+      - name: Esperar al servidor
+        run: |
+          echo "STORAGEWEB_TEST_${{ matrix.engine }}=mysql://root:solo-para-las-pruebas@127.0.0.1/esquema" >> "$GITHUB_ENV"
+          for _ in $(seq 60); do
+            python -c "import pymysql; pymysql.connect(host='127.0.0.1', user='root', password='solo-para-las-pruebas', database='esquema')" 2>/dev/null && exit 0
+            sleep 2
+          done
+          exit 1
+      - name: Pytest
+        run: >-
+          python -m pytest -q -o faulthandler_timeout=1200 -o faulthandler_exit_on_timeout=true
+          --ignore=tests/integration/web/test_browser.py ${{ matrix.tests }}
 
   scripts:
     name: Scripts de despliegue
@@ -110,7 +216,7 @@ jobs:
           docker exec sw storageweb user-list | grep -q '^admin .* admin '
           test "$(docker exec sw id -u)" = 10001
           # Los extras de la imagen, instalados y con lo que necesitan del sistema (las miniaturas, en WebP)
-          docker exec sw python -c 'import azure.storage.blob, boto3, ldap3, lxml, msal, paramiko, pypdf, signxml, smbprotocol; from PIL import features; assert features.check("webp")'
+          docker exec sw python -c 'import azure.storage.blob, boto3, ldap3, lxml, msal, paramiko, psycopg, pymysql, pypdf, signxml, smbprotocol; from PIL import features; assert features.check("webp")'
           # Al reiniciar no se duplica el admin ni se pierde la configuración
           docker restart sw
           sleep 5

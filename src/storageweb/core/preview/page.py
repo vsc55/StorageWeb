@@ -5,8 +5,7 @@ escritas, aunque no estén guardadas) y la tarea de las miniaturas. Sale de la a
 visor, vacío al descargar desde la web) y del historial de la tarea; nunca recorre carpetas."""
 from __future__ import annotations
 
-from sqlite3 import Connection
-
+from ...db.types import Connection
 from ...clock import parse_iso, zone_of
 from ...i18n import _, _l
 from .. import audit, maintenance, periods

@@ -96,13 +96,18 @@ en los demás formatos.
 | Métrica | Tipo | Qué es |
 |---|---|---|
 | `storageweb_info{version}` | gauge | Versión de StorageWeb (siempre 1). |
-| `storageweb_start_time_seconds` | gauge | Cuándo arrancó el proceso. |
+| `storageweb_start_time_seconds` | gauge | Cuándo arrancó StorageWeb. |
 | `storageweb_http_requests_total{endpoint,method,code}` | counter | Peticiones por ruta, método y código de respuesta (los errores son los `code` 4xx y 5xx). |
 | `storageweb_http_request_duration_seconds{endpoint}` | summary | Tiempo de respuesta por ruta (`_sum` / `_count` = media). |
 | `storageweb_events_total{action}` | counter | Sucesos de la [auditoría](../../referencia/auditoria.md): `login`, `login_failed`, `upload`, `download`, `delete`… |
 | `storageweb_upload_bytes_total{via}` | counter | Bytes subidos, por vía: la web, la unidad de red, la extensión de VS Code o la API (`web`, `webdav`, `vscode`, `api`). |
 | `storageweb_download_bytes_total{via}` | counter | Bytes descargados, por vía (las mismas). |
 | `storageweb_quota_rejections_total` | counter | Escrituras rechazadas porque no cabían en la cuota. |
+| `storageweb_in_use{kind}`, `storageweb_in_use_limit{kind}` | gauge | Lo ocupado ahora y su tope: conexiones abiertas (`connections`), peticiones que se atienden (`threads`), descargas del disco (`downloads`, sin tope), ZIP y todo lo que va a una ubicación remota (`slow`), carpetas grandes que lista la unidad de red (`listings`), trabajos en segundo plano (`jobs`) y búsquedas (`searches`). |
+| `storageweb_waiting{kind}` | gauge | Lo que espera su turno: peticiones sin un hilo libre (`threads`), trabajos y búsquedas. |
+| `storageweb_receiving_bytes` | gauge | Sitio del disco apartado para lo que se está recibiendo. |
+| `storageweb_no_room_total{kind}` | counter | Peticiones contestadas con 503 porque ya había demasiado en marcha: `slow`, `locations` (en una ubicación), `listings`, `receiving`, `jobs`, `searches`, o porque no se pudo escribir a tiempo en la base de datos (`database`). |
+| `storageweb_location_cuts_total` | counter | Veces que se ha dejado de preguntar a una ubicación porque [no respondía](ubicaciones.md#si-una-no-responde). |
 | `storageweb_audit_forward_errors_total` | counter | Sucesos de auditoría que no se pudieron reenviar al syslog o al archivo ([reenvío a un SIEM](../seguridad/auditoria.md)). |
 | `storageweb_audit_forward_dropped_total` | counter | Sucesos de auditoría no reenviados porque la cola estaba llena (en la base de datos sí están). |
 | `storageweb_users{source,state}` | gauge | Cuentas por origen y estado (`enabled`, `disabled`). |
@@ -112,6 +117,8 @@ en los demás formatos.
 | `storageweb_share_used_bytes{address}` | gauge | Lo que ocupa cada carpeta compartida. |
 | `storageweb_share_quota_bytes{address}` | gauge | Su cuota (`0` = sin cuota). |
 | `storageweb_share_free_bytes{address}` | gauge | Espacio libre donde está, si se sabe (disco del servidor). |
+| `storageweb_location_in_use{location}`, `storageweb_location_in_use_limit{location}` | gauge | Lo que se le está pidiendo ahora a cada ubicación y su tope. |
+| `storageweb_location_cut{location}` | gauge | 1 si se ha dejado de preguntar a esa ubicación porque [no responde](ubicaciones.md#si-una-no-responde). |
 | `storageweb_location_up{location,label,type}` | gauge | Si cada ubicación remota respondió en su última comprobación (1/0); `location` es su uid y `label`, su nombre. |
 | `storageweb_location_last_check_timestamp_seconds{location}` | gauge | Cuándo se comprobó. |
 | `storageweb_trash_items{address}`, `storageweb_trash_bytes{address}` | gauge | Lo que hay en la papelera de cada carpeta compartida; `home` = todas las carpetas personales juntas (nunca por persona). |
@@ -121,6 +128,7 @@ en los demás formatos.
 | `storageweb_backups`, `storageweb_backup_last_success_timestamp_seconds` | gauge | Copias guardadas y fecha de la más reciente. |
 | `storageweb_backup_offsite_ok`, `storageweb_backup_offsite_last_timestamp_seconds` | gauge | Si llegó la última copia enviada [fuera del servidor](copias.md) y cuándo se envió (solo con el envío configurado y tras el primero). |
 | `storageweb_database_size_bytes` | gauge | Tamaño de la base de datos. |
+| `storageweb_db_wait_seconds{file}` | summary | Lo que espera cada cambio para escribirse (`_sum` / `_count` = media): en la base de datos (`main`) o en el índice de *Buscar* (`finder`). |
 | `storageweb_alerts{tone}` | gauge | Avisos del Resumen de la administración, por tono (`bad`, `warn`, `info`). |
 | `storageweb_notifications{channel,state}` | gauge | [Notificaciones](notificaciones.md) en espera (`pending`) o fallidas del todo (`failed`), por canal. |
 | `storageweb_notification_channel_ok{channel}` | gauge | `1` si llegó el último envío de cada canal. |
@@ -128,10 +136,12 @@ en los demás formatos.
 | `storageweb_vulnerabilities{severity}` | gauge | Vulnerabilidades distintas de la última [comprobación](../seguridad/vulnerabilidades.md), por gravedad (solo tras la primera). |
 | `storageweb_dependencies_behind`, `storageweb_vulnerabilities_last_check_timestamp_seconds` | gauge | Bibliotecas con una versión más nueva que instalar, y cuándo respondió por última vez la base de vulnerabilidades. |
 | `process_cpu_seconds_total` | counter | CPU gastada por el proceso. |
-| `process_resident_memory_bytes` | gauge | Memoria que ocupa ahora . |
+| `process_resident_memory_bytes` | gauge | Memoria que ocupa ahora. |
 | `process_start_time_seconds` | gauge | Cuándo arrancó (el nombre de siempre de Prometheus). |
 | `process_open_fds` | gauge | Archivos y conexiones abiertos (solo Linux). |
 | `storageweb_threads` | gauge | Hilos del proceso. |
+
+Con [varios procesos](../../instalacion/configuracion.md#varios-procesos), las cinco últimas salen una vez por cada uno, con su número (`process="1"`…). Las demás son de todos juntos, conteste el que conteste.
 
 Leer `/metrics` nunca recorre carpetas ni se conecta a nada, para responder al momento. Lo caro lo hace una tarea de mantenimiento cada 10 minutos mientras las métricas estén activas: mide lo que ocupa cada carpeta compartida y prueba cada ubicación remota. Por eso esas métricas aparecen unos minutos después de activarlas.
 
@@ -197,6 +207,9 @@ groups:
       - alert: StorageWebServerErrors
         expr: sum(rate(storageweb_http_requests_total{code=~"5.."}[5m])) > 0.1
         for: 10m
+      - alert: StorageWebBusy
+        expr: storageweb_waiting{kind="threads"} > 0
+        for: 5m
       - alert: StorageWebFolderAlmostFull
         expr: storageweb_share_used_bytes / (storageweb_share_quota_bytes > 0) > 0.9
         for: 1h

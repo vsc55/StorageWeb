@@ -16,14 +16,16 @@ from flask import abort, flash, redirect, render_template, request, session, url
 
 from .... import patterns
 from ....clock import utcnow
-from ....core import backends, blocking, links, preview, quota, storage
+from ....core import backends, blocking, links, preview, storage
 from ....core import files as files_core
 from ....core.audit.details import detail_of
 from ....i18n import _, duration_until, format_datetime, format_size, ngettext
-from ...context import boot_config, get_db, login_limiter, settings
-from ...downloads import send_entry, zip_response
+from ...errors import storage_failed
+from ...context import boot_config, get_db, login_limiter, settings, start_attempt
+from ...downloads import send_entry, take_place, take_place_for, zip_response
 from ...forms import flash_outcome
 from ...guards import TransferGuard, audit_event, client_ip
+from ...receiving import before_body, takes_files
 from . import _record, bp
 
 
@@ -97,7 +99,7 @@ def _target(link, root, path: str) -> tuple[str, object]:
     try:
         entry = root["backend"].stat(rel)
     except backends.BackendError as exc:
-        abort(502, description=exc.message)
+        raise storage_failed(exc) from exc
     if entry is None:
         abort(404)
     return rel, entry
@@ -147,8 +149,8 @@ def public(token: str):
         return render_template("links/public.html", **context)
     try:
         listing = storage.list_directory(root, rel, cfg["storage"]["show_dotfiles"], hidden=patterns.of(cfg))
-    except (PermissionError, backends.BackendError):
-        abort(502)
+    except (PermissionError, backends.BackendError) as exc:
+        raise storage_failed(exc) from exc
     size = cfg["tables"]["folder_page_size"]
     here = path.strip("/")
     crumbs = [("", link["rel"].split("/")[-1] if link["rel"] else root["label"])]
@@ -157,8 +159,9 @@ def public(token: str):
         acc.append(part)
         crumbs.append(("/".join(acc), part))
     rows = [{"name": e["name"], "is_dir": e["is_dir"], "size_text": e["size_text"], "mtime_text": e["mtime_text"],
-             "path": backends.join_rel(here, e["name"]) if here else e["name"]} for e in listing]
-    context.update(rows=rows[:size], more_count=max(0, len(rows) - size), crumbs=crumbs, path=here,
+             "path": backends.join_rel(here, e["name"]) if here else e["name"]}
+            for e in storage.with_texts(listing[:size])]
+    context.update(rows=rows, more_count=max(0, len(listing) - size), crumbs=crumbs, path=here,
                    parent=("/".join(here.split("/")[:-1]) if here else None))
     links.touch(get_db(), link["id"])
     return render_template("links/public.html", **context)
@@ -210,7 +213,7 @@ def _try_password(token: str, link, root):
     cfg = settings()
     ip = client_ip()
     limiter = login_limiter()
-    if limiter.is_blocked(ip, link["uid"], scope="links"):
+    if start_attempt(ip, link["uid"], "links"):
         _record(link, "refused", detail=detail_of(reason="throttled"))
         flash(_("Too many failed attempts. Wait a few minutes."), "error")
     elif links.check_password(link, request.form.get("password", "")):
@@ -248,6 +251,10 @@ def _for_download(token: str, is_dir: bool):
         abort(404)
     if (refused := _blocked(link, root, rel, is_dir)) is not None:
         return None, refused
+    if is_dir:                               # el sitio, antes de contarla: sin él no se gasta ninguna
+        take_place()
+    else:
+        take_place_for(root, rel)
     if not _counted(link):
         _record(link, "refused", rel=rel, detail=detail_of(reason="used_up"))
         return None, _gone(410)
@@ -300,6 +307,7 @@ def public_zip(token: str):
 
 
 @bp.route("/s/<token>/upload", methods=["POST"])
+@takes_files("POST")
 def public_upload(token: str):
     """Guarda lo que se envía a un buzón. A quien sube no se le cuenta por qué falló al escribir, porque eso habla
     del servidor; el dueño ve en la actividad lo que se rechazó."""
@@ -312,21 +320,22 @@ def public_upload(token: str):
     rel, entry = _target(link, root, "")
     if not entry.is_dir:
         abort(404)
+    before_body()
     cfg = settings()
     saved, errors = [], []
     for item in request.files.getlist("files"):
         if not item or not item.filename:
             continue
         try:
-            final, size = files_core.receive(cfg, root, rel, item.filename, item.save)
+            final, size = files_core.receive(get_db(), cfg, root, rel, item.filename, item.save)
         except files_core.UploadRefused as exc:
             # A quien sube por un enlace no se le cuentan detalles del servidor
-            reason = _("write error") if exc.reason == "write" else exc.message
+            reason = {"write": _("write error"), "in_use": _("The folder is in use: try again later.")}.get(
+                exc.reason, exc.message)
             errors.append(f"{exc.name}: {reason}")
             if exc.reason in ("quota_exceeded", "too_large"):
                 _record(link, "refused", rel=backends.join_rel(rel, exc.name), detail=detail_of(reason=exc.reason))
             continue
-        quota.record(root, size)
         links.add_upload(get_db(), link["id"])
         saved.append(backends.name_of(final))
         _audit("link_uploaded", link, root, final, size=size)

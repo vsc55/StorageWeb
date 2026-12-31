@@ -4,25 +4,24 @@ falten: ``set_manual_groups``).
 """
 from __future__ import annotations
 
-from sqlite3 import Connection
 from typing import Iterable
 
+from ...db.connection import write_lock
 from ...db.repositories import catalog
+from ...db.types import Connection
 from ...db.repositories import groups as repo
 from ...i18n import _
 from .. import people
 from .common import LOCAL, GroupError, external_sources, group_source_labels, group_sources, label
-from .membership import members_of, refresh_user, sync_user
+from .membership import members_of, refresh_users, sync_user, sync_users
 
 
 def _resync(conn: Connection, user_ids: Iterable[int], source: str | None) -> None:
-    ids = set(user_ids)
-    if source in external_sources():
-        ids |= {u["id"] for u in people.list_all(conn) if u["source"] == source}
-    for uid in sorted(ids):
-        user = people.get_by_id(conn, uid)
-        if user is not None:
-            sync_user(conn, user)
+    """Vuelve a calcular lo de esas personas y, si ``source`` es un proveedor, lo de todas las suyas."""
+    ids, everyone = set(user_ids), source in external_sources()
+    if ids or everyone:
+        sync_users(conn, [user for user in people.list_all(conn)
+                          if user["id"] in ids or (everyone and user["source"] == source)])
 
 
 def _validate(conn: Connection, *, label: str, source: str, external_id: str | None,
@@ -110,10 +109,10 @@ def set_enabled(conn: Connection, group, enabled: bool) -> bool:
         raise GroupError(_("This group comes with StorageWeb and cannot be changed."))
     if bool(group["enabled"]) == bool(enabled):
         return False
-    repo.update(conn, group["id"], enabled=1 if enabled else 0)
-    # Sus miembros y quien lo traiga del proveedor (también sin pertenencia guardada)
-    for user in people.list_all(conn):
-        refresh_user(conn, user["id"])
+    with write_lock(conn, "accounts"):       # las dos cosas o ninguna: si no, la gente se quedaría con lo que daba
+        repo.set_enabled(conn, group["id"], enabled)
+        # Todas las cuentas, no solo sus miembros: quien lo trae del proveedor puede no tener la pertenencia guardada
+        refresh_users(conn, people.list_all(conn))
     return True
 
 
@@ -123,9 +122,10 @@ def clone_group(conn: Connection, original, *, label: str, description: str = ""
     acceso a carpetas los copia quien llama (son ajustes)."""
     group_id = create_group(conn, label=label, description=description, source=LOCAL)
     if with_members:
-        for member in members_of(conn, original):
+        members = members_of(conn, original)
+        for member in members:
             repo.add_member(conn, member["id"], group_id, "manual")
-            refresh_user(conn, member["id"])
+        refresh_users(conn, members)
     return group_id
 
 
@@ -134,12 +134,11 @@ def delete_group(conn: Connection, group) -> None:
     web) y rehace lo de quienes estaban. ``GroupError`` si es el de serie."""
     if group["builtin"]:
         raise GroupError(_("This group comes with StorageWeb and cannot be deleted."))
-    affected = repo.member_ids(conn, group["id"])
+    affected = set(repo.member_ids(conn, group["id"]))
     repo.delete(conn, group["id"])            # también su acceso a las carpetas guardadas desde la web
     catalog.bump_all(conn, None)              # los ajustes en memoria se recalculan (las carpetas cambiaron)
     conn.commit()
-    for uid in affected:
-        refresh_user(conn, uid)
+    refresh_users(conn, [user for user in people.list_all(conn) if user["id"] in affected])
 
 
 def names_of(conn: Connection, refs: Iterable[str]) -> list[str]:

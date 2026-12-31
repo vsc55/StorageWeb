@@ -8,6 +8,7 @@
  * - 401: `account_disabled`, `token_expired`, `token_disabled`, `token_invalid`, `tokens_disabled`, `password_not_allowed`,
  *   `mfa_requires_token`, `throttled`; sin código, usuario o token rechazados.
  * - 403: `ip_banned`, `read_only`, `token_read_only`, `no_permission`, `same_path` (mover o copiar sobre sí mismo).
+ *   `finite_depth` no llega a nadie: dav.js pide entonces carpeta a carpeta.
  * - 503: `maintenance` (restaurando una copia: pasajero), `location_maintenance` (el almacenamiento de esa carpeta,
  *   en mantenimiento: también pasajero), `service_closed` (un administrador cerró la unidad de red o la API un tiempo). 413: `too_large`. 423: `integrity_blocked` (Seguridad → Integridad: cambiado
  *   fuera de StorageWeb o dañado, bloqueado hasta que un administrador lo libere).

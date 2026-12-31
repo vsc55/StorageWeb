@@ -157,6 +157,8 @@ def _rules() -> list[tuple[str, str, str, str]]:
          _("The notifications by {{ $labels.channel }} are not arriving")),
         ("StorageWebServerErrors", 'sum(rate(storageweb_http_requests_total{code=~"5.."}[5m])) > 0.1', "10m",
          _("StorageWeb is answering with server errors")),
+        ("StorageWebBusy", 'storageweb_waiting{kind="threads"} > 0', "5m",
+         _("StorageWeb has no free thread: requests are waiting")),
         ("StorageWebFolderAlmostFull",
          "storageweb_share_used_bytes / (storageweb_share_quota_bytes > 0) > 0.9", "1h",
          _("The shared folder {{ $labels.address }} is almost full: over 90 percent of its quota")),
