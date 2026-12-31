@@ -94,6 +94,8 @@ def test_the_backup_unit_can_send_the_copy_off_the_server():
 def test_dockerfile_and_entrypoint():
     dockerfile = (ROOT / "Dockerfile").read_text(encoding="utf-8")
     assert "USER storageweb" in dockerfile and "HEALTHCHECK" in dockerfile and "/healthz" in dockerfile
+    # Copiados, los wheels se quedarían en una capa de la imagen aunque la siguiente los borrara
+    assert "--mount=type=bind,from=build,source=/wheels" in dockerfile and "COPY --from=build" not in dockerfile
     entry = (PKG / "docker" / "entrypoint.sh").read_text(encoding="utf-8")
     assert "--password-stdin" in entry and 'exec storageweb "$@"' in entry
 

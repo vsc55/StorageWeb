@@ -47,11 +47,11 @@ RUN groupadd --system --gid 10001 storageweb \
             --shell /usr/sbin/nologin storageweb \
  && install -d -o storageweb -g storageweb -m 0750 /data
 
-# Solo los wheels de la etapa anterior (ya comprobados con sus hashes): sin índice, sin resolver nada más
-COPY --from=build /wheels /tmp/wheels
-RUN pip install --no-cache-dir --disable-pip-version-check --no-index --no-deps /tmp/wheels/*.whl \
- && pip check \
- && rm -rf /tmp/wheels
+# Solo los wheels de la etapa anterior (ya comprobados con sus hashes): sin índice, sin resolver nada más. Se montan, no
+# se copian: lo que se copia se queda en su capa aunque la siguiente lo borre, y son 60 MB más de descarga
+RUN --mount=type=bind,from=build,source=/wheels,target=/tmp/wheels \
+    pip install --no-cache-dir --disable-pip-version-check --no-index --no-deps /tmp/wheels/*.whl \
+ && pip check
 COPY --chmod=0755 packaging/docker/entrypoint.sh /usr/local/bin/storageweb-entrypoint
 
 USER storageweb

@@ -6,6 +6,10 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 
 ## [Sin publicar]
 
+### Cambiado
+
+- **La imagen de Docker ocupa un tercio menos al descargarla.** Llevaba dentro los paquetes con los que se instala, que ya no hacen falta.
+
 ## [0.13.1] - 2026-12-31
 
 **Versión de correcciones.** Una ubicación SMB ya funciona en un puerto distinto del 445, las gráficas sin datos lo dicen en vez de quedarse en blanco y las dependencias están al día.
