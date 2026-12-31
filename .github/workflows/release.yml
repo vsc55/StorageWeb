@@ -191,7 +191,13 @@ jobs:
           build-args: VERSION=${{ needs.build.outputs.version }}
           push: ${{ github.ref_type == 'tag' }}
           tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
+          # Solo lo que el Dockerfile no sabe: las de metadata-action traen también la descripción y la licencia que
+          # da GitHub (vacía y sin el «or-later»), y taparían las del Dockerfile
+          labels: |
+            org.opencontainers.image.created=${{ fromJSON(steps.meta.outputs.json).labels['org.opencontainers.image.created'] }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.url=${{ github.server_url }}/${{ github.repository }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 

@@ -100,6 +100,15 @@ def test_dockerfile_and_entrypoint():
     assert "--password-stdin" in entry and 'exec storageweb "$@"' in entry
 
 
+def test_the_release_keeps_the_image_labels_of_the_dockerfile():
+    """Una etiqueta puesta al publicar tapa la del Dockerfile: la descripción salía vacía y la licencia, otra."""
+    own = set(re.findall(r"(org\.opencontainers\.image\.\w+)=", (ROOT / "Dockerfile").read_text(encoding="utf-8")))
+    release = (ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
+    added = set(re.findall(r"(org\.opencontainers\.image\.\w+)=", release))
+    assert own and added and not own & added
+    assert "steps.meta.outputs.labels" not in release
+
+
 @pytest.mark.parametrize("template", ["nginx/storageweb.conf", "apache/storageweb.conf", "caddy/Caddyfile"])
 def test_proxy_templates_are_shipped_everywhere(template):
     """Las plantillas de proxy (nginx, Apache y Caddy) van en los paquetes, en el ebuild de Gentoo y en install.sh."""

@@ -10,6 +10,10 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 
 - **La imagen de Docker ocupa un tercio menos al descargarla.** Llevaba dentro los paquetes con los que se instala, que ya no hacen falta.
 
+### Corregido
+
+- La imagen de Docker publicada lleva su descripción y su licencia (`GPL-3.0-or-later`). La descripción salía vacía y la licencia, como `GPL-3.0`.
+
 ## [0.13.1] - 2026-12-31
 
 **Versión de correcciones.** Una ubicación SMB ya funciona en un puerto distinto del 445, las gráficas sin datos lo dicen en vez de quedarse en blanco y las dependencias están al día.
