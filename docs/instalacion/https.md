@@ -98,7 +98,7 @@ sudo caddy validate --config /etc/caddy/Caddyfile && sudo systemctl reload caddy
 | `request_body { max_size … }` | Tamaño máximo de petición (≥ `server.max_request_mb`), como `client_max_body_size` en nginx. Sin él, Caddy no pone límite y lo pone la aplicación. |
 | `header_up -X-Forwarded-Prefix` | La subruta solo la dice el proxy: se quita la que pudiera mandar el cliente (Caddy la dejaría pasar). Bajo una subruta, el ejemplo de *Red y HTTPS* usa `handle_path` y la pone. |
 | `flush_interval -1` | Las descargas y los ZIP salen al momento, sin esperar a llenar un búfer. |
-| `tls …` | Solo si el equipo no es accesible desde internet: tu certificado (`tls cert.pem key.pem`), la CA propia de Caddy (`tls internal`) o Let's Encrypt validando por DNS. Ver [el certificado en una red interna](windows.md#el-certificado). |
+| `tls …` | Solo si el equipo no es accesible desde internet: tu certificado (`tls cert.pem key.pem`), la CA propia de Caddy (`tls internal`), la autoridad de tu empresa si tiene ACME, o Let's Encrypt validando por DNS. Ver [el certificado en una red interna](windows.md#el-certificado). |
 
 Los métodos de WebDAV (`PROPFIND`, `MOVE`, `LOCK`…) y los nombres con caracteres codificados pasan tal cual, sin configurar nada.
 

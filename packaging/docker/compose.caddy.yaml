@@ -46,8 +46,8 @@ services:
 configs:
   caddyfile:
     # Caddy ya redirige HTTP a HTTPS, usa solo TLS 1.2 y 1.3, no guarda en disco subidas ni descargas y
-    # sustituye X-Forwarded-For, -Proto y -Host. En una red interna, añade «tls internal» (o tu certificado)
-    # dentro del bloque del nombre: ver la plantilla.
+    # sustituye X-Forwarded-For, -Proto y -Host. En una red interna, o para entrar por la IP, hay que añadir
+    # algo: ver «En una red interna» en docs/instalacion/docker.md.
     content: |
       ${STORAGEWEB_DOMAIN} {
           # >= server.max_request_mb: la unidad de red sube cada archivo en una sola petición

@@ -6,6 +6,10 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 
 ## [Sin publicar]
 
+### Añadido
+
+- La guía de Docker explica [cómo poner HTTPS con Caddy en una red interna](https://vsc55.github.io/StorageWeb/instalacion/docker/#en-una-red-interna): con la autoridad de la empresa si tiene ACME, con la propia de Caddy, o entrando por la IP.
+
 ### Cambiado
 
 - **Dependencias al día**: boto3, psycopg, python-pam, smbprotocol, Pygments y s3transfer. Con smbprotocol 1.18, si un Samba tiene `mangled names = no` y en una carpeta hay un nombre con `:`, esa carpeta no se puede listar ([qué hacer](https://vsc55.github.io/StorageWeb/administracion/sistema/ubicaciones/#smb)).

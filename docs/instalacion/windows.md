@@ -122,6 +122,7 @@ El navegador, la **unidad de red de Windows** y Entra ID necesitan un certificad
 | El nombre apunta a este equipo y los puertos 80 y 443 llegan desde internet | Nada: Caddy lo pide a Let's Encrypt y lo renueva solo. |
 | Tienes un dominio, pero el equipo **solo está en la red interna** | Let's Encrypt **validando por DNS**: no hace falta abrir puertos. Descarga en [caddyserver.com/download](https://caddyserver.com/download) un `caddy.exe` con el módulo de tu proveedor de DNS y añade `tls { dns <proveedor> <credenciales> }`. En el DNS interno, el nombre apunta a la IP local del equipo. **Es lo recomendable.** |
 | Tu empresa ya tiene certificados | `tls C:/certs/fullchain.pem C:/certs/privkey.pem`. Al renovarlo, `caddy reload`. |
+| Tu empresa tiene una autoridad propia **con ACME** (`step-ca`, LabCA…) | `tls { issuer acme { … } }` con su dirección y su certificado raíz: Caddy pide el certificado y lo renueva solo. El ejemplo está en la [plantilla](https.md#caddy). |
 | Sin dominio, pocos equipos | `tls internal`: Caddy crea su propia autoridad. Instala su certificado raíz en **cada equipo** que vaya a entrar: `certutil -addstore -f Root root.crt` como administrador. El archivo está en `C:\Windows\System32\config\systemprofile\AppData\Roaming\Caddy\pki\authorities\local\root.crt` (la carpeta de datos del servicio, no la de tu usuario). |
 
 ## El equipo

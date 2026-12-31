@@ -18,6 +18,15 @@ files.midominio.com {
 	# La CA propia de Caddy: instala su certificado raíz en cada equipo que vaya a entrar
 	# tls internal
 	#
+	# La autoridad de la empresa, si tiene ACME (step-ca, LabCA…): Caddy pide el certificado y lo renueva solo.
+	# trusted_roots es el certificado raíz de esa autoridad
+	# tls {
+	#	issuer acme {
+	#		dir https://ca.empresa.lan/directory
+	#		trusted_roots C:/certs/ca-empresa.pem
+	#	}
+	# }
+	#
 	# Let's Encrypt validando por DNS, sin abrir puertos: necesita un caddy.exe con el módulo de tu
 	# proveedor de DNS (se elige al descargarlo en caddyserver.com/download)
 	# tls {

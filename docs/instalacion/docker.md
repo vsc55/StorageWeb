@@ -59,7 +59,56 @@ El `Caddyfile` añade lo propio de StorageWeb:
 | `header_up -X-Forwarded-Prefix` | La subruta solo la dice el proxy: se quita la que mande el cliente. |
 | `flush_interval -1` | Descargas y ZIP al momento, sin esperar a llenar un búfer. |
 
-Si el servidor solo está en una red interna, Let's Encrypt no puede comprobar el nombre. Añade dentro del bloque del nombre una de las opciones de certificado de la [plantilla comentada](https.md#caddy): `tls internal` o tu propio certificado (montado en el contenedor). Los certificados se guardan en el volumen `caddy-data`; no lo borres, porque Let's Encrypt limita cuántos se pueden pedir por semana.
+Los certificados se guardan en el volumen `caddy-data`; no lo borres, porque Let's Encrypt limita cuántos se pueden pedir por semana.
+
+### En una red interna
+
+Si al servidor no se llega desde internet, Let's Encrypt no puede comprobar el nombre. Elige otra forma de tener el certificado y ponla en el `Caddyfile` de `compose.caddy.yaml`, dentro del bloque `${STORAGEWEB_DOMAIN} { … }`:
+
+| Qué tienes | Qué añadir | En qué equipos confían |
+|---|---|---|
+| Nada | `tls internal`: Caddy crea su propia autoridad | Donde instales su certificado raíz (abajo, cómo sacarlo) |
+| Una autoridad en la empresa con **ACME** (`step-ca`, LabCA…) | El bloque `tls` de abajo: Caddy le pide el certificado y lo renueva solo | Donde ya confíen en la autoridad de la empresa |
+| Un certificado en archivos | `tls /etc/caddy/cert.pem /etc/caddy/key.pem`, con los dos archivos montados en el contenedor de Caddy | Donde confíen en quien lo firmó |
+
+Para sacar el certificado raíz de `tls internal`:
+
+```bash
+docker compose -f compose.caddy.yaml cp caddy:/data/caddy/pki/authorities/local/root.crt .
+```
+
+Con una autoridad que tenga ACME, pon su dirección y su certificado raíz, que Caddy necesita para fiarse de ella:
+
+```text
+tls {
+    issuer acme {
+        dir https://ca.empresa.lan/directory
+        trusted_roots /etc/caddy/ca-empresa.pem
+    }
+}
+```
+
+Y monta ese certificado raíz en el servicio `caddy`:
+
+```yaml
+    volumes:
+      - ./ca-empresa.pem:/etc/caddy/ca-empresa.pem:ro
+```
+
+La autoridad comprueba el nombre conectando con este equipo por el puerto 80 o el 443: el nombre tiene que apuntar aquí **también en el DNS que usa ella**.
+
+**Entrar por la IP, sin nombre.** Pon la IP en `STORAGEWEB_DOMAIN` y añade esto al principio del `Caddyfile`, antes del bloque del nombre. Al entrar por una IP, el navegador no dice a qué sitio va, y sin esta línea la conexión falla con un error de TLS:
+
+```text
+{
+    default_sni ${STORAGEWEB_DOMAIN}
+}
+```
+
+El certificado tiene que ser para esa IP. `tls internal` y `step-ca` los firman; LabCA y Let's Encrypt **rechazan las IP privadas**, así que con ellos hace falta un nombre. Con una IP tampoco funcionan las passkeys.
+
+!!! note "Si cambias el `Caddyfile` después"
+    Compose puede no darse cuenta de que ha cambiado (pasa con la 2.26) y dejar Caddy con el anterior. Recrea su contenedor: `docker compose -f compose.caddy.yaml up -d --force-recreate --no-deps caddy`.
 
 ## Con Traefik (HTTPS)
 
