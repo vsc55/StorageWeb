@@ -249,8 +249,9 @@ No cambia la arquitectura. Va antes que nada porque más hilos o más procesos m
 | `[~]` | 1.10 **Bloqueos de WebDAV de verdad**: exclusivos y compartidos, de archivo y de carpeta, con renovación, caducidad y token, guardados en la base de datos y respetados al escribir por cualquier vía | 1.2, 1.9 | `core/files/locks.py`, `db/`, `web/views/dav_locks.py`, la web y la API | L | *Cómo se comprueban los bloqueos* |
 | `[x]` | 1.11 Lo confirmado aguanta un corte: archivos asegurados en el disco y movimientos que se terminan al arrancar | 1.2, 1.3 | `fsutil.py`, `core/backends/local.py`, `core/files/` | M | Matar el proceso en cada paso de guardar, mover, copiar y borrar no deja un apunte sin archivo ni un enlace sin destino |
 | `[x]` | 1.12 **Restaurar encima de algo sin poder perderlo** (crítica) | 1.3, 1.11 | `core/trash/`, `core/files/operations.py` | M | Si falla la cuota, el permiso, el espacio o la propia restauración, lo que había sigue en su sitio y lo borrado, en la papelera |
-| `[~]` | 1.13 Las propiedades que un cliente guarda por WebDAV (`PROPPATCH`) se guardan de verdad, o se contesta que no (alta) | 1.10 | `web/views/dav.py`, `core/files/`, `db/` | M | Nunca se confirma un cambio que no se ha hecho |
+| `[x]` | 1.13 Las propiedades que un cliente guarda por WebDAV (`PROPPATCH`) se guardan de verdad, o se contesta que no (alta) | 1.10 | `web/views/dav.py`, `core/files/`, `db/` | M | Nunca se confirma un cambio que no se ha hecho |
 | `[x]` | 1.14 Los avisos con `notice is-warn` no tienen estilo: usar la pieza común (baja) | — | plantillas de *Integridad* y *Buscar* | S | Se ven como los demás avisos |
+| `[ ]` | 1.15 Guardar con Word o Excel por la unidad de red no pierde los enlaces ni los favoritos del documento (alta) | 1.10 | `core/files/`, `web/views/dav.py` | M | Tras guardar, el enlace, los favoritos y *Recientes* siguen en el documento, y la papelera no se llena de versiones |
 
 **Cómo quedó la 1.11.** Lo que mueve, sustituye o borra se apunta en `pending_operations` antes de empezar y se quita al acabar. Lo que queda apuntado de un servidor que se cortó se termina según lo que haya en el almacenamiento (`core/files/operations.py`):
 
@@ -271,7 +272,8 @@ No cambia la arquitectura. Va antes que nada porque más hilos o más procesos m
 
 - lo siguen al moverlo, al copiarlo y en la papelera; las que no se pueden cambiar reciben un 403, y entonces no se guarda ninguna;
 - la fecha que apunta Windows vale mientras el archivo no cambie. Si no, un programa que sincroniza no vería el cambio;
-- el grupo `props` de litmus pasa entero, en Debian. **Falta por comprobar** copiar desde el Explorador de Windows.
+- el grupo `props` de litmus pasa entero, en Debian;
+- copiar con el Explorador de Windows 10 conserva la fecha de modificación y los atributos (oculto, solo lectura), a la unidad y de vuelta. Comprobado con ocho archivos y dos carpetas; a la vuelta, las carpetas llevan la fecha del día. La web y la API enseñan cuándo se subió, no la fecha que guarda Windows.
 
 **Cómo se comprueban los bloqueos** (1.10):
 
@@ -288,7 +290,18 @@ No cambia la arquitectura. Va antes que nada porque más hilos o más procesos m
 - al mover o borrar algo, sus bloqueos se acaban, como pide el RFC;
 - soltar el de otro es cosa de un administrador, y queda en la auditoría;
 - cuesta unos 3 ms por escritura en Windows (resolver la ruta de verdad) y 0,14 s en un listado de 10.000 archivos con 1.000 en uso;
-- litmus pasa entero en Debian: 104 de 104. **Falta por comprobar** Office y el Explorador de Windows desde dos equipos. Las demás pruebas hablan el protocolo a mano (`tests/integration/files/test_webdav_locks.py`).
+- litmus pasa entero en Debian: 104 de 104. Las demás pruebas hablan el protocolo a mano (`tests/integration/files/test_webdav_locks.py`);
+- **con Word y Excel de Microsoft 365, en un equipo** (31-12-2026, Windows 10, por HTTP): a través del cliente de Windows, el documento queda en uso al abrirlo, sigue en uso después de guardar dos veces y se suelta al cerrarlo. Mientras tanto, otra persona recibe 423 al cambiarlo o borrarlo por la unidad de red y por la API, y puede descargarlo. Al guardar queda libre unas tres décimas: Windows suelta el bloqueo, cambia un archivo por otro y vuelve a pedirlo;
+- **abrir el documento directamente en la unidad falla**: Word y Excel ven que es una dirección web, usan su propio cliente y no mandan las credenciales de la unidad (401). Microsoft 365 [no deja pedirlas con autenticación básica](https://learn.microsoft.com/DeployOffice/security/basic-authentication-prompts-blocked) si no se permite el servidor en una directiva. No se sabe aún si por HTTPS pasa lo mismo, ni si basta con la directiva. En la prueba se llegó por otra letra (`subst`);
+- **Falta por comprobar** el mismo documento desde dos equipos, y cómo abrirlo directamente.
+
+**Por qué hace falta la 1.15.** Word y Excel no escriben encima del documento: guardan uno nuevo, mueven el original a un `.tmp`, ponen el nuevo en su sitio y borran el `.tmp`. StorageWeb lo toma por un cambio de nombre y un borrado, y con la primera vez que se guarda:
+
+- los enlaces para compartir del documento se revocan: quien los tenía recibe un 410;
+- desaparecen sus favoritos, los de todos;
+- la versión anterior va a la papelera con un nombre como `4BCD3427.tmp`, una por cada vez que se guarda.
+
+Comprobado con los dos programas. Es anterior a este plan: la versión 0.12.0 mueve los enlaces igual.
 
 **Cómo quedó la 1.8.** Un módulo, `workload.py`, lleva la cuenta de lo que este proceso tiene en marcha: peticiones, tareas y programador.
 
@@ -671,3 +684,4 @@ LOAD_TOKEN=… python tools/load.py --url https://files.example.com --user ana -
 | 30-12-2026 | La 6.5, con nuestras migraciones y sin Alembic | Obliga a instalar SQLAlchemy también a quien usa SQLite, que era la condición para no adoptarlo |
 | 30-12-2026 | En la 6.6, bloqueos con nombre en vez de bloqueos de filas | Lo que se protege casi nunca es una fila |
 | 30-12-2026 | Los bloqueos de filas pasan de la 6.4 a la 6.6, y las columnas que no distinguen mayúsculas, a la 6.5 | Con SQLite no se pueden probar los primeros, y las segundas son del esquema |
+| 31-12-2026 | Tarea nueva 1.15 (alta) | Fallo encontrado al probar la 1.10 con Word y Excel |

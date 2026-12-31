@@ -104,9 +104,9 @@ archivo desde que lo abriste». No se guarda y no se pierde lo escrito:
 2. Pasa sus cambios a lo tuyo, o al revés.
 3. Pulsa **Guardar** otra vez. **Sustituye** lo que haya, así que hazlo cuando estén los dos cambios.
 
-!!! warning "Word y Excel desde la unidad de red no avisan"
-    Con la [unidad de red](unidad-de-red.md), dos personas pueden abrir el mismo documento y **la última que guarda gana**:
-    los cambios de la otra se pierden. Para documentos de Office, repartid quién edita o trabajad cada uno en su copia.
+!!! note "Word y Excel desde la unidad de red"
+    Con la [unidad de red](unidad-de-red.md#que-se-puede-hacer), quien abre el documento **lo tiene para él** hasta que lo
+    cierra. Los demás pueden abrirlo y descargarlo, pero no guardar encima. En la web se ve quién lo tiene y hasta cuándo.
 
 ## Hacer sitio cuando se llena la cuota
 
