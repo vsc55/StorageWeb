@@ -6,6 +6,15 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 
 ## [Sin publicar]
 
+### Cambiado
+
+- **Dependencias al día**: boto3, psycopg, python-pam, smbprotocol, Pygments y s3transfer. Con smbprotocol 1.18, si un Samba tiene `mangled names = no` y en una carpeta hay un nombre con `:`, esa carpeta no se puede listar ([qué hacer](https://vsc55.github.io/StorageWeb/administracion/sistema/ubicaciones/#smb)).
+
+### Corregido
+
+- **Una ubicación SMB en un puerto distinto del 445 ya se puede usar.** Al listar una carpeta, los archivos se buscaban en el 445. Lo arregla smbprotocol 1.18: si añadiste el extra `smb` a mano, [actualízalo](https://vsc55.github.io/StorageWeb/instalacion/#extras-opcionales).
+- Una ubicación SMB con un recurso que no existe da su error, en vez de quedarse esperando sin fin.
+
 ## [0.13.0] - 2026-12-31
 
 **StorageWeb atiende a más gente a la vez.** Las descargas ya no ocupan el servidor, puede trabajar con varios procesos y, si hace falta, con la base de datos en PostgreSQL, MySQL o MariaDB. También guarda con más cuidado: lo que se confirma aguanta un corte de luz, dos personas ya no se pisan, y Word y Excel reservan de verdad lo que abren por la unidad de red. **Conviene actualizar**: corrige varios fallos con los que se podía perder un archivo al guardarlo, al restaurarlo o si se cortaba la conexión. En Windows hace falta Python 3.15.

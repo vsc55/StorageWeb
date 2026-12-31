@@ -16,7 +16,7 @@ Siempre se instalan.
 | [waitress](https://pypi.org/project/waitress/) | El servidor HTTP de producción (también el del servicio de Windows). | `>=3.0,<4` | 3.0.2 |
 | [cryptography](https://pypi.org/project/cryptography/) | Cifrar los secretos guardados (AES-256-GCM) y verificar firmas: las passkeys (WebAuthn) y los tokens de Microsoft de *Entrar con la cuenta de Windows* (RS256). | `>=42` | 51.0.1 |
 | [tzdata](https://pypi.org/project/tzdata/) | La base de datos de zonas horarias (IANA) para la hora de StorageWeb y las tareas programadas a una hora: Windows y las imágenes *slim* no la traen. | `>=2024.1` | 2026.6 |
-| [python-pam](https://pypi.org/project/python-pam/) | Inicio de sesión con las cuentas del servidor (PAM). Solo en Linux. **Sin ella:** el método *Sistema (PAM)* sale como no disponible. | `>=2.0,<3` | 2.1.2 |
+| [python-pam](https://pypi.org/project/python-pam/) | Inicio de sesión con las cuentas del servidor (PAM). Solo en Linux. **Sin ella:** el método *Sistema (PAM)* sale como no disponible. | `>=2.0,<3` | 2.1.3 |
 
 ## Extras opcionales
 
@@ -26,13 +26,13 @@ Se instalan con `pip install 'storageweb[<extra>]'`; la imagen Docker lleva `s3`
 
 | Paquete | Para qué | Rango (`pyproject.toml`) | Fijada |
 |---|---|---|---|
-| [boto3](https://pypi.org/project/boto3/) | Ubicaciones de tipo S3 (Amazon S3, MinIO, Wasabi, Backblaze B2…). **Sin ella:** las ubicaciones S3 dicen que falta la biblioteca; lo demás funciona igual. | `>=1.28` | 1.45.5 |
+| [boto3](https://pypi.org/project/boto3/) | Ubicaciones de tipo S3 (Amazon S3, MinIO, Wasabi, Backblaze B2…). **Sin ella:** las ubicaciones S3 dicen que falta la biblioteca; lo demás funciona igual. | `>=1.28` | 1.45.8 |
 
 ### `smb`
 
 | Paquete | Para qué | Rango (`pyproject.toml`) | Fijada |
 |---|---|---|---|
-| [smbprotocol](https://pypi.org/project/smbprotocol/) | Ubicaciones de tipo SMB (carpetas compartidas de Windows o Samba). **Sin ella:** las ubicaciones SMB dicen que falta la biblioteca; lo demás funciona igual. | `>=1.12` | 1.17.0 |
+| [smbprotocol](https://pypi.org/project/smbprotocol/) | Ubicaciones de tipo SMB (carpetas compartidas de Windows o Samba). **Sin ella:** las ubicaciones SMB dicen que falta la biblioteca; lo demás funciona igual. | `>=1.12` | 1.18.0 |
 
 ### `sftp`
 
@@ -81,7 +81,7 @@ Se instalan con `pip install 'storageweb[<extra>]'`; la imagen Docker lleva `s3`
 
 | Paquete | Para qué | Rango (`pyproject.toml`) | Fijada |
 |---|---|---|---|
-| [psycopg](https://pypi.org/project/psycopg/) | Guardar los datos en un servidor PostgreSQL en lugar de SQLite (y las pruebas con él). **Sin ella:** con `database` en un servidor, StorageWeb no arranca y dice qué falta; con SQLite no se usa. | `[binary]>=3.3,<4` | 3.3.10 |
+| [psycopg](https://pypi.org/project/psycopg/) | Guardar los datos en un servidor PostgreSQL en lugar de SQLite (y las pruebas con él). **Sin ella:** con `database` en un servidor, StorageWeb no arranca y dice qué falta; con SQLite no se usa. | `[binary]>=3.3,<4` | 3.3.11 |
 
 ### `mysql`
 
@@ -103,7 +103,7 @@ Solo para trabajar en StorageWeb: `dev` (tests), `docs` (esta documentación) y 
 | [signxml](https://pypi.org/project/signxml/) | Comprobar la firma XML (XML-DSig) de las respuestas de los proveedores SAML 2.0 (AD FS…) al entrar. Usa lxml. **Sin ella:** los proveedores SAML salen como no disponibles; los OAuth2 / OIDC funcionan igual. | `>=4,<5` | 4.5.1 |
 | [lxml](https://pypi.org/project/lxml/) | Leer el XML de los proveedores SAML 2.0 (sus metadatos y sus respuestas, cuya firma comprueba signxml). **Sin ella:** los proveedores SAML salen como no disponibles; los OAuth2 / OIDC funcionan igual. | `>=5.2.1,<7` | 6.2.1 |
 | [ldap3](https://pypi.org/project/ldap3/) | Entrar con un directorio LDAP o Active Directory: enlazar con la cuenta de servicio y la de la persona, buscarla y leer sus grupos (LDAPS o StartTLS), importar personas y grupos y la revisión periódica. Usa pyasn1. **Sin ella:** los directorios LDAP salen como no disponibles; lo demás funciona igual. | `>=2.9,<3` | 2.9.1 |
-| [psycopg](https://pypi.org/project/psycopg/) | Guardar los datos en un servidor PostgreSQL en lugar de SQLite (y las pruebas con él). **Sin ella:** con `database` en un servidor, StorageWeb no arranca y dice qué falta; con SQLite no se usa. | `[binary]>=3.3,<4` | 3.3.10 |
+| [psycopg](https://pypi.org/project/psycopg/) | Guardar los datos en un servidor PostgreSQL en lugar de SQLite (y las pruebas con él). **Sin ella:** con `database` en un servidor, StorageWeb no arranca y dice qué falta; con SQLite no se usa. | `[binary]>=3.3,<4` | 3.3.11 |
 | [PyMySQL](https://pypi.org/project/PyMySQL/) | Guardar los datos en un servidor MySQL o MariaDB en lugar de SQLite (y las pruebas con ellos). **Sin ella:** con `database` en un servidor, StorageWeb no arranca y dice qué falta; con SQLite no se usa. | `>=1.2,<2` | 1.2.4 |
 | [mkdocs](https://pypi.org/project/mkdocs/) | Construir esta documentación. | `>=1.6,<2` | 1.6.1 |
 | [mkdocs-material](https://pypi.org/project/mkdocs-material/) | El tema de esta documentación. | `>=9.5,<10` | 9.8.3 |
@@ -119,7 +119,7 @@ No las pide StorageWeb directamente: las necesita otra dependencia. También est
 | [backrefs](https://pypi.org/project/backrefs/) | 8.3.3 | mkdocs-material | — |
 | [bcrypt](https://pypi.org/project/bcrypt/) | 5.1.0 | paramiko | — |
 | [blinker](https://pypi.org/project/blinker/) | 1.9.0 | flask | — |
-| [botocore](https://pypi.org/project/botocore/) | 1.45.5 | boto3, s3transfer | — |
+| [botocore](https://pypi.org/project/botocore/) | 1.45.8 | boto3, s3transfer | — |
 | [certifi](https://pypi.org/project/certifi/) | 2026.11.20 | requests, signxml | — |
 | [cffi](https://pypi.org/project/cffi/) | 2.1.1 | cryptography, pynacl | — |
 | [charset-normalizer](https://pypi.org/project/charset-normalizer/) | 3.5.3 | requests | — |
@@ -143,10 +143,10 @@ No las pide StorageWeb directamente: las necesita otra dependencia. También est
 | [pathspec](https://pypi.org/project/pathspec/) | 1.1.1 | mkdocs | — |
 | [platformdirs](https://pypi.org/project/platformdirs/) | 4.16.0 | mkdocs-get-deps | — |
 | [pluggy](https://pypi.org/project/pluggy/) | 1.7.0 | pytest | — |
-| [psycopg-binary](https://pypi.org/project/psycopg-binary/) | 3.3.10 | psycopg | — |
+| [psycopg-binary](https://pypi.org/project/psycopg-binary/) | 3.3.11 | psycopg | — |
 | [pyasn1](https://pypi.org/project/pyasn1/) | 0.6.5 | ldap3 | — |
 | [pycparser](https://pypi.org/project/pycparser/) | 3.12 | cffi | — |
-| [pygments](https://pypi.org/project/pygments/) | 2.21.0 | mkdocs-material, pytest | — |
+| [pygments](https://pypi.org/project/pygments/) | 2.21.1 | mkdocs-material, pytest | — |
 | [pyjwt](https://pypi.org/project/pyjwt/) | 2.15.1 | msal | — |
 | [pymdown-extensions](https://pypi.org/project/pymdown-extensions/) | 14.0.1 | mkdocs-material | — |
 | [pynacl](https://pypi.org/project/pynacl/) | 1.6.2 | paramiko | — |
@@ -154,7 +154,7 @@ No las pide StorageWeb directamente: las necesita otra dependencia. También est
 | [python-dateutil](https://pypi.org/project/python-dateutil/) | 4.0.0 | botocore, ghp-import | — |
 | [pyyaml-env-tag](https://pypi.org/project/pyyaml-env-tag/) | 1.1 | mkdocs | — |
 | [requests](https://pypi.org/project/requests/) | 2.34.2 | azure-core, mkdocs-material, msal | — |
-| [s3transfer](https://pypi.org/project/s3transfer/) | 0.19.4 | boto3 | — |
+| [s3transfer](https://pypi.org/project/s3transfer/) | 0.19.5 | boto3 | — |
 | [sspilib](https://pypi.org/project/sspilib/) | 0.6.0 | pyspnego | Windows |
 | [typing-extensions](https://pypi.org/project/typing-extensions/) | 4.16.0 | azure-core, azure-storage-blob | — |
 | [urllib3](https://pypi.org/project/urllib3/) | 2.8.1 | botocore, requests | — |

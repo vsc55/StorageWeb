@@ -294,6 +294,8 @@ La lista completa de opciones de cada tipo, con sus valores predeterminados, est
 ]}}
 ```
 
+En un **Samba**, deja `mangled names` como viene. Con `mangled names = no`, si un nombre lleva `:` o `\`, no se ve ninguno de los archivos de esa carpeta: Windows no los admite, y la biblioteca de SMB rechaza la lista entera. Cambia el nombre en el servidor o quita esa línea.
+
 ### SFTP
 
 | Campo | |
