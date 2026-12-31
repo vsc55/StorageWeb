@@ -38,6 +38,19 @@ Limitaciones del cliente WebDAV de Windows (servicio *WebClient*):
 - De forma predeterminada no sube archivos de más de **50 MB** (`FileSizeLimitInBytes` en `HKLM\SYSTEM\CurrentControlSet\Services\WebClient\Parameters`; el máximo es 4 GB). Para archivos grandes, usa la web (subida por partes) o rclone.
 - Si el servicio *WebClient* está desactivado, actívalo (`services.msc`).
 
+### Word, Excel o PowerPoint no abren desde la unidad
+
+El Explorador entra bien en la unidad, pero al abrir un documento Office dice que no puede acceder a él o que el comando
+falló. Office no usa la contraseña de la unidad: se conecta por su cuenta y tiene que pedirla. Microsoft 365
+[no la pide a ningún servidor](https://learn.microsoft.com/DeployOffice/security/basic-authentication-prompts-blocked)
+que no esté permitido.
+
+Quien administra los equipos lo permite con la directiva de Office *Allow specified hosts to show Basic Authentication
+prompts to Office apps* y el nombre del servidor (`files.empresa.es`). Desde entonces Office pide el usuario y el token la
+primera vez. Con una dirección `http://` no basta con eso, y no se recomienda: usa HTTPS.
+
+Sin la directiva, copia el documento a tu equipo, edítalo y vuelve a copiarlo a la unidad.
+
 ## macOS
 
 *Finder → Ir → Conectarse al servidor* (⌘K) → `https://files.empresa.es/dav/` → usuario y token.
