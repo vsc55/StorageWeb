@@ -182,19 +182,21 @@ def test_an_upload_cut_by_a_death_can_be_sent_again(several, running, home):
 
 def test_a_job_cut_by_a_death_leaves_its_place(several, running, home):
     client, token = several.ana
-    names = [f"f{n}.txt" for n in range(80)]
+    names = [f"f{n}.txt" for n in range(160)]
     for name in names:
         (home / name).write_text("x")
     order = {"action": "delete", "address": "home", "items": names}
     started = running.ask(client, "/jobs", token=token, data=order)
     assert started.status == 202
     path = f"/jobs/{started.json['id']}"
-    until(lambda: running.ask(client, path).json["done"])
-    running.kill_the_one(running.value("SELECT process_id FROM background_work"))
+    whose = until(lambda: running.value("SELECT process_id FROM background_work"))
+    # En el disco se ve al momento; preguntando por el trabajo, cuando puede haber acabado
+    until(lambda: not all((home / name).exists() for name in names[:5]))
+    running.kill_the_one(whose)
     until(lambda: running.ask(client, path).status == 404, 20)
     assert running.ask(client, "/jobs").json["jobs"] == []
     left = len(list(home.glob("f*.txt")))
-    assert 0 < left < 80
+    assert 0 < left < len(names)
 
     # Cada archivo está en su sitio o en la papelera, y se puede volver a pedir
     until(running.all_there, 30)
@@ -205,7 +207,7 @@ def test_a_job_cut_by_a_death_leaves_its_place(several, running, home):
     assert not list(home.glob("f*.txt"))
     from storageweb.web.context import get_db
     with several.app_context():
-        assert get_db().execute("SELECT COUNT(*) FROM trash_items").fetchone()[0] >= 79       # el que se cortó, luego
+        assert get_db().execute("SELECT COUNT(*) FROM trash_items").fetchone()[0] >= len(names) - 1  # el que se cortó, luego
 
 
 def test_the_tasks_pass_to_another(running):
