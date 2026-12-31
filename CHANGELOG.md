@@ -6,6 +6,16 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 
 ## [Sin publicar]
 
+## [0.13.1] - 2026-12-31
+
+**Versión de correcciones.** Una ubicación SMB ya funciona en un puerto distinto del 445, las gráficas sin datos lo dicen en vez de quedarse en blanco y las dependencias están al día.
+
+### Notas de actualización
+
+- **Desde la 0.13.0 se actualiza sola**, sin migraciones ni ajustes nuevos. Desde una anterior, lee también las notas de la 0.13.0. Haz antes una copia de seguridad.
+- **Si usas ubicaciones SMB en un Samba con `mangled names = no`**, mira antes el primer punto de *Cambiado*.
+- **La extensión de VS Code no cambia**: sigue siendo la 0.8.20.
+
 ### Añadido
 
 - La guía de Docker explica [cómo poner HTTPS con Caddy en una red interna](https://vsc55.github.io/StorageWeb/instalacion/docker/#en-una-red-interna): con la autoridad de la empresa si tiene ACME, con la propia de Caddy, o entrando por la IP.
