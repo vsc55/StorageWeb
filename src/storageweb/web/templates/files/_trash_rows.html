@@ -17,7 +17,7 @@
   <td class="num">{{ e.size|filesize if not e.is_dir else '—' }}</td>
   <td></td><td></td>{# borrado por y cuándo: los de su carpeta #}
   {% if item.expires_at is not none %}<td></td>{% endif %}
-  <td class="row-actions">
+  <td class="row-actions"><span class="row-buttons">
     <a class="btn btn-icon btn-small" href="{{ url_for('trash.download', uid=item.uid, path=e.sub) }}" data-no-soft
        title="{{ _('Download without restoring') if not e.is_dir else _('Download as ZIP without restoring') }}"
        aria-label="{{ _('Download «%(name)s»', name=e.name) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-download"></use></svg></a>
@@ -25,12 +25,12 @@
                         title=_('Restore «%(name)s» to where it was', name=e.name)) -%}
       <svg class="icon icon-sm" aria-hidden="true"><use href="#i-restore"></use></svg><span class="btn-label">{{ _("Restore") }}</span>
     {%- endcall %}
-    {% call post_button(url_for('trash.purge', uid=item.uid), btn='btn btn-icon btn-danger', hidden={'path': e.sub}, next_url=url_for('trash.index'),
+    {% call post_button(url_for('trash.purge', uid=item.uid), btn='btn btn-icon btn-small btn-danger', hidden={'path': e.sub}, next_url=url_for('trash.index'),
                         title=_('Delete for good'), confirm=_('Delete «%(name)s» for good? This cannot be undone.', name=e.name),
                         job={'action': 'purge', 'items': [item.uid ~ '/' ~ e.sub]} if e.is_dir else None) -%}
       <svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"></use></svg><span class="sr-only">{{ _("Delete for good") }}</span>
     {%- endcall %}
-  </td>
+  </span></td>
 </tr>
 {% else %}
 {% if not request.args.get('offset') %}<tr class="trash-child depth-{{ [depth, 6]|min }}" data-uid="{{ item.uid }}"><td></td><td colspan="{{ 8 if item.expires_at is not none else 7 }}" class="muted">{{ _("Empty folder") }}</td></tr>{% endif %}

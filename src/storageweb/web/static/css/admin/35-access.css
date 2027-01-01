@@ -113,5 +113,5 @@ table.links-files.has-actions-end tr.links-child > td:last-child { background: v
 .links-files tr.links-child > td:first-child { padding-left: 34px; box-shadow: inset 3px 0 0 var(--row-mark); }
 .links-list tbody tr > td:first-child { box-shadow: inset 3px 0 0 var(--row-mark); }
 /* Ver sus enlaces y Quitar, cada uno en su hueco fijo: sin Quitar (caducado, quitado…), el otro no se mueve */
-.links-list td .row-actions, .links-files td .row-actions { display: inline-grid; grid-template-columns: 24px 24px; }
+.links-list td .row-actions, .links-files td .row-actions { display: inline-grid; grid-template-columns: 28px 28px; }
 .links-child-what { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
