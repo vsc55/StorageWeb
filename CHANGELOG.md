@@ -11,6 +11,7 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 - **Integridad se ve como las demás páginas.** Su franja de arriba dice cómo está todo (en rojo con un posible cifrado o algo en cuarentena, en naranja con casos por revisar) y lleva *Comprobar ahora*; antes solo hablaba de la tarea. El aviso de cambio masivo pasa a la pestaña *Ahora*, que usa las mismas cifras, la misma gráfica, la misma cronología y los mismos periodos que el resto: también las últimas 24 horas.
 - **Vulnerabilidades, también.** La franja de arriba, el periodo, las cifras y *Qué ha pasado* son los de las demás páginas; *Con vulnerabilidades* ya no se pinta entera de rojo.
 - **Los botones de una fila miden lo mismo en todas las tablas.** En la papelera había tres tamaños distintos, y el de descargar quedaba más bajo que los otros dos.
+- *Monitorización → Conectar* va en su tarjeta, como *Red y HTTPS → Configurar el proxy*, y las opciones de las dos ya no separan su nombre de su explicación.
 
 ### Corregido
 

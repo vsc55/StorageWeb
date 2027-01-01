@@ -91,7 +91,7 @@
 .js-tabs[data-tabs-row="cards"] > .tabs .tab.is-active { border: 2px solid var(--primary); padding: 9px 11px;
   background: var(--primary-soft); color: var(--primary-ink); }
 .js-tabs[data-tabs-row="cards"] > .tabs .tab.has-icon { display: grid; grid-template-columns: auto minmax(0, 1fr);
-  column-gap: 10px; align-items: center; }
+  gap: 2px 10px; align-items: center; align-content: center; }   /* el nombre y su línea, juntos aunque otra sea más alta */
 .js-tabs[data-tabs-row="cards"] > .tabs .tab.has-icon > .icon { grid-row: span 2; width: 20px; height: 20px; color: var(--muted); }
 .js-tabs[data-tabs-row="cards"] > .tabs .tab.is-active > .icon { color: var(--primary-ink); }
 .js-tabs[data-tabs-row="cards"] > .tabs .tab .tab-note { display: block; max-width: none; white-space: normal;
