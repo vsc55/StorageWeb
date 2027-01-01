@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2027-01-01 19:54+0100\n"
+"POT-Creation-Date: 2027-01-01 20:02+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -12754,7 +12754,6 @@ msgstr ""
 #: storageweb/settings/fields/system.py storageweb/web/templates/admin/access/folder.html
 #: storageweb/web/templates/admin/locations/_base.html
 #: storageweb/web/templates/admin/locations/edit.html
-#: storageweb/web/templates/admin/locations/types.html
 #: storageweb/web/templates/admin/settings/homes.html storageweb/web/views/locations.py
 msgid "Storage locations"
 msgstr ""
@@ -17780,7 +17779,8 @@ msgstr ""
 msgid "Remove filters"
 msgstr ""
 
-#: storageweb/web/templates/admin/_panels.html
+#: storageweb/web/templates/admin/_panels.html storageweb/web/templates/admin/credentials/_list.html
+#: storageweb/web/templates/admin/locations/_list.html
 msgid "not saved yet"
 msgstr ""
 
@@ -18271,15 +18271,15 @@ msgid ""
 msgstr ""
 
 #: storageweb/web/templates/admin/credentials/_base.html
-#: storageweb/web/templates/admin/locations/_base.html
-msgid "Test all"
-msgstr ""
-
-#: storageweb/web/templates/admin/credentials/_base.html
 #: storageweb/web/templates/admin/credentials/_list.html
 #: storageweb/web/templates/admin/credentials/index.html
 #: storageweb/web/templates/admin/credentials/new.html
 msgid "New credential"
+msgstr ""
+
+#: storageweb/web/templates/admin/credentials/_base.html
+#: storageweb/web/templates/admin/locations/_base.html
+msgid "Test all"
 msgstr ""
 
 #: storageweb/web/templates/admin/credentials/_base.html
@@ -18838,6 +18838,10 @@ msgstr ""
 
 #: storageweb/web/templates/admin/credentials/new.html
 msgid "When it is created, the place you came from uses it."
+msgstr ""
+
+#: storageweb/web/templates/admin/credentials/new.html
+msgid "What it is for and its data. Its secrets are kept encrypted."
 msgstr ""
 
 #: storageweb/web/templates/admin/credentials/new.html

@@ -1,25 +1,25 @@
 {% extends "admin/_layout.html" %}
 {% from "admin/_page.html" import page_header, origin_badge, locked_notice with context %}
 {% from "admin/settings/_macros.html" import status_band %}
-{# Sistema → Almacenamiento: lo de toda la página. La cabecera, la banda (cuántas, cuántas conectan, las que
-   están en mantenimiento —y desde cuándo, si es una—, la que se llenará pronto o lo libre; «Probar todas» y «Nueva
-   ubicación») y el menú de la izquierda: Ahora (index.html) y Ubicaciones, con todas colgando de ella (_list.html; su
+{# Sistema → Almacenamiento: lo de toda la página. La cabecera, con «Nueva ubicación»; la banda (cuántas, cuántas conectan, las que
+   están en mantenimiento —y desde cuándo, si es una—, la que se llenará pronto o lo libre; «Probar todas») y el menú de la izquierda: Ahora (index.html) y Ubicaciones, con todas colgando de ella (_list.html; su
    ficha, edit.html, a todo el ancho). Cada una llena
    {% block loc_main %} #}
 {% block title %}{{ _("Storage") }} · {{ app_name }}{% endblock %}
 {% block admin_content %}
-{{ page_header(_("Storage"),
+{% call page_header(_("Storage"),
                _("Where shared and personal folders can live: the disk of this server and remote locations (%(types)s), without mounting them.", types=schemas|map(attribute='short_label')|join(", ")),
-               marks=origin_badge(locations_origin)) }}
+               marks=origin_badge(locations_origin)) %}
+  {% if not locked_message %}
+  <a class="btn btn-primary" href="{{ url_for('locations.new') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg>{{ _("New location") }}</a>
+  {% endif %}
+{% endcall %}
 {% set band_tail %}
   {%- if counts.total %}
   <form method="post" action="{{ url_for('locations.test_all') }}" class="inline" data-quiet data-quiet-swap="#loc-band, #loc-nav, #loc-now, #loc-head, #loc-summary">
     <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
     <button class="btn btn-small" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-check-circle"></use></svg>{{ _("Test all") }}</button>
   </form>
-  {%- endif %}
-  {%- if not locked_message %}
-  <a class="btn btn-small btn-primary" href="{{ url_for('locations.new') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-plus"></use></svg>{{ _("New location") }}</a>
   {%- endif %}
 {% endset %}
 {% call status_band('loc-band', band.tone, tail=band_tail) %}

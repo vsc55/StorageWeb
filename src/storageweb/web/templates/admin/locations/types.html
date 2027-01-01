@@ -1,16 +1,15 @@
-{% extends "admin/_layout.html" %}
-{% from "admin/_page.html" import page_header, locked_notice with context %}
+{% extends "admin/locations/_base.html" %}
+{% from "admin/_page.html" import new_head with context %}
 {% from "_forms.html" import form_actions with context %}
-{# Nueva ubicación, primero el tipo (paso 1 de 3): una tarjeta por cada uno (su etiqueta, su nombre, para qué sirve y
+{# Nueva ubicación (con todas a la izquierda, _base.html), primero el tipo (paso 1 de 3): una tarjeta por cada uno (su etiqueta, su nombre, para qué sirve y
    lo que da: si dice su espacio, si trae su huella, si mover es rápido; core/locations.type_cards) y, del elegido, lo
    que vas a necesitar y lo que costará. Es un formulario GET: «Seguir con …» lleva a su formulario (?type=); sin
    JavaScript también: entonces se ven las seis explicaciones; con él, solo la del elegido (admin/locations.js) #}
 {% block title %}{{ _("New storage location") }} · {{ app_name }}{% endblock %}
 {% block page_scripts %}<script src="{{ url_for('static', filename='js/admin/locations.js') }}"></script>{% endblock %}
-{% block admin_content %}
-{{ page_header(_("New storage location"), _("Choose where the files are. Then its name and how to connect; test it before saving it."),
-               back=(url_for('locations.index'), _("Storage locations"))) }}
-{{ locked_notice(locked_message) }}
+{% block loc_main %}
+<section class="record-edit record stack" aria-labelledby="record-title">
+{{ new_head(_("New storage location"), _("Choose where the files are. Then its name and how to connect; test it before saving it."), 'server') }}
 <ol class="loc-steps" aria-label="{{ _('Steps') }}">
   <li class="is-current" aria-current="step">{{ _("1 · Type") }}</li>
   <li>{{ _("2 · Connection") }}</li>
@@ -41,4 +40,5 @@
   </section>
   {% endfor %}
 </form>
+</section>
 {% endblock %}

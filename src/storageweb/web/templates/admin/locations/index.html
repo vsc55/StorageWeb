@@ -41,25 +41,25 @@
   </div>
 
   <div class="stat-grid security-tiles" role="list">
-    {% call stat_tile(_("They connect"), _("%(num)s of %(total)s", num=counts.connect, total=counts.total), state='warn' if counts.failing_count else None) -%}
+    {% call stat_tile(_("They connect"), _("%(num)s of %(total)s", num=counts.connect, total=counts.total), state='warn' if counts.failing_count else None, icon='check-circle') -%}
       {%- if counts.failing_count %}{{ ngettext("«%(names)s» fails", "%(names)s fail", counts.failing_count, names=counts.failing_names|join(", ")) }}
       {%- elif counts.maintenance_count and not counts.untested %}{{ ngettext("the other one, under maintenance: not even tested", "the other %(num)s, under maintenance: not even tested", counts.maintenance_count) }}
       {%- elif counts.untested %}{{ ngettext("%(num)s not tested", "%(num)s not tested", counts.untested) }}{% if counts.maintenance_count %} · {{ ngettext("%(num)s under maintenance", "%(num)s under maintenance", counts.maintenance_count) }}{% endif %}
       {%- else %}{{ _("in their last test") }}{% endif %}
     {%- endcall %}
-    {% call stat_tile(_("In use"), counts.used|number) -%}
+    {% call stat_tile(_("In use"), counts.used|number, icon='folder') -%}
       {%- set parts = [] %}
       {%- if counts.share_count %}{% set _x = parts.append(ngettext("%(num)s shared folder", "%(num)s shared folders", counts.share_count)) %}{% endif %}
       {%- if counts.homes_in %}{% set _x = parts.append(_("the personal ones in «%(label)s»", label=counts.homes_in)) %}{% endif %}
       {%- if counts.offsite_in %}{% set _x = parts.append(_("the backups in «%(label)s»", label=counts.offsite_in)) %}{% endif %}
       {%- if parts %}{{ parts|join(" · ") }}{% else %}{{ _("no folder uses them yet") }}{% endif %}
     {%- endcall %}
-    {% call stat_tile(_("Free space"), (counts.space_free|filesize if counts.told_count else '—'), state='warn' if counts.low_space_count else None) -%}
+    {% call stat_tile(_("Free space"), (counts.space_free|filesize if counts.told_count else '—'), state='warn' if counts.low_space_count else None, icon='server') -%}
       {%- if counts.told_count %}{{ ngettext("in %(num)s", "in %(num)s", counts.told_count) }}{% else %}{{ _("none tells it yet") }}{% endif %}
       {%- if counts.unlimited_count == 1 %} · {{ _("«%(label)s» has no limit", label=counts.unlimited_names[0]) }}{% elif counts.unlimited_count %} · {{ ngettext("%(num)s without a limit", "%(num)s without a limit", counts.unlimited_count) }}{% endif %}
     {%- endcall %}
     {% set soon = counts.soonest and counts.soonest.space.days_left < 60 %}
-    {% call stat_tile(_("Will be full first"), (when_full(counts.soonest.space) if counts.soonest else '—'), state='warn' if soon else None) -%}
+    {% call stat_tile(_("Will be full first"), (when_full(counts.soonest.space) if counts.soonest else '—'), state='warn' if soon else None, icon='trend') -%}
       {%- if counts.soonest %}{{ _("«%(label)s», at %(size)s a day", label=counts.soonest.location.label or counts.soonest.location.uid, size=counts.soonest.space.rate|int|filesize) }}
       {%- else %}{{ _("none grows, or there is not enough history") }}{% endif %}
     {%- endcall %}

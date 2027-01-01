@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2027-01-01 19:54+0100\n"
+"POT-Creation-Date: 2027-01-01 20:02+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: es\n"
@@ -13055,7 +13055,6 @@ msgstr "Tamaño máximo por archivo (MB)"
 #: storageweb/settings/fields/system.py storageweb/web/templates/admin/access/folder.html
 #: storageweb/web/templates/admin/locations/_base.html
 #: storageweb/web/templates/admin/locations/edit.html
-#: storageweb/web/templates/admin/locations/types.html
 #: storageweb/web/templates/admin/settings/homes.html storageweb/web/views/locations.py
 msgid "Storage locations"
 msgstr "Ubicaciones de almacenamiento"
@@ -18125,7 +18124,8 @@ msgstr "Del directorio de:"
 msgid "Remove filters"
 msgstr "Quitar filtros"
 
-#: storageweb/web/templates/admin/_panels.html
+#: storageweb/web/templates/admin/_panels.html storageweb/web/templates/admin/credentials/_list.html
+#: storageweb/web/templates/admin/locations/_list.html
 msgid "not saved yet"
 msgstr "sin guardar todavía"
 
@@ -18634,16 +18634,16 @@ msgstr ""
 "guardan cifrados y se cambian en un solo sitio."
 
 #: storageweb/web/templates/admin/credentials/_base.html
-#: storageweb/web/templates/admin/locations/_base.html
-msgid "Test all"
-msgstr "Probar todas"
-
-#: storageweb/web/templates/admin/credentials/_base.html
 #: storageweb/web/templates/admin/credentials/_list.html
 #: storageweb/web/templates/admin/credentials/index.html
 #: storageweb/web/templates/admin/credentials/new.html
 msgid "New credential"
 msgstr "Nueva credencial"
+
+#: storageweb/web/templates/admin/credentials/_base.html
+#: storageweb/web/templates/admin/locations/_base.html
+msgid "Test all"
+msgstr "Probar todas"
 
 #: storageweb/web/templates/admin/credentials/_base.html
 #: storageweb/web/templates/admin/credentials/index.html
@@ -19210,6 +19210,10 @@ msgstr "Todavía no les ha pasado nada."
 #: storageweb/web/templates/admin/credentials/new.html
 msgid "When it is created, the place you came from uses it."
 msgstr "Al crearla, la usará el sitio del que vienes."
+
+#: storageweb/web/templates/admin/credentials/new.html
+msgid "What it is for and its data. Its secrets are kept encrypted."
+msgstr "Para qué es y sus datos. Sus secretos se guardan cifrados."
 
 #: storageweb/web/templates/admin/credentials/new.html
 msgid "Its data"

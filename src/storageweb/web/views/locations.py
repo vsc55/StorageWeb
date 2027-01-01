@@ -251,8 +251,8 @@ def new():
         refused = _refuse_if_locked(None)
         if refused:
             return refused
-        return render_template("admin/locations/types.html", cards=core.type_cards(),
-                               chosen=request.args.get("type") or "smb", **_lock_context())
+        return render_template("admin/locations/types.html", cards=core.type_cards(), original_uid=None,
+                               schema=None, chosen="smb", **_shell(), **_lock_context())
     try:
         loc = core.blank(request.args.get("type", ""))
     except core.LocationError:

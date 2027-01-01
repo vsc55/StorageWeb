@@ -21,7 +21,7 @@
     <span class="tab-note">{{ location_type(r.location.type).short_label }} · {% if state == 'maintenance' %}{{ _("maint.") }}{% elif state == 'read_only' %}{{ r.mode.label|lower }}{% elif r.space.state == 'ok' %}{{ r.space.percent }} %{% elif r.space.state == 'unlimited' %}{{ _("no limit") }}{% else %}{{ state_label|lower }}{% endif %}</span></a>
   {% endfor %}
   {% if original_uid is defined and original_uid is none and request.endpoint != 'locations.disk' %}
-  <span class="tab is-sub is-active" aria-current="page">{{ _("New storage location") }}<span class="tab-note">{{ schema.short_label }}</span></span>
+  <span class="tab is-sub is-active" aria-current="page">{{ _("New storage location") }}<span class="tab-note">{{ schema.short_label if schema else _("not saved yet") }}</span></span>
   {% endif %}
   <p class="muted small record-sub-none" hidden>{{ _("No location matches.") }}</p>
 </div>
