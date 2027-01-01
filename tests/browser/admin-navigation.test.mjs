@@ -35,6 +35,36 @@ test("el buscador del Resumen, abierto al pulsar su caja, se cierra con Escape y
   }
   noErrors(page);
 });
+test("con la red lenta, una página de ajustes no se ve a medio montar al llegar desde otra", async () => {
+  await page.go(`${BASE}/admin/settings/integrity`);
+  await page.evaluate("window.__mark = 'misma'");
+  await page.send("Network.enable");
+  await page.send("Network.clearBrowserCache");
+  // Cada respuesta tarda más que el tope con el que la página nueva espera escondida a sus scripts (softnav.js, 2 s)
+  const network = { offline: false, downloadThroughput: -1, uploadThroughput: -1 };
+  await page.send("Network.emulateNetworkConditions", { ...network, latency: 2300 });
+  try {
+    await page.evaluate(`(() => {
+      window.__half = 0;
+      const look = () => {
+        const box = document.querySelector('.app-main .page .js-tabs');
+        if (location.pathname.endsWith('/auth') && box && !box.classList.contains('tabs-side')
+            && getComputedStyle(box.closest('.page')).opacity !== '0') window.__half++;
+        requestAnimationFrame(look);
+      };
+      look();
+      document.querySelector('.zone-nav a[href="/admin/settings/auth"]').click();
+    })()`);
+    await page.waitFor("location.pathname === '/admin/settings/auth' && !!document.querySelector('.js-tabs.tabs-side')", 15000);
+    await page.evaluate("new Promise((r) => setTimeout(r, 300))");
+  } finally {
+    await page.send("Network.emulateNetworkConditions", { ...network, latency: 0 });
+  }
+  assert.equal(await page.evaluate("window.__mark"), "misma", "sin recargar la web");
+  assert.equal(await page.evaluate("window.__half"), 0, "nunca a la vista sin sus pestañas");
+  assert.equal(await page.evaluate("getComputedStyle(document.querySelector('[data-save-bar]')).display"), "none");
+  noErrors(page);
+});
 test("componentes: lo que llega sin recargar queda preparado y al cambiar de página no se acumulan", async () => {
   await page.go(`${BASE}/admin/users/list?view=list`);
   await page.waitFor("SW.component.list().includes('#bulk-form')");

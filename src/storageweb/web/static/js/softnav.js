@@ -96,6 +96,26 @@
     last.addEventListener("error", ready);
   }
 
+  // Trae los scripts de la página nueva antes de ponerla (la de ahora sigue a la vista): al ponerla ya están en la caché
+  // y se monta enseguida. Si no, con la red lenta pasaba el tope de swap() y se veía a medias: sin sus pestañas y con la
+  // barra de guardar. Los que ya están en la caché contestan al momento, sin red; el que falle no la detiene
+  function fetchScripts(doc) {
+    var probe = document.createElement("link");
+    if (!probe.relList || !probe.relList.supports || !probe.relList.supports("preload")) return Promise.resolve();
+    return Promise.all(Array.prototype.map.call(doc.querySelectorAll("#page-scripts script[src]"), function (s) {
+      return new Promise(function (resolve) {
+        var link = document.createElement("link");
+        link.rel = "preload";
+        link.as = "script";
+        link.href = s.getAttribute("src");
+        ["load", "error"].forEach(function (type) {
+          link.addEventListener(type, function () { link.remove(); resolve(); });
+        });
+        document.head.appendChild(link);
+      });
+    }));
+  }
+
   function swap(doc) {
     var fresh = doc.querySelector(".app-main");
     var old = document.querySelector(".app-main");
@@ -177,11 +197,15 @@
           });
         }
         if (type.indexOf("text/html") < 0) throw new Error("not html");
-        return r.text().then(function (html) { return { r: r, html: html }; });
+        return r.text().then(function (html) {
+          var doc = new DOMParser().parseFromString(html, "text/html");
+          var ready = mine === seq && prepared(doc) ? fetchScripts(doc) : Promise.resolve();
+          return ready.then(function () { return { r: r, doc: doc }; });
+        });
       })
       .then(function (res) {
         if (mine !== seq || res.saved) return;  // ya se pidió otra; o era un archivo, ya guardado
-        var doc = new DOMParser().parseFromString(res.html, "text/html");
+        var doc = res.doc;
         var final = res.r.url || url;
         // Ir a una página que no está preparada (sin [data-soft]: una redirección a otra vista, como Personas en
         // Paneles): se carga como siempre; sus scripts no están hechos para ejecutarse sobre otra

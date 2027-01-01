@@ -6,6 +6,10 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 
 ## [Sin publicar]
 
+### Corregido
+
+- Con la conexión lenta, una página de ajustes ya no se ve un momento a medio montar al llegar desde otra: sin sus secciones y con la barra de guardar. La anterior sigue a la vista hasta que la nueva está lista.
+
 ## [0.13.2] - 2027-01-01
 
 **La imagen de Docker, más pequeña.** El resto de StorageWeb es igual que en la 0.13.1: si no usas Docker, no hace falta que actualices.
