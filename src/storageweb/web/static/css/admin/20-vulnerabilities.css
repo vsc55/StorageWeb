@@ -169,7 +169,7 @@ div.adv-tn { padding-left: 27px; }
 button.adv-gnode { cursor: pointer; }
 button.adv-gnode:hover { border-color: var(--primary); }
 .adv-gnode strong { display: flex; align-items: center; gap: 6px; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.adv-gnode small { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.adv-gnode small { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .adv-gnode.is-root { background: var(--primary-soft); border-color: transparent; }
 .adv-gnode.is-root strong { color: var(--primary-ink); }
 .adv-gnode.is-dev { border-style: dashed; }

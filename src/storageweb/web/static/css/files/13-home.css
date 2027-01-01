@@ -3,7 +3,7 @@
    lleva sus controles y se puede arrastrar. .home-editing solo se ve al personalizar; .home-normal, al revés */
 .home-page { display: flex; flex-direction: column; gap: 16px; }
 .home-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
-.home-head h1 { margin: 0; font-size: 26px; }
+.home-head h1 { margin: 0; font-size: 22px; }
 .home-hint { margin: 4px 0 0; }
 .home-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .home-search { display: flex; align-items: center; gap: 10px; background: var(--surface); border: 1px solid var(--line);
@@ -42,7 +42,7 @@
 .home-modes .btn.is-active { background: var(--primary-soft); color: var(--primary-ink); border-color: color-mix(in srgb, var(--primary) 45%, transparent); }
 .home-more { font-size: 13px; white-space: nowrap; }
 .home-empty { margin: 0; font-size: 14px; }
-.home-big { font-size: 26px; line-height: 1.1; }
+.home-big { font-size: 22px; line-height: 1.1; }
 .home-space, .home-links { display: flex; flex-direction: column; gap: 8px; }
 .home-space p, .home-links p { margin: 0; }
 .home-warn { color: var(--warn-fg); background: var(--warn-bg); border-radius: 8px; padding: 6px 10px; margin: 0; }

@@ -72,10 +72,10 @@ La fuente es la de `body` (Inter y, si no está, la del sistema). El código y l
 | 15 px | Un `h3`, el texto de una ventana, un botón grande |
 | 14 px | El texto normal y los campos |
 | 13 px | La etiqueta de un campo, el dato secundario |
-| 12 px | `.small`, un botón pequeño, la ayuda bajo un campo |
+| 12 px | `small` y `.small`, un botón pequeño, la ayuda bajo un campo |
 | 11 px | Una insignia, el menú lateral |
 
-No hay otros tamaños. Solo el número de una página de estado es más grande.
+No hay otros tamaños, tampoco en `em` ni en %: dan medidas con decimales. El código dentro de un texto (`code`) lleva un punto menos que él. Solo el número de una página de estado es más grande.
 
 ## Medidas y espacios
 

@@ -12,7 +12,7 @@
 .finder-place-bar { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .finder-places-more > summary { cursor: pointer; color: var(--primary-ink); padding: 6px 0; }
 .finder-places-more .finder-places > li:first-child { border-top: 1px solid var(--line-soft); padding-top: 10px; }
-.finder-place-bar small { color: var(--muted); font-size: 12px; }
+.finder-place-bar small { color: var(--muted); }
 .finder-engine-pick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 .finder-engine-pick .choice-card { align-items: flex-start; padding: 16px 18px; }
 .finder-engine-text { display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 0; }
@@ -50,7 +50,6 @@
 .finder-tile-label { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--muted); font-size: 12px; }
 .finder-tile-label .icon { color: var(--primary); }
 .finder-tile-value { font-size: 20px; font-weight: 700; line-height: 1.2; }
-.finder-tile small { font-size: 12px; }
 /* Huellas y duplicados (H5): tres cifras, lo que da cada carpeta a la izquierda y los ajustes de las huellas a la derecha */
 .finder-tiles.is-three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .finder-tile.is-warn .finder-tile-label .icon { color: var(--warn-bar); }

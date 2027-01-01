@@ -17,6 +17,7 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 - **Cada rol tiene su página**, la misma ficha que en *Paneles*: desde la lista se abre también la de *Administrador* y la de *Sin permisos*, de solo lectura. *Nuevo rol* se ve como las demás altas, y los permisos van en tarjetas como las de toda la administración.
 - En *Sistema → Archivos*, el título de cada tarjeta se ve como en las demás páginas: en *Subidas* y *Al día* salía en gris.
 - La ficha de una carpeta compartida llama **Historial** a la pestaña con lo que le ha pasado, como la de una credencial, y las dos lo enseñan igual, con el enlace al registro de auditoría.
+- **La letra, en los mismos tamaños en todas partes.** La ayuda de debajo de un campo salía a tres tamaños distintos según la página; las cifras grandes y el saludo de Inicio miden como las demás cifras y títulos.
 
 ### Corregido
 

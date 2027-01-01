@@ -109,7 +109,7 @@ a.ov-card:hover { text-decoration: none; border-color: var(--primary); }
              background: var(--surface); border: 1px solid var(--line); color: var(--fg); font-size: 13px; }
 .ov-action:hover { text-decoration: none; border-color: var(--primary); }
 .ov-action > .icon { flex: 0 0 auto; color: var(--primary); }
-.ov-action small { display: block; color: var(--muted); font-size: 12px; }
+.ov-action small { display: block; color: var(--muted); }
 .ov-events { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
 .ov-event { display: flex; gap: 10px; align-items: center; padding: 10px 14px; border-bottom: 1px solid var(--line-soft); font-size: 13px; }
 .ov-event:last-child { border-bottom: 0; }
@@ -176,7 +176,7 @@ a.ov-card:hover { text-decoration: none; border-color: var(--primary); }
 .ov-change { font-size: 12px; font-weight: 600; color: var(--muted); }
 .ov-change.is-warn { color: var(--warn-fg); }
 .ov-headline { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
-.ov-headline strong { font-size: 26px; line-height: 1.2; }
+.ov-headline strong { font-size: 22px; line-height: 1.2; }
 /* La gráfica grande: las líneas de fondo con su número a la izquierda, las columnas y, encima, la de los días de antes */
 .ov-chart { display: flex; flex-direction: column; gap: 6px; padding-left: 44px; }
 .ov-chart-plot { position: relative; display: flex; align-items: flex-end; height: 210px; border-bottom: 1px solid var(--line); }
@@ -259,5 +259,5 @@ a.ov-card:hover { text-decoration: none; border-color: var(--primary); }
 .ov-posture-card { display: flex; flex-wrap: wrap; gap: 20px 24px; align-items: center; }
 .ov-posture-ring { flex: 0 0 150px; display: flex; flex-direction: column; align-items: center; gap: 6px; }
 .ov-ring { position: relative; display: inline-flex; align-items: center; justify-content: center; }
-.ov-ring > strong { position: absolute; font-size: 26px; }
+.ov-ring > strong { position: absolute; font-size: 22px; }
 .ov-posture-list { flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 6px; }

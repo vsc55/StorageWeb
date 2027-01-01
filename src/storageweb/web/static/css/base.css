@@ -107,9 +107,10 @@ a:hover { text-decoration: underline; }
 .sprite { display: none; }
 /* Quién hizo algo (_ui.who): una cuenta que ya no existe, con su nombre de entonces en gris (su title lo dice) */
 .person-name.is-gone { color: var(--muted); }
-code { font-family: var(--font-mono); font-size: 0.92em; }
+/* El código, un punto menos que el texto en el que va (se ve más ancho), sin salirse de la escala: 14 → 13 → 12 → 11 */
+code { font-family: var(--font-mono); font-size: max(11px, round(down, .95em, 1px)); }
 .muted { color: var(--muted); }
-.small { font-size: 12px; }
+small, .small { font-size: 12px; }
 .nowrap { white-space: nowrap; }
 .text-danger { color: var(--danger); }
 

@@ -23,7 +23,7 @@
 .stat-icon { color: var(--primary-ink); margin: -4px -4px 0 0; }
 .stat-tile.is-bad .stat-icon { background: var(--danger-bg); color: var(--danger); }
 .stat-tile.is-warn .stat-icon { background: var(--warn-bg); color: var(--warn-fg); }
-.stat-value { font-size: 26px; font-weight: 600; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.stat-value { font-size: 22px; font-weight: 600; line-height: 1.15; font-variant-numeric: tabular-nums; }
 .stat-value small { font-size: 15px; font-weight: 500; color: var(--muted); }
 .stat-note { font-size: 12px; color: var(--muted); }
 .posture-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }

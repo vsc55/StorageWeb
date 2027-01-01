@@ -104,7 +104,6 @@ button.vsc-grip:disabled { cursor: not-allowed; opacity: .4; }
 .vsc-prio.is-last { background: var(--bg); color: var(--muted); }
 .vsc-group-name { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .vsc-group-name > strong { display: flex; align-items: center; gap: 6px; font-size: 14px; }
-.vsc-group-name > small { font-size: 12px; }
 .vsc-sum { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
 .vsc-sum .chip { min-height: 22px; padding: 1px 9px; font-size: 12px; white-space: nowrap; }
 @media (max-width: 1000px) {

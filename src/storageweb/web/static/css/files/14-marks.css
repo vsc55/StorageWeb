@@ -11,7 +11,6 @@
 }
 @media (max-width: 640px) {
   .home-grid { grid-template-columns: 1fr; }
-  .home-head h1 { font-size: 22px; }
 }
 /* Junto al nombre, un indicador (el texto, al pasar el ratón y para los lectores de pantalla): «Reciente»
    (modificado en las últimas storage.recent_hours), un punto verde; y, en Recientes, «Modificado después» (alguien
