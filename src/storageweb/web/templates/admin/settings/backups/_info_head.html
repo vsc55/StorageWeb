@@ -1,11 +1,7 @@
-{# La cabecera de la ventana ⓘ de una copia (_info.html y, si falta su archivo, _info_missing.html): su dibujo («{% call %}»), el
-   título, el nombre del archivo con su botón de copiar y la × #}
+{# La cabecera de la ventana ⓘ de una copia (_info.html y, si falta su archivo, _info_missing.html): su icono, el
+   título y el nombre del archivo con su botón de copiar #}
+{% from "_ui.html" import modal_head with context %}
 {% from "_forms.html" import copy_icon with context %}
-{% macro info_head(title, name) -%}
-<div class="bk-info-head">
-  {{ caller() }}
-  <div class="bk-info-title"><h2 id="bk-info-title">{{ title }}</h2>
-    <span class="user-account"><code id="bk-info-file">{{ name }}</code>{{ copy_icon('#bk-info-file', _('Copy the name')) }}</span></div>
-  <button type="button" class="btn btn-icon btn-ghost" data-close title="{{ _('Close') }}" aria-label="{{ _('Close') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"></use></svg></button>
-</div>
+{% macro info_head(icon, title, name) -%}
+{% call modal_head(icon, title, 'bk-info-title') %}<span class="user-account"><code id="bk-info-file">{{ name }}</code>{{ copy_icon('#bk-info-file', _('Copy the name')) }}</span>{% endcall %}
 {%- endmacro %}

@@ -44,10 +44,10 @@
     function open(id) {
       var e = entryData(id);
       if (!e) return;
-      var icon = field("icon");
-      icon.className = "icon-box is-big act-icon is-" + (e.tone || "account");
-      icon.querySelector("use").setAttribute("href", "#i-" + (e.icon || "doc"));
-      field("text").textContent = e.text;
+      // El color de la ventana, el de lo que pasó: rojo al borrar, verde al compartir, naranja si conviene mirarlo
+      dialog.className = "sw-modal is-wide" + ({ delete: " is-danger", link: " is-ok", warn: " is-warn" }[e.tone] || "");
+      dialog.querySelector(".sw-modal-icon use").setAttribute("href", "#i-" + (e.icon || "doc"));
+      dialog.querySelector(".sw-modal-title").textContent = e.text;
       show("note", e.note);
       field("when").textContent = when(e.at);
       // Dónde: un enlace a la carpeta cuando se puede abrir; si no, el texto (o una raya)

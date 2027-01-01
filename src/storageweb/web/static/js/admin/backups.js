@@ -171,8 +171,11 @@
       if (!button) return;
       button.disabled = true;
       window.SW.page(button.dataset.bkInfo).then(window.SW.text).then(function (html) {
-        var modal = window.SW.dialog({ cls: "is-wide bk-info-modal", label: "bk-info-title", html: html, focus: button });
-        modal.dialog.classList.add("is-" + modal.dialog.querySelector(".bk-info").dataset.tone);   // la raya: si sirve aquí
+        var modal = window.SW.dialog({ cls: "is-wide bk-info-modal", open: false, label: "bk-info-title", html: html, focus: button });
+        var info = modal.dialog.querySelector(".bk-info");
+        modal.dialog.classList.add("is-" + info.dataset.tone);              // el color: si sirve aquí
+        modal.dialog.classList.toggle("is-large", !info.matches(".is-missing"));   // dos columnas, salvo si falta su archivo
+        modal.dialog.showModal();
         modal.dialog.addEventListener("change", function (ev) {
           if (ev.target.matches("[data-bk-upload]")) uploadFrom(modal, ev.target);
         });
@@ -283,7 +286,7 @@
             modal.dialog.innerHTML = html;
             window.SW.wire(modal.dialog);
           } else {
-            modal = window.SW.dialog({ cls: "is-wide bk-info-modal bk-leaving-modal", label: "bk-leaving-title", html: html, focus: preview,
+            modal = window.SW.dialog({ cls: "is-wide bk-leaving-modal", label: "bk-leaving-title", html: html, focus: preview,
               onClose: function () { document.removeEventListener("sw:quiet-done", again); } });
             document.addEventListener("sw:quiet-done", again);
           }

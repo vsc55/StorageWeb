@@ -263,8 +263,6 @@ a.mt-schedule-tag.is-ext:hover { text-decoration: underline; }
   .mt-schedule-plist { border-right: 0; border-bottom: 1px solid var(--line); }
 }
 /* El historial de una tarea, en su ventana (admin/maintenance.js) */
-.mt-history-modal { width: min(760px, calc(100vw - 32px)); }
-.mt-history-modal .job-top { max-height: min(70vh, 640px); overflow: auto; }
 .mt-history-modal td.mt-history-result .is-bad { color: var(--danger); }
 .mt-history-modal td.mt-history-result .is-warn { color: var(--warn-fg); }
 .mt-history-modal td.mt-history-result .is-ok { color: var(--ok-fg); }
@@ -307,9 +305,7 @@ a.mt-schedule-tag.is-ext:hover { text-decoration: underline; }
 .mt-service-switch:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 .mt-service-close { flex: none; }
 .mt-service-close[open] { flex: 1 1 100%; order: 5; }
-.mt-service-close-form, .mt-service-close-box { display: flex; flex-direction: column; gap: 12px; }
-.mt-service-close-box { padding: 20px 22px; }
-.mt-service-close-title { margin: 0; font-size: 18px; }
+.mt-service-close-form { display: flex; flex-direction: column; gap: 12px; }
 .mt-service-close-field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
 .mt-service-close-form p { margin: 0; }
 .mt-service-close-actions { display: flex; justify-content: flex-end; gap: 8px; }

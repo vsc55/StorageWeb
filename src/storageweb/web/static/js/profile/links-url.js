@@ -11,10 +11,8 @@
       var source = button && document.getElementById(button.dataset.linkUrl);
       if (!source) return;
       e.preventDefault();
-      var box = window.SW.el("div", "links-url-box");
+      var box = window.SW.el("div", "sw-modal-body");
       box.appendChild(source.content.cloneNode(true));
-      var title = box.querySelector(".sw-modal-title");
-      if (title) title.id = "links-url-title";
       var actions = window.SW.el("div", "sw-modal-actions");
       var close = window.SW.el("button", "btn", t("Close"));
       close.type = "button";

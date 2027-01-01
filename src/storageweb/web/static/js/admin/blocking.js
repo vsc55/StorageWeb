@@ -78,7 +78,7 @@
         text.focus();
       });
       var ask = function () {
-        window.SW.confirm(button.dataset.askNote, { content: box, ok: button.textContent.trim(), wide: true, warn: true })
+        window.SW.confirm(button.dataset.askNote, { content: box, ok: button.textContent.trim(), icon: "unlock", wide: true, warn: true })
           .then(function (ok) {
             if (!ok) return;
             var note = text.value.trim();
@@ -112,7 +112,7 @@
       Array.prototype.forEach.call(box.querySelectorAll("[data-slot-row]"), function (el) {
         el.hidden = !facts[el.dataset.slotRow];
       });
-      window.SW.confirm(button.dataset.confirmRemove, { content: box, ok: button.textContent.trim(), danger: true, wide: true })
+      window.SW.confirm(button.dataset.confirmRemove, { content: box, ok: button.textContent.trim(), icon: "delete", danger: true, wide: true })
         .then(function (ok) {
           if (!ok) return;
           form.dataset.confirmed = "1";          // ya preguntado: js-confirm no vuelve a preguntar
@@ -129,7 +129,7 @@
       if (!template) return;
       e.preventDefault();
       var box = template.content.firstElementChild.cloneNode(true);
-      window.SW.confirm(button.dataset.duration, { content: box, ok: t("Change") }).then(function (ok) {
+      window.SW.confirm(button.dataset.duration, { content: box, ok: t("Change"), icon: "clock" }).then(function (ok) {
         if (!ok) return;
         var chosen = box.querySelector("input[name=duration]:checked");
         button.form.elements.minutes.value = chosen ? chosen.value : "1440";
@@ -148,7 +148,7 @@
         .then(function (html) {
           var box = document.createElement("div");
           box.innerHTML = html;
-          window.SW.show(t("Statistics of %(network)s", { network: button.dataset.subject }), box, { large: true });
+          window.SW.show(t("Statistics of %(network)s", { network: button.dataset.subject }), box, { large: true, icon: "trend" });
         })
         .catch(function () { window.SW.error(t("Network error.")); })
         .finally(function () { button.disabled = false; });

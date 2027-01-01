@@ -177,16 +177,13 @@
 
   function openModal(card) {
     closeModal();
-    var el = SW.el("dialog", "sw-modal job-modal");
+    var el = SW.el("dialog", "sw-modal is-wide job-modal");
     el.setAttribute("aria-labelledby", "job-modal-title");
-    var top = SW.el("div", "job-top");
-    var head = SW.el("div", "job-head");
-    var title = SW.el("h2", "job-title");
-    title.id = "job-modal-title";
+    var body = SW.el("div", "sw-modal-body");
     var pct = SW.el("span", "job-pct");
-    head.appendChild(title);
-    head.appendChild(pct);
-    var where = SW.el("p", "job-where muted small");
+    var head = SW.modalHead({ icon: "sync", title: "", id: "job-modal-title", sub: " ", tools: [pct] });
+    var title = head.querySelector(".sw-modal-title");
+    var where = head.querySelector(".sw-modal-sub");
     var bar = SW.el("div", "job-bar");
     var fill = SW.el("span");
     bar.appendChild(fill);
@@ -195,30 +192,23 @@
     var checks = SW.el("ul", "check-list job-checks");
     checks.hidden = true;
     var banner = SW.el("div", "job-banner");
-    var bannerIcon = SW.el("span", "job-banner-icon");
-    var bannerText = SW.el("div");
     var headline = SW.el("strong");
     var detail = SW.el("span", "small");
-    bannerText.appendChild(headline);
-    bannerText.appendChild(detail);
-    banner.appendChild(bannerIcon);
-    banner.appendChild(bannerText);
+    banner.appendChild(headline);
+    banner.appendChild(detail);
     var report = SW.el("div", "job-report");
-    [head, where, bar, steps, checks, banner, report].forEach(function (n) { top.appendChild(n); });
-    var foot = SW.el("div", "job-foot");
-    var time = SW.el("span", "job-time muted small");
-    var actions = SW.el("div", "job-actions");
-    var stop = SW.el("button", "btn btn-ghost", t("Cancel"));
+    var time = SW.el("span", "job-time is-start muted small");
+    var actions = SW.el("div", "sw-modal-actions");
+    actions.appendChild(time);
+    var stop = SW.el("button", "btn", t("Cancel"));
     var background = SW.el("button", "btn btn-primary", t("Keep working in the background"));
-    var close = SW.el("button", "btn btn-primary", t("Close"));
+    var close = SW.el("button", "btn", t("Close"));
     [stop, background, close].forEach(function (b) { b.type = "button"; actions.appendChild(b); });
-    foot.appendChild(time);
-    foot.appendChild(actions);
-    el.appendChild(top);
-    el.appendChild(foot);
+    [head, bar, steps, checks, banner, report, actions].forEach(function (n) { body.appendChild(n); });
+    el.appendChild(body);
     document.body.appendChild(el);
-    modal = { id: card.job.id, el: el, parts: { title: title, pct: pct, where: where, bar: bar, fill: fill, steps: steps,
-      checks: checks, banner: banner, bannerIcon: bannerIcon, headline: headline, detail: detail, report: report, time: time, stop: stop,
+    modal = { id: card.job.id, el: el, parts: { icon: head.querySelector(".sw-modal-icon"), title: title, pct: pct, where: where, bar: bar, fill: fill, steps: steps,
+      checks: checks, banner: banner, headline: headline, detail: detail, report: report, time: time, stop: stop,
       background: background, close: close } };
     stop.addEventListener("click", function () {
       stop.disabled = true;
@@ -250,7 +240,8 @@
     var p = modal.parts;
     var run = running(job);
     var o = run ? null : outcome(job);
-    modal.el.className = "sw-modal job-modal is-" + (run ? "running" : o.tone);
+    modal.el.className = "sw-modal is-wide job-modal is-" + (run ? "running" : o.tone === "bad" ? "danger" : o.tone);
+    p.icon.replaceChildren(SW.icon(run ? "sync" : o.tone === "ok" ? "check-circle" : "alert"));
     p.title.textContent = titleOf(job);
     p.pct.textContent = run && !job.waiting && job.percent !== null ? job.percent + " %" : "";
     p.where.textContent = whereOf(job);
@@ -288,8 +279,6 @@
     p.banner.hidden = run;
     p.report.textContent = "";
     if (!run) {
-      p.bannerIcon.textContent = "";
-      p.bannerIcon.appendChild(SW.icon(o.tone === "ok" ? "check-circle" : "alert"));
       p.headline.textContent = o.headline;
       p.detail.textContent = o.detail;
       p.detail.hidden = !o.detail;

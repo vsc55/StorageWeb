@@ -11,8 +11,8 @@
 {% from "admin/settings/backups/_fate.html" import fate_cell, fate_until with context %}
 {% from "admin/settings/backups/_info_head.html" import info_head with context %}
 {% from "admin/settings/backups/_problem_band.html" import problem_band with context %}
-<div class="bk-info" data-tone="{{ {'ok': 'ok', 'damaged': 'danger'}.get(backup.compatibility, 'warn') }}">{# la raya de la ventana (admin/backups.js) #}
-  {% call info_head(backup.created_at|datetime, backup.name) %}<span class="avatar bk-avatar is-{{ backup.kind or 'none' }} avatar-xl" aria-hidden="true"><svg class="icon"><use href="#i-{{ bk_kind_icons[backup.kind] }}"></use></svg></span>{% endcall %}
+<div class="sw-modal-body bk-info" data-tone="{{ {'ok': 'ok', 'damaged': 'danger'}.get(backup.compatibility, 'warn') }}">{# la raya de la ventana (admin/backups.js) #}
+  {{ info_head(bk_kind_icons[backup.kind], backup.created_at|datetime, backup.name) }}
   {% if backup.problem %}
   {{ problem_band('bk-info-why', backup) }}
   {% endif %}
@@ -85,11 +85,11 @@
     </div>
   </div>
 
-  <div class="bk-info-foot">
-    {% if backup.compatibility in ('older', 'damaged') %}{{ form_button('bk-act', url_for('settings.backup_delete', filename=backup.name), _("Delete"), btn='btn btn-danger', confirm=_('Delete the backup %(name)s?', name=backup.name), icon='delete') }}{% endif %}
+  <div class="sw-modal-actions">
+    {% if backup.compatibility in ('older', 'damaged') %}{{ form_button('bk-act', url_for('settings.backup_delete', filename=backup.name), _("Delete"), btn='btn btn-danger is-start', confirm=_('Delete the backup %(name)s?', name=backup.name), icon='delete') }}{% endif %}
+    <button type="button" class="btn" data-close>{{ _("Close") }}</button>
     {% if backup.info_missing %}{{ form_button('bk-act', url_for('settings.backup_rebuild_info', filename=backup.name), _("Rebuild the metadata"), title=_('It reads the whole backup, and so also checks that it is complete'), icon='sync') }}{% endif %}
     <a class="btn" data-no-soft href="{{ url_for('settings.backup_download', filename=backup.name) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-download"></use></svg>{{ _("Download") }}</a>
     {% if not backup.problem %}<a class="btn" href="{{ url_for('settings.page', page_key='backups', restore=backup.name) }}#{{ restore_anchor }}" data-bk-restore="{{ url_for('settings.backup_restore_part', restore=backup.name) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-restore"></use></svg>{{ _("Restore") }}</a>{% endif %}
-    <button type="button" class="btn btn-primary" data-close>{{ _("Close") }}</button>
   </div>
 </div>

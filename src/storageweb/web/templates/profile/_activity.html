@@ -3,7 +3,7 @@
    que junta lo seguido) y Exportar; el detalle de cada entrada en un diálogo (static/js/profile/activity.js). Lo de un
    administrador sale sin su nombre. Se pone al día sola (live.js) #}
 {% from "_pager.html" import pager with context %}
-{% from "_ui.html" import export_menu with context %}
+{% from "_ui.html" import export_menu, modal_head with context %}
 {% from "profile/_activity_macros.html" import sentence, ev_icon, week_bars, failed_hint with context %}
 {#- Toca solo lo que cambia: las cifras, la semana y la lista (static/js/patch.js) #}
 {% set live_parts = '#activity-figures, #activity-week, #pager-top-count, #pager-top-pages, table[data-table=my-activity] > tbody, #pager-bottom-count, #pager-bottom-pages, #act-timeline, #activity-data' %}
@@ -84,13 +84,9 @@
 
   {# El detalle de una entrada (lo rellena static/js/profile/activity.js) #}
   {% if activity_view != 'timeline' %}<script type="application/json" class="act-data" id="activity-data" data-reload-part>{{ activity_detail|tojson }}</script>{% endif %}
-  <dialog class="sw-modal act-detail" id="activity-detail" aria-labelledby="act-detail-title">
-    <div class="act-detail-body">
-      <div class="act-detail-head">
-        <span class="icon-box is-big act-icon" data-slot="icon" aria-hidden="true"><svg class="icon"><use href="#i-doc"></use></svg></span>
-        <div><p class="sw-modal-title" id="act-detail-title" data-slot="text"></p>
-          <p class="muted small" data-slot="note" hidden></p></div>
-      </div>
+  <dialog class="sw-modal is-wide" id="activity-detail" aria-labelledby="act-detail-title">
+    <div class="sw-modal-body">
+      {% call modal_head('doc', '', 'act-detail-title') %}<p class="sw-modal-sub" data-slot="note" hidden></p>{% endcall %}
       <dl class="act-facts">
         <div><dt>{{ _("When") }}</dt><dd data-slot="when"></dd></div>
         <div><dt>{{ _("Where") }}</dt><dd><a data-slot="where_link" hidden></a><span data-slot="where"></span></dd></div>
@@ -100,9 +96,9 @@
       </dl>
       <p class="small act-hint" data-slot="hint" hidden>{{ _("If it was not you,") }} <a href="{{ url_for('profile.page', page_key='security') }}">{{ _("change your password and close your other sessions") }}</a>.</p>
       <div class="sw-modal-actions">
+        <button type="button" class="btn" data-close>{{ _("Close") }}</button>
         <a class="btn" data-slot="folder_url" hidden>{{ _("Open the folder") }}</a>
         <a class="btn btn-primary" data-slot="trash_url" hidden><svg class="icon icon-sm" aria-hidden="true"><use href="#i-restore"></use></svg>{{ _("See it in the trash") }}</a>
-        <button type="button" class="btn" data-close>{{ _("Close") }}</button>
       </div>
     </div>
   </dialog>

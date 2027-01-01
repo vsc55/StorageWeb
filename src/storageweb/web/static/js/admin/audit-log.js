@@ -60,7 +60,7 @@
                   action: entry.action, target: entry.target, target_uid: entry.target_uid, ip: entry.ip,
                   detail: entry.detail };
     button.addEventListener("click", function () { copy(JSON.stringify(plain, null, 2), button); });
-    SW.show(entry.action + " · " + entry.at_text, box).then(function () { row.focus(); });
+    SW.show(entry.action, box, { icon: "audit", sub: entry.at_text, foot: button }).then(function () { row.focus(); });
   }
 
   // La tabla es un componente (SW.component): sus escuchas van en ella, delegadas en sus filas, así que valen también

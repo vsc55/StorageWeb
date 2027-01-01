@@ -50,15 +50,9 @@
 
 /* El detalle de una entrada (el diálogo): el icono y la frase arriba, con una línea que explica; los datos en filas
    separadas por una raya; las acciones abajo. El fondo es el de cualquier modal (blanco en el tema claro) */
-.act-detail { width: min(520px, calc(100vw - 32px)); }
-.act-detail-body { display: flex; flex-direction: column; gap: 14px; padding: 20px 22px 18px; }
-.act-detail-head { display: flex; gap: 12px; align-items: flex-start; }
-
-.act-detail-head .sw-modal-title, .act-detail-head p { margin: 0; }
-.act-detail-head p + p { margin-top: 2px; }
-.act-facts { margin: 0 -22px; border-top: 1px solid var(--line); font-size: 14px; }
-.act-facts > div { display: grid; grid-template-columns: 130px 1fr; gap: 16px; padding: 10px 22px;
-  border-bottom: 1px solid var(--line-soft); }
+.act-facts { margin: 0 -22px -16px; border-top: 1px solid var(--line); font-size: 14px; }
+.act-facts > div { display: grid; grid-template-columns: 130px 1fr; gap: 16px; padding: 10px 22px; }
+.act-facts > div + div { border-top: 1px solid var(--line-soft); }
 .act-facts > div[hidden] { display: none; }
 .act-facts dt { color: var(--muted); }
 .act-facts dd { margin: 0; overflow-wrap: anywhere; }
