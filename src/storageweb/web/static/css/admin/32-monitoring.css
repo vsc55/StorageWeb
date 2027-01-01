@@ -36,7 +36,6 @@ a.mon-figure:hover { border-color: var(--primary); }
 .mon-new-token { padding: 12px 14px; border: 1px solid color-mix(in srgb, var(--ok-fg) 35%, var(--line)); border-radius: 10px;
   background: var(--ok-bg); }
 .mon-token-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; }
-.mon-by-hand { display: flex; flex-direction: column; gap: 6px; }
 .mon-uses, .mon-tried { display: flex; gap: 8px; align-items: center; margin: 0; padding: 9px 12px; border-radius: 8px; font-size: 13px;
   border: 1px solid color-mix(in srgb, var(--ok-fg) 35%, var(--line)); background: var(--ok-bg); }
 .mon-tried.is-bad { border-color: var(--danger-line); background: var(--danger-bg); }

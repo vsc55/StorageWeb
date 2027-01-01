@@ -112,7 +112,6 @@ tr:has(.mod-reset:not(.is-info):not([hidden])) > :first-child { box-shadow: inse
 .check-list .ok > span:first-child { color: var(--ok-dot); }
 .check-list .fail > span:first-child { color: var(--danger); }
 .check-list .pending > span:first-child { color: var(--primary); }
-.field-stack { display: flex; flex-direction: column; gap: 6px; }
 .repair-box { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 10px 0; }
 .check-list .unknown > span:first-child { color: var(--muted); }
 .tab-panel { border: 0; margin: 0; padding: 0; min-width: 0; }

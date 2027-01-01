@@ -63,12 +63,15 @@
   padding: 10px 12px; font-size: 13px; line-height: 1.55; }
 
 /* Tarjetas de ajustes lado a lado (Sistema → Archivos, Buscador, Papelera): dos (una debajo de otra si no caben) o
-   tres; de la misma altura, la de más texto manda. Dentro, un campo con su título, el número y la ayuda en columna */
+   tres; de la misma altura, la de más texto manda. Dentro, un campo (.field-stack) con su título, el número y la ayuda
+   en columna: cuando la tarjeta es de un solo campo, su etiqueta es el título */
 .card-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; align-items: stretch; }
 .card-trio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; align-items: stretch; }
 @media (max-width: 1279px) { .card-trio { grid-template-columns: minmax(0, 1fr); } }
-.field-stack, .card-pair > .card > label { display: flex; flex-direction: column; gap: 6px; }
-:is(.field-stack, .card-pair) input[type=number] { max-width: 180px; }
+.field-stack { display: flex; flex-direction: column; gap: 6px; }
+.field-stack input[type=number] { max-width: 180px; }
+.label-row > .card-title { margin: 0; color: var(--fg); }
+.label-row > .card-title ~ .mod-actions { margin-block: -4px; }
 /* La línea del título de una tabla: Exportar y los botones de la tabla (tables.js, data-tools), juntos a la derecha */
 .title-tools { display: flex; align-items: center; gap: 6px; }
 /* Una lista de dos columnas: lo que es a la izquierda, su cifra a la derecha (lo más repetido, lo más abierto…) */
