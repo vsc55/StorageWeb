@@ -366,7 +366,7 @@
     var added = wanted.filter(function (x) { return now.indexOf(x) < 0; });
     var removed = now.filter(function (x) { return wanted.indexOf(x) < 0; });
     return window.SW.confirm(t("Back to the default list?"), {
-      ok: t("Back to the default"), wide: true, content: listDiff(fieldName(source), added, removed)
+      ok: t("Back to the default"), icon: "reset", wide: true, content: listDiff(fieldName(source), added, removed)
     });
   }
 

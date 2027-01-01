@@ -133,8 +133,6 @@
 .file-row.drop-target td, .tree-item.drop-target { background: var(--primary-soft); box-shadow: inset 0 0 0 2px var(--primary); }
 
 /* Elegir la carpeta de destino de mover o copiar */
-.destination-dialog { width: min(520px, calc(100vw - 32px)); }
-.destination-title { margin: 0; font-size: 18px; }
 .destination-path { display: flex; flex-direction: column; gap: 8px; }
 .destination-path select { width: 100%; }
 .destination-crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 13px; min-height: 22px; }

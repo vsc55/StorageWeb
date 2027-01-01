@@ -1,24 +1,20 @@
 {# Copias de seguridad → Retención → «Ver qué copias se irían» (la abre admin/backups.js con lo que da
    settings.backup_retention_preview): solo informa. Con los números escritos, sin guardar, las que se eliminarán al hacer la
    próxima copia y las que se quedan, cada una con por qué y su color; las de aquí se protegen o se dejan de
-   proteger ahí mismo. Se cierra con la ×, y se guarda con la barra de la página. core/backups/page.leaving #}
+   proteger ahí mismo. Se guarda con la barra de la página. core/backups/page.leaving #}
 {% from "admin/settings/backups/_fate.html" import fate_mark, fate_reason, protect_button with context %}
-{% from "_ui.html" import empty_state with context %}
+{% from "_ui.html" import empty_state, modal_head with context %}
 {% set gone, kept = leaving.gone, leaving.kept %}
 {% set total = gone|length + kept|length %}
-<div class="bk-info" data-tone="{{ 'warn' if error else 'danger' if gone else 'ok' }}">
-  <div class="bk-info-head">
-    <span class="icon-box is-big is-{{ 'warn' if error else 'bad' if gone else 'ok' }}" aria-hidden="true"><svg class="icon"><use href="#i-{{ 'alert' if error else 'delete' if gone else 'shield' }}"></use></svg></span>
-    <div class="bk-info-title">
-      <h2 id="bk-leaving-title">{% if error %}{{ _("The backups there could not be read") }}{% elif gone %}{{ ngettext("With the next backup, %(num)s will be deleted", "With the next backup, %(num)s will be deleted", gone|length) }}{% else %}{{ _("With the next backup, none will be deleted") }}{% endif %}</h2>
-      <span class="muted">{% if error %}{{ error }}{% elif total %}
+<div class="sw-modal-body bk-info" data-tone="{{ 'warn' if error else 'danger' if gone else 'ok' }}">
+  {% set title %}{% if error %}{{ _("The backups there could not be read") }}{% elif gone %}{{ ngettext("With the next backup, %(num)s will be deleted", "With the next backup, %(num)s will be deleted", gone|length) }}{% else %}{{ _("With the next backup, none will be deleted") }}{% endif %}{% endset %}
+  {% call modal_head('alert' if error else 'delete' if gone else 'shield', title, 'bk-leaving-title') %}
+      <p class="sw-modal-sub">{% if error %}{{ error }}{% elif total %}
         {%- if gone %}{{ ngettext("With %(steps)s, of the %(total)s there are now %(num)s stays and %(size)s are freed.", "With %(steps)s, of the %(total)s there are now %(num)s stay and %(size)s are freed.", kept|length, steps=steps_text, total=total, size=leaving.size|filesize) }}
         {%- else %}{{ ngettext("With %(steps)s, the one there is now stays.", "With %(steps)s, the %(num)s there are now stay.", total, steps=steps_text) }}{% endif %}
         {%- if scheduled %} {{ _("The next one, %(date)s.", date=when|datetime) }}{% endif %}
-        {%- if gone and place == 'backup' %} {{ _("Protect the ones you want to keep.") }}{% endif %}{% endif %}</span>
-    </div>
-    <button type="button" class="btn btn-icon btn-ghost" data-close title="{{ _('Close') }}" aria-label="{{ _('Close') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"></use></svg></button>
-  </div>
+        {%- if gone and place == 'backup' %} {{ _("Protect the ones you want to keep.") }}{% endif %}{% endif %}</p>
+  {% endcall %}
   {% if not error %}
   <div class="bk-leaving">
     {% for key, title, items in (("gone", _("They are deleted"), gone), ("kept", _("They stay"), kept)) if items %}
@@ -39,4 +35,7 @@
     {% if not total %}{{ empty_state('box', _("There are no backups yet"), None, compact=True) }}{% endif %}
   </div>
   {% endif %}
+  <div class="sw-modal-actions">
+    <button type="button" class="btn" data-close>{{ _("Close") }}</button>
+  </div>
 </div>

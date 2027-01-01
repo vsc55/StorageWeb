@@ -1,6 +1,7 @@
 {# El panel de estado de una tarjeta de ajustes con una aplicación de Entra ID (el correo de las notificaciones y el
    inicio de sesión con Entra ID): la última prueba de conexión en una línea, con su detalle en un modal, y cuánto le
    queda al secreto. Importar «with context». Lo que se renueva sin recargar lo dice cada página (data-quiet-swap) #}
+{% from "_ui.html" import modal_head with context %}
 {% from "admin/settings/_macros.html" import check_list with context %}
 
 {# La última prueba en una línea (bien, con problemas, esperando a Microsoft o comprobada en parte), con «Ver detalles»
@@ -26,22 +27,16 @@
 </div>
 {%- endmacro %}
 
-{# El detalle de la última prueba, en su modal (el «Ver detalles» de check_summary) #}
-{% macro check_dialog(id, results, at='', repair_form='', repairable=None) -%}
-<dialog class="sw-modal is-wide device-modal" id="{{ id }}" aria-labelledby="{{ id }}-title">
-  <div class="device-modal-body">
-    <header class="device-modal-head">
-      <span class="icon-box is-big device-modal-icon" aria-hidden="true"><svg class="icon"><use href="#i-microsoft"></use></svg></span>
-      <div>
-        <p class="sw-modal-title" id="{{ id }}-title">{{ _("Connection test") }}</p>
-        {% if at %}<p class="muted small">{{ _("Checked %(when)s with the saved settings.", when=at|datetime) }}</p>{% endif %}
-      </div>
-    </header>
+{# El detalle de la última prueba, en su ventana (el «Ver detalles» de check_summary); ``icon``: el de lo que se prueba #}
+{% macro check_dialog(id, results, at='', repair_form='', repairable=None, icon='microsoft') -%}
+<dialog class="sw-modal is-wide" id="{{ id }}" aria-labelledby="{{ id }}-title">
+  <div class="sw-modal-body">
+    {{ modal_head(icon, _("Connection test"), id ~ '-title', _("Checked %(when)s with the saved settings.", when=at|datetime) if at else '') }}
     {{ check_list(results) }}
-  </div>
-  <div class="sw-modal-actions device-modal-actions">
-    {% if repairable and repair_form %}<button class="btn btn-primary" type="submit" form="{{ repair_form }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-wrench"></use></svg>{{ _("Repair automatically") }}</button>{% endif %}
+  <div class="sw-modal-actions">
     <button class="btn" type="button" data-close>{{ _("Close") }}</button>
+    {% if repairable and repair_form %}<button class="btn btn-primary" type="submit" form="{{ repair_form }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-wrench"></use></svg>{{ _("Repair automatically") }}</button>{% endif %}
+  </div>
   </div>
 </dialog>
 {%- endmacro %}

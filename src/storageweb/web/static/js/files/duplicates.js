@@ -40,7 +40,7 @@
   }, true);
 
   function open(html, button) {
-    var modal = window.SW.dialog({ cls: "is-wide dedupe-modal", label: "dedupe-title", html: html, focus: button,
+    var modal = window.SW.dialog({ cls: "is-wide is-danger dedupe-modal", label: "dedupe-title", html: html, focus: button,
                                    open: false });
     var dialog = modal.dialog, close = modal.close;
     var form = dialog.querySelector("form");

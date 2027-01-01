@@ -254,8 +254,23 @@ Las macros que usan la sesión o la petición se importan con `with context`. Y 
 ## Ventanas y preguntas
 
 - Siempre las de la aplicación: `SW.confirm`, `SW.prompt`, `SW.alert`, `SW.show` o `SW.dialog` (`js/common.js`). Nunca las del navegador.
-- **Una ventana que ya viene en la página** puede ser un `<dialog>` de la plantilla, si lleva la clase común (`class="sw-modal"`, con su tono), su título en `aria-labelledby` y sus botones en `.sw-modal-actions`. La abre un botón con `data-open-dialog`, o su script. Lo que se monta en JavaScript va siempre con `SW.dialog`.
-- Esc y `[data-close]` la cierran, y el foco vuelve a donde estaba. La raya de arriba lleva el color de su tono.
+- **Una ventana que ya viene en la página** puede ser un `<dialog>` de la plantilla, si lleva la clase común (`class="sw-modal"`, con su tono y su anchura), su cabecera con `modal_head` (su `id`, en `aria-labelledby`) y sus botones en `.sw-modal-actions`. La abre un botón con `data-open-dialog`, o su script. Lo que se monta en JavaScript va siempre con `SW.dialog`.
+- **Todas se montan igual**, de arriba abajo:
+    - La raya corta y la cabecera: un icono del color de la raya, el título y, si hace falta, una línea que lo explica (de qué archivo, de quién). Es `modal_head(icono, título, id, línea)` en una plantilla y `SW.modalHead({icon, title, id, sub})` en JavaScript.
+    - Lo suyo, dentro de su `form` o de `.sw-modal-body`, que ponen el margen y la separación.
+    - El pie, `.sw-modal-actions`: a la derecha, *Cancelar* y la acción al final; si solo se mira, *Cerrar*, sin color. Lo que no es ni cerrar ni seguir (un tiempo, *Eliminar*, *Copiar como JSON*) va a la izquierda, con `.is-start`. Se queda a la vista aunque lo de en medio se desplace.
+- **Una pregunta sin nada más** no lleva título: el icono, la frase y los botones.
+- **La ✕** de arriba es solo para la ventana que no tiene pie: los enlaces de un archivo, el diagrama de dependencias y la ⓘ de un ajuste.
+- **La anchura es una de estas cuatro**, nunca una propia en el CSS de la página:
+
+| Clase | Ancho | Para qué |
+|---|---|---|
+| (ninguna) | 440 px | Una pregunta, o un solo dato |
+| `is-wide` | 600 px | Un formulario o una ficha |
+| `is-large` | 960 px | Cifras, gráficos, tablas o dos columnas |
+| `is-full` | 1200 px | Un diagrama |
+
+- Esc y `[data-close]` la cierran, y el foco vuelve a donde estaba. La raya y el icono llevan el color de su tono: azul, el de serie; `is-ok`, verde, cuando lo que enseña está bien; `is-warn` e `is-danger`, los de la tabla de abajo.
 - **Preguntar antes**: `confirm=` y `tone=` en `post_button` o `form_button`; en un formulario a mano, `class="js-confirm"` con `data-confirm` y `data-confirm-tone`; desde JavaScript, `SW.confirm(texto, {warn: true})`.
 - **Un botón con atajos**: `btn-split`, el botón y su flecha (`details.popover.btn-split-menu`); con `is-choices`, una lista de opciones y a la derecha lo que da cada una. Ejemplo: el reloj de cada token.
 - **Pedir algo al confirmar** (un motivo): no es una pregunta sino una ficha, con `confirm_title=` (la acción), `confirm_about=` (qué y de quién), `confirm=` (qué pasará) y `confirm_note=` (el campo, con su contador). Ejemplo: `revoke_token`.
@@ -369,7 +384,7 @@ Las que más se confunden:
 | `tests/unit/test_css.py` | Una hoja no se carga o está fuera de orden; una medida, un corte o un color no es de los de esta página; hay un `!important` |
 | `tests/unit/test_action_buttons.py` | *Cancelar* lleva color o está en otro sitio, el rojo es para algo que se deshace, o un verbo lleva otro icono |
 | `tests/unit/test_hooks.py` | Hay una clase sin regla o una regla sin clase |
-| `tests/unit/test_code_rules.py` | Se usa una ventana del navegador, un `<dialog>` sin la clase común, o `style=` en una plantilla |
+| `tests/unit/test_code_rules.py` | Se usa una ventana del navegador, un `<dialog>` sin la clase común, sin su cabecera o sin su pie, una ventana tiene una anchura propia, o hay `style=` en una plantilla |
 | `tests/unit/test_words.py`, `test_cited_pages.py` | Un texto usa una palabra descartada, o manda a una página que no se llama así |
 | `tests/integration/admin/test_page_header.py` | Una página de la administración no lleva la cabecera común, con su icono y su Ayuda |
 | `tests/integration/web/test_empty_charts.py` | Una gráfica sin datos se queda en blanco, o una página de ajustes con gráfica no está en su lista |

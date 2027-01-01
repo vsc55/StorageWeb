@@ -19,15 +19,7 @@
     // El marco de los diseños: «Enlaces para compartir», el archivo y dónde está, y la ✕; cada forma, su ancho y su
     // alto fijos (css/files/): dentro solo se desplaza su lista (.links-scroll)
     var body = SW.el("div", "links-frame");
-    var head = SW.el("div", "links-frame-head");
-    var heading = SW.el("div", "links-frame-title");
-    var title = SW.el("h2", "", t("Share links"));
-    title.id = "links-modal-title";
     var table = button.closest("table");
-    var where = SW.el("p", "muted small", [button.dataset.subject, table && table.dataset.locationLabel].filter(Boolean).join(" · "));
-    heading.appendChild(title);
-    heading.appendChild(where);
-    var tools = SW.el("div", "links-frame-tools");
     var refresh = SW.el("button", "btn btn-ghost btn-icon");
     refresh.type = "button";
     refresh.title = t("Reload");
@@ -38,17 +30,15 @@
     close.title = t("Close");
     close.setAttribute("aria-label", t("Close"));
     close.appendChild(SW.icon("x", "icon-sm"));
-    tools.appendChild(refresh);
-    tools.appendChild(close);
-    head.appendChild(heading);
-    head.appendChild(tools);
+    var head = SW.modalHead({ icon: "link", title: t("Share links"), id: "links-modal-title", tools: [refresh, close],
+                              sub: [button.dataset.subject, table && table.dataset.locationLabel].filter(Boolean).join(" · ") });
     var content = SW.el("div", "links-modal-content");
     body.appendChild(head);
     body.appendChild(content);
     // Esc, irse sin recargar y la ✕ la cierran (SW.dialog); con ella, la pregunta periódica
     var dirty = false;           // algo cambiado desde la ventana (para la página de detrás sin live-merge.js)
     var host = button.closest("[data-links-modal]");
-    var modal = SW.dialog({ cls: "links-modal" + (button.dataset.state ? " is-" + button.dataset.state : ""), label: title.id, content: body, open: false,
+    var modal = SW.dialog({ cls: "is-large links-modal" + (button.dataset.state ? " is-" + button.dataset.state : ""), label: "links-modal-title", content: body, open: false,
                             onClose: function () {
                               clearInterval(timer);
                               if (dirty && host && SW.nav) SW.nav.reload();

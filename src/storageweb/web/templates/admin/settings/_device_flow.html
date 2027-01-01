@@ -4,16 +4,12 @@
    (el servidor devuelve este HTML), pregunta cada pocos segundos y, al terminar, vuelve a la página; Cancelar o Esc lo
    cierran sin recargar. Sin JavaScript se ve en la página y se usan sus dos botones #}
 {% from "_forms.html" import copy_field with context %}
-<dialog class="sw-modal is-wide device-modal" id="device-flow" open aria-labelledby="device-flow-title"
+{% from "_ui.html" import modal_head with context %}
+<dialog class="sw-modal is-wide" id="device-flow" open aria-labelledby="device-flow-title"
         data-poll-url="{{ device_flow_state.poll_url }}" data-interval="{{ device_flow_state.interval }}">
-  <div class="device-modal-body">
-    <header class="device-modal-head">
-      <span class="icon-box is-big device-modal-icon" aria-hidden="true"><svg class="icon"><use href="#i-microsoft"></use></svg></span>
-      <div>
-        <p class="sw-modal-title" id="device-flow-title">{{ device_flow_state.title }}</p>
-        <p class="muted small">{{ _("The code expires in %(minutes)s minutes.", minutes=device_flow_state.minutes) }}</p>
-      </div>
-    </header>
+  <div class="sw-modal-body">
+    {{ modal_head('microsoft', device_flow_state.title, 'device-flow-title',
+                  _("The code expires in %(minutes)s minutes.", minutes=device_flow_state.minutes)) }}
     <ol class="device-steps">
       <li><span>{{ _("Copy this code:") }}</span>
         <div class="device-step-do">{{ copy_field('device-code', device_flow_state.user_code, _('Code'), cls='device-code-row', input_cls='device-code') }}</div></li>
@@ -22,16 +18,16 @@
       <li><span>{{ device_flow_state.who }} {{ _("Then come back to this tab: it goes on by itself.") }}</span></li>
     </ol>
     <p class="register-status" id="device-flow-status" role="status" aria-live="polite">{{ _("Waiting for you to sign in…") }}</p>
-    <p class="muted small device-modal-note">{% if device_flow_state.public_client %}{{ _("The sign-in uses the device code flow with the public «Microsoft Graph Command Line Tools» client. The first time, Microsoft may ask you to consent to it.") }}{% else %}{{ _("The sign-in uses the device code flow with the application %(client)s.", client=device_flow_state.client_id) }}{% endif %}</p>
-  </div>
-  <div class="sw-modal-actions device-modal-actions">
-    <form method="post" action="{{ device_flow_state.cancel_url }}" class="inline" data-device-cancel>
-      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
-      <button class="btn" type="submit">{{ _("Cancel") }}</button>
-    </form>
-    <form method="post" action="{{ device_flow_state.poll_url }}" class="inline">
-      <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
-      <button class="btn" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-right"></use></svg>{{ _("I have signed in: continue") }}</button>
-    </form>
+    <p class="muted small">{% if device_flow_state.public_client %}{{ _("The sign-in uses the device code flow with the public «Microsoft Graph Command Line Tools» client. The first time, Microsoft may ask you to consent to it.") }}{% else %}{{ _("The sign-in uses the device code flow with the application %(client)s.", client=device_flow_state.client_id) }}{% endif %}</p>
+    <div class="sw-modal-actions">
+      <form method="post" action="{{ device_flow_state.cancel_url }}" class="inline" data-device-cancel>
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+        <button class="btn" type="submit">{{ _("Cancel") }}</button>
+      </form>
+      <form method="post" action="{{ device_flow_state.poll_url }}" class="inline">
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+        <button class="btn" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-right"></use></svg>{{ _("I have signed in: continue") }}</button>
+      </form>
+    </div>
   </div>
 </dialog>

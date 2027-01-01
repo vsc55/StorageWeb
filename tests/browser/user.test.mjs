@@ -179,8 +179,14 @@ test("compartir enlace: la ventana lo crea y el enlace abre el archivo", async (
   await page.evaluate("document.querySelector('#selection-bar [data-action=link]').click()");
   await page.waitFor("!!document.querySelector('dialog.sw-modal[open] .links-form')");
   assert.equal(await page.evaluate("document.querySelectorAll('dialog.sw-modal[open] input[type=password]').length"), 0);
-  await page.evaluate("[...document.querySelectorAll('dialog.sw-modal[open] .links-form button')].find((b) => b.textContent === 'Crear enlace').click()");
+  assert.equal(await page.evaluate("document.querySelector('dialog.sw-modal[open] .sw-modal-actions').lastElementChild.textContent"), "Crear enlace");
+  // Intro en un campo lo crea, no cierra la ventana; creado, el botón se va y otro Intro no hace nada
+  const enter = (field) => page.evaluate(`document.querySelector('dialog.sw-modal[open] ${field}')
+    .dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }))`);
+  await enter(".links-form input[type=text]");
   await page.waitFor("!!document.querySelector('dialog.sw-modal[open] .links-done input')");
+  await enter(".links-done input");
+  assert.ok(await page.evaluate("!document.querySelector('dialog.sw-modal[open]').textContent.includes('Crear enlace')"));
   const url = await page.evaluate("document.querySelector('dialog.sw-modal[open] .links-done input').value");
   assert.match(url, /\/s\/[A-Za-z0-9_-]{30,}$/);
   await page.go(url.replace(/^https?:\/\/[^/]+/, BASE));

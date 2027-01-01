@@ -57,9 +57,9 @@
       var list = data.conflicts;
       var each = {};
       var at = 0;
-      var box = window.SW.el("div", "conflict-box");
+      var box = window.SW.el("div", "sw-modal-body conflict-box");
       // Esc o irse sin recargar = cancelar (null); la promesa se resuelve una sola vez
-      var modal = window.SW.dialog({ cls: "is-wide conflict-modal", label: "conflict-title", content: box, open: false,
+      var modal = window.SW.dialog({ cls: "is-wide is-warn conflict-modal", label: "conflict-title", content: box, open: false,
                                      onClose: function (value) { resolve(value === undefined ? null : value); } });
       var dialog = modal.dialog;
       function finish(value) { modal.close(value); }
@@ -98,25 +98,17 @@
         var c = list[at];
         var left = list.length - at - 1;
         box.replaceChildren();
+        box.appendChild(window.SW.modalHead({ icon: "alert", title: c.name, id: "conflict-title",
+          sub: t("There is already one with this name in %(where)s.", { where: data.where }) }));
         // Cuál va y cuántos son (solo con varios)
-        var top = window.SW.el("div", "conflict-top");
-        top.appendChild(window.SW.el("span", null, t("Already exists in the destination")));
-        if (list.length > 1) top.appendChild(window.SW.el("b", null, t("%(num)s of %(total)s", { num: at + 1, total: list.length })));
-        box.appendChild(top);
         if (list.length > 1) {
+          var progress = window.SW.el("div", "conflict-progress");
           var steps = window.SW.el("div", "conflict-steps");
           list.forEach(function (_c, i) { steps.appendChild(window.SW.el("span", i <= at ? "is-done" : "")); });
-          box.appendChild(steps);
+          progress.appendChild(steps);
+          progress.appendChild(window.SW.el("b", null, t("%(num)s of %(total)s", { num: at + 1, total: list.length })));
+          box.appendChild(progress);
         }
-        var head = window.SW.el("div", "conflict-head");
-        head.appendChild(window.SW.icon("alert", "conflict-icon"));
-        var titles = window.SW.el("div", "conflict-titles");
-        var title = window.SW.el("h2", null, c.name);
-        title.id = "conflict-title";
-        titles.appendChild(title);
-        titles.appendChild(window.SW.el("small", "muted", t("There is already one with this name in %(where)s.", { where: data.where })));
-        head.appendChild(titles);
-        box.appendChild(head);
         // El que copias y el que ya está allí
         var table = window.SW.el("table", "conflict-facts");
         var thead = window.SW.el("thead");
@@ -143,22 +135,20 @@
             : t("Do the same with the %(num)s left", { num: left })));
           box.appendChild(label);
         }
-        var actions = window.SW.el("div", "conflict-actions");
-        var cancel = window.SW.el("button", "btn", list.length > 1 ? t("Cancel all") : t("Cancel"));
+        var actions = window.SW.el("div", "sw-modal-actions");
+        var cancel = window.SW.el("button", "btn is-start", list.length > 1 ? t("Cancel all") : t("Cancel"));
         cancel.type = "button";
         cancel.addEventListener("click", function () { finish(null); });
         actions.appendChild(cancel);
-        var choices = window.SW.el("span", "conflict-choices");
-        choices.appendChild(button(t("Skip"), "", "arrow-right", "skip"));
+        actions.appendChild(button(t("Skip"), "", "arrow-right", "skip"));
         var keep = button(t("Keep both"), "btn-primary", "copy", "keep", false,
                           t("The new one will be «%(name)s»", { name: keptName(c.name, c.type === "dir") }));
-        choices.appendChild(keep);
-        choices.appendChild(button(t("Replace"), "btn-danger", "sync", "replace", !canReplace(c),
+        actions.appendChild(keep);
+        actions.appendChild(button(t("Replace"), "btn-danger", "sync", "replace", !canReplace(c),
           c.itself ? t("It is the same one: it cannot replace itself.") : (!data.can_replace
             ? t("You cannot delete in the destination folder: replacing is not possible there.")
             : data.to_trash ? t("The one that was there goes to the trash")
             : t("The one that was there is deleted for good"))));
-        actions.appendChild(choices);
         if (canReplace(c) && !data.to_trash) {
           box.appendChild(window.SW.el("p", "quota-notice is-warn small",
             t("This folder has no trash: Replace deletes the one that was there for good.")));

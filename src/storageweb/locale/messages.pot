@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2027-01-01 20:44+0100\n"
+"POT-Creation-Date: 2027-01-01 22:12+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -3629,8 +3629,9 @@ msgstr ""
 msgid "Create folders"
 msgstr ""
 
-#: storageweb/core/permissions.py storageweb/web/templates/files/_file_rows.html
-#: storageweb/web/templates/files/browse.html storageweb/web/templates/profile/profile.html
+#: storageweb/core/permissions.py storageweb/web/js_messages.py
+#: storageweb/web/templates/files/_file_rows.html storageweb/web/templates/files/browse.html
+#: storageweb/web/templates/profile/profile.html
 msgid "Rename"
 msgstr ""
 
@@ -14429,7 +14430,8 @@ msgid "read-only"
 msgstr ""
 
 #: storageweb/web/js_messages.py
-msgid "New name:"
+#, python-format
+msgid "Rename «%(name)s»"
 msgstr ""
 
 #: storageweb/web/js_messages.py
@@ -14878,13 +14880,11 @@ msgstr ""
 #: storageweb/web/templates/admin/settings/_state.html
 #: storageweb/web/templates/admin/settings/auth/sso_test_done.html
 #: storageweb/web/templates/admin/settings/backups/_info.html
-#: storageweb/web/templates/admin/settings/backups/_info_head.html
 #: storageweb/web/templates/admin/settings/backups/_info_missing.html
 #: storageweb/web/templates/admin/settings/backups/_leaving.html
 #: storageweb/web/templates/admin/settings/notifications.html
 #: storageweb/web/templates/admin/settings/sessions/_open.html storageweb/web/templates/base.html
-#: storageweb/web/templates/files/_dedupe_modal.html storageweb/web/templates/files/_finder_peek.html
-#: storageweb/web/templates/profile/_activity.html
+#: storageweb/web/templates/files/_finder_peek.html storageweb/web/templates/profile/_activity.html
 msgid "Close"
 msgstr ""
 
@@ -15834,10 +15834,6 @@ msgstr ""
 #: storageweb/web/js_messages.py
 #, python-format
 msgid "%(done)s of %(total)s entries removed from the index."
-msgstr ""
-
-#: storageweb/web/js_messages.py
-msgid "Already exists in the destination"
 msgstr ""
 
 #: storageweb/web/js_messages.py storageweb/web/templates/admin/credentials/index.html
@@ -37801,15 +37797,15 @@ msgid ""
 msgstr ""
 
 #: storageweb/web/templates/admin/users/_password_form.html
-#: storageweb/web/templates/admin/users/password.html
-#, python-format
-msgid "Change the password of «%(name)s»"
-msgstr ""
-
-#: storageweb/web/templates/admin/users/_password_form.html
 msgid ""
 "Their open sessions are closed and they will sign in with the new one. Give it to them by a safe "
 "way; they can change it afterwards in My profile."
+msgstr ""
+
+#: storageweb/web/templates/admin/users/_password_form.html
+#: storageweb/web/templates/admin/users/password.html
+#, python-format
+msgid "Change the password of «%(name)s»"
 msgstr ""
 
 #: storageweb/web/templates/admin/users/_record.html

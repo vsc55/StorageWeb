@@ -23,9 +23,15 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 - La ficha de una carpeta compartida llama **Historial** a la pestaña con lo que le ha pasado, como la de una credencial, y las dos lo enseñan igual, con el enlace al registro de auditoría.
 - **La letra, en los mismos tamaños en todas partes.** La ayuda de debajo de un campo salía a tres tamaños distintos según la página; las cifras grandes y el saludo de Inicio miden como las demás cifras y títulos.
 - Las cifras de *Buscar → Duplicados* y las tarjetas de *Sistema → Buscador → Huellas y duplicados* son las de las demás páginas.
+- **Todas las ventanas se ven igual.** Cada una tiene su icono, su título del mismo tamaño y sus botones al pie, separados por una raya y siempre a la vista aunque haya que desplazar lo de en medio. Las anchuras son cuatro, según lo que llevan, en vez de una por ventana; *Cancelar* y *Cerrar* son el mismo botón en todas.
+- Al compartir un archivo, *Crear enlace* está al pie, junto a *Cerrar*, e Intro lo crea.
+- Al renombrar, la ventana dice qué se renombra, y su botón es *Renombrar*.
 
 ### Corregido
 
+- *Registrar StorageWeb en Entra ID* dejaba sus botones fuera de la vista en una pantalla normal.
+- En un móvil, el historial de una tarea de mantenimiento enseñaba cada dato debajo del título de otra columna.
+- Con el teclado, en las listas de dentro de una ventana se ve entero el marco de la fila en la que estás. Al cambiar el nombre de una ubicación, se empieza en el nombre y no en su ayuda.
 - Con la conexión lenta, una página de ajustes ya no se ve un momento a medio montar al llegar desde otra: sin sus secciones y con la barra de guardar. La anterior sigue a la vista hasta que la nueva está lista.
 
 ## [0.13.2] - 2027-01-01

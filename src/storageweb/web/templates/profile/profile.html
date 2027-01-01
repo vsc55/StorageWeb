@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% from "_space.html" import quota_meter, space_meter with context %}
 {% from "auth/_passkeys.html" import passkey_create, passkey_get with context %}
-{% from "_ui.html" import empty_state, form_error with context %}
+{% from "_ui.html" import empty_state, form_error, modal_head with context %}
 {% from "_forms.html" import post_button, copy_field, new_password_fields, expiry_options, form_actions, close_session, revoke_token with context %}
 {% block title %}{{ page_label }} · {{ _("My profile") }} · {{ app_name }}{% endblock %}
 {% block content %}
@@ -349,8 +349,7 @@
               <td class="cell-end"><span class="row-actions">
                 {%- if l.url and l.state == 'ok' %}<button type="button" class="btn btn-small btn-icon btn-ghost" data-link-url="links-url-{{ l.uid }}"
                   title="{{ _('Copy the link') }}" aria-label="{{ _('Copy the link') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-link"></use></svg></button>
-                <template id="links-url-{{ l.uid }}"><h2 class="sw-modal-title">{{ l.rel.split('/')[-1] if l.rel else l.root_label }}</h2>
-                  <p class="muted small">{{ _("Whoever has this address can open it, without an account.") }}</p>
+                <template id="links-url-{{ l.uid }}">{{ modal_head('link', l.rel.split('/')[-1] if l.rel else l.root_label, 'links-url-title', _("Whoever has this address can open it, without an account.")) }}
                   {{ copy_field('links-field-' ~ l.uid, l.url, _('Link')) }}</template>
                 {%- else %}<span></span>{% endif %}
                 {{- revoke_link(l, _("Revoke"), _('Revoke this link? It stops working at once.'), icon=True) }}</span></td>

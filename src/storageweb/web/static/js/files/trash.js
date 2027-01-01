@@ -149,7 +149,7 @@
         if (!items.length || !SW.jobs) return;
         if (button.dataset.bulk === "restore") { SW.jobs.start({ action: "restore", items: items }); return; }
         SW.confirm(t("Delete %(num)s items for good? This cannot be undone.", { num: items.length }),
-                   { danger: true, ok: t("Delete for good") })
+                   { danger: true, icon: "delete", ok: t("Delete for good") })
           .then(function (ok) { if (ok) SW.jobs.start({ action: "purge", items: items }); });
       });
     }

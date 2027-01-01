@@ -5,8 +5,8 @@
 {% from "admin/settings/_macros.html" import plate_item with context %}
 {% from "admin/settings/backups/_info_head.html" import info_head with context %}
 {% set outside = offsite_where and backup.offsite == 'sent' %}
-<div class="bk-info is-missing" data-tone="danger">
-  {% call info_head(_("The file of this backup is missing"), backup.name) %}<span class="avatar bk-avatar is-missing avatar-xl" aria-hidden="true"><svg class="icon"><use href="#i-file-broken"></use></svg></span>{% endcall %}
+<div class="sw-modal-body bk-info is-missing" data-tone="danger">
+  {{ info_head('file-broken', _("The file of this backup is missing"), backup.name) }}
   <p class="bk-info-lead">{{ _("It was deleted or moved outside StorageWeb.") }}
     <strong>{% if outside %}{{ _("Right now it cannot be restored or downloaded, but it was sent outside the server and can be brought back.") }}{% else %}{{ _("Right now it cannot be restored or downloaded.") }}{% endif %}</strong></p>
 
@@ -43,8 +43,8 @@
   </section>
   {% endif %}
 
-  <div class="bk-info-foot">
-    {{ form_button('bk-act', url_for('settings.backup_delete', filename=backup.name), _("Remove from the list"), btn='btn btn-danger', confirm=_('Remove the backup %(name)s from the list? Its file is already missing: only what is known of it is lost.', name=backup.name), icon='delete') }}
-    <button type="button" class="btn{{ '' if outside else ' btn-primary' }}" data-close>{{ _("Close") }}</button>
+  <div class="sw-modal-actions">
+    {{ form_button('bk-act', url_for('settings.backup_delete', filename=backup.name), _("Remove from the list"), btn='btn btn-danger is-start', confirm=_('Remove the backup %(name)s from the list? Its file is already missing: only what is known of it is lost.', name=backup.name), icon='delete') }}
+    <button type="button" class="btn" data-close>{{ _("Close") }}</button>
   </div>
 </div>

@@ -21,7 +21,7 @@ test("mantenimiento: «Ejecutar ahora» abre su ventana: lo que va haciendo, seg
   const modal = "document.querySelector('dialog.job-modal[open]')";
   const card = "document.querySelector('.job-dock .job-card')";
   const button = (text) => `[...${modal}.querySelectorAll('button')].find((b) => b.textContent === '${text}')`;
-  await page.waitFor(`!!${modal} && ${modal}.querySelector('.job-title').textContent === 'Comprobar la papelera'`);
+  await page.waitFor(`!!${modal} && ${modal}.querySelector('.sw-modal-title').textContent === 'Comprobar la papelera'`);
   await page.waitFor(`!!${modal} && !!${modal}.querySelector('.job-steps li.is-now') && ` +
     `${modal}.querySelector('.job-steps li.is-now').textContent.startsWith('paso')`);
   assert.match(await page.evaluate(`${modal}.querySelector('.job-pct').textContent`), /^\d+ %$/);
@@ -210,7 +210,7 @@ test("mantenimiento: elegir varias tareas y ejecutarlas juntas, con una línea p
   assert.ok(await page.evaluate("document.getElementById('mt-task-all').indeterminate"));
   await page.evaluate(`${run}.click()`);
   const modal = "document.querySelector('dialog.job-modal[open]')";
-  await page.waitFor(`!!${modal} && ${modal}.querySelector('.job-title').textContent === '2 tareas de mantenimiento'`);
+  await page.waitFor(`!!${modal} && ${modal}.querySelector('.sw-modal-title').textContent === '2 tareas de mantenimiento'`);
   await page.waitFor(`!!${modal} && !${modal}.classList.contains('is-running')`, 15000);
   assert.match(await page.evaluate(`${modal}.querySelector('.job-banner').textContent`), /2 tareas ejecutadas/);
   assert.equal(await page.evaluate(`${modal}.querySelectorAll('.job-tasks dt').length`), 2);
@@ -222,7 +222,7 @@ test("mantenimiento: elegir varias tareas y ejecutarlas juntas, con una línea p
   await page.evaluate("document.querySelector('#mt-task-session_cleanup a.mt-task-history').click()");
   const history = "document.querySelector('dialog.mt-history-modal[open]')";
   await page.waitFor(`!!${history}`);
-  assert.match(await page.evaluate(`${history}.querySelector('.job-title').textContent`), /Historial de «Cerrar las sesiones caducadas»/);
+  assert.match(await page.evaluate(`${history}.querySelector('.sw-modal-title').textContent`), /Historial de «Cerrar las sesiones caducadas»/);
   assert.match(await page.evaluate(`${history}.querySelector('tbody tr').textContent`), /Todo en orden/);
   await page.evaluate(`[...${history}.querySelectorAll('button')].find((b) => b.textContent === 'Cerrar').click()`);
   await page.waitFor(`!${history}`);
@@ -256,10 +256,10 @@ test("mantenimiento → Servicios: el interruptor pregunta en una ventana; cerra
   await page.evaluate("window.__misma = 1");
   const row = (n) => `document.querySelectorAll('#mt-service-closures li.mt-service-row')[${n}]`;
   await page.click("#mt-service-closures li.mt-service-row:first-child summary.mt-service-switch");
-  const modal = "document.querySelector('dialog.sw-modal[open] .mt-service-close-box')";
-  await page.waitFor(`!!${modal} && ${modal}.querySelector('.mt-service-close-title').textContent === 'Cerrar WebDAV'`);
+  const modal = "document.querySelector('dialog.sw-modal[open] .mt-service-close-form')";
+  await page.waitFor(`!!${modal} && ${modal}.querySelector('.sw-modal-title').textContent === 'Cerrar WebDAV'`);
   assert.ok(await page.evaluate(`!${row(0)}.querySelector('details').open`), "el formulario no se despliega en la fila");
-  await page.evaluate(`(() => { const f = ${modal}.querySelector('form'); f.querySelector('input[name=note]').value = 'Cambio de discos';
+  await page.evaluate(`(() => { const f = ${modal}; f.querySelector('input[name=note]').value = 'Cambio de discos';
     f.querySelector('button[type=submit]').click(); })()`);
   await page.waitFor(`!${modal} && ${row(0)}.classList.contains('is-closed') && ${row(0)}.textContent.includes('Cambio de discos')`);
   assert.match(await page.evaluate("document.querySelector('#mt-band').textContent"), /cerrado: WebDAV/);

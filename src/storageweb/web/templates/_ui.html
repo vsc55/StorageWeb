@@ -68,6 +68,16 @@
 </{{ tag }}>
 {%- endmacro %}
 
+{# La cabecera de una ventana (<dialog class="sw-modal">), la misma en todas (en JavaScript, SW.modalHead): su icono, el título
+   (``id``, el de su aria-labelledby) y, si hace falta, una línea debajo (``sub``; o lo de dentro del «{% call %}»). ``tools``: botones a la derecha, los de
+   una ventana sin pie #}
+{% macro modal_head(icon, title, id='', sub='', tools='') -%}
+<div class="sw-modal-head"><span class="sw-modal-icon" aria-hidden="true"><svg class="icon"><use href="#i-{{ icon }}"></use></svg></span>
+  <div class="sw-modal-heading"><h2 class="sw-modal-title"{% if id %} id="{{ id }}"{% endif %}>{{ title }}</h2>
+    {%- if caller is defined %}{{ caller() }}{% elif sub %}<p class="sw-modal-sub">{{ sub }}</p>{% endif %}</div>
+  {%- if tools %}<div class="sw-modal-tools">{{ tools }}</div>{% endif %}</div>
+{%- endmacro %}
+
 {# Un icono pequeño de _icons.html, sin texto: quien lo pone dice qué es #}
 {% macro icon(name) -%}<svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ name }}"></use></svg>{%- endmacro %}
 

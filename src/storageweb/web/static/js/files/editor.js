@@ -33,7 +33,7 @@
   var draft = readDraft();
   if (draft && versionInput && draft.version === versionInput.value && draft.text !== box.value) {
     window.SW.confirm(window.SW.t("Your last changes to this file were not saved (your session may have ended). Restore them?"),
-      { ok: window.SW.t("Restore") }).then(function (yes) {
+      { ok: window.SW.t("Restore"), icon: "restore" }).then(function (yes) {
       dropDraft();
       if (!yes) return;
       box.value = draft.text;

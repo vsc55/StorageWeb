@@ -159,6 +159,22 @@ def test_windows_are_the_ones_of_the_app():
         native + own)
 
 
+def test_every_window_is_built_the_same():
+    """La cabecera y el pie comunes, y una de las cuatro anchuras (DESIGN_SYSTEM.md, *Ventanas y preguntas*)."""
+    wrong = []
+    for name, text in _templates().items():
+        for window in re.findall(r'<dialog\b[^>]*class="[^"]*sw-modal.*?</dialog>', text, re.S):
+            wrong += [f"{name}: {window[:80]} sin {piece}" for piece in ("modal_head(", "sw-modal-actions")
+                      if piece not in window]
+    wrong += [f"{hit} a mano" for hit in _hits({**_templates(), **_scripts()}, r'"sw-modal-(?:head|title)"')
+              if not hit.startswith(("_ui.html", "common.js"))]
+    for path in (WEB / "static" / "css").rglob("*.css"):
+        rules = re.findall(r"(?m)^\s*(\.[\w-]+-(?:modal|dialog))\s*\{([^}]*)\}", path.read_text(encoding="utf-8"))
+        wrong += [f"{path.name}: {rule} con medidas propias" for rule, body in rules
+                  if path.name != "base.css" and re.search(r"(?<![\w-])(?:width|padding)\s*:", body)]
+    assert not wrong, "modal_head o SW.modalHead, .sw-modal-actions y una anchura común:\n" + "\n".join(wrong)
+
+
 def test_no_new_js_classes():
     used = {m for text in _templates().values() for m in re.findall(r"(?<![\w-])js-[a-z][\w-]*", text)}
     assert not used - OLD_HOOKS, f"Lo que busca un script es un data-*, no una clase js-*: {sorted(used - OLD_HOOKS)}"

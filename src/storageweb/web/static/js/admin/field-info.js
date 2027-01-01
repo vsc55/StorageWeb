@@ -119,7 +119,7 @@
     if (holder) { if (holder.open && holder.close) holder.close(); holder.remove(); }
     document.querySelectorAll(".is-fi-target").forEach(function (el) { el.classList.remove("is-fi-target"); });
     var panel = mode() === "panel";
-    holder = SW.el(panel ? "aside" : "dialog", panel ? "field-info-panel" : "field-info-dialog");
+    holder = SW.el(panel ? "aside" : "dialog", panel ? "field-info-panel" : "sw-modal is-wide field-info-dialog");
     holder.setAttribute("aria-labelledby", "field-info-title");
     holder.innerHTML = html;                 // HTML de la propia app (plantilla con autoescape)
     document.body.appendChild(holder);

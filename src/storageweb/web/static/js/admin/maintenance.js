@@ -103,7 +103,7 @@
     var body = SW.el("tbody");
     runs.forEach(function (run) {
       var tr = SW.el("tr");
-      tr.appendChild(SW.el("td", "col-date nowrap", run.at_text));
+      tr.appendChild(SW.el("td", "nowrap", run.at_text));
       tr.appendChild(SW.el("td", "", run.created_by_name));
       tr.appendChild(SW.el("td", "nowrap", run.duration_text));
       var cell = SW.el("td", "mt-history-result");
@@ -121,22 +121,16 @@
   }
 
   function showHistory(data) {
-    var box = document.createDocumentFragment();
-    var top = SW.el("div", "job-top");
-    var title = SW.el("h2", "job-title", SW.t("History of «%(name)s»", { name: data.label }));
-    title.id = "mt-history-modal-title";
-    top.appendChild(title);
-    top.appendChild(historyTable(data.runs || []));
-    var foot = SW.el("div", "job-foot");
-    var actions = SW.el("div", "job-actions");
-    var close = SW.el("button", "btn btn-primary", SW.t("Close"));
+    var body = SW.el("div", "sw-modal-body");
+    body.appendChild(SW.modalHead({ icon: "clock", title: SW.t("History of «%(name)s»", { name: data.label }), id: "mt-history-modal-title" }));
+    body.appendChild(historyTable(data.runs || []));
+    var actions = SW.el("div", "sw-modal-actions");
+    var close = SW.el("button", "btn", SW.t("Close"));
     close.type = "button";
     close.setAttribute("data-close", "");          // SW.dialog la cierra (también con Esc y al irse)
     actions.appendChild(close);
-    foot.appendChild(actions);
-    box.appendChild(top);
-    box.appendChild(foot);
-    SW.dialog({ cls: "job-modal mt-history-modal", label: "mt-history-modal-title", content: box });
+    body.appendChild(actions);
+    SW.dialog({ cls: "is-large mt-history-modal", label: "mt-history-modal-title", content: body });
   }
 
   // La lista de tareas: elegir (el número del botón), el historial de una tarea y desplegar sus cifras
@@ -238,14 +232,10 @@
     scope.on(summary, "click", function (e) {
       e.preventDefault();
       var form = details.querySelector("form").cloneNode(true);
-      var title = SW.el("h2", "mt-service-close-title");
-      title.id = "mt-service-close-title";
-      title.textContent = details.getAttribute("data-mt-service-close");
-      var box = SW.el("div", "mt-service-close-box");
-      box.appendChild(title);
-      box.appendChild(form);
+      form.prepend(SW.modalHead({ icon: "ban", title: details.getAttribute("data-mt-service-close"), id: "mt-service-close-title" }));
+      form.querySelector(".mt-service-close-actions").className = "sw-modal-actions";
       form.querySelectorAll("[data-close][hidden]").forEach(function (b) { b.hidden = false; });
-      var modal = SW.dialog({ cls: "is-warn", content: box, label: "mt-service-close-title", focus: summary });
+      var modal = SW.dialog({ cls: "is-wide is-warn", content: form, label: "mt-service-close-title", focus: summary });
       form.addEventListener("sw:quiet-done", function () { modal.close(); });
       var note = form.querySelector("input[name=note]");
       if (note) note.focus();

@@ -48,12 +48,6 @@
 #backups td.actions { white-space: nowrap; }
 #backups td.actions > * { vertical-align: middle; }
 /* La ventana ⓘ de una copia: su cabecera, la franja de datos, el manifiesto, lo que lleva, su historial y sus botones */
-.sw-modal.bk-info-modal { width: min(1040px, calc(100vw - 32px)); }
-.bk-info-modal.is-ok { --modal-mark: var(--ok-dot); }      /* la raya: verde si sirve aquí (naranja o roja si no: base.css) */
-.bk-info { display: flex; flex-direction: column; gap: 16px; padding: 20px 22px; }
-.bk-info-head { display: flex; align-items: center; gap: 14px; }
-.bk-info-title { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.bk-info-title h2 { margin: 0; font-size: 20px; }
 .bk-info .info-plate { margin: 0; }
 /* Dos columnas (sin scroll): a la izquierda los datos y el manifiesto, a la derecha lo que lleva y el historial */
 .bk-info-cols { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 24px; align-items: start; }
@@ -87,8 +81,7 @@
   background: var(--surface); color: var(--fg); }
 .bk-versus-side.is-copy { border-color: var(--warn-bar); }
 .bk-versus-side.is-copy > strong { color: var(--warn-fg); }
-/* Si falta su archivo: más estrecha, con las formas de recuperarla y lo que se sabía de ella (a rayas: ya no está) */
-.sw-modal.bk-info-modal:has(> .is-missing) { width: min(720px, calc(100vw - 32px)); }
+/* Si falta su archivo: las formas de recuperarla y lo que se sabía de ella (a rayas: ya no está) */
 .bk-avatar.is-missing { color: var(--danger); background: transparent; border: 1.5px dashed var(--danger); }
 .bk-info-lead { margin: 0; }
 .bk-ways { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
@@ -101,8 +94,6 @@
 .bk-known > .is-wide { grid-column: 1 / -1; }
 @media (max-width: 640px) { .bk-ways .btn.is-busy { opacity: .6; pointer-events: none; }
 .bk-info .bk-known { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.bk-info-foot { display: flex; justify-content: flex-end; gap: 8px; padding-top: 12px; border-top: 1px solid var(--line-soft); }
-.bk-info-foot > .btn-danger { margin-right: auto; }
 .bk-more { display: inline-flex; vertical-align: middle; margin: 0; }
 .bk-more > summary { list-style: none; }
 .bk-more > summary::-webkit-details-marker { display: none; }
@@ -179,9 +170,7 @@
 .bk-keep-apply { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
 .bk-keep-apply > .bk-keep-text { flex-basis: 260px; }
 :is(.bk-table, .bk-leaving) .is-pinned { color: var(--ok-fg); border-color: var(--ok-fg); background: var(--ok-bg); }
-.sw-modal.bk-leaving-modal { width: min(760px, calc(100vw - 32px)); }
-.bk-leaving-modal .bk-info-head { align-items: flex-start; }
-.bk-leaving { display: flex; flex-direction: column; gap: 16px; max-height: min(62vh, 580px); padding-right: 6px; overflow-y: auto; }
+.bk-leaving { display: flex; flex-direction: column; gap: 16px; }
 .bk-leaving .card-title { margin: 0 0 4px; }
 .bk-leaving ul { list-style: none; margin: 0; padding: 0; }
 .bk-leaving li { display: grid; grid-template-columns: 24px 150px minmax(0, 1fr) auto; gap: 12px; align-items: center; min-height: 48px; padding: 6px 0;

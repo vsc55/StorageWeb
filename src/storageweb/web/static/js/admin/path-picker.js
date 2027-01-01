@@ -122,7 +122,7 @@
     }
 
     window.SW.confirm(input.dataset.pickTitle || t("Choose a folder"),
-                      { content: panel, ok: t("Choose this folder"), icon: "folder", info: true, wide: true }).then(function (ok) {
+                      { content: panel, ok: t("Choose this folder"), icon: "folder", wide: true }).then(function (ok) {
       if (ok) setValue(input, current);
       input.focus();
     });

@@ -632,7 +632,7 @@
       server.dataset.quietSwap = ":is(label, .field):has(#f-" + field.replace(/\./g, "-") + ")";
       var secret = controls.some(function (el) { return el.type === "password"; });
       var ask = secret ? window.SW.confirm(t("Delete «%(name)s»? The saved secret is deleted now and it cannot be undone.",
-        { name: labelOf(btn, field) }), { ok: t("Delete"), danger: true }) : Promise.resolve(true);
+        { name: labelOf(btn, field) }), { ok: t("Delete"), icon: "delete", danger: true }) : Promise.resolve(true);
       ask.then(function (ok) { if (ok) server.requestSubmit(btn); });
       return;
     }
