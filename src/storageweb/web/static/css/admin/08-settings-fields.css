@@ -86,9 +86,9 @@ label.check:has(> input[type=checkbox]:is([data-field], [data-switch])) .mod-bar
 :is(.inline, .notify-group):has(> label.check > input[type=checkbox]:is([data-field], [data-switch])) { flex-direction: column;
   align-items: stretch; gap: 0; }
 .notify-offer .notify-group > label.check:first-of-type { margin-top: 10px; }
-:is(.inline, .notify-group, .role-perm-group) > label.check:has(> input[type=checkbox]:is([data-field], [data-switch])) + label.check:has(> input[type=checkbox]:is([data-field], [data-switch])) {
+:is(.inline, .notify-group) > label.check:has(> input[type=checkbox]:is([data-field], [data-switch])) + label.check:has(> input[type=checkbox]:is([data-field], [data-switch])) {
   margin-top: -1px; border-top-left-radius: 0; border-top-right-radius: 0; }
-:is(.form-grid, .inline, .notify-group, .role-perm-group) > label.check:has(> input[type=checkbox]:is([data-field], [data-switch])):has(+ label.check > input[type=checkbox]:is([data-field], [data-switch])) {
+:is(.form-grid, .inline, .notify-group) > label.check:has(> input[type=checkbox]:is([data-field], [data-switch])):has(+ label.check > input[type=checkbox]:is([data-field], [data-switch])) {
   border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
 /* El interruptor (también solo, sin su fila: en la cabecera de una tarjeta, label.switch, o input.is-switch; y el
    que no es una casilla: el botón .switch-button) */

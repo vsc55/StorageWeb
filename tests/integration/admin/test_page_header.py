@@ -45,7 +45,8 @@ def test_a_page_under_another_goes_back_with_the_arrow(admin, app):
 
 NEW_PAGES = (("/admin/credentials/new", "Credenciales", "Nueva credencial"),
              ("/admin/locations/new", "Almacenamiento", "Nueva ubicación de almacenamiento"),
-             ("/admin/users/new", "Usuarios", "Nuevo usuario"), ("/admin/groups/new", "Grupos", "Nuevo grupo"))
+             ("/admin/users/new", "Usuarios", "Nuevo usuario"), ("/admin/groups/new", "Grupos", "Nuevo grupo"),
+             ("/admin/access/roles/new", "Roles", "Nuevo rol"))
 
 
 def test_what_is_new_is_created_next_to_the_list(admin):

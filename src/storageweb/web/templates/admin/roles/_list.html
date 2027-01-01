@@ -1,0 +1,10 @@
+{# Acceso → Roles: todos, a la izquierda de la ficha de uno (record.html, el abierto marcado) y del alta (form.html, con
+   «Nuevo rol» marcado: ``current`` vacío) #}
+{% from "admin/_panels.html" import record_list, record_item with context %}
+{% call(r) record_list(_("Roles"), _("All roles"), url_for('roles.index'), url_for('roles.list_view'), all_roles|length,
+                       ngettext("%(num)s role", "%(num)s roles", all_roles|length), all_roles, _("Search for a role…"),
+                       new_label='' if current else _("New role")) %}
+  {%- set count = r.user_count + r.group_count %}
+  {{- record_item(url_for('roles.edit', key=r.key), r.label, current and r.key == current.key, 'ok' if count else '',
+                  _("In use") if count else _("Nobody has it yet."), ngettext("%(num)s person", "%(num)s people", r.user_count)) }}
+{% endcall %}

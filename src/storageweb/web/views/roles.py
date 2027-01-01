@@ -11,8 +11,8 @@ from flask import Blueprint, abort, flash, g, redirect, render_template, request
 
 from ...core import roles
 from ...core.audit.details import detail_of
-from ...core.permissions import (ADMIN, PERMISSION_GROUPS, PERMISSION_HELP, PERMISSION_LABELS, ROLE_LABELS,
-                                 USER, default_role, role_label)
+from ...core.permissions import (ADMIN, PERMISSION_GROUPS, PERMISSION_HELP, PERMISSION_LABELS, USER,
+                                 default_role, role_label)
 from ...i18n import _, ngettext
 from ...settings import PERMISSIONS
 from ...text import fold
@@ -32,24 +32,11 @@ def _list_url(role: str | None = None):
     return url_for("roles.list_view")
 
 
-def _user_role() -> dict:
-    return {"key": USER, "label": str(ROLE_LABELS[USER]), "description": "", "builtin": True}
-
-
 def _locked(role: dict | None) -> set[str]:
     """Los permisos de Usuario fijados en config.json o el entorno (no se cambian desde la web)."""
     if not (role and role.get("builtin")):
         return set()
     return {p for p in PERMISSIONS if runtime().lock_of(f"permissions.user.{p}")}
-
-
-def _render(role: dict | None, form: dict, error: Exception | None = None):
-    """La ficha de un rol; con ``error``, lo que impidió guardarla (400, con lo escrito)."""
-    builtin = bool(role and role.get("builtin"))
-    usage = roles.usage(get_db(), role["key"]) if role and not builtin else {"users": [], "groups": []}
-    return render_template("admin/roles/form.html", role=role, form=form, usage=usage, permissions=PERMISSIONS,
-                           permission_labels=PERMISSION_LABELS, permission_groups=PERMISSION_GROUPS,
-                           permission_help=PERMISSION_HELP, locked=_locked(role), error=error), 400 if error else 200
 
 
 def _filters() -> dict:
@@ -111,25 +98,56 @@ def panel_view():
     f = _filters()
     shown = _filtered(all_roles, f)
     current = pick(shown, request.args.get("role"), key="key")
-    form, usage, tabs, tab = {}, {"users": [], "groups": []}, [], ""
-    if current is not None:
-        tabs = _tabs(current)
-        tab = choice("tab", dict(tabs), tabs[0][0])
-        usage = roles.usage(get_db(), current["key"])
+    record = _record(cfg, all_roles, current) if current is not None else {"tab": ""}
+    return render_template("admin/roles/panel.html", roles_list=shown, current=current, **record,
+                           tab_url=lambda key: url_for("roles.panel_view", role=current["key"], tab=key,
+                                                       q=f["q"] or None, kind=f["kind"] or None),
+                           **_common(cfg, all_roles, f))
+
+
+def _record(cfg: dict, all_roles: list[dict], current: dict, form: dict | None = None, tab: str | None = None) -> dict:
+    """La ficha de ``current`` (admin/roles/_record.html), en Paneles y en su página: sus pestañas, la abierta
+    (``?tab=`` o ``tab``) y lo suyo. ``form``: lo escrito, tras un error."""
+    tabs = _tabs(current)
+    tab = tab or choice("tab", dict(tabs), tabs[0][0])
+    if form is None:
+        permissions = current["permissions"]
         if current["key"] == ADMIN:
-            form = {"permissions": list(PERMISSIONS)}
+            permissions = list(PERMISSIONS)
         elif current["key"] == USER:
-            form = {"permissions": [p for p in PERMISSIONS if cfg["permissions"]["user"].get(p)]}
-        else:
-            form = {"label": current["label"], "description": current["description"],
-                    "permissions": current["permissions"]}
+            permissions = [p for p in PERMISSIONS if cfg["permissions"]["user"].get(p)]
+        form = {"label": current["label"], "description": current["description"], "permissions": permissions}
     comparison = None
-    if current is not None and tab == "compare":
+    if tab == "compare":
         other = request.args.get("compare_with") or next((r["key"] for r in all_roles if r["key"] != current["key"]), "")
         comparison = roles.compare(all_roles, current["key"], other)
-    return render_template("admin/roles/panel.html", roles_list=shown, current=current, form=form, usage=usage,
-                           tabs=tabs, tab=tab, locked=_locked(current), comparison=comparison, all_roles=all_roles,
-                           **_common(cfg, all_roles, f))
+    return {"tabs": tabs, "tab": tab, "form": form, "usage": roles.usage(get_db(), current["key"]),
+            "locked": _locked(current), "comparison": comparison, "all_roles": all_roles}
+
+
+def _page(key: str, form: dict | None = None, error: Exception | None = None):
+    """La página de un rol: todos a la izquierda y su ficha; con ``error``, lo que impidió guardarla (400, con lo
+    escrito en ``form`` y en su pestaña)."""
+    cfg = settings()
+    all_roles = _filtered(roles.all_roles(get_db(), cfg), {"q": "", "kind": ""})
+    current = next((r for r in all_roles if r["key"] == key), None)
+    if current is None:
+        abort(404)
+    part = "permissions" if key == USER else request.form.get("part") or "general"
+    record = _record(cfg, all_roles, current, form, part if error else None)
+    return render_template("admin/roles/record.html", current=current, error=error, **record,
+                           view=last_view("roles_view"),
+                           tab_url=lambda name: url_for("roles.edit", key=key, tab=name),
+                           **_common(cfg, all_roles, {"q": "", "kind": ""})), 400 if error else 200
+
+
+def _new_page(form: dict, error: Exception | None = None):
+    """El alta de un rol, con todos a la izquierda; con ``error``, lo que impidió crearlo (400, con lo escrito)."""
+    cfg = settings()
+    all_roles = _filtered(roles.all_roles(get_db(), cfg), {"q": "", "kind": ""})
+    return render_template("admin/roles/form.html", form=form, error=error, current=None, all_roles=all_roles,
+                           view=last_view("roles_view"),
+                           **_common(cfg, all_roles, {"q": "", "kind": ""})), 400 if error else 200
 
 
 @bp.route("/<key>/default", methods=["POST"])
@@ -153,19 +171,16 @@ def _edit_user():
     """La ficha del rol de serie Usuario: solo sus permisos (``permissions.user``); los bloqueados por config.json o
     el entorno no se pueden cambiar (el navegador no envía los desactivados y ``save`` los descarta)."""
     from .settings.common import save_partial  # noqa: PLC0415
-    role = _user_role()
-    current = settings()["permissions"]["user"]
-    form = {"permissions": [p for p in PERMISSIONS if current.get(p)]}
     if request.method == "POST":
         wanted = set(_form()["permissions"])
         _draft, error = save_partial(lambda: {"permissions": {"user": {p: p in wanted for p in PERMISSIONS}}})
         if error:
-            return _render(role, {"permissions": sorted(wanted, key=PERMISSIONS.index)}, error)
+            return _page(USER, {"permissions": sorted(wanted, key=PERMISSIONS.index)}, error)
         now = settings()["permissions"]["user"]
         audit_event("role_updated", USER, detail_of(permissions=[p for p in PERMISSIONS if now.get(p)]))
         flash(_("Changes saved."), "ok")
         return back(_list_url(role=USER))
-    return _render(role, form)
+    return _page(USER)
 
 
 def _form(base: dict | None = None) -> dict:
@@ -197,33 +212,34 @@ def new():
             key = roles.create(get_db(), form["label"], form["description"], form["permissions"],
                                username=g.user["username"])
         except roles.RoleError as exc:
-            return _render(None, form, exc)
+            return _new_page(form, exc)
         audit_event("role_created", key, detail_of(permissions=list(form["permissions"])))
         flash(_("Role «%(name)s» created. Give it to people in their record or to a group.", name=form["label"]), "ok")
         return redirect(_list_url(role=key))       # a la lista, en la vista en la que estaba (en Paneles, ya elegido)
-    return _render(None, form)
+    return _new_page(form)
 
 
 @bp.route("/<key>", methods=["GET", "POST"])
 @admin_required
 def edit(key: str):
+    """La página de un rol: su ficha (``?tab=``) con todos a la izquierda, y guardar lo cambiado. Administrador y Sin
+    permisos se ven, pero no se cambian."""
     if key == USER:
         return _edit_user()
+    if request.method == "GET":
+        return _page(key)
     role = roles.get(get_db(), key)
     if role is None:
         abort(404)
-    form = dict(role)
-    if request.method == "POST":
-        form = _form(role)
-        try:
-            roles.update(get_db(), key, form["label"], form["description"], form["permissions"],
-                         username=g.user["username"])
-        except roles.RoleError as exc:
-            return _render(role, form, exc)
-        audit_event("role_updated", key, detail_of(permissions=list(form["permissions"])))
-        flash(_("Changes saved."), "ok")
-        return back(_list_url(role=key))
-    return _render(role, form)
+    form = _form(role)
+    try:
+        roles.update(get_db(), key, form["label"], form["description"], form["permissions"],
+                     username=g.user["username"])
+    except roles.RoleError as exc:
+        return _page(key, form, exc)
+    audit_event("role_updated", key, detail_of(permissions=list(form["permissions"])))
+    flash(_("Changes saved."), "ok")
+    return back(_list_url(role=key))
 
 
 @bp.route("/<key>/delete", methods=["POST"])
