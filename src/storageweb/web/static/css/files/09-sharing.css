@@ -1,6 +1,5 @@
 /* Compartir un enlace y la página pública de un enlace */
 /* Compartir enlace (js/files/links.js) y la página pública de un enlace (links/public.html) */
-.links-form { min-width: min(560px, 80vw); }
 .links-form label[hidden] { display: none; }
 .links-done .copy-row input { min-width: 0; flex: 1 1 auto; }
 .links-filter { flex-wrap: wrap; align-self: flex-start; margin-bottom: 12px; }

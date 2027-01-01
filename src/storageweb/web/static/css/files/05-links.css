@@ -4,6 +4,7 @@
 .links-rows > li { border-bottom: 1px solid var(--line); }
 .links-pick { width: 100%; display: flex; align-items: center; gap: 12px; padding: 10px 8px; border: 0; background: none; color: inherit;
              font: inherit; text-align: left; cursor: pointer; }
+.links-pick:focus-visible { outline-offset: -2px; }     /* dentro: la lista se desplaza y lo de fuera se corta */
 .links-pick:hover, .links-pick.is-selected { background: var(--bg-hover); }
 /* El enlace desde el que se abrió la ventana (la fila pulsada en Acceso → Enlaces para compartir) */
 .links-pick.is-marked { background: color-mix(in srgb, var(--primary) 14%, transparent);
@@ -43,13 +44,12 @@
    también sin ver los colores) y un bloque por día de lo que dura. El texto, un poco más oscuro (o claro) para que se
    lea en los dos temas */
 .links-modal { --urgency-1: #eab308; --urgency-2: var(--warn-bar); --urgency-3: var(--danger); }
-/* La raya corta de arriba, la de todas las ventanas (.sw-modal::before, base.css), pero encima de su título: la ventana
-   tiene alto fijo y la de serie empujaría su contenido. Del color del estado del enlace desde el que se abrió
+/* La raya corta de arriba y el icono, los de todas las ventanas (.sw-modal, base.css), pero la raya dentro del marco: la
+   ventana tiene alto fijo y la de serie empujaría su contenido. Del color del estado del enlace desde el que se abrió
    (data-state del botón, el de la raya de su fila en Acceso → Enlaces para compartir); los de todo un archivo (el
    explorador, la vista por archivo), el de serie */
 .links-modal::before { content: none; }
-.links-frame-title::before { content: ""; display: block; width: 36px; height: 4px; margin-bottom: 14px; border-radius: 2px;
-  background: var(--modal-mark); }
+.links-frame::before { content: ""; flex: none; width: 36px; height: 4px; margin-bottom: -2px; border-radius: 2px; background: var(--modal-mark); }
 .links-modal.is-ok { --modal-mark: var(--ok-fg); }
 .links-modal.is-expired, .links-modal.is-used_up { --modal-mark: var(--danger); }
 .links-modal.is-revoked, .links-modal.is-deleted { --modal-mark: var(--series-3); }
@@ -98,6 +98,3 @@
    negra en el tema oscuro, un gris suave en el claro), para que la cronología se lea como un fondo y no como otra
    tarjeta más */
 .links-activity .links-story-card { background: var(--surface-sunk); }
-/* Mi perfil → Enlaces: la ventana con la dirección de un enlace y Copiar (static/js/profile/links-url.js) */
-.links-url-box { display: flex; flex-direction: column; gap: 12px; padding: 20px 22px 18px; }
-.links-url-box > .sw-modal-title, .links-url-box > p { margin: 0; overflow-wrap: anywhere; }

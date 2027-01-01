@@ -86,11 +86,10 @@
     error.hidden = true;
     var create = document.createElement("button");
     create.type = "button";
-    create.className = "btn btn-primary span2-start";
+    create.className = "btn btn-primary";
     create.appendChild(SW.icon("link", "icon-sm"));
     create.appendChild(document.createTextNode(t("Create link")));
     panel.appendChild(error);
-    panel.appendChild(create);
 
     create.addEventListener("click", function () {
       error.hidden = true;
@@ -102,6 +101,7 @@
         return r.json().then(function (data) { return { ok: r.ok, data: data }; });
       }).then(function (res) {
         if (!res.ok) throw new Error(res.data.error || t("Network error."));
+        create.remove();                          // ya está: solo queda copiarlo y cerrar
         done(panel, res.data);
         if (window.SW.live) window.SW.live.ask();   // la columna «Compartido», al día ya (sin recargar: live-merge.js)
       }).catch(function (e) {
@@ -111,7 +111,10 @@
       });
     });
 
-    window.SW.show(t("Share «%(name)s»", { name: row.dataset.name }), panel);
+    panel.addEventListener("keydown", function (e) {      // Intro en un campo: crear el enlace, no cerrar
+      if (e.key === "Enter" && e.target.tagName === "INPUT") { e.preventDefault(); create.click(); }
+    });
+    window.SW.show(t("Share «%(name)s»", { name: row.dataset.name }), panel, { icon: "link", action: create, focus: mode });
   }
 
   function done(panel, data) {

@@ -244,13 +244,6 @@
 .dup-table .dup-sub > td { padding: 0; background: var(--bg-soft); }
 .dup-table .dup-sub .dup-copy:first-child { border-top: 0; }
 .dup-copies-foot { display: flex; justify-content: flex-end; padding: 8px 14px; border-top: 1px solid var(--line); }
-.dedupe-modal { width: min(720px, 94vw); }
-.dedupe-form { display: flex; flex-direction: column; gap: 14px; }
-.dedupe-head { display: flex; align-items: center; gap: 12px; }
-.dedupe-icon { width: 40px; height: 40px; border-radius: 10px; background: var(--primary-soft); color: var(--primary); display: inline-flex;
-  align-items: center; justify-content: center; flex: none; }
-.dedupe-title { flex: 1; min-width: 0; }
-.dedupe-title h2 { margin: 0; font-size: 16px; }
 .dedupe-copies { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; border: 0; }
 .dedupe-copy { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 12px; align-items: center; margin: 0; padding: 12px 14px;
   border-radius: 10px; border: 1.5px solid var(--line); background: var(--bg-soft); cursor: pointer; }
@@ -259,7 +252,6 @@
 .dedupe-copy-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .dedupe-what { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg-soft); }
 .dedupe-what .check { margin: 0; }
-.dedupe-actions { display: flex; justify-content: flex-end; gap: 8px; }
 @media (max-width: 760px) {
   .dup-copy { grid-template-columns: minmax(0, 1fr) auto; }
   .dup-copy > .muted { display: none; }

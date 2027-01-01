@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "_space.html" import quota_meter, space_meter with context %}
-{% from "_ui.html" import entry_icon, entry_href, empty_state with context %}
+{% from "_ui.html" import entry_icon, entry_href, empty_state, modal_head with context %}
 {% block title %}{{ root.label }}{% if rel %} / {{ rel }}{% endif %} · {{ app_name }}{% endblock %}
 
 {# Una cabecera: ordenar por ella (en el servidor), su ancho (data-width; el borde se arrastra; data-default, el de
@@ -329,10 +329,10 @@
 </div>
 
 {# Mover / copiar: elegir la carpeta de destino (static/js/files/transfer.js) #}
-<dialog id="destination-dest" class="sw-modal destination-dialog" aria-labelledby="destination-title" data-conflicts-url="{{ url_for('files.transfer_conflicts') }}"
+<dialog id="destination-dest" class="sw-modal is-wide" aria-labelledby="destination-title" data-conflicts-url="{{ url_for('files.transfer_conflicts') }}"
         data-roots-url="{{ url_for('files.roots_json') }}" data-browse-url="{{ url_for('files.browse', address='ROOTNAME', path='') }}">
   <form method="dialog">
-    <h2 id="destination-title" class="destination-title"></h2>
+    {{ modal_head('folder', '', 'destination-title') }}
     <div class="destination-path">
       <select id="destination-root" aria-label="{{ _('Folder of StorageWeb') }}"></select>
       <nav id="destination-crumbs" class="destination-crumbs" aria-label="{{ _('Path') }}"></nav>
