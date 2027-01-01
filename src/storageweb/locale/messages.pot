@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2027-01-01 20:13+0100\n"
+"POT-Creation-Date: 2027-01-01 20:23+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1914,6 +1914,7 @@ msgid "The code is not valid or has expired."
 msgstr ""
 
 #: storageweb/core/database.py storageweb/core/posture.py
+#: storageweb/web/templates/admin/access/folder.html
 #: storageweb/web/templates/admin/credentials/edit.html
 #: storageweb/web/templates/admin/credentials/index.html
 #: storageweb/web/templates/admin/locations/index.html storageweb/web/views/settings/retention.py
@@ -17192,6 +17193,7 @@ msgstr ""
 msgid "See all"
 msgstr ""
 
+#: storageweb/web/templates/admin/access/folder.html
 #: storageweb/web/templates/admin/credentials/edit.html
 #: storageweb/web/templates/admin/settings/backups/_info.html
 #: storageweb/web/templates/admin/settings/backups/_restore.html

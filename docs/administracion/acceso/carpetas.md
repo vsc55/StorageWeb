@@ -28,7 +28,7 @@ la izquierda, con la abierta marcada, y la ficha a lo ancho, con su cabecera (*A
 - **Ajustes**: *Escritura y papelera* (*Solo lectura para todos* y la papelera de esta carpeta) y *Cuota* (con lo que
   ocupa ahora). Al final, **Eliminar la carpeta compartida**: nadie la vuelve a ver y sus enlaces dejan de funcionar, pero
   sus archivos se quedan en el servidor.
-- **Lo que ha pasado**: lo último de la [auditoría](../seguridad/auditoria.md) dentro de la carpeta y en la carpeta
+- **Historial**: lo último de la [auditoría](../seguridad/auditoria.md) dentro de la carpeta y en la carpeta
   misma (crearla, cambiar quién entra), por días.
 
 Una carpeta nueva tiene solo *Quién entra*, *Dónde está* y *Ajustes*, y se crea al guardar. Guardar deja en su ficha.

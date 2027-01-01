@@ -133,6 +133,7 @@ Los del sprite `_icons.html`, con `<svg class="icon"><use href="#i-…">`, la ma
 
 - La **ficha** de una cosa tiene siempre lo mismo: a la izquierda, la lista de todas (`record_list`, `record_item` de `admin/_panels.html`, con su filtro `[data-record-filter]`, `js/admin/forms/record-list.js`); la cabecera `.record-head`, con el nombre a 18 px y sin *Eliminar*; las pestañas en fila con `data-tab-param="tab"`, y la barra `record_save_bar`.
 - **Crear una cosa es su ficha, aún vacía**: la misma cabecera de la página y la misma lista a la izquierda, con *Nuevo…* al final y elegido (`new_label=` de `record_list`); a la derecha, `new_head` (qué es y qué se podrá cambiar después), las tarjetas y, fuera de ellas, `form_actions`.
+- **Lo que ha pasado** con algo va suelto, no en una tarjeta: *Qué ha pasado* como título de sección, con sus filtros o *Registro de auditoría →* a la derecha, y la cronología común debajo (`activity_timeline`). En una ficha, en su pestaña *Historial*, la última. Solo *Actividad* de un enlace, que tiene encima sus cifras y su gráfica, la lleva en una tarjeta hundida (`--surface-sunk`).
 - Si la misma ficha sale en dos sitios, es **una sola plantilla** incluida en los dos.
 - El nombre de una pestaña son una o dos palabras: tienen que caber en una fila.
 - Una lista larga no se pinta entera al lado: `forms.around(filas, abierta)` da las 100 que rodean a la abierta.
