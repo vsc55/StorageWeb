@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2027-01-01 20:23+0100\n"
+"POT-Creation-Date: 2027-01-01 20:35+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: es\n"
@@ -4842,6 +4842,7 @@ msgstr "baja"
 #: storageweb/web/templates/admin/settings/about/_network.html
 #: storageweb/web/templates/admin/settings/files/_now.html
 #: storageweb/web/templates/admin/settings/maintenance/_now.html
+#: storageweb/web/templates/admin/settings/notifications/_now.html
 #: storageweb/web/templates/admin/settings/sessions/_open.html
 #: storageweb/web/templates/links/activity.html
 msgid "none"
@@ -9700,6 +9701,18 @@ msgid "The account signed in with another application than the one configured no
 msgstr ""
 "La cuenta inició sesión con otra aplicación distinta de la configurada ahora: vuelve a iniciar "
 "sesión."
+
+#: storageweb/core/notifications/page.py
+msgid "Those sent"
+msgstr "Enviadas"
+
+#: storageweb/core/notifications/page.py
+msgid "Those not sent"
+msgstr "Sin enviar"
+
+#: storageweb/core/notifications/page.py
+msgid "Those that failed"
+msgstr "Fallidas"
 
 #: storageweb/core/notifications/render.py
 #, python-format
@@ -15776,6 +15789,7 @@ msgstr "Cambiado: guarda para conservarlo"
 #: storageweb/web/templates/admin/settings/maintenance/_schedule.html
 #: storageweb/web/templates/admin/settings/maintenance/_views.html
 #: storageweb/web/templates/admin/settings/monitoring/_now.html
+#: storageweb/web/templates/admin/settings/notifications/_now.html
 #: storageweb/web/templates/admin/settings/preview/_now.html
 #: storageweb/web/templates/admin/settings/sessions/_now.html
 #: storageweb/web/templates/admin/settings/trash/_now.html
@@ -16316,6 +16330,7 @@ msgstr "Encendido"
 #: storageweb/web/templates/admin/settings/maintenance/_views.html
 #: storageweb/web/templates/admin/settings/notifications.html
 #: storageweb/web/templates/admin/settings/notifications/_email.html
+#: storageweb/web/templates/admin/settings/notifications/_now.html
 #: storageweb/web/templates/admin/settings/notifications/_personal.html
 #: storageweb/web/templates/admin/settings/preview/_diagrams.html
 #: storageweb/web/templates/admin/settings/vscode/_connect.html storageweb/web/views/settings/vscode.py
@@ -17544,6 +17559,7 @@ msgstr "Ver todos"
 #: storageweb/web/templates/admin/settings/blocking/_ip_stats.html
 #: storageweb/web/templates/admin/settings/maintenance/_views.html
 #: storageweb/web/templates/admin/settings/notifications/_history_tab.html
+#: storageweb/web/templates/admin/settings/notifications/_now.html
 #: storageweb/web/templates/admin/settings/vulnerabilities.html
 #: storageweb/web/templates/files/_finder_macros.html
 #: storageweb/web/templates/files/finder_history.html storageweb/web/templates/home.html
@@ -18563,6 +18579,7 @@ msgstr "Nadie la vuelve a ver y sus enlaces dejan de funcionar. Sus archivos se 
 #: storageweb/web/templates/admin/settings/integrity/_pending_review.html
 #: storageweb/web/templates/admin/settings/links/_now.html
 #: storageweb/web/templates/admin/settings/maintenance/_now.html
+#: storageweb/web/templates/admin/settings/notifications/_now.html
 #: storageweb/web/templates/admin/settings/preview/_now.html
 #: storageweb/web/templates/admin/settings/trash/_now.html
 #: storageweb/web/templates/admin/settings/vulnerabilities/_status.html
@@ -18665,6 +18682,7 @@ msgstr "Probar todas"
 #: storageweb/web/templates/admin/settings/monitoring.html
 #: storageweb/web/templates/admin/settings/monitoring/_published.html
 #: storageweb/web/templates/admin/settings/network/_now.html
+#: storageweb/web/templates/admin/settings/notifications.html
 #: storageweb/web/templates/admin/settings/preview.html
 #: storageweb/web/templates/admin/settings/quotas.html
 #: storageweb/web/templates/admin/settings/sessions.html
@@ -18901,6 +18919,7 @@ msgstr "pasada"
 #: storageweb/web/templates/admin/settings/links/_now.html
 #: storageweb/web/templates/admin/settings/maintenance/_now.html
 #: storageweb/web/templates/admin/settings/monitoring/_now.html
+#: storageweb/web/templates/admin/settings/notifications/_now.html
 #: storageweb/web/templates/admin/settings/preview/_now.html
 #: storageweb/web/templates/admin/settings/sessions/_now.html
 #: storageweb/web/templates/admin/settings/trash/_now.html
@@ -24533,16 +24552,19 @@ msgstr "Estado y acciones"
 
 #: storageweb/web/templates/admin/settings/notifications.html
 #: storageweb/web/templates/admin/settings/notifications/_email.html
+#: storageweb/web/templates/admin/settings/notifications/_now.html
 msgid "Working"
 msgstr "Funciona"
 
 #: storageweb/web/templates/admin/settings/notifications.html
 #: storageweb/web/templates/admin/settings/notifications/_email.html
+#: storageweb/web/templates/admin/settings/notifications/_now.html
 msgid "Not arriving"
 msgstr "No llega"
 
 #: storageweb/web/templates/admin/settings/notifications.html
 #: storageweb/web/templates/admin/settings/notifications/_email.html
+#: storageweb/web/templates/admin/settings/notifications/_now.html
 msgid "Not tested yet"
 msgstr "Sin probar todavía"
 
@@ -24566,6 +24588,12 @@ msgstr "Rellénalo y guarda para poder enviar una notificación de prueba."
 #: storageweb/web/templates/admin/settings/notifications/_email.html
 msgid "The buttons use what is saved: save first if you changed something."
 msgstr "Los botones usan lo guardado: guarda antes si cambiaste algo."
+
+#: storageweb/web/templates/admin/settings/notifications.html
+#: storageweb/web/templates/admin/settings/notifications/_band.html
+#, python-format
+msgid "Not arriving by %(channels)s"
+msgstr "No llega por %(channels)s"
 
 #: storageweb/web/templates/admin/settings/notifications.html
 msgid "Register the email application in Entra ID"
@@ -26567,6 +26595,7 @@ msgstr "Operaciones de los programas por vía"
 #: storageweb/web/templates/admin/settings/integrity/_now.html
 #: storageweb/web/templates/admin/settings/maintenance/_now.html
 #: storageweb/web/templates/admin/settings/monitoring/_now.html
+#: storageweb/web/templates/admin/settings/notifications/_now.html
 #: storageweb/web/templates/admin/settings/preview/_now.html
 #: storageweb/web/templates/admin/settings/sessions/_now.html
 #: storageweb/web/templates/admin/settings/trash/_now.html
@@ -33696,10 +33725,12 @@ msgid "%(num)s in the last 24 hours"
 msgstr "%(num)s en las últimas 24 horas"
 
 #: storageweb/web/templates/admin/settings/links/_now.html
+#: storageweb/web/templates/admin/settings/notifications/_now.html
 msgid "Each day"
 msgstr "Cada día"
 
 #: storageweb/web/templates/admin/settings/links/_now.html
+#: storageweb/web/templates/admin/settings/notifications/_now.html
 msgid "Each hour"
 msgstr "Cada hora"
 
@@ -34196,6 +34227,7 @@ msgstr "Para revisar"
 
 #: storageweb/web/templates/admin/settings/maintenance/_now.html
 #: storageweb/web/templates/admin/settings/notifications/_band.html
+#: storageweb/web/templates/admin/settings/notifications/_now.html
 #: storageweb/web/views/settings/maintenance.py
 #, python-format
 msgid "%(num)s failed"
@@ -35389,11 +35421,6 @@ msgstr "enciende un canal: correo, Microsoft Teams, Telegram o un webhook"
 
 #: storageweb/web/templates/admin/settings/notifications/_band.html
 #, python-format
-msgid "Not arriving by %(channels)s"
-msgstr "No llega por %(channels)s"
-
-#: storageweb/web/templates/admin/settings/notifications/_band.html
-#, python-format
 msgid "Notified by %(channels)s"
 msgstr "Se avisa por %(channels)s"
 
@@ -35644,13 +35671,6 @@ msgstr "Próximo intento: %(when)s"
 
 #: storageweb/web/templates/admin/settings/notifications/_history_tab.html
 #, python-format
-msgid "Last 7 days: %(sent)s sent, %(pending)s waiting, %(failed)s failed, %(skipped)s not sent."
-msgstr ""
-"Últimos 7 días: %(sent)s enviadas, %(pending)s esperando, %(failed)s fallidas, %(skipped)s sin "
-"enviar."
-
-#: storageweb/web/templates/admin/settings/notifications/_history_tab.html
-#, python-format
 msgid "Kept for %(num)s day."
 msgid_plural "Kept for %(num)s days."
 msgstr[0] "Se guarda %(num)s día."
@@ -35695,6 +35715,47 @@ msgstr "Configurada (%(host)s), déjala vacía para conservarla"
 #: storageweb/web/templates/admin/settings/notifications/_microsoft_teams.html
 msgid "It carries its own signature: it is never shown again."
 msgstr "Lleva su propia firma: no se vuelve a mostrar."
+
+#: storageweb/web/templates/admin/settings/notifications/_now.html
+#, python-format
+msgid "%(num)s personal"
+msgid_plural "%(num)s personal"
+msgstr[0] "%(num)s personal"
+msgstr[1] "%(num)s personales"
+
+#: storageweb/web/templates/admin/settings/notifications/_now.html
+msgid "Waiting now"
+msgstr "Esperando ahora"
+
+#: storageweb/web/templates/admin/settings/notifications/_now.html
+msgid "to go with others or to be tried again"
+msgstr "a juntarse con otras o a su reintento"
+
+#: storageweb/web/templates/admin/settings/notifications/_now.html
+#, python-format
+msgid "Notifications in %(period)s"
+msgstr "Notificaciones en %(period)s"
+
+#: storageweb/web/templates/admin/settings/notifications/_now.html
+msgid "Nothing was notified in this period"
+msgstr "No se avisó de nada en este periodo"
+
+#: storageweb/web/templates/admin/settings/notifications/_now.html
+msgid "By channel"
+msgstr "Por canal"
+
+#: storageweb/web/templates/admin/settings/notifications/_now.html
+msgid "No channel is on"
+msgstr "No hay ningún canal encendido"
+
+#: storageweb/web/templates/admin/settings/notifications/_now.html
+msgid "What is notified the most"
+msgstr "Lo que más se avisa"
+
+#: storageweb/web/templates/admin/settings/notifications/_now.html
+#, python-format
+msgid "to %(name)s"
+msgstr "para %(name)s"
 
 #: storageweb/web/templates/admin/settings/notifications/_personal.html
 msgid ""

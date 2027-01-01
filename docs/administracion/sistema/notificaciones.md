@@ -2,7 +2,19 @@
 
 StorageWeb puede avisar de lo que pasa sin que nadie tenga que entrar en la web: una IP bloqueada, una copia automática que falla, el secreto de Entra ID a punto de caducar, una carpeta compartida que ya no existe… Se avisa por **correo** (por un servidor SMTP o por **Microsoft 365**), en un canal de **Microsoft Teams**, por **Telegram** o con un **webhook** propio. Además, cada persona puede recibir por correo o por Telegram lo que tiene que ver con ella: las [notificaciones personales](#notificaciones-personales).
 
-Todo se configura en *Sistema → Notificaciones*, una pestaña por canal y otras para qué se avisa, las notificaciones personales y el historial. De forma predeterminada no hay ningún canal encendido, así que no se envía nada. La franja de arriba dice por dónde se avisa ahora, el canal que no llega y lo enviado en los últimos 7 días.
+Todo se configura en *Sistema → Notificaciones*, con una pestaña para ver cómo va ([*Ahora*](#ahora)), una por canal y otras para qué se avisa, las notificaciones personales y el historial. De forma predeterminada no hay ningún canal encendido, así que no se envía nada. La franja de arriba dice por dónde se avisa ahora, el canal que no llega y lo enviado en los últimos 7 días.
+
+## Ahora
+
+La pestaña **Ahora** resume lo enviado en un periodo (24 horas, 7 días, 30 días o todo; los que caben en lo que se guarda del [historial](#el-historial)):
+
+- **Cuatro cifras**: las enviadas (y cuántas eran personales), las que esperan ahora mismo, las que fallaron y por qué canal, y las que no se enviaron y por qué.
+- **Cada día** (o cada hora), un gráfico con cómo acabó cada envío.
+- **Por canal**: cuántas salieron por cada uno, cuántas fallaron y si ahora llega.
+- **Lo que más se avisa**.
+- **Qué ha pasado**: cada notificación una vez, con los canales por los que salió y, si por alguno no llegó, el motivo. Las iguales y seguidas van en una línea.
+
+![Sistema → Notificaciones → Ahora: las cifras, lo de cada día, cómo va cada canal y lo que ha pasado](../../img/admin/notificaciones-ahora.webp)
 
 ## Los canales
 
@@ -257,7 +269,7 @@ La pestaña **Historial** enseña los últimos 100 envíos:
 - **Fallida**: agotó los reintentos.
 - **Sin enviar**: el canal se apagó, la persona ya no tiene correo o ya no lo quiere.
 
-Arriba de la tabla salen las cuentas de los últimos 7 días, y bajo cada canal, si su último envío llegó.
+Las cuentas de un periodo están en [*Ahora*](#ahora); bajo cada canal, si su último envío llegó.
 
 Los envíos se guardan 30 días (**Historial de envíos (días)**, `notifications.history_keep_days`, en [*Mantenimiento → Cuánto se guarda*](mantenimiento.md#cuanto-se-guarda); `0` = siempre); lo más antiguo lo borra la tarea *Notificaciones*.
 

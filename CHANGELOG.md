@@ -6,6 +6,10 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 
 ## [Sin publicar]
 
+### Añadido
+
+- **Notificaciones tiene su pestaña *Ahora***, como las demás páginas: cuántas se enviaron, las que esperan, las que fallaron y por qué, lo de cada día, cómo va cada canal, lo que más se avisa y lo que ha pasado.
+
 ### Cambiado
 
 - **Integridad se ve como las demás páginas.** Su franja de arriba dice cómo está todo (en rojo con un posible cifrado o algo en cuarentena, en naranja con casos por revisar) y lleva *Comprobar ahora*; antes solo hablaba de la tarea. El aviso de cambio masivo pasa a la pestaña *Ahora*, que usa las mismas cifras, la misma gráfica, la misma cronología y los mismos periodos que el resto: también las últimas 24 horas.
