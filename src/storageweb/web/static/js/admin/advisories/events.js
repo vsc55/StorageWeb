@@ -1,9 +1,8 @@
-// Seguridad → Vulnerabilidades, pestaña Estado: «Qué ha pasado» (los botones dejan solo un grupo de hechos:
+// Seguridad → Vulnerabilidades, pestaña Ahora: «Qué ha pasado» (los botones dejan solo un grupo de hechos:
 // vulnerabilidades, actualizaciones, versiones nuevas). Los gráficos pequeños, su altura (data-height), la pone common.js.
 (function () {
   "use strict";
 
-  // Los gráficos pequeños: la altura de cada columna (data-height) la pone common.js
   // «Qué ha pasado»: los botones dejan solo un grupo de hechos (vulnerabilidades, actualizaciones, versiones nuevas)
   window.SW.component(".adv-events", function (box, scope) {
     scope.on(box, "click", function (e) {
@@ -22,9 +21,15 @@
       var active = box.querySelector("[data-adv-events].is-active");
       var group = active ? active.getAttribute("data-adv-events") : "";
       var shown = 0;
-      box.querySelectorAll(".adv-event").forEach(function (li) {
-        li.hidden = !!group && li.getAttribute("data-group") !== group;
-        if (!li.hidden) shown += 1;
+      // Por días (la cronología común, admin/settings/_timeline.html): un día sin nada de ese grupo no deja su título
+      box.querySelectorAll(".timeline-group").forEach(function (day) {
+        var here = 0;
+        day.querySelectorAll("li[data-group]").forEach(function (li) {
+          li.hidden = !!group && li.getAttribute("data-group") !== group;
+          if (!li.hidden) here += 1;
+        });
+        day.hidden = !here;
+        shown += here;
       });
       var none = box.querySelector(".adv-events-none");
       if (none) none.hidden = shown > 0;

@@ -15,7 +15,7 @@ test("vulnerabilidades: barra de progreso, segundo plano, la banda, la tabla por
   await page.waitFor("document.querySelector('.adv-check-src.is-now')");
   assert.ok(await page.evaluate("document.querySelector('.adv-check-src.is-now').textContent.includes('pypi.org')"));
   assert.ok(await page.evaluate(`${start}.disabled`), "no se puede pulsar otra vez mientras dura");
-  assert.ok(await page.evaluate("document.querySelector('.adv-band').classList.contains('is-running')"), "la banda, comprobando");
+  assert.ok(await page.evaluate("document.querySelector('#advisories-band').classList.contains('is-running')"), "la banda, comprobando");
   // «Seguir en segundo plano» cierra el modal; la comprobación sigue y «Ver el progreso» la trae al frente
   await page.evaluate("document.querySelector('dialog.adv-check-modal [data-adv-background]').click()");
   await page.waitFor("!document.querySelector('dialog.adv-check-modal')");
@@ -28,7 +28,7 @@ test("vulnerabilidades: barra de progreso, segundo plano, la banda, la tabla por
   await page.waitFor("[...document.querySelectorAll('.toast')].some((t) => t.textContent.includes('Todo en orden'))");
   await page.waitFor("document.querySelector('.adv-filters[data-wired]') && document.readyState === 'complete'", 15000);
   assert.ok(await page.evaluate(`!${start}.disabled && !${start}.hidden`));
-  assert.ok(await page.evaluate("document.querySelector('.adv-band').classList.contains('is-ok')"), "todo en orden");
+  assert.ok(await page.evaluate("document.querySelector('#advisories-band').classList.contains('is-ok')"), "todo en orden");
   // La flecha del botón abre el menú con cada cuánto se comprueba sola y el enlace a la Programación
   await page.evaluate("document.querySelector('.adv-more-btn').click()");
   assert.ok(await page.evaluate("document.querySelector('details.adv-more').open && !!document.querySelector('.adv-menu a[href*=schedule-vulnerability_check]')"));

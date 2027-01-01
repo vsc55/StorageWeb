@@ -10,7 +10,7 @@ dependencias de las dependencias) y las de JavaScript que viajan con StorageWeb 
   mismo fallo con varios nombres (GHSA, PYSEC, CVE) cuenta una vez;
 - a PyPI y npm si hay una **versión más nueva**. En Python, la más nueva **que se podría instalar aquí**: final (ni previa ni de desarrollo), no retirada, para este Python y que cumple lo que piden los demás paquetes instalados (por ejemplo, `botocore` pide `python-dateutil<3.0.0`). Si la última publicada no lo es, sale debajo con quién la bloquea («la 4.0.0 no es compatible: botocore pide <3.0.0,>=2.1»).
 
-La página tiene arriba, siempre a la vista, la **banda** con el estado de la última comprobación y *Comprobar ahora*
+La página tiene arriba, siempre a la vista, la **franja** con el estado de la última comprobación y *Comprobar ahora*
 (se describe más abajo) y, debajo, tres pestañas: **Ahora** (cómo ha ido y qué ha pasado), **Bibliotecas** (la tabla,
 el árbol y el diagrama; es la que se abre de forma predeterminada, y la pestaña dice cuántas hay por actualizar) y **Ajustes**.
 
@@ -18,14 +18,14 @@ el árbol y el diagrama; es la que se abre de forma predeterminada, y la pestañ
 
 ![Seguridad → Vulnerabilidades → Ahora: las cifras, los gráficos de cada una y lo que ha pasado (datos inventados)](../../img/admin/vulnerabilidades-estado.webp)
 
-Arriba, cuatro cifras: **con vulnerabilidades** (y cuántos días seguidos lleva sin ninguna o, si hay alguna, desde
+Arriba, el **periodo** de lo que se ve (30 días, 6 meses o 1 año; se recuerda), con cuántas comprobaciones hubo, y
+cuatro cifras: **con vulnerabilidades** (y cuántos días seguidos lleva sin ninguna o, si hay alguna, desde
 cuándo está abierta la más antigua), **listas para actualizar** (y desde cuándo lo está la más antigua), **esperando**
 (y qué día estará lista la próxima) y el **tiempo hasta actualizar**: cuántos días pasan de media desde que una versión
 está lista (o, si no llegó a estarlo, desde que salió) hasta que se instala, con lo actualizado en los últimos 90 días.
 
-Debajo, un **gráfico pequeño por cifra** (con vulnerabilidades, listas, esperando), una columna por día de los últimos
-30 días, 6 meses o 1 año (se recuerda): lo que dijo la última comprobación de ese día o, si ese día no se comprobó, la anterior.
-Al lado, **qué ha pasado**, comparando cada comprobación con la anterior, lo más nuevo primero (y, al final, la
+Debajo, un **gráfico pequeño por cifra** (con vulnerabilidades, listas, esperando), una columna por día: lo que dijo la última comprobación de ese día o, si ese día no se comprobó, la anterior.
+Al lado, **qué ha pasado**, comparando cada comprobación con la anterior, por días y lo más nuevo primero (y, al final, la
 primera comprobación guardada, con lo que había entonces): una vulnerabilidad
 nueva (con su gravedad) o resuelta (con cuántos días estuvo abierta), una biblioteca actualizada (y cuánto llevaba
 lista), instalada o quitada, una versión nueva publicada (y hasta cuándo espera) o que ya está lista. Los botones de
@@ -62,8 +62,9 @@ se reparten en dos grupos:
 Es el mismo plazo que usan las herramientas de desarrollo ([Desarrollo](../../desarrollo/index.md)): `tools/deps.py
 review` propone igual la anterior que ya lo cumple y `tools/vendor.py --outdated` también.
 
-La **banda** de arriba dice cómo está todo de un vistazo: en verde si no hay vulnerabilidades conocidas, en rojo si
-las hay (o si la base de vulnerabilidades no respondió: entonces el botón es *Reintentar*), en gris si nunca se ha
+La **franja** de arriba dice cómo está todo de un vistazo: en verde si no hay vulnerabilidades conocidas, en rojo si
+las hay (o si la base de vulnerabilidades no respondió: entonces el botón es *Reintentar*), en naranja si hay algo por
+actualizar, en azul si nunca se ha
 comprobado o se está comprobando; con cuándo se comprobó y cuántas bibliotecas, y el botón dentro. Si la base no
 respondió, las vulnerabilidades que ya se conocían siguen, con su fecha, mientras la biblioteca esté en la misma
 versión; de una que se ha actualizado no se sabe nada hasta la siguiente. La flecha del

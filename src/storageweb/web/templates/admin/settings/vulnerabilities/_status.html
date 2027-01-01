@@ -2,12 +2,17 @@
    por cifra (una columna por día, la última comprobación de ese día) y, al lado, lo que ha pasado entre una
    comprobación y otra. Las alturas de las columnas van en data-height (common.js: la CSP no deja «style=») #}
 {% from "_ui.html" import stat_tile, empty_state with context %}
-{% from "admin/settings/_macros.html" import period_segments with context %}
+{% from "admin/settings/_macros.html" import period_head with context %}
+{% from "admin/settings/_timeline.html" import activity_timeline with context %}
 {% set figures = advisories_status.figures %}
 {% macro days_text(d) %}{{ _("today") if d == 0 else ngettext("%(num)d day", "%(num)d days", d) }}{% endmacro %}
-<div class="adv-status">
-  <div class="stat-grid adv-figures" role="list">
-    {# La cifra que más importa: con alguna, con fondo rojo; sin ninguna, como las demás #}
+<div class="stack" id="adv-status">
+  {% if not advisories_status.empty %}
+  {% call period_head('vulnerabilities', 'period', advisories_status.period_labels, advisories_status.period, '#adv-status') -%}
+  <span class="muted small">{{ ngettext("%(num)s check", "%(num)s checks", advisories_status.checks) }}</span>
+  {%- endcall %}
+  {% endif %}
+  <div class="stat-grid security-tiles" role="list">
     {% call stat_tile(_("With vulnerabilities"), figures.vulnerable, state='bad' if figures.vulnerable else None, icon='alert') -%}
       {%- if figures.vulnerable and figures.get('open_days') == 0 %}{{ _("the oldest, open since today") }}
       {%- elif figures.vulnerable and figures.get('open_days') is not none %}{{ _("the oldest, open for %(days)s", days=days_text(figures.open_days)|trim) }}
@@ -31,29 +36,23 @@
   {% if advisories_status.empty %}
   {% call empty_state('list', _("No history yet"), _("Each check from now on is kept here: how many libraries had vulnerabilities, were ready or waiting, and what changed from one check to the next."), compact=True) %}{% endcall %}
   {% else %}
-  <div class="adv-status-main">
-    <div class="adv-charts">
-      <div class="adv-charts-head">
-        <span class="muted small">{{ ngettext("%(num)s check", "%(num)s checks", advisories_status.checks) }}</span>
-        <span class="adv-tools-grow"></span>
-        {{ period_segments('settings.page', advisories_status.period_labels, advisories_status.period, {'page_key': 'vulnerabilities'}, anchor='adv-status') }}
-      </div>
+  <div class="now-cols">
+    <div class="stack">
       {% for part, label, cls in [('vulnerable', _("With vulnerabilities"), 'is-bad'), ('ready', _("Ready to update"), 'is-ready'), ('wait', _("Waiting"), 'is-wait')] %}
       {% set values = advisories_status.series[part] %}
       {% set top = [values|reject('none')|max if values|reject('none')|list else 0, 1]|max %}
       <figure class="mini-chart {{ cls }}">
         <figcaption><span class="mini-chart-key" aria-hidden="true"></span><strong>{{ label }}</strong><span class="mini-chart-now">{{ figures[part] }}</span></figcaption>
-        <div class="mini-chart-bars" role="img" aria-label="{{ _('%(label)s per day, the last %(num)s days', label=label, num=advisories_status.days) }}">
+        <div class="mini-chart-bars{% if values|length > 60 %} is-dense{% endif %}" role="img" aria-label="{{ _('%(label)s per day, the last %(num)s days', label=label, num=advisories_status.days) }}">
           {%- for v in values %}<span class="mini-chart-bar{% if v is none %} is-gap{% elif not v %} is-zero{% endif %}" data-height="{{ ((v or 0) * 100 / top)|round(1) if v else 0 }}" title="{{ advisories_status.series.days[loop.index0]|date('medium') }}: {{ '—' if v is none else v }}{% if v is not none and not advisories_status.series.checked[loop.index0] %} ({{ _('no check that day') }}){% endif %}"></span>{% endfor -%}
         </div>
         <div class="mini-chart-axis muted small"><span>{{ advisories_status.series.days[0]|date('medium') }}</span><span>{{ _("today") }}</span></div>
       </figure>
       {% endfor %}
     </div>
-    <section class="adv-events" id="adv-status" aria-labelledby="adv-events-title">
-      <div class="adv-events-head">
-        <h3 id="adv-events-title">{{ _("What happened") }}</h3>
-        <span class="adv-tools-grow"></span>
+    <section class="stack adv-events" aria-labelledby="adv-events-title">
+      <div class="section-title-row">
+        <h3 class="section-title" id="adv-events-title">{{ _("What happened") }}</h3>
         <div class="segmented" role="group" aria-label="{{ _('Filter') }}">
           <button type="button" class="segment is-active" data-adv-events="" aria-pressed="true" data-live-own="class aria-pressed">{{ _("Everything") }}</button>
           <button type="button" class="segment" data-adv-events="vulns" aria-pressed="false" data-live-own="class aria-pressed">{{ _("Vulnerabilities") }}</button>
@@ -61,29 +60,21 @@
           <button type="button" class="segment" data-adv-events="versions" aria-pressed="false" data-live-own="class aria-pressed">{{ _("New versions") }}</button>
         </div>
       </div>
-      {% if advisories_status.events %}
-      <ol class="adv-event-list">
-        {% for e in advisories_status.events %}
-        <li class="adv-event is-{{ e.kind }}" data-group="{{ e.group }}" data-live-own="hidden">
-          <time class="muted small" datetime="{{ e.at }}" title="{{ e.at|datetime }}">{{ e.at|date('medium') }}</time>
-          <span class="adv-event-dot" aria-hidden="true"></span>
-          <span class="adv-event-text">
-            {%- if e.kind == 'first' %}<strong>{{ _("First check kept: %(num)s libraries", num=e.packages) }}</strong><small class="muted">{{ ngettext("%(num)s with vulnerabilities", "%(num)s with vulnerabilities", e.vulnerable) }} · {{ ngettext("%(num)s ready to update", "%(num)s ready to update", e.ready) }} · {{ ngettext("%(num)s waiting", "%(num)s waiting", e.wait) }}</small>
-            {%- elif e.kind == 'vuln_new' %}<strong>{{ _("New vulnerability in %(name)s", name=e.name) }}{% if e.worst %} <span class="badge{% if e.worst in ('high', 'critical') %} badge-err{% endif %}">{{ severity_names.get(e.worst, e.worst) }}</span>{% endif %}</strong><small class="muted">{{ e.ids|join(', ') }}</small>
-            {%- elif e.kind == 'vuln_fixed' %}<strong>{{ _("Vulnerability of %(name)s solved", name=e.name) }}</strong><small class="muted">{{ e.ids|join(', ') }}{% if e.days is not none %} · {{ _("open for %(days)s", days=days_text(e.days)|trim) }}{% endif %}</small>
-            {%- elif e.kind == 'updated' %}<strong>{{ _("Updated %(name)s %(from)s → %(to)s", name=e.name, from=e['from'], to=e.to) }}</strong>{% if e.days is not none %}<small class="muted">{{ _("ready for %(days)s", days=days_text(e.days)|trim) }}</small>{% endif %}
-            {%- elif e.kind == 'added' %}<strong>{{ _("Installed %(name)s %(version)s", name=e.name, version=e.to) }}</strong>
-            {%- elif e.kind == 'removed' %}<strong>{{ _("Removed %(name)s %(version)s", name=e.name, version=e['from']) }}</strong>
-            {%- elif e.kind == 'published' %}<strong>{{ _("%(name)s %(version)s published", name=e.name, version=e.to) }}</strong>{% if e.ready_on_text %}<small class="muted">{{ _("waits until %(day)s", day=e.ready_on_text) }}</small>{% endif %}
-            {%- elif e.kind == 'ready' %}<strong>{{ _("%(name)s %(version)s is ready", name=e.name, version=e.to) }}</strong>{% endif -%}
-          </span>
-        </li>
-        {% endfor %}
-      </ol>
+      {% if advisories_story %}
+      {% call(e) activity_timeline(advisories_story, advisories_story_icons, tones=advisories_story_tones) %}
+        {%- if e.kind == 'first' %}<strong>{{ _("First check kept: %(num)s libraries", num=e.packages) }}</strong><div class="muted">{{ ngettext("%(num)s with vulnerabilities", "%(num)s with vulnerabilities", e.vulnerable) }} · {{ ngettext("%(num)s ready to update", "%(num)s ready to update", e.ready) }} · {{ ngettext("%(num)s waiting", "%(num)s waiting", e.wait) }}</div>
+        {%- elif e.kind == 'vuln_new' %}<strong>{{ _("New vulnerability in %(name)s", name=e.name) }}{% if e.worst %} <span class="badge{% if e.worst in ('high', 'critical') %} badge-err{% endif %}">{{ severity_names.get(e.worst, e.worst) }}</span>{% endif %}</strong><div class="muted">{{ e.ids|join(', ') }}</div>
+        {%- elif e.kind == 'vuln_fixed' %}<strong>{{ _("Vulnerability of %(name)s solved", name=e.name) }}</strong><div class="muted">{{ e.ids|join(', ') }}{% if e.days is not none %} · {{ _("open for %(days)s", days=days_text(e.days)|trim) }}{% endif %}</div>
+        {%- elif e.kind == 'updated' %}<strong>{{ _("Updated %(name)s %(from)s → %(to)s", name=e.name, from=e['from'], to=e.to) }}</strong>{% if e.days is not none %}<div class="muted">{{ _("ready for %(days)s", days=days_text(e.days)|trim) }}</div>{% endif %}
+        {%- elif e.kind == 'added' %}<strong>{{ _("Installed %(name)s %(version)s", name=e.name, version=e.to) }}</strong>
+        {%- elif e.kind == 'removed' %}<strong>{{ _("Removed %(name)s %(version)s", name=e.name, version=e['from']) }}</strong>
+        {%- elif e.kind == 'published' %}<strong>{{ _("%(name)s %(version)s published", name=e.name, version=e.to) }}</strong>{% if e.ready_on_text %}<div class="muted">{{ _("waits until %(day)s", day=e.ready_on_text) }}</div>{% endif %}
+        {%- elif e.kind == 'ready' %}<strong>{{ _("%(name)s %(version)s is ready", name=e.name, version=e.to) }}</strong>{% endif -%}
+      {% endcall %}
       {% if advisories_status.more_events %}<p class="muted small">{{ ngettext("and %(num)s more", "and %(num)s more", advisories_status.more_events) }}</p>{% endif %}
       <p class="muted small adv-events-none" data-live-own="hidden" hidden>{{ _("Nothing of this kind in these days.") }}</p>
       {% else %}
-      <p class="muted small">{{ _("Nothing has changed in these days.") }}</p>
+      {{ empty_state('list', _("Nothing has changed in these days."), None, compact=True) }}
       {% endif %}
     </section>
   </div>

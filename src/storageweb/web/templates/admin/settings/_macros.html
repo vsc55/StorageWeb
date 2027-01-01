@@ -1,10 +1,10 @@
 {# Piezas de las páginas de ajustes (importar «with context») #}
 {% from "admin/_page.html" import origin_badge with context %}
 
-{#- La banda de estado de arriba de una página: el color (``tone``: ok, warn, off…) lo decide su vista; el icono sale de
+{#- La banda de estado de arriba de una página: el color (``tone``: ok, info, warn, bad, off, running…) lo decide su vista; el icono sale de
     él. Dentro, el texto (``caller``) y, detrás, ``tail`` (un botón) #}
 {% macro status_band(id, tone, tail='', attrs='') -%}
-{% set icon = {'warn': 'alert', 'bad': 'alert', 'info': 'info', 'off': 'power'}.get(tone, 'check-circle') -%}
+{% set icon = {'warn': 'alert', 'bad': 'alert', 'info': 'info', 'off': 'power', 'running': 'sync'}.get(tone, 'check-circle') -%}
 <div class="status-bar is-{{ tone }}" id="{{ id }}"{{ attrs|safe }}>
   <svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ icon }}"></use></svg>
   <span class="status-bar-text">{{ caller() }}</span>{{ tail }}

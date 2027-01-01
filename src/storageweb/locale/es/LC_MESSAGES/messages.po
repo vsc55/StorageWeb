@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2027-01-01 19:40+0100\n"
+"POT-Creation-Date: 2027-01-01 19:54+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: es\n"
@@ -37952,6 +37952,10 @@ msgid "If two servers ask to be alone, both are disabled until only one is left.
 msgstr "Si dos servidores piden estar solos, los dos quedan desactivados hasta que quede uno."
 
 #: storageweb/web/templates/admin/settings/vulnerabilities/_band.html
+msgid "See the progress"
+msgstr "Ver el progreso"
+
+#: storageweb/web/templates/admin/settings/vulnerabilities/_band.html
 msgid "Checking in the background…"
 msgstr "Comprobando en segundo plano…"
 
@@ -38007,10 +38011,6 @@ msgstr "no se comprobaron las vulnerabilidades (%(error)s)"
 #, python-format
 msgid "the known ones are from %(date)s"
 msgstr "las conocidas son del %(date)s"
-
-#: storageweb/web/templates/admin/settings/vulnerabilities/_band.html
-msgid "See the progress"
-msgstr "Ver el progreso"
 
 #: storageweb/web/templates/admin/settings/vulnerabilities/_libraries.html
 msgid "To develop StorageWeb"

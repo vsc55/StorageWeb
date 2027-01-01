@@ -30,16 +30,17 @@
     details: "Severity of each vulnerability: %(done)s of %(total)s"
   };
 
-  // Mientras dura, la banda pasa a «comprobando» (gris, su icono gira) y en lugar de «Comprobar ahora», «Ver el progreso»
-  var bandState = (form.className.match(/is-(ok|updates|bad|severe|idle|running)/) || [])[1] || "idle";
+  // Mientras dura, la banda pasa a «comprobando» (azul, su icono gira) y en lugar de «Comprobar ahora», «Ver el progreso»
+  var band = form.closest(".status-bar");
+  var bandTone = (band.className.match(/is-(ok|info|warn|bad)/) || [])[1] || "info";
   function setBusy(busy) {
     startBtn.disabled = busy;
     (document.getElementById("advisories-split") || startBtn).hidden = busy;     // con su menú
     showBtn.hidden = !busy;
     running.hidden = !busy;
-    form.classList.remove("is-" + bandState, "is-running");
-    form.classList.add(busy ? "is-running" : "is-" + (bandState === "running" ? "idle" : bandState));
-    var use = form.querySelector(".adv-band-ic use");
+    band.classList.remove("is-" + bandTone, "is-running");
+    band.classList.add(busy ? "is-running" : "is-" + bandTone);
+    var use = band.querySelector(".icon use");
     if (busy && use) use.setAttribute("href", "#i-sync");
   }
 

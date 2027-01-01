@@ -15,9 +15,9 @@
    else (ngettext('%(num)s waiting', '%(num)s waiting', waiting) if waiting else '')) %}
 {# Un resultado nuevo (el botón o la tarea programada): la página se pone al día sola, tocando solo lo que cambia
    (static/js/live.js). El árbol y el diagrama los dibujan sus scripts con todos los datos: esas vistas, enteras #}
-{% if advisories_view not in ('tree', 'diagram') %}{% set live_parts = '#advisories-form, .adv-status, #advisories' %}{% endif %}
+{% if advisories_view not in ('tree', 'diagram') %}{% set live_parts = '#advisories-band, #adv-status, #advisories' %}{% endif %}
 {% include "_live.html" %}
-<div class="adv-head">{% include "admin/settings/vulnerabilities/_band.html" %}</div>
+{% include "admin/settings/vulnerabilities/_band.html" %}
 <div class="js-tabs adv-tabs">
   <fieldset class="tab-panel">
     <legend>{{ _("Now") }}</legend>
