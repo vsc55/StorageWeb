@@ -1,5 +1,5 @@
 {% extends "admin/locations/_base.html" %}
-{% from "_ui.html" import form_error, who, stamp_line with context %}
+{% from "_ui.html" import form_error, modal_head, who, stamp_line with context %}
 {% from "_forms.html" import copy_icon, form_button with context %}
 {% from "admin/settings/_macros.html" import origin with context %}
 {% from "admin/locations/_status.html" import use_link, test_button with context %}
@@ -72,17 +72,14 @@
      como el de la barra, mientras falte probar un cambio de la conexión) y «Cancelar» deja lo de antes
      (admin/location-form.js). Al crear una, van en la cabecera, como campos #}
   {% if original_uid and not locked_message %}
-  <dialog class="sw-modal is-wide is-info" id="loc-name-dialog" aria-labelledby="loc-name-title">
+  <dialog class="sw-modal is-wide" id="loc-name-dialog" aria-labelledby="loc-name-title">
     <form method="dialog">
-    <div class="sw-modal-message has-icon">
-      <span class="sw-modal-icon" aria-hidden="true"><svg class="icon"><use href="#i-rename"></use></svg></span>
-      <span><strong class="sw-modal-title" id="loc-name-title">{{ _("Name and description of «%(name)s»", name=location.label or original_uid) }}</strong>
-        <span class="muted small record-name-sub">{{ _("What people see in the lists and in the folders that use it. It does not change how it connects.") }}</span></span>
-    </div>
-    <label><span class="label-row">{{ _("Name") }} {{ fi('label') }}</span>
-      <input type="text" name="label" form="loc-form" value="{{ location.label }}" required maxlength="80" placeholder="{{ schema.label_placeholder }}"></label>
-    <label><span class="label-row">{{ _("Description") }} {{ fi('description') }}</span>
-      <textarea name="description" form="loc-form" maxlength="300" rows="4" placeholder="{{ _('Optional: what it is for, who manages it…') }}">{{ location.description or '' }}</textarea>
+    {{ modal_head('rename', _("Name and description of «%(name)s»", name=location.label or original_uid), 'loc-name-title',
+                  _("What people see in the lists and in the folders that use it. It does not change how it connects.")) }}
+    <label class="field-stack"><span class="label-row">{{ _("Name") }} {{ fi('label') }}</span>
+      <input type="text" name="label" form="loc-form" value="{{ location.label }}" autofocus required maxlength="80" placeholder="{{ schema.label_placeholder }}"></label>
+    <label class="field-stack"><span class="label-row">{{ _("Description") }} {{ fi('description') }}</span>
+      <textarea name="description" class="text-plain" form="loc-form" maxlength="300" rows="4" placeholder="{{ _('Optional: what it is for, who manages it…') }}">{{ location.description or '' }}</textarea>
       <small class="muted">{{ _("Up to 300 characters, in one paragraph.") }}</small></label>
     <div class="sw-modal-actions">
       <button class="btn" type="button" data-loc-name-cancel>{{ _("Cancel") }}</button>
@@ -584,16 +581,17 @@
 <form id="ex-form" method="post" data-quiet data-quiet-swap="#loc-explore" hidden>
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="path" value="{{ explore.rel if explore|default('') else '' }}">
 </form>
-<dialog class="sw-modal is-wide is-danger ex-delete" id="orphan-dialog" aria-labelledby="orphan-title" data-location-uid="{{ original_uid }}">
+<dialog class="sw-modal is-wide is-danger" id="orphan-dialog" aria-labelledby="orphan-title" data-location-uid="{{ original_uid }}"
+        data-orphan-title="{{ _('Delete «%(name)s» from %(location)s?', name='__NAME__', location=location.label) }}">
   <form method="post" action="{{ url_for('locations.explore_delete', uid=original_uid) }}">
     <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="path" value=""><input type="hidden" name="parent_path" value="{{ explore.rel if explore|default('') else '' }}">
-    <p class="sw-modal-title" id="orphan-title" data-orphan-title="{{ _('Delete «%(name)s» from %(location)s?', name='__NAME__', location=location.label) }}"></p>
+    {{ modal_head('delete', '', 'orphan-title') }}
     <ul class="sw-modal-points">
       <li>{{ _("No folder of StorageWeb uses it: it does not go to the trash, it is deleted for good.") }}</li>
       <li data-orphan-facts data-size-template="{{ _('Size: %(size)s.', size='__SIZE__') }}" data-modified-template="{{ _('Last modified: %(time)s.', time='__TIME__') }}"></li>
       <li>{{ _("It is done in the background and kept in the audit log.") }}</li>
     </ul>
-    <label>{{ _("Write its name to confirm:") }} <code data-orphan-expected></code>
+    <label class="field-stack">{{ _("Write its name to confirm:") }} <code data-orphan-expected></code>
       <input type="text" name="confirm" autocomplete="off" spellcheck="false" required></label>
     <div class="sw-modal-actions">
       <button class="btn" type="button" data-close>{{ _("Cancel") }}</button>

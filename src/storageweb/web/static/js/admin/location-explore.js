@@ -9,7 +9,7 @@
     var form = dialog.querySelector("form");
     var input = form.querySelector('input[name="confirm"]');
     var submit = form.querySelector('button[type="submit"]');
-    var title = dialog.querySelector("[data-orphan-title]");
+    var title = dialog.querySelector(".sw-modal-title");
     var facts = dialog.querySelector("[data-orphan-facts]");
     var expected = dialog.querySelector("[data-orphan-expected]");
     var current = null;
@@ -20,7 +20,7 @@
       var button = e.target.closest && e.target.closest("[data-orphan]");
       if (!button) return;
       current = { rel: button.dataset.orphan, name: button.dataset.orphanName };
-      title.textContent = title.dataset.orphanTitle.replace("__NAME__", current.name);
+      title.textContent = dialog.dataset.orphanTitle.replace("__NAME__", current.name);
       var parts = [];
       if (button.dataset.orphanSize) parts.push(facts.dataset.sizeTemplate.replace("__SIZE__", button.dataset.orphanSize));
       if (button.dataset.orphanModified) parts.push(facts.dataset.modifiedTemplate.replace("__TIME__", button.dataset.orphanModified));

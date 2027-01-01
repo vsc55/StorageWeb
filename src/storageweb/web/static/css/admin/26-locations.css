@@ -99,15 +99,10 @@
 .record-head { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
 .record-head-text { flex: 1 1 200px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .record-head-text h2 { margin: 0; font-size: 18px; }
-/* El lápiz junto al nombre (cabecera de la ficha) y la ventana del nombre y la descripción (la raya y el icono, de
-   .sw-modal.is-info) */
+/* El lápiz junto al nombre (cabecera de la ficha), que abre la ventana del nombre y la descripción */
 .record-head-text h2 { display: flex; align-items: center; gap: 6px; }
 .record-name-edit { color: var(--muted); }
 .record-name-edit:hover { color: var(--fg); }
-#loc-name-dialog .sw-modal-title { margin: 0; }
-.record-name-sub { display: block; margin-top: 3px; }
-#loc-name-dialog label { display: flex; flex-direction: column; gap: 6px; }
-#loc-name-dialog textarea { width: 100%; resize: vertical; min-height: 96px; font-family: inherit; font-size: 14px; }
 /* Las pestañas de la ficha, en fila y subrayada la abierta (no como un selector: 05-tabs.css) */
 :is(.js-tabs.record-tabs, .record-tabs) > .tabs { display: flex; width: 100%; padding: 0; gap: 4px; margin-bottom: 14px; border: 0; border-radius: 0;
   border-bottom: 1px solid var(--line); background: none; }
@@ -327,7 +322,6 @@
 .ex-state.is-bad { border-color: var(--danger-line); }
 .ex-state.is-bad > .icon { color: var(--danger); }
 .ex-state p { margin: 6px 0 0; }
-.ex-delete label { display: flex; flex-direction: column; gap: 6px; }
 
 /* Nueva ubicación: los pasos, una tarjeta por tipo (su etiqueta, para qué sirve, lo que da) y, del elegido, lo que va
    a hacer falta y lo que costará (con JavaScript solo la del elegido: admin/locations.js) */
