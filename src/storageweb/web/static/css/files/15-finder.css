@@ -244,7 +244,6 @@
 .dup-table .dup-sub > td { padding: 0; background: var(--bg-soft); }
 .dup-table .dup-sub .dup-copy:first-child { border-top: 0; }
 .dup-copies-foot { display: flex; justify-content: flex-end; padding: 8px 14px; border-top: 1px solid var(--line); }
-.finder-tile.is-warn .finder-tile-label .icon { color: var(--warn-bar); }
 .dedupe-modal { width: min(720px, 94vw); }
 .dedupe-form { display: flex; flex-direction: column; gap: 14px; }
 .dedupe-head { display: flex; align-items: center; gap: 12px; }
