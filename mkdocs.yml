@@ -1,5 +1,5 @@
 site_name: StorageWeb
-site_description: Servidor web para subir y descargar archivos con usuarios locales, PAM y Microsoft Entra ID
+site_description: Servidor web para subir, descargar y compartir archivos, con usuarios locales, PAM, LDAP, OpenID Connect, Microsoft Entra ID y SAML
 docs_dir: docs
 strict: true
 

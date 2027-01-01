@@ -34,7 +34,7 @@ m = u.module_from_spec(s); s.loader.exec_module(m); print(m.build(m.BUNDLED))" \
 FROM python:${PYTHON_VERSION}-slim
 ARG VERSION=""
 LABEL org.opencontainers.image.title="StorageWeb" \
-      org.opencontainers.image.description="Servidor web para subir y descargar archivos (usuarios locales y Microsoft Entra ID)" \
+      org.opencontainers.image.description="Servidor web para subir, descargar y compartir archivos (usuarios locales, LDAP, OpenID Connect, Microsoft Entra ID y SAML)" \
       org.opencontainers.image.version="${VERSION}" \
       org.opencontainers.image.licenses="GPL-3.0-or-later"
 

@@ -6,6 +6,10 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 
 ## [Sin publicar]
 
+### Cambiado
+
+- La descripción de la imagen de Docker, de los paquetes y de la documentación nombra todas las formas de entrar que admite cada uno: también OpenID Connect, LDAP y SAML.
+
 ## [0.13.2] - 2027-01-01
 
 **La imagen de Docker, más pequeña.** El resto de StorageWeb es igual que en la 0.13.1: si no usas Docker, no hace falta que actualices.

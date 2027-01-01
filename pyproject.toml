@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "storageweb"
 dynamic = ["version"]
-description = "Servidor web para subir y descargar archivos con usuarios locales, PAM y Microsoft Entra ID"
+description = "Servidor web para subir, descargar y compartir archivos, con usuarios locales, PAM, LDAP, OpenID Connect, Microsoft Entra ID y SAML"
 readme = "README.md"
 license = "GPL-3.0-or-later"
 license-files = ["LICENSE"]
