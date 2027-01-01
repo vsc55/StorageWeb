@@ -6,9 +6,18 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 
 ## [Sin publicar]
 
+## [0.13.2] - 2027-01-01
+
+**La imagen de Docker, más pequeña.** El resto de StorageWeb es igual que en la 0.13.1: si no usas Docker, no hace falta que actualices.
+
+### Notas de actualización
+
+- **Desde la 0.13.0 o la 0.13.1 se actualiza sola**, sin migraciones ni ajustes nuevos. Desde una anterior, lee también las notas de la 0.13.0. Haz antes una copia de seguridad.
+- **La extensión de VS Code no cambia**: sigue siendo la 0.8.20.
+
 ### Cambiado
 
-- **La imagen de Docker ocupa un tercio menos al descargarla.** Llevaba dentro los paquetes con los que se instala, que ya no hacen falta.
+- **La imagen de Docker ocupa un tercio menos al descargarla.** Llevaba dentro los paquetes con los que se instala, que ya no hacen falta: pasa de unos 181 MB a unos 118 MB.
 
 ### Corregido
 
