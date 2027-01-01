@@ -11,9 +11,6 @@
 .mt-tasks-view.is-loading { opacity: .55; transition: opacity .15s .2s; }
 #f-maintenance-schedule.is-loading .mt-schedule-view { opacity: .55; transition: opacity .15s .2s; }
 .mt-tasks-view .icon-box.is-small .icon { width: 13px; height: 13px; }
-.mt-tasks-view .mt-task-actions { display: flex; gap: 4px; justify-content: flex-end; align-items: center; }
-.mt-tasks-view .mt-task-actions .btn-icon.btn-small { width: 30px; height: 30px; min-height: 30px; padding: 0; }
-.mt-tasks-view .mt-task-actions .btn-icon .icon { margin: 0; }
 .mt-tasks-view .pill { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 .pill.tone-ok { background: var(--ok-bg); color: var(--ok-fg); }
 .pill.tone-warn { background: color-mix(in srgb, var(--warn-bar) 18%, var(--surface)); color: var(--fg); }
@@ -421,7 +418,6 @@ a.mt-schedule-tag.is-ext:hover { text-decoration: underline; }
 /* Sin JavaScript se ven todas: una raya entre ellas (las ocultas no cuentan) */
 .mt-keep-detail:not([hidden]) ~ .mt-keep-detail:not([hidden]) { margin-top: 24px; padding-top: 24px; border-top: 1px solid var(--line-soft); }
 .mt-keep-detail > .user-head { margin: 0; }
-.mt-keep-detail .panel-detail-title { font-size: 20px; }          /* dentro de la tarjeta: algo menor que en Usuarios */
 .mt-keep-topic-value { flex: none; white-space: nowrap; }
 /* Lo que hay de un límite (Ahora hay · La más antigua · Ocupa), su aviso con icono y cómo ha ido creciendo */
 .mt-keep-plate { margin: 0 0 4px; }

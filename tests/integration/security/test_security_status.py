@@ -33,7 +33,7 @@ def test_the_dashboard_and_the_checklist(app, admin):
                  "nadie", "203.0.113.7", "/static/js/tables.js", "/admin/settings/vulnerabilities"):
         assert text in page, text
     # Arriba, la barra con el estado de todo; la lista, por grupos (a corregir y a revisar abiertos; lo que está bien, plegado)
-    assert 'class="status-bar sec-band is-' in page and 'class="sec-share"' in page
+    assert 'class="status-bar is-' in page and 'class="sec-share"' in page
     assert '<details class="sec-group is-ok">' in page and re.search(r'<details class="sec-group is-(bad|warn)" open>', page)
     assert 'class="settings-form"' not in page                            # el tablero es solo de lectura
     vuln = client.get("/admin/settings/vulnerabilities").get_data(as_text=True)
@@ -219,7 +219,8 @@ def test_one_table_by_state_with_the_band(app, admin):
     assert 'data-group="ready" data-ready>' in html and '<strong class="adv-ready">2.0</strong>' in html
     assert "Nadie la pide" in html and ">Actualizar a</th>" in html
     # Sin vulnerabilidades pero con algo por actualizar: la banda, naranja
-    assert 'class="adv-band is-updates"' in html and "Ninguna vulnerabilidad conocida · 1 lista para actualizar" in html
+    assert 'class="status-bar is-warn" id="advisories-band"' in html
+    assert "Ninguna vulnerabilidad conocida · 1 lista para actualizar" in html
     # Con plazo: la de hoy espera (su barra y el día en que estará lista); con una intermedia madura, lista con esa
     today, month = clock.now_iso(), clock.iso_ago(days=30)
     with app.app_context():
@@ -242,15 +243,15 @@ def test_one_table_by_state_with_the_band(app, admin):
                               {**_result(), "rows": [{**row, "name": "al-dia", "state": "current", "latest": "1.0"}]})
     html = client.get("/admin/settings/vulnerabilities").get_data(as_text=True)
     assert 'data-adv-sep="ok"' in html and 'data-adv-sep="ready"' not in html
-    assert 'class="adv-band is-ok"' in html and "Todo en orden" in html
-    # Con vulnerabilidades: rojo cálido si ninguna es alta ni crítica; rojo puro si alguna lo es
+    assert 'class="status-bar is-ok" id="advisories-band"' in html and "Todo en orden" in html
+    # Con vulnerabilidades, rojo, sea cual sea la más grave (la gravedad la dice cada biblioteca)
     vuln = {**row, "name": "fallo", "state": "current", "latest": "1.0",
             "vulns": [{"id": "GHSA-x", "severity": "moderate", "url": ""}]}
-    for worst, band in (("moderate", "is-bad"), ("critical", "is-severe")):
+    for worst in ("moderate", "critical"):
         with app.app_context():
             maintenance.put_state(get_db(), advisories.RESULT_KEY, {**_result(1, worst), "rows": [vuln]})
         html = client.get("/admin/settings/vulnerabilities").get_data(as_text=True)
-        assert f'class="adv-band {band}"' in html, worst
+        assert 'class="status-bar is-bad" id="advisories-band"' in html, worst
         # Es la última y no la arregla ninguna: no dice «al día»
         assert ">sin versión corregida todavía</span>" in html and ">al día</span>" not in html
     # La columna Origen: lo que llega con StorageWeb, un extra, las herramientas y quién pide las demás

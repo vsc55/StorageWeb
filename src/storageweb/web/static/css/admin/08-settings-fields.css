@@ -43,7 +43,7 @@
 .field-info-values td { padding: 5px 6px; border-bottom: 1px solid var(--line-soft); vertical-align: top; }
 .field-info-values td:first-child { white-space: nowrap; }
 .field-info-values code { font-size: 12px; padding: 1px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface-head); }
-.field-info-values small { display: block; color: var(--muted); font-size: 12px; }
+.field-info-values small { display: block; color: var(--muted); }
 .field-info-values tr.is-now td { background: var(--primary-soft); }
 .field-info-values-icon { width: 1%; white-space: nowrap; text-align: right; }
 .field-info-now { color: var(--primary); font-size: 13px; line-height: 1; }
@@ -86,9 +86,9 @@ label.check:has(> input[type=checkbox]:is([data-field], [data-switch])) .mod-bar
 :is(.inline, .notify-group):has(> label.check > input[type=checkbox]:is([data-field], [data-switch])) { flex-direction: column;
   align-items: stretch; gap: 0; }
 .notify-offer .notify-group > label.check:first-of-type { margin-top: 10px; }
-:is(.inline, .notify-group, .role-perm-group) > label.check:has(> input[type=checkbox]:is([data-field], [data-switch])) + label.check:has(> input[type=checkbox]:is([data-field], [data-switch])) {
+:is(.inline, .notify-group) > label.check:has(> input[type=checkbox]:is([data-field], [data-switch])) + label.check:has(> input[type=checkbox]:is([data-field], [data-switch])) {
   margin-top: -1px; border-top-left-radius: 0; border-top-right-radius: 0; }
-:is(.form-grid, .inline, .notify-group, .role-perm-group) > label.check:has(> input[type=checkbox]:is([data-field], [data-switch])):has(+ label.check > input[type=checkbox]:is([data-field], [data-switch])) {
+:is(.form-grid, .inline, .notify-group) > label.check:has(> input[type=checkbox]:is([data-field], [data-switch])):has(+ label.check > input[type=checkbox]:is([data-field], [data-switch])) {
   border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
 /* El interruptor (también solo, sin su fila: en la cabecera de una tarjeta, label.switch, o input.is-switch; y el
    que no es una casilla: el botón .switch-button) */

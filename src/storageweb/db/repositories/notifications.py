@@ -76,10 +76,19 @@ def mark(conn: Connection, ids: list[int], state: str, *, error: str | None = No
     conn.commit()
 
 
+def since(conn: Connection, since: str | None, limit: int) -> list[dict]:
+    """Lo justo para contar (sin el contenido) de las últimas desde ``since`` (ISO en UTC; ``None`` = todas), la más
+    nueva primero: *Sistema → Notificaciones → Ahora*."""
+    where, params = (" WHERE created_at >= ?", [since]) if since else ("", [])
+    rows = conn.execute(f"""SELECT created_at, event, channel, audience, state, error FROM notifications{where}
+                            ORDER BY id DESC LIMIT ?""", [*params, int(limit)]).fetchall()
+    return [dict(r) for r in rows]
+
+
 def history(conn: Connection, limit: int = 100, offset: int = 0, state: str | None = None,
-            events: tuple[str, ...] | None = None) -> list[dict]:
-    """Las últimas, la más nueva primero, con la cuenta de los avisos personales; ``events``: solo de esos avisos
-    (la pestaña Avisos de Seguridad → Bloqueos)."""
+            events: tuple[str, ...] | None = None, since: str | None = None) -> list[dict]:
+    """Las últimas (desde ``since``), la más nueva primero, con la cuenta de los avisos personales; ``events``: solo de
+    esos avisos (la pestaña Avisos de Seguridad → Bloqueos)."""
     terms, params = [], []
     if state in STATES:
         terms.append("n.state = ?")
@@ -87,6 +96,9 @@ def history(conn: Connection, limit: int = 100, offset: int = 0, state: str | No
     if events:
         terms.append(f"n.event IN ({', '.join('?' * len(events))})")
         params.extend(events)
+    if since:
+        terms.append("n.created_at >= ?")
+        params.append(since)
     where = f" WHERE {' AND '.join(terms)}" if terms else ""
     rows = conn.execute(f"""SELECT n.*, u.username, u.uid AS user_uid FROM notifications n
                             LEFT JOIN users u ON u.id = n.user_id{where}

@@ -237,8 +237,15 @@ def new():
     picked = _picked_people()[0] if request.method == "POST" else []
     return render_template("admin/groups/form.html", group=None, form=form, next_url=request.values.get("next", ""),
                            from_directory=False, original=original, picked=[people.choice(u) for u in picked],
-                           copy_counts=_copy_counts(original) if original is not None else None,
+                           copy_counts=_copy_counts(original) if original is not None else None, **_record_page(),
                            error=error), 400 if error else 200
+
+
+def _record_page(group=None) -> dict:
+    """Lo de alrededor de la ficha de ``group`` o del alta (``None``): la cabecera y la lista de todos."""
+    groups = group_core.list_all(get_db())
+    return {"groups": around(groups, group), "group_count": len(groups), "view": last_view("groups_view"),
+            "pending": len(_detected()[0])}
 
 
 def _picked_people() -> tuple[list, list[str]]:
@@ -425,10 +432,8 @@ def edit(group_uid: str):
             flash(_("Changes saved."), "ok")
             return back(url_for("groups.edit", group_uid=group_uid))
     form["home_quota_mb"] = request.form.get("home_quota_mb", form.get("home_quota_mb")) if request.method == "POST"         else _shares_quota(group["uid"])
-    groups = group_core.list_all(get_db())
     return render_template("admin/groups/record.html", group=group, form=form, from_directory=from_directory,
-                           groups=around(groups, group), group_count=len(groups), view=last_view("groups_view"),
-                           pending=len(_detected()[0]), quota_lock=_quota_lock(group["uid"]),
+                           **_record_page(group), quota_lock=_quota_lock(group["uid"]),
                            members=group_core.members(get_db(), group),
                            shares=group_core.shares_of(group, _shares()), error=error,
                            next_url=request.form.get("next", "")), 400 if error else 200

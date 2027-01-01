@@ -72,10 +72,10 @@ La fuente es la de `body` (Inter y, si no está, la del sistema). El código y l
 | 15 px | Un `h3`, el texto de una ventana, un botón grande |
 | 14 px | El texto normal y los campos |
 | 13 px | La etiqueta de un campo, el dato secundario |
-| 12 px | `.small`, un botón pequeño, la ayuda bajo un campo |
+| 12 px | `small` y `.small`, un botón pequeño, la ayuda bajo un campo |
 | 11 px | Una insignia, el menú lateral |
 
-No hay otros tamaños. Solo el número de una página de estado es más grande.
+No hay otros tamaños, tampoco en `em` ni en %: dan medidas con decimales. El código dentro de un texto (`code`) lleva un punto menos que él. Solo el número de una página de estado es más grande.
 
 ## Medidas y espacios
 
@@ -131,7 +131,9 @@ Los del sprite `_icons.html`, con `<svg class="icon"><use href="#i-…">`, la ma
 | En fila, subrayadas | Las partes de **una** cosa: un usuario, una carpeta, un proveedor | `.record-tabs` |
 | Segmento | Otra **vista** de lo mismo (*Lista · Paneles*), u otra forma de dibujarla. No es una pestaña | `.segmented`, `view_switch`; en el Resumen, `layout_switch` |
 
-- La **ficha** de una cosa tiene siempre lo mismo: a la izquierda, la lista de todas (`record_list`, `record_item` de `admin/_panels.html`, con su filtro `[data-record-filter]`, `js/admin/forms/record-list.js`); la cabecera `.record-head`, sin *Eliminar*; las pestañas en fila con `data-tab-param="tab"`, y la barra `record_save_bar`.
+- La **ficha** de una cosa tiene siempre lo mismo: a la izquierda, la lista de todas (`record_list`, `record_item` de `admin/_panels.html`, con su filtro `[data-record-filter]`, `js/admin/forms/record-list.js`); la cabecera `.record-head`, con el nombre a 18 px y sin *Eliminar*; las pestañas en fila con `data-tab-param="tab"`, y la barra `record_save_bar`.
+- **Crear una cosa es su ficha, aún vacía**: la misma cabecera de la página y la misma lista a la izquierda, con *Nuevo…* al final y elegido (`new_label=` de `record_list`); a la derecha, `new_head` (qué es y qué se podrá cambiar después), las tarjetas y, fuera de ellas, `form_actions`.
+- **Lo que ha pasado** con algo va suelto, no en una tarjeta: *Qué ha pasado* como título de sección, con sus filtros o *Registro de auditoría →* a la derecha, y la cronología común debajo (`activity_timeline`). En una ficha, en su pestaña *Historial*, la última. Solo *Actividad* de un enlace, que tiene encima sus cifras y su gráfica, la lleva en una tarjeta hundida (`--surface-sunk`).
 - Si la misma ficha sale en dos sitios, es **una sola plantilla** incluida en los dos.
 - El nombre de una pestaña son una o dos palabras: tienen que caber en una fila.
 - Una lista larga no se pinta entera al lado: `forms.around(filas, abierta)` da las 100 que rodean a la abierta.
@@ -144,6 +146,7 @@ Los del sprite `_icons.html`, con `<svg class="icon"><use href="#i-…">`, la ma
 | La cabecera | `page_header` | `admin/_page.html` |
 | La franja de estado | `status_band(id, tone)` | `admin/settings/_macros.html` |
 | Una cifra con su nombre | `stat_tile(label, value, detail, state=, icon=)`, dentro de `.stat-grid` | `_ui.html` |
+| La cabecera de la ficha de algo que aún no existe | `new_head(title, text, icon)` | `admin/_page.html` |
 | Una cifra en una ficha | `record_fig(label, value)` | `admin/_page.html` |
 | No hay nada | `empty_state(kind, title, text, compact=)` | `_ui.html` |
 | Un botón que envía | `post_button(…)`, `form_button(…)` | `_forms.html` |

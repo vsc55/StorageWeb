@@ -1,9 +1,9 @@
 {# Piezas comunes de las vistas de roles (lista = admin/roles/list.html, paneles = admin/roles/panel.html, ficha =
-   admin/roles/form.html), con el mismo diseño que las de usuarios y grupos: la cabecera y la búsqueda de Lista y
+   admin/roles/_record.html), con el mismo diseño que las de usuarios y grupos: la cabecera y la búsqueda de Lista y
    Paneles son las de admin/_panels.html. Importar «with context». #}
 {% import "admin/_panels.html" as panels with context %}
 {% from "admin/_page.html" import danger_zone, danger_row with context %}
-{% from "_forms.html" import post_button, form_actions with context %}
+{% from "_forms.html" import post_button with context %}
 
 {# La cabecera de las dos vistas: título, resumen, vista y «Nuevo rol» #}
 {% from "admin/settings/_macros.html" import status_band %}
@@ -83,22 +83,23 @@
 </div>
 {%- endmacro %}
 
-{# Los permisos: los bloqueados por config.json o el entorno, desactivados; ``fixed``: todos (Administrador y Sin
-   permisos, que no se cambian) #}
 {# Los permisos por tema (core/permissions.PERMISSION_GROUPS), cada uno con lo que hace: una tarjeta por tema, una
-   fila con su interruptor por permiso. ``fixed``: los de Administrador y Sin permisos, que no se cambian #}
-{% macro perm_fields(form, locked, fixed=False, title=None) -%}
+   fila con su interruptor por permiso. Desactivados los que fija config.json o el entorno (``locked``) y, con
+   ``fixed``, todos: los de Administrador y Sin permisos no se cambian #}
+{% macro perm_fields(form, locked, fixed=False) -%}
 <fieldset class="plain-fieldset role-perms">
-  <legend class="{{ 'card-title' if title else 'sr-only' }}">{{ title or _("It can") }}</legend>
+  <legend class="sr-only">{{ _("It can") }}</legend>
   <div class="role-perm-groups">
     {% for key, label, icon, keys in permission_groups %}
-    <div class="card role-perm-group">
-      <h3 class="role-perm-head"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ icon }}"></use></svg>{{ label }}</h3>
+    <div class="card stack">
+      <h3 class="card-title role-perm-head"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ icon }}"></use></svg>{{ label }}</h3>
+      <div class="inline">
       {% for p in keys %}
       <label class="check"><input type="checkbox" data-switch name="permissions" value="{{ p }}" {% if p in form.permissions %}checked{% endif %}{% if p in locked or fixed %} disabled{% endif %}>
         <span><strong>{{ permission_labels[p] }}</strong>{% if p in locked %} <span class="badge" title="{{ _('Set in config.json or an environment variable: it cannot be changed from the web.') }}">{{ _("locked") }}</span>{% endif %}
           <small class="muted">{{ permission_help[p] }}</small></span></label>
       {% endfor %}
+      </div>
     </div>
     {% endfor %}
   </div>
@@ -107,19 +108,7 @@
 </fieldset>
 {%- endmacro %}
 
-{# La ficha completa de un rol (admin/roles/form.html): el propio (nombre, descripción y permisos) o Usuario (solo
-   permisos). ``role`` es None al crear. #}
-{% macro role_form(role, form, locked) -%}
-<form method="post" action="{{ url_for('roles.edit', key=role.key) if role else url_for('roles.new') }}" class="stack">
-  <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
-  {% if request.values.get('next') %}<input type="hidden" name="next" value="{{ request.values.get('next') }}">{% endif %}
-  {% if not (role and role.builtin) %}{{ general_fields(form, _("General")) }}{% endif %}
-  {{ perm_fields(form, locked, title=_("It can")) }}
-  {% call form_actions(_("Save changes") if role else _("Create role"), icon='save' if role else 'plus', cancel=url_for('roles.index')) %}{% if role %}{{ clone_button(role) }}{% endif %}{% endcall %}
-</form>
-{%- endmacro %}
-
-{# Una pestaña de la ficha en Paneles: un formulario que envía solo su parte (``part``) y vuelve a ``next``. La
+{# Una pestaña de la ficha (_record.html): un formulario que envía solo su parte (``part``) y vuelve a ``next``. La
    barra de guardar (record_save_bar) sale al cambiar algo #}
 {% macro tab_form(role, part, next_url) -%}
 <form method="post" action="{{ url_for('roles.edit', key=role.key) }}" class="stack" id="role-tab-form" data-record>

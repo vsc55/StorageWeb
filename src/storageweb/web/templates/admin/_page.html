@@ -27,6 +27,16 @@
 </header>
 {%- endmacro %}
 
+{# La cabecera de la ficha de algo que aún no existe (un usuario, un grupo, un rol, una credencial, una ubicación): con la
+   lista de todas a la izquierda, donde sale como «sin guardar todavía» (record_list, ``new_label``). Su icono, qué se
+   crea (``title``) y qué va a pasar (``text``); los botones, al final del formulario (form_actions) #}
+{% macro new_head(title, text, icon) -%}
+<div class="card record-head">
+  <span class="record-tag is-large" aria-hidden="true"><svg class="icon"><use href="#i-{{ icon }}"></use></svg></span>
+  <div class="record-head-text"><h2 id="record-title">{{ title }}</h2><span class="muted small">{{ text }}</span></div>
+</div>
+{%- endmacro %}
+
 {# Origen de un valor que no es el predeterminado: «modificado» (web) o bloqueado (config.json / entorno).
    Con ``field``, el bloqueo por entorno dice qué variable lo fija; ``show_env`` la muestra en vez de «entorno». #}
 {% macro origin_badge(o, field=None, show_env=False) -%}

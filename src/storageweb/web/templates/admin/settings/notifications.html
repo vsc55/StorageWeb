@@ -5,7 +5,7 @@
 {% from "admin/settings/_state.html" import check_summary, check_dialog, secret_meter with context %}
 {% from "admin/_credential_choice.html" import credential_choice with context %}
 {% block section %}
-{# Sistema → Notificaciones: los canales (cada uno con su prueba), qué se avisa y a dónde, los avisos personales y el
+{# Sistema → Notificaciones: lo enviado (Ahora), los canales (cada uno con su prueba), qué se avisa y a dónde, los avisos personales y el
    historial. Las pruebas son formularios aparte (fuera del de ajustes, señalados con form=): probar no guarda nada #}
 {% set notifications_cfg = cfg.notifications %}
 {# La cabecera de la tarjeta de un canal: título, qué es y, a la derecha, «Activado» (como la del correo) #}
@@ -43,6 +43,10 @@
 {% include "admin/settings/notifications/_band.html" %}
 {{ form_start() }}
   <div class="js-tabs">
+  <fieldset class="tab-panel"{% if notify_band.failing %} data-tab-state="warn" data-tab-state-text="{{ _("Not arriving by %(channels)s", channels=notify_band.failing|join(", ")) }}"{% endif %}>
+    <legend>{{ _("Now") }}</legend>
+    {% include "admin/settings/notifications/_now.html" %}
+  </fieldset>
   {# --- correo (diseño C): a la izquierda lo que se escribe, en grupos; a la derecha el estado, la comprobación y las
      acciones. Microsoft 365 o SMTP, y con Microsoft 365 aplicación o cuenta: CSS :has enseña lo de lo elegido (lo
      escondido se envía igual y se conserva). Las acciones usan lo guardado #}
@@ -63,7 +67,7 @@
   {{ save_bar() }}
 </form>
 {% for key in ('email', 'teams', 'telegram', 'webhook') %}
-<form id="notify-test-{{ key }}" method="post" action="{{ url_for('settings.notifications_test', channel=key) }}" hidden data-quiet data-quiet-swap="#notify-band, #notify-{{ key }}-state, #notify-history">
+<form id="notify-test-{{ key }}" method="post" action="{{ url_for('settings.notifications_test', channel=key) }}" hidden data-quiet data-quiet-swap="#notify-band, #notify-now, #notify-{{ key }}-state, #notify-history">
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
 </form>
 {% endfor %}

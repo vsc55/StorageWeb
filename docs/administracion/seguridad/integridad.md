@@ -9,34 +9,42 @@ administrador lo libera.
 Necesita el índice de búsqueda ([Buscador](../sistema/buscador.md), motor *Con índice*): es el que lista las carpetas y
 guarda la [huella](../../empezar/conceptos.md#carpetas-y-almacenamiento) de cada archivo.
 
-![Integridad: el aviso de cambio masivo, las cifras, la tarea y lo que hay que revisar](../../img/admin/integridad.webp)
+![Integridad: la franja con el estado y lo que hay que revisar](../../img/admin/integridad.webp)
 
+
+La **franja de arriba** lo resume en cualquier pestaña: roja con un posible cambio masivo, algo en cuarentena o algo que no
+coincide con su huella; naranja con casos por revisar; verde si todo está en orden. Dice también cuándo fue la última
+comprobación, y lleva **Comprobar ahora**: primero mira las carpetas en busca de lo cambiado fuera y después verifica las
+huellas. En su flecha, cada cuánto se comprueba sola, cuándo toca y *Programación*.
 
 ## Ahora
 
-Arriba, en dos filas:
+Con un posible [cambio masivo](#cambio-masivo-posible-ransomware), lo primero es su aviso. Debajo, las cifras:
 
-- **Ahora**, lo que pide atención: los archivos **en cuarentena** (con *Revisar*, que abre *Por revisar*), los casos
-  **por revisar** y cuánto lleva esperando el más antiguo, los **intentos bloqueados** de usar algo en cuarentena en 7
-  días y por dónde (web, unidad de red, API, enlaces, tareas), y lo que **no coincide** con su huella.
-- **Cobertura**: los archivos **vigilados**, cuántos tienen **huella** (los que se pueden verificar), cuánto se ha
+- Lo que pide atención: los archivos **en cuarentena** y los casos **por revisar**, con cuánto lleva esperando el más
+  antiguo (las dos abren *Por revisar*); los **intentos bloqueados** de usar algo en cuarentena en 7 días y por dónde
+  (web, unidad de red, API, enlaces, tareas), y lo que **no coincide** con su huella.
+- Cuánto se vigila: los archivos **vigilados**, cuántos tienen **huella** (los que se pueden verificar), cuánto se ha
   **comprobado** en esta vuelta (y desde cuándo está lo más antiguo) y lo de **fuera de StorageWeb** (cambiado,
   aparecido o desaparecido) los últimos 7 días.
 
-Debajo, la tarea *Verificar la integridad* (cada cuánto, la última y la próxima) con **Comprobar ahora** (primero mira las
-carpetas en busca de lo cambiado fuera y después verifica las huellas); una línea con lo **liberado** en 7 días (por un
-administrador o solo) y los **cambios masivos** del mes; **Lo último**, lo que ha pasado en frases sacadas de la
-auditoría (los iguales seguidos, en una línea: «jpastor aceptó 520 casos»), con *Ver en la auditoría*. Y la evolución: lo cambiado fuera de StorageWeb por día
-(modificado, aparecido y desaparecido), con un punto rojo los días en que algo no coincidió, y por carpeta lo de todo el
-periodo (7 días, 30 días o todo lo que se guarda; se recuerda), también lo comprobado. Si no cambió nada, lo dice en el
-sitio de la gráfica, con cuántos archivos se comprobaron.
+Después, lo del **periodo** elegido (24 horas, 7 días, 30 días o todo lo que se guarda; se recuerda):
 
-![La pestaña Ahora: las cifras, la tarea y lo cambiado fuera de StorageWeb por día y por carpeta](../../img/admin/integridad-evolucion.webp)
+- **Cambiado fuera de StorageWeb**: lo modificado, aparecido y desaparecido por hora, día o semana, con una raya roja
+  encima cuando algo no coincidió. Si no cambió nada, lo dice en el sitio de la gráfica, con cuántos archivos se
+  comprobaron.
+- **Qué ha pasado**: la cronología, sacada de la auditoría, con los iguales seguidos en una línea («ana.garcia aceptó 520
+  casos») y *Ver en la auditoría*.
+- **Por carpeta**: lo mismo de cada carpeta, también lo comprobado.
+
+Al final, lo **liberado** en 7 días (por un administrador o solo) y los **cambios masivos** del mes.
+
+![La pestaña Ahora: el aviso de cambio masivo, las cifras y lo cambiado fuera de StorageWeb por día y por carpeta](../../img/admin/integridad-evolucion.webp)
 
 
 ## Por revisar
 
-La lista de lo que hay que revisar, con un filtro por tipo y por carpeta (las cifras y la tarea están en
+La lista de lo que hay que revisar, con un filtro por tipo y por carpeta (las cifras están en
 [Ahora](#ahora)):
 
 - **Cambiado fuera de StorageWeb**: el índice vio un archivo con otro tamaño, fecha o marca de cambio, y no lo cambió
@@ -125,7 +133,7 @@ te pasa esa referencia, el archivo está en *Por revisar*.
 ## Cambio masivo (posible ransomware)
 
 Si en una carpeta cambian, aparecen o desaparecen fuera de StorageWeb al menos `integrity.mass_files` archivos (200 de
-serie) en `integrity.mass_minutes` minutos (10), sale un **aviso crítico** arriba de la página y en el Resumen
+serie) en `integrity.mass_minutes` minutos (10), sale un **aviso crítico** en la pestaña *Ahora* (y la franja de la página, en rojo) y en el Resumen
 (`integrity_mass_changed`), con cuántos, cuándo, las extensiones nuevas (`.locked`, `.encrypted`…) y algunos nombres.
 Para frenarlo:
 

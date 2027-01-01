@@ -8,7 +8,8 @@ from pathlib import Path
 from flask import current_app, flash, g, jsonify
 
 from .... import __version__, changes
-from ....core import advisories, maintenance
+from ....clock import zone_of
+from ....core import advisories, maintenance, periods
 from ....core.advisories import history as advisory_history
 from ....core.advisories import dependencies
 from ....core.advisories.common import SEVERITY_LABELS, error_text
@@ -21,6 +22,10 @@ from . import bp
 from .common import to_page
 
 ADVISORY_VIEWS = ("table", "tree", "diagram")    # Vulnerabilidades: la tabla por estados, el árbol o el diagrama
+# «Qué ha pasado»: el icono de cada hecho (core/advisories/history.EVENT_GROUPS) y el tono de los que no son «bien»
+STORY_ICONS = {"first": "list", "vuln_new": "alert", "vuln_fixed": "check-circle", "updated": "sync", "added": "plus",
+               "removed": "delete", "published": "clock", "ready": "check"}
+STORY_TONES = {"first": "info", "vuln_new": "bad", "added": "info", "removed": "info", "published": "warn"}
 
 
 def context() -> dict:
@@ -37,6 +42,8 @@ def context() -> dict:
     auto = how_often(task, cfg) if scheduled else ""
     nxt = next_text(task, cfg, maintenance_state().get(task.name)) if scheduled else ""
     # Las dependencias entre ellas (¿por qué está instalada?, el árbol y el diagrama) y la vista elegida, recordada
+    status = advisory_history.status(get_db(), last, forms.remembered(
+        "period", "advisories_period", advisory_history.PERIODS, advisory_history.DEFAULT_PERIOD))
     graph = dependencies.Graph(last.get("rows") or []) if last else None
     return {"advisories": last, "advisories_ago": ago, "advisories_job": advisories.job_status(),
             "advisories_error": error_text(last["vulns_error"]) if last and last.get("vulns_error") else "",
@@ -50,9 +57,9 @@ def context() -> dict:
             # La pestaña Ahora: las cifras, los gráficos de los días elegidos (recordados) y lo que ha pasado
             # Se pone al día sola con un resultado nuevo, también de la tarea programada (static/js/live.js)
             "live": live.config([changes.ADVISORIES]),
-            "advisories_status": advisory_history.status(
-                get_db(), last, forms.remembered("period", "advisories_period", advisory_history.PERIODS,
-                                                 advisory_history.DEFAULT_PERIOD))}
+            "advisories_status": status, "advisories_story_icons": STORY_ICONS, "advisories_story_tones": STORY_TONES,
+            "advisories_story": periods.by_day(
+                [{**e, "first_at": e["at"], "last_at": e["at"]} for e in status["events"]], zone_of(cfg))}
 
 
 @bp.route("/vulnerabilities/check", methods=["POST"])

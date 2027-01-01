@@ -36,32 +36,10 @@
   border-radius: 10px; text-align: center; color: var(--muted); }
 .adv-none[hidden] { display: none; }
 .adv-none strong { color: var(--fg); }
-/* La banda de estado (diseño A): icono, qué pasa y cuándo se comprobó, y el botón dentro. Verde: nada que temer;
-   roja: vulnerabilidades o la base no respondió; gris: sin comprobar o comprobando (el icono gira) */
-/* La banda: con la forma de la barra de la tarea de Integridad (.integrity-task), una línea; el estado, en su color
-   (abajo) */
-.adv-band { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 14px; margin: 12px 0;
-  border: 1px solid var(--line); border-left: 3px solid var(--line); border-radius: 10px; background: var(--bg-soft); }
-.adv-band-ic { flex: none; color: var(--primary); }
-.adv-band-txt { flex: 1; min-width: 240px; }
-.adv-band-txt strong { margin-right: 6px; }
 /* El menú de la flecha de «Comprobar ahora» y el «⋯» del diagrama */
 .adv-menu { padding: 6px; gap: 2px; width: min(320px, calc(100vw - 32px)); }
 .adv-menu .menu-label { padding: 6px 10px; }
 .adv-menu .menu-item { font-size: 13px; margin-top: 2px; border-top: 1px solid var(--line); border-radius: 0 0 8px 8px; }
-/* El estado, en el fondo, el borde, la franja de la izquierda y el icono, con los colores de la aplicación: verde
-   (todo en orden), naranja (sin vulnerabilidades pero con algo por actualizar) y rojo (vulnerabilidades) */
-.adv-band.is-ok { border-color: color-mix(in srgb, var(--ok-fg) 35%, var(--line)); border-left-color: var(--ok-fg); background: var(--ok-bg); }
-.adv-band.is-ok .adv-band-ic { color: var(--ok-fg); }
-.adv-band.is-updates { border-color: color-mix(in srgb, var(--warn-bar) 40%, var(--line)); border-left-color: var(--warn-bar);
-  background: color-mix(in srgb, var(--warn-bar) 12%, var(--surface)); }
-.adv-band.is-updates .adv-band-ic { color: var(--warn-bar); }
-.adv-band.is-bad, .adv-band.is-severe { border-color: var(--danger-line); border-left-color: var(--danger); background: var(--danger-bg); }
-.adv-band.is-bad .adv-band-ic, .adv-band.is-severe .adv-band-ic { color: var(--danger); }
-.adv-band.is-idle, .adv-band.is-running { border-left-color: var(--primary); }
-.adv-band.is-running .adv-band-ic { color: var(--primary); }
-.adv-band.is-running .adv-band-ic { animation: sw-spin 1.6s linear infinite; }
-@media (prefers-reduced-motion: reduce) { .adv-band.is-running .adv-band-ic { animation: none; } }
 /* Una tabla, por estados: la fila de título de cada uno, con su color y su número */
 .adv-table tr.adv-sep td { padding: 6px 10px; background: var(--surface-head); font-weight: 600; font-size: 12px;
   text-transform: uppercase; letter-spacing: .03em; color: var(--muted); border-left: 3px solid var(--line); }
@@ -191,7 +169,7 @@ div.adv-tn { padding-left: 27px; }
 button.adv-gnode { cursor: pointer; }
 button.adv-gnode:hover { border-color: var(--primary); }
 .adv-gnode strong { display: flex; align-items: center; gap: 6px; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.adv-gnode small { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.adv-gnode small { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .adv-gnode.is-root { background: var(--primary-soft); border-color: transparent; }
 .adv-gnode.is-root strong { color: var(--primary-ink); }
 .adv-gnode.is-dev { border-style: dashed; }
@@ -361,34 +339,8 @@ html.adv-max-open, html.adv-max-open body { overflow: hidden; }
 .adv-release:hover, .adv-release:focus-visible { color: var(--primary); }
 .adv-release .icon { width: 13px; height: 13px; }
 .adv-cve code { color: var(--danger); }
-/* La página en pestañas (vulnerabilities.html): la banda fija arriba y, debajo, Estado | Bibliotecas | Ajustes */
-.adv-head .adv-band { margin: 0; }
+/* La página en pestañas (vulnerabilities.html): Ahora (las piezas comunes, 36-now.css) | Bibliotecas | Ajustes */
 /* Las pestañas son fieldsets: sin el margen de «fieldset details» (01-pages.css), que separaba cada rama del árbol y
    bajaba el «¿Por qué está instalada?» de la tabla y los menús del diagrama */
 .adv-tabs details { margin-top: 0; }                   /* la separación con lo de arriba y abajo, la de la página */
 .adv-tabs > .tab-panel > .card:first-child, .adv-tabs #advisories { margin-top: 0; }
-/* Estado: las cuatro cifras, los gráficos pequeños (uno por cifra) y lo que ha pasado al lado */
-.adv-status { display: flex; flex-direction: column; gap: 16px; }
-.adv-figures { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
-/* «Con vulnerabilidades» con alguna: con fondo rojo, bien visible en los dos temas (el rojo de estado mezclado con el
-   de la tarjeta, no el fondo suave); sin ninguna, como las demás */
-.adv-figures .stat-tile.is-bad { background: color-mix(in srgb, var(--danger) 22%, var(--surface));
-  border-color: color-mix(in srgb, var(--danger) 70%, var(--line)); }
-.adv-status-main { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 4fr); gap: 16px; align-items: start; }
-@media (max-width: 1279px) { .adv-status-main { grid-template-columns: minmax(0, 1fr); } }
-.adv-charts { display: flex; flex-direction: column; gap: 12px; }
-.adv-charts-head { display: flex; align-items: center; gap: 10px; }
-.adv-events { padding: 14px 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
-.adv-events-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
-.adv-events-head h3 { margin: 0; font-size: 15px; }
-.adv-event-list { list-style: none; margin: 0; padding: 0; }
-.adv-event { display: grid; grid-template-columns: 92px 14px minmax(0, 1fr); gap: 8px; align-items: start; padding: 7px 0;
-  border-top: 1px solid var(--line); }
-.adv-event[hidden] { display: none; }
-.adv-event-dot { width: 10px; height: 10px; margin-top: 4px; border-radius: 50%; background: var(--primary); }
-.adv-event.is-vuln_new .adv-event-dot { background: var(--danger); }
-.adv-event.is-vuln_fixed .adv-event-dot, .adv-event.is-ready .adv-event-dot { background: var(--ok-fg); }
-.adv-event.is-published .adv-event-dot { background: var(--warn-bar); }
-.adv-event.is-removed .adv-event-dot, .adv-event.is-first .adv-event-dot { background: var(--muted); }
-.adv-event-text { display: flex; flex-direction: column; gap: 2px; }
-.adv-event-text strong { font-weight: 600; }

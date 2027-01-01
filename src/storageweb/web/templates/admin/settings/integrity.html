@@ -4,13 +4,13 @@
 {% from "_pager.html" import pager with context %}
 {% from "admin/settings/_macros.html" import origin, err_class, field_error, form_start, save_bar, lock with context %}
 {% block section %}
-{# Seguridad → Integridad (web/views/settings/integrity.py): el aviso crítico de un cambio masivo arriba (diseño I4) y
-   tres pestañas: Por revisar (I1: cifras, la tarea, lo que hay que revisar con «Es correcto»), Ahora (lo cambiado
-   fuera y lo comprobado, por día) y Ajustes (I5). Las acciones van por formularios de fuera (no se anidan con el de
+{# Seguridad → Integridad (web/views/settings/integrity.py): la banda (cómo está y la tarea, con «Comprobar ahora») y
+   tres pestañas: Ahora (el aviso de un cambio masivo, las cifras, lo cambiado fuera y qué ha pasado), Por revisar (lo que
+   hay que revisar, con «Es correcto») y Ajustes. Las acciones van por formularios de fuera (no se anidan con el de
    los ajustes) y responden sin recargar (data-quiet) #}
 {% set filters = integrity_page.filters %}
 {% macro accept_form(id, label, root_key='', kind='') -%}
-<form method="post" action="{{ url_for('settings.integrity_accept') }}" class="inline" data-quiet data-quiet-swap="#integrity-mass, #integrity-review, #integrity-evolution">
+<form method="post" action="{{ url_for('settings.integrity_accept') }}" class="inline" data-quiet data-quiet-swap="#integrity-band, #integrity-mass, #integrity-review, #integrity-now">
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
   {% if id %}<input type="hidden" name="event_id" value="{{ id }}">{% endif %}
   {% if root_key %}<input type="hidden" name="root_key" value="{{ root_key }}">{% endif %}
@@ -22,7 +22,7 @@
    de dentro) y «Poner en cuarentena» (todo lo de dentro, bloqueado hasta aceptarlo) #}
 {% macro folder_button(action, place, path, label, icon, confirm, primary=False) -%}
 <form method="post" action="{{ action }}" class="inline js-confirm" data-confirm="{{ confirm }}" data-confirm-tone="warn"
-      data-quiet data-quiet-swap="#integrity-mass, #integrity-review, #integrity-evolution">
+      data-quiet data-quiet-swap="#integrity-band, #integrity-mass, #integrity-review, #integrity-now">
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
   <input type="hidden" name="place" value="{{ place }}"><input type="hidden" name="path" value="{{ path }}">
   <button class="btn btn-small{% if primary %} btn-primary{% endif %}" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ icon }}"></use></svg>{{ label }}</button>
@@ -37,7 +37,7 @@
   <summary><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ icon }}"></use></svg>
     <span><b>{{ title }}</b><small class="muted">{{ subtitle }}</small></span></summary>
   <form method="post" action="{{ action }}" class="integrity-folder-form js-confirm" data-confirm="{{ confirm }}" data-confirm-tone="warn"
-        data-quiet data-quiet-swap="#integrity-mass, #integrity-review, #integrity-evolution">
+        data-quiet data-quiet-swap="#integrity-band, #integrity-mass, #integrity-review, #integrity-now">
     <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
     <input type="hidden" name="root_key" value="{{ places[0].root_key }}">
     <label>{{ _("Folder") }}
@@ -51,86 +51,32 @@
 </details>
 {%- endmacro %}
 
-<div data-jobs-swap="#integrity-mass, #integrity-task, #integrity-review, #integrity-evolution">
+<div class="integrity-page" data-jobs-swap="#integrity-band, #integrity-mass, #integrity-review, #integrity-now">
 {#- Se pone al día sola cuando cambia un caso (la tarea, el índice, otro administrador): static/js/live.js, tocando
     solo lo que cambia; los casos elegidos siguen elegidos #}
-{% set live_parts = '#integrity-mass, #integrity-task, #integrity-review, #integrity-evolution' %}
+{% set live_parts = '#integrity-band, #integrity-mass, #integrity-review, #integrity-now' %}
 {% include "_live.html" %}
 {% if not integrity_page.active %}
 <p class="quota-notice is-warn integrity-off" role="status">{{ _("Integrity needs the search index (System → Finder, engine «With an index»): it is what lists the folders and keeps the fingerprints.") }}
   <a href="{{ url_for('settings.page', page_key='finder') }}">{{ _("Go to Finder") }}</a></p>
 {% endif %}
 
-{# I4: el aviso crítico de un cambio masivo (posible ransomware), con lo que lo frena #}
-<div id="integrity-mass">
-{% for m in integrity_page.mass %}
-<div class="integrity-mass" role="alert">
-  <svg class="icon integrity-mass-icon" aria-hidden="true"><use href="#i-alert"></use></svg>
-  <div class="integrity-mass-body">
-    <b>{{ _("Possible encryption of files (ransomware) in «%(name)s»", name=m.root_label) }}</b>
-    <span>{{ ngettext("Between %(window)s, %(num)s file changed, appeared or disappeared outside StorageWeb: none went through the web, WebDAV or the API.",
-                      "Between %(window)s, %(num)s files changed, appeared or disappeared outside StorageWeb: none went through the web, WebDAV or the API.",
-                      m.count, num=m.count_text, window=m.window) }}{% if m.exts %} {{ _("New extensions: %(exts)s.", exts=m.exts) }}{% endif %}</span>
-    {% if m.sample %}<details class="integrity-sample"><summary>{{ _("Some of them") }}</summary>
-      <ul>{% for rel in m.sample %}<li><code>{{ rel }}</code></li>{% endfor %}</ul></details>{% endif %}
-    <div class="integrity-mass-actions">
-      {% if m.can_lock %}
-      <form method="post" action="{{ url_for('settings.integrity_read_only') }}" class="inline js-confirm" data-quiet data-quiet-swap="#integrity-mass, #integrity-review, #integrity-evolution"
-            data-confirm="{{ _('Set «%(name)s» to read only? Nobody will be able to change anything in it until you undo it in its record.', name=m.root_label) }}" data-confirm-tone="warn">
-        <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="event_id" value="{{ m.id }}">
-        <button class="btn btn-small btn-warn" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-lock"></use></svg>{{ _("Set «%(name)s» to read only", name=m.root_label) }}</button>
-      </form>
-      {% endif %}
-      <a class="btn btn-small" href="{{ url_for('settings.page', page_key='audit', _anchor='audit-log', action='integrity_mass_changed') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-audit"></use></svg>{{ _("See in the audit log") }}</a>
-      {{ accept_form(m.id, _("It is not a problem")) }}
-    </div>
-  </div>
-</div>
-{% endfor %}
-</div>
-
-{# La tarea: cada cuánto, la última y la próxima; «Comprobar ahora» la lanza en segundo plano. Fija encima de las
-   pestañas (como la banda de Vulnerabilidades); se pone al día con lo demás al acabar la tarea (data-jobs-swap) #}
-{# Su color, el del estado (como la banda de Vulnerabilidades, con los colores de la aplicación): rojo con algo en
-   cuarentena, que no coincide con su huella o un cambio masivo; naranja con casos por revisar; verde si todo está en orden #}
-{% set watch = integrity_page.watch %}
-{% set task_state = '' if not integrity_page.active or not watch
-     else ('bad' if integrity_page.mass or watch.blocked != '0' or watch.mismatch != '0' else ('warn' if watch.pending != '0' else 'ok')) %}
-<div id="integrity-task">
-  <div class="integrity-task status-bar{% if task_state %} is-{{ task_state }}{% endif %}">
-    <svg class="icon icon-sm" aria-hidden="true"><use href="#i-clock"></use></svg>
-    <span class="status-bar-text">
-      {%- if not integrity_page.active %}{{ _("The task «Verify integrity» is off: it needs the search index.") }}
-      {%- elif integrity_page.task.off %}{{ _("The task «Verify integrity» is off: it only checks when you ask for it.") }}
-      {%- else %}{{ _("The task «Verify integrity» runs %(often)s; next: %(next)s.", often=integrity_page.task.often, next=integrity_page.task.next) }}{% endif %}
-      {% if integrity_page.task.last %}<span class="muted">{{ _("Last: %(when)s", when=integrity_page.task.last) }}{% for record_fig in integrity_page.task.figures %} · {{ record_fig.text }} {{ record_fig.label }}{% endfor %}</span>{% endif %}</span>
-    {# Botón partido (btn-split, como el de Vulnerabilidades): «Comprobar ahora» y, en su flecha, cada cuánto se hace sola,
-       la próxima y la Programación #}
-    <span class="btn-split">
-      {{ form_button('integrity-run', url_for('settings.maintenance_run'), _("Check now"), btn='btn btn-primary btn-small', icon='sync', disabled=not integrity_page.active) }}
-      <details class="popover btn-split-menu">
-        <summary class="btn btn-primary btn-small btn-split-more" title="{{ _('Automatic check') }}" aria-label="{{ _('Automatic check') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-down"></use></svg></summary>
-        <div class="popover-body">
-          {% if not integrity_page.task.off %}
-          <span class="menu-label"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-calendar"></use></svg>{{ _("Checks by itself: %(when)s", when=integrity_page.task.often) }}</span>
-          <span class="menu-label"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-clock"></use></svg>{{ _("Next: %(when)s", when=integrity_page.task.next) }}</span>
-          {% endif %}
-          <a class="menu-item" href="{{ url_for('settings.page', page_key='maintenance') }}#mt-task-integrity_check"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-settings"></use></svg>{{ _("Change the schedule…") }}</a>
-        </div>
-      </details>
-    </span>
-  </div>
-</div>
+{% include "admin/settings/integrity/_band.html" %}
 
 <div class="js-tabs">
-{# ---- Ahora (la primera pestaña): las cifras, la tarea y la evolución (lo cambiado fuera y lo comprobado, por día) ---- #}
-{% set evolution = integrity_page.evolution %}
-{% include "admin/settings/integrity/_watch.html" %}
+{# ---- Ahora (la primera pestaña) ---- #}
+<fieldset class="tab-panel">
+  <legend>{{ _("Now") }}</legend>
+  <div class="stack">
+  {% include "admin/settings/integrity/_mass.html" %}
+  {% include "admin/settings/integrity/_now.html" %}
+  </div>
+</fieldset>
 
-{# ---- I1: por revisar ---- #}
+{# ---- Por revisar ---- #}
 {% include "admin/settings/integrity/_pending_review.html" %}
 
-{# ---- I5: ajustes ---- #}
+{# ---- Ajustes ---- #}
 {% set integrity_cfg = cfg.integrity %}
 {% include "admin/settings/integrity/_settings.html" %}
 </div>

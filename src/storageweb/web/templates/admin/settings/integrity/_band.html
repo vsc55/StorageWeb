@@ -1,0 +1,38 @@
+{# Seguridad → Integridad: la banda de arriba. Rojo con un cambio masivo, algo en cuarentena o que no coincide con su huella;
+   naranja con casos por revisar; verde si todo está en orden; gris sin el índice. Detrás, la tarea: la última y la próxima,
+   y «Comprobar ahora» (botón partido, como el de Vulnerabilidades), que la lanza en segundo plano. Se pone al día al
+   acabar la tarea y al aceptar casos (data-jobs-swap, data-quiet-swap) #}
+{% from "admin/settings/_macros.html" import status_band %}
+{% set watch = integrity_page.watch %}
+{% set task = integrity_page.task %}
+{% set band_tone = 'off' if not integrity_page.active
+     else ('bad' if integrity_page.mass or watch.blocked != '0' or watch.mismatch != '0' else ('warn' if watch.pending != '0' else 'ok')) %}
+{% set band_tail %}
+<span class="btn-split">
+  {{ form_button('integrity-run', url_for('settings.maintenance_run'), _("Check now"), btn='btn btn-primary btn-small', icon='sync', disabled=not integrity_page.active) }}
+  <details class="popover btn-split-menu">
+    <summary class="btn btn-primary btn-small btn-split-more" title="{{ _('Automatic check') }}" aria-label="{{ _('Automatic check') }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-chevron-down"></use></svg></summary>
+    <div class="popover-body">
+      {% if not task.off %}
+      <span class="menu-label"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-calendar"></use></svg>{{ _("Checks by itself: %(when)s", when=task.often) }}</span>
+      <span class="menu-label"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-clock"></use></svg>{{ _("Next: %(when)s", when=task.next) }}</span>
+      {% endif %}
+      <a class="menu-item" href="{{ url_for('settings.page', page_key='maintenance') }}#mt-task-integrity_check"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-settings"></use></svg>{{ _("Change the schedule…") }}</a>
+    </div>
+  </details>
+</span>
+{% endset %}
+{% call status_band('integrity-band', band_tone, tail=band_tail) %}
+  {%- if not integrity_page.active %}
+  <strong>{{ _("The task «Verify integrity» is off: it needs the search index.") }}</strong>
+  {%- else %}
+  <strong>{% if integrity_page.mass %}{{ _("Possible encryption of files (ransomware) in «%(name)s»", name=integrity_page.mass[0].root_label) }}
+    {%- elif watch.pending != '0' %}{{ ngettext("%(num)s case to review", "%(num)s cases to review", integrity_page.counts.open_count, num=watch.pending) }}
+    {%- else %}{{ _("Everything in order") }}{% endif %}</strong>
+  <span class="muted">
+    {%- if integrity_page.mass %} · {{ ngettext("%(num)s case to review", "%(num)s cases to review", integrity_page.counts.open_count, num=watch.pending) }}{% endif %}
+    {%- if watch.blocked != '0' %} · {{ _("%(num)s in quarantine", num=watch.blocked) }}{% endif %}
+    {%- if task.last %} · {{ _("last check: %(when)s", when=task.last) }}{% for figure in task.figures %} · {{ figure.text }} {{ figure.label }}{% endfor %}{% endif %}
+    {%- if task.off %} · {{ _("The task «Verify integrity» is off: it only checks when you ask for it.") }}{% endif %}</span>
+  {%- endif %}
+{% endcall %}

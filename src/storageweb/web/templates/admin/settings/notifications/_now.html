@@ -1,0 +1,95 @@
+{# Sistema → Notificaciones, pestaña Ahora, como las demás: solo datos del periodo (?period=, se recuerda; cambiarlo
+   renueva solo esta parte), de core/notifications/page. Cuatro cifras; a la izquierda, lo de cada día por cómo acabó, cómo
+   va cada canal y lo que más se avisa; a la derecha, la cronología #}
+{% from "admin/settings/_macros.html" import period_head with context %}
+{% from "_ui.html" import stacked_column, empty_state, stat_tile with context %}
+{% from "admin/settings/_timeline.html" import activity_timeline with context %}
+<div id="notify-now" class="stack">
+  {{ period_head('notifications', 'period', period_labels, notify_now.period, '#notify-now') }}
+  <div class="stat-grid security-tiles" role="list">
+    {% call stat_tile(notify_series_labels.sent, notify_now.totals.sent|number, icon='send') -%}
+      {{ ngettext("%(num)s personal", "%(num)s personal", notify_now.personal_count) }}
+    {%- endcall %}
+    {% call stat_tile(_("Waiting now"), notify_now.pending_count|number, icon='clock') -%}
+      {{ _("to go with others or to be tried again") if notify_now.pending_count else _("none") }}
+    {%- endcall %}
+    {% call stat_tile(notify_series_labels.failed, notify_now.totals.failed|number, state='warn' if notify_now.totals.failed else None, icon='alert') -%}
+      {%- for c in notify_now.channels['items'] if c.failed_count %}{{ notify_channel_labels[c.channel] }} {{ c.failed_count|number }}{{ ' · ' if not loop.last }}{% else %}{{ _("none") }}{% endfor %}
+    {%- endcall %}
+    {% call stat_tile(notify_series_labels.skipped, notify_now.totals.skipped|number, icon='ban') -%}
+      {%- for why, n in notify_now.skipped_why %}{{ notify_skip_labels.get(why, why) }}{% else %}{{ _("none") }}{% endfor %}
+    {%- endcall %}
+  </div>
+
+  <div class="now-cols">
+  <div class="stack">
+    <figure class="mini-chart chart-card is-compact">
+      <figcaption><strong>{{ _("Each day") if notify_now.step != 'hour' else _("Each hour") }}</strong><span class="mini-chart-now">{{ notify_now.total|number }}</span></figcaption>
+      {% if notify_now.total %}
+      <div class="mini-chart-bars chart-bars" role="img" aria-label="{{ _('Notifications in %(period)s', period=period_labels[notify_now.period]) }}">
+        {%- for c in notify_now.columns %}
+        {%- set head = (c.start|time) if c.step == 'hour' else (_("week of %(date)s", date=c.start|date) if c.step == 'week' else c.start|date) %}
+        {{ stacked_column(c, head, notify_series_labels, series=notify_series) }}
+        {%- endfor %}
+      </div>
+      <div class="mini-chart-axis muted small"><span>{{ (notify_now.columns[0].start|time) if notify_now.step == 'hour' else notify_now.columns[0].start|date }}</span><span>{{ _("now") if notify_now.step == 'hour' else _("today") }}</span></div>
+      <ul class="chart-legend">
+        {% for key, n in notify_now.totals.items() %}<li class="is-{{ notify_series[key] }}{% if not n %} is-none{% endif %}"><span class="chart-key" aria-hidden="true"></span>{{ notify_series_labels[key] }} <strong>{{ n|number }}</strong></li>{% endfor %}
+      </ul>
+      {% else %}
+      {{ empty_state('list', _("Nothing was notified in this period"), None, compact=True) }}
+      {% endif %}
+    </figure>
+    <div class="now-pair">
+      <section class="card stack" aria-labelledby="notify-ways-title">
+        <h3 class="card-title" id="notify-ways-title">{{ _("By channel") }}</h3>
+        {% if notify_now.channels['items'] %}
+        <ul class="now-meters is-two">
+          {% for c in notify_now.channels['items'] %}
+          <li><span class="now-meters-name"><span class="now-meters-cell"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ channel_icons[c.channel] }}"></use></svg>{{ notify_channel_labels[c.channel] }}</span>
+              <span class="small {% if not c.enabled or not c.health %}muted{% elif c.health.ok %}is-ok{% else %}is-bad{% endif %}"{% if c.health and not c.health.ok %} title="{{ c.health.error }}"{% endif %}>
+                {%- if not c.enabled %}{{ _("Off") }}{% elif not c.health %}{{ _("Not tested yet") }}{% elif c.health.ok %}{{ _("Working") }}{% else %}{{ _("Not arriving") }}{% endif %}</span></span>
+            <span class="meter is-thick" aria-hidden="true"><span class="is-series-1" data-percent="{{ (c.sent_count * 100 / notify_now.channels.most)|round|int }}"></span></span>
+            <span class="now-meters-num">{{ c.sent_count|number }}{% if c.failed_count %} · <span class="is-bad">{{ ngettext("%(num)s failed", "%(num)s failed", c.failed_count) }}</span>{% endif %}</span></li>
+          {% endfor %}
+        </ul>
+        {% else %}
+        {{ empty_state('list', _("No channel is on"), None, compact=True) }}
+        {% endif %}
+      </section>
+      <section class="card stack" aria-labelledby="notify-top-title">
+        <h3 class="card-title" id="notify-top-title">{{ _("What is notified the most") }}</h3>
+        {% if notify_now.top %}
+        <ul class="now-meters">
+          {% for t in notify_now.top %}
+          <li><span>{{ notify_event_labels.get(t.event, t.event) }}</span><span class="meter is-thick" aria-hidden="true"><span class="is-series-1" data-percent="{{ (t.count * 100 / notify_now.most_top)|round|int }}"></span></span><span class="now-meters-num">{{ t.count|number }}</span></li>
+          {% endfor %}
+        </ul>
+        {% else %}
+        {{ empty_state('list', _("Nothing was notified in this period"), None, compact=True) }}
+        {% endif %}
+      </section>
+    </div>
+  </div>
+
+  {#- Lo que ha pasado: cada aviso una vez, con los canales por los que salió y, si no llegó por alguno, por qué #}
+  <section class="stack" aria-labelledby="notify-story-title">
+    <div class="section-title-row">
+      <h3 class="section-title" id="notify-story-title">{{ _("What happened") }}</h3>
+      <a class="small" href="#notify-history">{{ _("History") }} →</a>
+    </div>
+    {% if notify_now.story %}
+    {% call(e) activity_timeline(notify_now.story, notify_story_icons, tones=notify_story_tones) -%}
+      <strong>{{ notify_event_labels.get(e.event, e.event) }}{% if e.count > 1 %} ×{{ e.count }}{% endif %}</strong>
+      {%- if e.username %} <span class="muted">· {{ _("to %(name)s", name=person_name(e.username, uid=e.user_uid)) }}</span>{% endif %}
+      {%- if e.what and e.count == 1 %} <span class="muted">· {{ e.what }}</span>{% endif %}
+      <div class="muted small">
+        {%- for w in e.ways %}{{ ' · ' if not loop.first }}{{ notify_channel_labels.get(w.channel, w.channel) }}
+        {%- if w.state != 'sent' %}: {{ notify_state_labels[w.state]|lower }}{% if w.error %} ({{ notify_skip_labels.get(w.error, w.error) }}){% endif %}{% endif %}{% endfor %}</div>
+    {%- endcall %}
+    {% else %}
+    {{ empty_state('list', _("Nothing was notified in this period"), None, compact=True) }}
+    {% endif %}
+  </section>
+  </div>
+</div>

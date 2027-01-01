@@ -73,8 +73,8 @@ def test_sizes_follow_the_scales():
         if scale is None or (prop == "font-size" and any(s in selector for s in BIG_LETTERS)):
             continue
         allowed = scale | {18} if prop == "border-radius" and ".links-public-" in selector else scale   # sus tarjetas, sobre la foto
-        bad = [n for n in _px(value) if n not in allowed]
-        if bad:
+        fixed = re.sub(r"round\([^()]*\)", "", value)                          # redondeado al punto: cae en la escala
+        if any(n not in allowed for n in _px(fixed)) or prop == "font-size" and re.search(r"\d(?:r?em|%)", fixed):
             wrong.append(f"{name}: {selector} {{ {prop}: {value} }}")
     assert not wrong, "fuera de la escala:\n" + "\n".join(wrong)
 

@@ -1,0 +1,16 @@
+{% extends "admin/_layout.html" %}
+{% from "admin/roles/_macros.html" import page_head with context %}
+{% from "_ui.html" import form_error with context %}
+{% block title %}{{ current.label }} · {{ _("Roles") }} · {{ app_name }}{% endblock %}
+{% block admin_content %}
+{# La página de un rol (roles.edit), como la de una persona o un grupo: todos a la izquierda y su ficha a lo ancho
+   (admin/roles/_record.html, la misma de la vista Paneles) #}
+{{ page_head(view) }}
+{{ form_error(error) }}
+<div class="record-page side-tabs">
+  {% include "admin/roles/_list.html" %}
+  <div class="record-main side-main">
+    <section class="record-edit stack" aria-labelledby="record-title">{% include "admin/roles/_record.html" %}</section>
+  </div>
+</div>
+{% endblock %}

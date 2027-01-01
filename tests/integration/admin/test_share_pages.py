@@ -58,7 +58,7 @@ def test_the_record_has_the_list_tabs_and_what_happened(app, admin):
     assert '<a class="tab" href="/admin/access/shares?view=list"' in side
     opened = f'href="/admin/access/shares/{S("proyectos")}" aria-current="page"'
     assert f'<a class="tab is-sub is-active" {opened}' in side
-    for key in ("summary", "who", "where", "settings", "story"):
+    for key in ("summary", "who", "where", "settings", "history"):
         assert f'data-tab-key="{key}"' in html
     assert "<strong>ana</strong> subió <code>informe.pdf</code>" in html                # Lo que ha pasado
     assert "<code>plano.dwg</code> ya no coincide con su huella" in html and '<li class="is-bad">' in html

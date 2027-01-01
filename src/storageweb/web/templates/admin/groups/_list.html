@@ -1,0 +1,10 @@
+{# Personas → Grupos: todos, a la izquierda de la ficha de uno (record.html, el abierto marcado) y del alta (form.html, con
+   «Nuevo grupo» marcado: ``group`` vacío) #}
+{% from "admin/_panels.html" import record_list, record_item with context %}
+{% call(g) record_list(_("Groups"), _("All groups"), url_for('groups.index'), url_for('groups.list_view'), group_count,
+                       ngettext("%(num)s group", "%(num)s groups", group_count), groups, _("Search for a group…"),
+                       new_label='' if group else _("New group")) %}
+  {{- record_item(url_for('groups.edit', group_uid=g['uid']), g|group_label, group and g['id'] == group['id'], 'ok' if g['enabled'] else 'bad',
+                  _("Active") if g['enabled'] else _("Disabled"),
+                  ngettext("%(num)s member", "%(num)s members", g['member_count']) if g['enabled'] else _("Disabled"), group_source_labels.get(g['source'], '')|string) }}
+{% endcall %}

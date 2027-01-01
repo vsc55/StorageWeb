@@ -97,6 +97,8 @@ pre.code { background: var(--bg-soft); border: 1px solid var(--line); border-rad
 .mini-chart-bars { display: flex; align-items: flex-end; gap: 2px; height: 70px; border-bottom: 1px solid var(--line); }
 .mini-chart-bar { flex: 1; min-width: 1px; height: 0; border-radius: 2px 2px 0 0; background: var(--mini-chart); }
 .mini-chart-bar.is-zero { height: 0; }
+.mini-chart-bars.is-dense { gap: 0; }   /* muchos días (6 meses, 1 año): sin hueco, para que quepan todos */
+.is-dense > .mini-chart-bar { min-width: 0; border-radius: 0; }
 .mini-chart-bar.is-gap { background: transparent; }
 .mini-chart-bar.is-bad { background: var(--danger); }
 .mini-chart-axis { display: flex; justify-content: space-between; gap: 8px; }
@@ -140,8 +142,8 @@ pre.code { background: var(--bg-soft); border: 1px solid var(--line); border-rad
   border-radius: 10px; background: var(--bg-soft); }
 .status-bar > .icon { flex: none; color: var(--primary); }
 .status-bar-text { flex: 1; min-width: 240px; }
-/* Un botón al final de la banda (Abrir la papelera, Limpiar ahora): no la hace más alta que una línea de texto */
-.status-bar > :is(.btn, form) { margin-block: -5px; }
+/* Un botón al final de la banda (Abrir la papelera, Comprobar ahora): no la hace más alta que una línea de texto */
+.status-bar > :is(.btn, .btn-split, form) { margin-block: -5px; }
 .status-bar.is-ok { border-color: color-mix(in srgb, var(--ok-fg) 35%, var(--line)); box-shadow: inset 3px 0 0 var(--ok-fg); background: var(--ok-bg); }
 .status-bar.is-ok > .icon { color: var(--ok-fg); }
 .status-bar.is-warn { border-color: color-mix(in srgb, var(--warn-bar) 40%, var(--line)); box-shadow: inset 3px 0 0 var(--warn-bar);
@@ -149,11 +151,13 @@ pre.code { background: var(--bg-soft); border: 1px solid var(--line); border-rad
 .status-bar.is-warn > .icon { color: var(--warn-bar); }
 .status-bar.is-bad { border-color: var(--danger-line); box-shadow: inset 3px 0 0 var(--danger); background: var(--danger-bg); }
 .status-bar.is-bad > .icon { color: var(--danger); }
+.status-bar.is-running > .icon { animation: sw-spin 1.6s linear infinite; }   /* trabajando: el icono gira */
+@media (prefers-reduced-motion: reduce) { .status-bar.is-running > .icon { animation: none; } }
 /* Botón partido: la acción y, en una flecha pegada, un menú (cada cuánto se hace sola, la próxima, la Programación):
    «Comprobar ahora» de Vulnerabilidades y de Integridad */
 .btn-split { display: inline-flex; }
 .btn-split[hidden] { display: none; }
-.status-bar > .btn-split, .adv-band > .btn-split { flex: none; min-width: 0; margin-left: auto; }   /* a la derecha, no a medias con el texto */
+.status-bar > .btn-split { flex: none; min-width: 0; margin-left: auto; }   /* a la derecha, no a medias con el texto */
 .btn-split > .btn:not(:last-child) { border-top-right-radius: 0; border-bottom-right-radius: 0; }
 .btn-split > .btn-split-menu { position: relative; margin: 0; }
 .btn-split-more { height: 100%; padding: 0 8px; border-top-left-radius: 0; border-bottom-left-radius: 0; list-style: none;

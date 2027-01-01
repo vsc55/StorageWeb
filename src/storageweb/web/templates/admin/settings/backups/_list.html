@@ -75,7 +75,7 @@
           {%- elif b.offsite == 'failed' %}<span class="is-warn">!</span> <span class="muted small">{{ _("it could not be sent") }}</span>
           {%- else %}<span class="muted">—</span>{% endif %}</td>
         {%- endif %}
-        <td class="actions"><span class="bk-actions">
+        <td class="actions"><span class="row-buttons">
           {% if not b.missing %}{{ protect_button(b) }}{% endif %}
           <button type="button" class="btn btn-small btn-icon" data-bk-info="{{ url_for('settings.backup_info', filename=b.name) }}" title="{{ _('All about this backup') }}" aria-label="{{ _('All about %(name)s', name=b.name) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-info"></use></svg></button>
           <details class="popover bk-more">

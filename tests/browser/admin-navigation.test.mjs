@@ -121,7 +121,7 @@ test("componentes: lo que llega sin recargar queda preparado y al cambiar de pá
 });
 test("rutas: Examinar abre las carpetas para elegir y al escribir se autocompleta", async () => {
   await page.go(`${BASE}/admin/users/list?q=ana`);               // la lista filtrada: solo ana
-  const href = await page.evaluate("document.querySelector('.user-actions a.btn-icon')?.getAttribute('href')");
+  const href = await page.evaluate("document.querySelector('td.actions .row-buttons a.btn-icon')?.getAttribute('href')");
   assert.ok(href, "la ficha de ana");
   await page.go(`${BASE}${href}`);
   // Los favoritos están en su pestaña de la ficha

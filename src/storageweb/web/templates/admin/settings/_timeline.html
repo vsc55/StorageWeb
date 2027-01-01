@@ -3,14 +3,15 @@
    fecha) y una línea por suceso, con su hora (de cuándo a cuándo, si junta varios), su icono y lo que pone cada página
    (``caller(it)``). ``icons``: el icono de cada tipo de línea (``it.kind``); ``tones``: el tono (``info``, ``warn``, ``bad``: css/admin/36-now.css) de los que no
    están bien, sin más (``ok``). Una línea con ``banned_at``
-   (Inicio de sesión: la dirección acabó bloqueada) va en rojo y con su icono #}
+   (Inicio de sesión: la dirección acabó bloqueada) va en rojo y con su icono; una con ``group`` lleva de qué grupo es
+   (data-group), para los botones que dejan solo uno (Vulnerabilidades: admin/advisories/events.js) #}
 {% macro activity_timeline(groups, icons, tones={}) -%}
 {%- for group in groups %}
-<div class="timeline-group">
+<div class="timeline-group" data-live-own="hidden">
   <p class="timeline-day">{{ _("Today") if group.today else (_("Yesterday") if group.yesterday else group.day|date('medium')) }}</p>
   <ol class="timeline-list">
     {%- for it in group['items'] %}
-    <li class="is-{{ 'bad' if it.banned_at|default('') else tones.get(it.kind, 'ok') }}">
+    <li{% if it.group is defined %} data-group="{{ it.group }}" data-live-own="hidden"{% endif %} class="is-{{ 'bad' if it.banned_at|default('') else tones.get(it.kind, 'ok') }}">
       <span class="timeline-when" title="{{ it['last_at']|datetime }}">{% if (it['first_at']|time) != (it['last_at']|time) %}{{ it['first_at']|time }} – {% endif %}{{ it['last_at']|time }}</span>
       <span class="timeline-dot" aria-hidden="true"><svg class="icon icon-sm"><use href="#i-{{ 'ban' if it.banned_at|default('') else icons[it.kind] }}"></use></svg></span>
       <div class="timeline-what">{{ caller(it) }}</div>

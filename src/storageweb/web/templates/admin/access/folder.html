@@ -8,7 +8,7 @@
 {# Acceso → Carpetas compartidas, la ficha de una carpeta (como la de una ubicación): la lista de todas a la izquierda
    (_list.html) y la ficha a lo ancho, con su cabecera (Abrir, Clonar, Quitar) y pestañas en
    fila (?tab=): Resumen (espacio, quién entra, lo último), Quién entra (admin/share-access.js), Dónde está,
-   Ajustes (solo lectura, papelera, cuota) y Lo que ha pasado (la auditoría dentro de ella). Una nueva: solo Dónde
+   Ajustes (solo lectura, papelera, cuota) e Historial (la auditoría dentro de ella). Una nueva: solo Dónde
    está, Quién entra y Ajustes. Todo es un formulario (settings-form) con la barra de guardar de siempre #}
 {# Una vía de acceso en la tabla de «Quién entra»: avatar, nombre, de qué tipo y el detalle, quiénes entran por ella
    (desplegable) y el permiso. ``new``: la plantilla de lo que se añade con el buscador (sin guardar todavía) #}
@@ -226,18 +226,21 @@
     </fieldset>
 
     {% if original_uid %}
-    {# ── Lo que ha pasado ── #}
-    <fieldset class="tab-panel" data-tab-key="story">
-      <legend>{{ _("What happened") }}</legend>
-      <div class="card stack">
-        <h3 class="card-title">{{ _("What happened") }}</h3>
+    {# ── Historial ── #}
+    <fieldset class="tab-panel" data-tab-key="history">
+      <legend>{{ _("History") }}</legend>
+      <section class="stack" aria-labelledby="share-history-title">
+        <div class="section-title-row">
+          <h3 class="section-title" id="share-history-title">{{ _("What happened") }}</h3>
+          <a class="small" href="{{ url_for('settings.page', page_key='audit') }}">{{ _("Audit log") }} →</a>
+        </div>
         {% if story %}
         {% call(it) activity_timeline(story, story_icons, story_tones) -%}
           {%- if it.who %}<strong>{{ person_name(it.username, uid=it.user_uid) if it.username else it.who }}</strong> {% endif -%}
           {%- for text, is_target in it.parts %}{% if is_target %}<code>{{ text }}</code>{% else %}{{ text }}{% endif %}{% endfor %}
         {%- endcall %}
-        {% else %}<p class="muted small">{{ _("Nothing has happened in this folder yet.") }}</p>{% endif %}
-      </div>
+        {% else %}{{ empty_state('folder', _("Nothing has happened in this folder yet."), None, compact=True) }}{% endif %}
+      </section>
     </fieldset>
     {% endif %}
   </div>

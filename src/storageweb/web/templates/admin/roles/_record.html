@@ -1,0 +1,73 @@
+{# La ficha de un rol, la misma en Paneles (panel.html) y en su página (record.html): su cabecera y sus pestañas (General,
+   solo los propios; Permisos; Quién lo tiene; Comparar). ``current``: el rol; ``tab``, la abierta; ``tab_url(clave)``,
+   la dirección de cada pestaña en la página donde está (web/views/roles) #}
+{% from "admin/roles/_macros.html" import default_star, builtin_mark, clone_button, general_fields, perm_fields, tab_form, who_has, delete_zone with context %}
+{% from "admin/_page.html" import record_save_bar with context %}
+{% from "admin/_panels.html" import tab_nav with context %}
+{% set here = tab_url(tab) %}
+<div class="card record-head">
+  <span class="record-tag is-large" aria-hidden="true"><svg class="icon"><use href="#i-lock"></use></svg></span>
+  <div class="record-head-text">
+    <div class="role-name role-title">{{ default_star(current, here) }}<h2 class="panel-detail-title" id="record-title">{{ current.label }}</h2>{{ builtin_mark(current) }}</div>
+    <span class="small muted">{% if current.key == default_key %}{{ _("Role of new accounts") }} · {% endif %}
+      {{- ngettext("%(num)s person", "%(num)s people", current.user_count) }}{% if current.key not in ('admin', 'none') %} · {{ ngettext("%(num)s group", "%(num)s groups", current.group_count) }}{% endif %}</span>
+    {% if current.description %}<span class="muted small">{{ current.description }}</span>{% endif %}
+  </div>
+  <div class="head-actions">{{ clone_button(current) }}</div>
+</div>
+
+<div class="record-tabs">
+{% call(key) tab_nav(_('Sections of the role'), tabs, tab) -%}
+  {{ tab_url(key) }}
+{%- endcall %}
+
+{% if tab == 'general' %}
+  {% call tab_form(current, 'general', here) %}{{ general_fields(form) }}{% endcall %}
+  {{ delete_zone(current) }}
+{% elif tab == 'permissions' %}
+  {% if current.key == 'admin' %}
+  <div class="stack">
+    <p class="muted">{{ _("Everything, also the administration. It comes with StorageWeb: it cannot be changed or deleted, and a group never gives it.") }}</p>
+    {{ perm_fields(form, locked, fixed=True) }}
+  </div>
+  {% elif current.key == 'none' %}
+  <div class="stack">
+    <p class="muted">{{ _("No permission on the files. What a person with this role can do comes from the roles of their groups, until someone gives them another role. It comes with StorageWeb: it cannot be changed or deleted.") }}</p>
+    {{ perm_fields(form, locked, fixed=True) }}
+  </div>
+  {% else %}
+    {% call tab_form(current, 'permissions', here) %}
+      {% if current.key == 'user' %}<p class="muted small">{{ _("The built-in role for people who can work with their files. Its name does not change; its permissions, here. Administrators always have every permission.") }}</p>{% endif %}
+      {{ perm_fields(form, locked) }}
+    {% endcall %}
+  {% endif %}
+{% elif tab == 'compare' %}
+  {# Comparar: este rol al lado de otro (?compare_with=), permiso a permiso (core/roles.compare) #}
+  <div class="card stack">
+    <form method="get" action="{{ request.path }}" class="inline">
+      {% if request.endpoint == 'roles.panel_view' %}<input type="hidden" name="role" value="{{ current.key }}">{% endif %}<input type="hidden" name="tab" value="compare">
+      <label class="inline"><span>{{ _("Compare with") }}</span>
+        <select name="compare_with" data-autosubmit>
+          {% for r in all_roles if r.key != current.key %}<option value="{{ r.key }}"{% if comparison and comparison.other.key == r.key %} selected{% endif %}>{{ r.label }}</option>{% endfor %}
+        </select></label>
+      <noscript><button class="btn btn-small" type="submit">{{ _("Compare") }}</button></noscript>
+    </form>
+    {% if comparison %}
+    <table class="files role-compare" data-plain>
+      <thead><tr><th>{{ _("Permission") }}</th><th>{{ current.label }}</th><th>{{ comparison.other.label }}</th></tr></thead>
+      <tbody>
+      {% for row in comparison.rows %}
+      <tr{% if row.mine != row.theirs %} class="is-diff"{% endif %}><td>{{ permission_labels[row.key] }}</td>
+        {% for on in (row.mine, row.theirs) %}<td>{% if on %}<svg class="icon icon-sm text-ok" aria-label="{{ _('Yes') }}"><use href="#i-check"></use></svg>{% else %}<span class="muted" aria-label="{{ _('No') }}">—</span>{% endif %}</td>{% endfor %}</tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <p class="muted small">{% if not comparison.only_mine and not comparison.only_theirs %}{{ _("They give exactly the same.") }}
+      {%- else %}{{ ngettext("%(num)s permission only in «%(role)s»", "%(num)s permissions only in «%(role)s»", comparison.only_mine, role=current.label) }} · {{ ngettext("%(num)s permission only in «%(role)s»", "%(num)s permissions only in «%(role)s»", comparison.only_theirs, role=comparison.other.label) }}{% endif %}</p>
+    {% endif %}
+  </div>
+{% else %}
+  {{ who_has(current, usage) }}
+{% endif %}
+{% if tab in ('general', 'permissions') and current.key not in ('admin', 'none') %}{{ record_save_bar('role-tab-form') }}{% endif %}
+</div>

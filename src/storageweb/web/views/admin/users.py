@@ -338,6 +338,13 @@ def user_import():
     return render_template("admin/users/import.html", **context)
 
 
+def _record_page(user=None) -> dict:
+    """Lo de alrededor de la ficha de ``user`` o del alta (``None``): la cabecera y la lista de todos."""
+    people = sorted(people_core.list_all(get_db()), key=lambda u: fold(people_core.shown_name(u)))
+    return {"view": last_view("users_view"), "people": around(people, user), "importers": _importers(),
+            "counts": people_core.counts(get_db())}
+
+
 @bp.route("/users/new", methods=["GET", "POST"])
 @admin_required
 def user_new():
@@ -364,7 +371,7 @@ def user_new():
             flash(_("User «%(name)s» created.", name=form["username"]), "ok")
             return redirect(url_for("admin.user_edit", user_uid=people_core.get_by_id(get_db(), uid)["uid"]))
         form.pop("password", None)
-    return render_template("admin/users/form.html", form=form, sources=accounts.sources(),
+    return render_template("admin/users/form.html", form=form, sources=accounts.sources(), **_record_page(),
                            error=error), 400 if error else 200
 
 
@@ -391,10 +398,8 @@ def user_edit(user_uid: str):
             flash(_("Changes saved."), "ok")
             return back(url_for("admin.user_edit", user_uid=user_uid))
     # Con un error, la ficha entera con lo escrito, aunque viniera de Paneles: ``next`` lleva de vuelta al guardarla
-    people = sorted(people_core.list_all(get_db()), key=lambda u: fold(people_core.shown_name(u)))
-    return render_template("admin/users/record.html", user=user, form=form, error=error, view=last_view("users_view"),
-                           next_url=request.form.get("next", ""), people=around(people, user), importers=_importers(),
-                           counts=people_core.counts(get_db()), **_user_detail(user)), 400 if error else 200
+    return render_template("admin/users/record.html", user=user, form=form, error=error,
+                           next_url=request.form.get("next", ""), **_record_page(user), **_user_detail(user)), 400 if error else 200
 
 
 @bp.route("/users/<user_uid>/password", methods=["GET", "POST"])

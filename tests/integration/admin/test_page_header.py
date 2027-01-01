@@ -7,7 +7,7 @@ import re
 from flask import render_template_string
 
 from storageweb.web import nav
-from tests.helpers import signed_in, visible
+from tests.helpers import PU, add_user, signed_in, visible
 
 PAGES = [nav.OVERVIEW, *nav.PAGES.values()]
 
@@ -32,14 +32,33 @@ def test_every_admin_page_has_the_same_head(admin, app):
         assert "back-link" not in head, page.key                      # las del menú no cuelgan de otra
 
 
-def test_a_page_under_another_goes_back_with_the_arrow(admin):
+def test_a_page_under_another_goes_back_with_the_arrow(admin, app):
     client, _ = admin
-    for url, back in (("/admin/users/new", "/admin/users"), ("/admin/groups/new", "/admin/groups"),
-                      ("/admin/access/roles/new", "/admin/access/roles"), ("/admin/locations/new", "/admin/locations")):
+    add_user(app, "ana")
+    for url, back in ((f"/admin/users/{PU('ana')}/password", f"/admin/users/{PU('ana')}"),
+                      ("/admin/settings/sessions/tokens/new", "/admin/settings/sessions?tab=tokens")):
         head = _head(client.get(url).get_data(as_text=True))
         link = re.search(r'<a class="back-link" href="([^"]+)"', head)
         assert link and link.group(1).rstrip("/") == back, url
         assert head.index("back-link") < head.index("<h1>") and "Volver</a>" not in head, url
+
+
+NEW_PAGES = (("/admin/credentials/new", "Credenciales", "Nueva credencial"),
+             ("/admin/locations/new", "Almacenamiento", "Nueva ubicación de almacenamiento"),
+             ("/admin/users/new", "Usuarios", "Nuevo usuario"), ("/admin/groups/new", "Grupos", "Nuevo grupo"),
+             ("/admin/access/roles/new", "Roles", "Nuevo rol"))
+
+
+def test_what_is_new_is_created_next_to_the_list(admin):
+    """Crear es como abrir una ficha: la cabecera de la página, la lista a la izquierda con lo nuevo marcado, y la
+    cabecera de la ficha con su nombre; sin flecha, que no es otra página."""
+    client, _ = admin
+    for url, page_title, title in NEW_PAGES:
+        html = client.get(url).get_data(as_text=True)
+        assert f"<h1>{page_title}</h1>" in _head(html) and "back-link" not in _head(html), url
+        entry = html.split('<span class="tab is-sub is-active" aria-current="page">')[1].split("</nav>")[0]
+        assert entry.startswith(title) and "sin guardar todavía" in entry, url
+        assert f'<h2 id="record-title">{title}</h2>' in html, url
 
 
 def test_one_import_button_for_several_directories(app):

@@ -14,7 +14,7 @@
     {% for r in roles_list %}
     <tr>
       <td class="name"><span class="role-name">{{ default_star(r, request.full_path) }}
-        {% if not r.builtin or r.key == 'user' %}<a href="{{ url_for('roles.edit', key=r.key) }}"><strong>{{ r.label }}</strong></a>{% else %}<strong>{{ r.label }}</strong>{% endif %}
+        <a href="{{ url_for('roles.edit', key=r.key) }}"><strong>{{ r.label }}</strong></a>
         {{ builtin_mark(r) }}</span>
         {% if r.description %}<div class="muted small role-desc">{{ r.description }}</div>{% endif %}</td>
       <td>{{ perm_summary(r) }}</td>

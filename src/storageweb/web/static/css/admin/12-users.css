@@ -68,7 +68,6 @@
 .user-head-top > .user-plate { grid-area: plate; }
 .user-head-top > .user-head-actions { grid-area: actions; align-self: start; }
 .user-head-text { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.user-head h1, .user-head .panel-detail-title { margin: 0; font-size: 22px; line-height: 1.25; overflow-wrap: anywhere; }
 .user-account { display: inline-flex; align-items: center; gap: 2px; min-width: 0; }
 .user-account code { font-size: 13px; color: var(--muted); background: none; padding: 0; overflow-wrap: anywhere; }
 .user-head-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: flex-end; }
@@ -97,12 +96,6 @@
 .user-plate-source, .user-plate-admin { display: inline-flex; align-items: center; gap: 6px; }
 .user-plate-source .icon { color: var(--primary-ink); }
 .user-plate-admin { color: var(--warn-fg); }
-
-/* Acciones de una fila como botones de icono (Personas → Usuarios) */
-.user-actions { display: inline-flex; gap: 4px; align-items: center; justify-content: flex-end; }
-.user-actions .btn-icon.btn-small { width: 30px; height: 30px; min-height: 30px; padding: 0; }
-.user-actions .btn-icon .icon { width: 16px; height: 16px; margin: 0; }
-.user-actions .btn:disabled { opacity: .4; cursor: not-allowed; }
 
 /* Ficha del usuario (admin/user_form.html): quién es arriba, lo editable con su barra de guardar y lo inmediato aparte */
 .user-role { max-width: 320px; }

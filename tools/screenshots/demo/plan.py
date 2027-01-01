@@ -184,6 +184,8 @@ def plan(uids: dict) -> list[dict]:
         {"file": "admin/archivos.webp", "path": "/admin/settings/files", "as": "ana.garcia"},
         {"file": "admin/red.webp", "path": "/admin/settings/network", "as": "ana.garcia"},
         {"file": "admin/monitorizacion.webp", "path": "/admin/settings/monitoring", "as": "ana.garcia"},
+        {"file": "admin/notificaciones-ahora.webp", "path": "/admin/settings/notifications", "as": "ana.garcia",
+         "tab": "Ahora", "wait": 600},
         {"file": "admin/notificaciones-correo.webp", "path": "/admin/settings/notifications", "as": "ana.garcia",
          "height": 1000,
          "tab": "Correo", "wait": 600},

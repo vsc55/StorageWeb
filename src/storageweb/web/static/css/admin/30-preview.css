@@ -33,7 +33,6 @@
 .pv-files > .stack { min-width: 0; }
 /* Cada lista en su tarjeta: el título con cuántas hay (y ⓘ) y «↺ De serie» a la derecha (hace lo mismo que el ↺ del
    campo, que aquí sobra); las bloqueadas, en rojo */
-.pv-head .card-title, .field-stack > .label-row > .card-title { margin: 0; color: var(--fg); }
 .pv-files .card > p { margin: 0; }
 .pv-head .mod-reset.js-reset-field { display: none; }
 .pv-blocked .tag { border-color: var(--danger-line); background: var(--danger-bg, transparent); color: var(--danger); }

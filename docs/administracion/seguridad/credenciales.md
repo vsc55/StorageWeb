@@ -31,8 +31,8 @@ en la ficha se ven como puntos, y dejarlos vacíos al cambiar otra cosa conserva
 
 ## La página
 
-Arriba, una **banda** con cuántas hay, si alguna no entra donde se usa y cuál toca cambiar antes; con *Probar todas* y
-*Nueva credencial*. A la izquierda, *Ahora* y todas las credenciales colgando de *Credenciales*, cada una con un punto:
+En la cabecera, *Nueva credencial*. Debajo, una **franja** con cuántas hay, si alguna no entra donde se usa y cuál toca
+cambiar antes; con *Probar todas*. A la izquierda, *Ahora* y todas las credenciales colgando de *Credenciales*, cada una con un punto:
 verde si entra en todos los sitios que la usan (según la última prueba de cada uno), rojo si en alguno no, naranja si
 toca cambiarla y gris si no la usa nada.
 

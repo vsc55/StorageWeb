@@ -12,7 +12,7 @@
   <section class="card stack" aria-labelledby="bk-offsite-title">
     <h3 class="card-title" id="bk-offsite-title">{{ _("Where to") }}</h3>
     <p class="muted small">{{ _("If the server is lost, so are the backups in its own disk. Each backup can also go to a storage location (S3, a NAS by SMB, SFTP…).") }}</p>
-    <label class="{{ err_class('maintenance.offsite_location') }}"><span class="label-row">{{ _("Also send backups to") }} {{ origin('maintenance.offsite_location') }}</span>
+    <label class="field-stack {{ err_class('maintenance.offsite_location') }}"><span class="label-row">{{ _("Also send backups to") }} {{ origin('maintenance.offsite_location') }}</span>
       <select{{ lock('maintenance.offsite_location') }} name="maintenance_offsite_location">
         <option value="">{{ _("Nowhere else (only this server)") }}</option>
         {{ location_options(cfg.storage.locations, maintenance_cfg.offsite_location) }}

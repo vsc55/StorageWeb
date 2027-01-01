@@ -4,7 +4,7 @@
    datos y las direcciones de unos paneles (/metrics?format=rows&metric=…). core/monitoring/recipes #}
 {% from "admin/settings/_macros.html" import file_block, step with context %}
 {% from "_forms.html" import copy_field with context %}
-<div class="stack" id="mon-connect">
+<div class="card" id="mon-connect">
   <section class="net-recipe">
     <div class="js-tabs net-choice" data-tabs-row="cards" data-choice-label="{{ _('What will read them?') }}">
       {% for p in mt_deployments %}

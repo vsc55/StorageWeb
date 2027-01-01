@@ -6,6 +6,24 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 
 ## [Sin publicar]
 
+### Añadido
+
+- **Notificaciones tiene su pestaña *Ahora***, como las demás páginas: cuántas se enviaron, las que esperan, las que fallaron y por qué, lo de cada día, cómo va cada canal, lo que más se avisa y lo que ha pasado.
+
+### Cambiado
+
+- **Integridad se ve como las demás páginas.** Su franja de arriba dice cómo está todo (en rojo con un posible cifrado o algo en cuarentena, en naranja con casos por revisar) y lleva *Comprobar ahora*; antes solo hablaba de la tarea. El aviso de cambio masivo pasa a la pestaña *Ahora*, que usa las mismas cifras, la misma gráfica, la misma cronología y los mismos periodos que el resto: también las últimas 24 horas.
+- **Vulnerabilidades, también.** La franja de arriba, el periodo, las cifras y *Qué ha pasado* son los de las demás páginas; *Con vulnerabilidades* ya no se pinta entera de rojo.
+- **Los botones de una fila miden lo mismo en todas las tablas**, también en *Usuarios* y en *Mantenimiento*. En la papelera había tres tamaños distintos, y el de descargar quedaba más bajo que los otros dos.
+- *Monitorización → Conectar* va en su tarjeta, como *Red y HTTPS → Configurar el proxy*, y las opciones de las dos ya no separan su nombre de su explicación.
+- **Crear una credencial o una ubicación está en la cabecera de su página**, como *Nuevo usuario* o *Nueva carpeta compartida*; antes iban en la franja de estado. Al elegir el tipo de una ubicación nueva se siguen viendo las demás a la izquierda.
+- **Nuevo usuario y Nuevo grupo se ven como una ficha**: con la cabecera de su página y los demás a la izquierda, lo que se crea arriba y *Crear* y *Cancelar* al final. El nombre, en todas las fichas, a un solo tamaño.
+- **Cada rol tiene su página**, la misma ficha que en *Paneles*: desde la lista se abre también la de *Administrador* y la de *Sin permisos*, de solo lectura. *Nuevo rol* se ve como las demás altas, y los permisos van en tarjetas como las de toda la administración.
+- En *Sistema → Archivos*, el título de cada tarjeta se ve como en las demás páginas: en *Subidas* y *Al día* salía en gris.
+- La ficha de una carpeta compartida llama **Historial** a la pestaña con lo que le ha pasado, como la de una credencial, y las dos lo enseñan igual, con el enlace al registro de auditoría.
+- **La letra, en los mismos tamaños en todas partes.** La ayuda de debajo de un campo salía a tres tamaños distintos según la página; las cifras grandes y el saludo de Inicio miden como las demás cifras y títulos.
+- Las cifras de *Buscar → Duplicados* y las tarjetas de *Sistema → Buscador → Huellas y duplicados* son las de las demás páginas.
+
 ### Corregido
 
 - Con la conexión lenta, una página de ajustes ya no se ve un momento a medio montar al llegar desde otra: sin sus secciones y con la barra de guardar. La anterior sigue a la vista hasta que la nueva está lista.

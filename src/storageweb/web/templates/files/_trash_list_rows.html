@@ -19,7 +19,7 @@
   <td class="muted">{{ who(person(i.deleted_by, id=i.deleted_by_id)) }}{% if i.via in ('webdav', 'vscode') %} <span class="pill">{{ i.via_label }}</span>{% endif %}</td>
   <td class="col-date">{{ i.deleted_at|datetime }}</td>
   {% if keep_days %}<td>{{ trash_expiry(i.days_left) }}</td>{% endif %}
-  <td class="row-actions">
+  <td class="row-actions"><span class="row-buttons">
     <a class="btn btn-icon btn-small" href="{{ url_for('trash.download', uid=i.uid) }}" data-no-soft
        title="{{ _('Download without restoring') if not i.is_dir else _('Download as ZIP without restoring') }}"
        aria-label="{{ _('Download «%(name)s»', name=i.name) }}"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-download"></use></svg></a>
@@ -27,12 +27,12 @@
                         title=_('Restore «%(name)s» to where it was', name=i.name)) -%}
       <svg class="icon icon-sm" aria-hidden="true"><use href="#i-restore"></use></svg><span class="btn-label">{{ _("Restore") }}</span>
     {%- endcall %}
-    {% call post_button(url_for('trash.purge', uid=i.uid), btn='btn btn-icon btn-danger', next_url=back,
+    {% call post_button(url_for('trash.purge', uid=i.uid), btn='btn btn-icon btn-small btn-danger', next_url=back,
                         title=_('Delete for good'), confirm=_('Delete «%(name)s» for good? This cannot be undone.', name=i.name),
                         job={'action': 'purge', 'items': [i.uid]} if i.is_dir else None) -%}
       <svg class="icon icon-sm" aria-hidden="true"><use href="#i-x"></use></svg><span class="sr-only">{{ _("Delete for good") }}</span>
     {%- endcall %}
-  </td>
+  </span></td>
 </tr>
 {% else %}
 {% if query or (dated and dated.when) %}<tr class="row-empty"><td colspan="{{ 9 if keep_days else 8 }}">{{ empty_state('search', _("Nothing in the trash is called like that.") if query else _("Nothing was deleted on those dates."), None, compact=True) }}</td></tr>{% endif %}

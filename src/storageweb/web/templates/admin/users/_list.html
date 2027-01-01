@@ -1,0 +1,9 @@
+{# Personas → Usuarios: todos, a la izquierda de la ficha de uno (record.html, el abierto marcado) y del alta (form.html,
+   con «Nuevo usuario» marcado: ``user`` sin definir) #}
+{% from "admin/_panels.html" import record_list, record_item with context %}
+{% call(u) record_list(_("Users"), _("All users"), url_for('admin.users_index'), url_for('admin.users_list'), counts.all,
+                       ngettext("%(num)s user", "%(num)s users", counts.all), people, _("Search for a user…"),
+                       new_label=_("New user") if user is not defined else '') %}
+  {{- record_item(url_for('admin.user_edit', user_uid=u['uid']), u|shown_name, user is defined and u['id'] == user['id'], 'ok' if u['enabled'] else 'bad',
+                  _("Active") if u['enabled'] else _("Disabled"), role_label(u['role']) if u['enabled'] else _("Disabled"), u['username']) }}
+{% endcall %}

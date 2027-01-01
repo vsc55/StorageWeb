@@ -2,10 +2,13 @@
 avisos personales de Mi perfil y un envío de punta a punta con el enlace a la página donde se resuelve."""
 from __future__ import annotations
 
+from datetime import timedelta
+
 import pytest
 
+from storageweb.clock import iso, utcnow
 from storageweb.core import notifications
-from storageweb.core.notifications import channels, delivery, tasks
+from storageweb.core.notifications import channels, delivery, page as notifications_page, tasks
 from storageweb.db.repositories import audit, users
 from storageweb.db.repositories import notifications as repo
 from storageweb.web.background import notify_links
@@ -36,6 +39,50 @@ def posted(monkeypatch):
         return httpclient.Response(202, b"", {})
     monkeypatch.setattr(httpclient, "transport", transport)
     return sent
+
+
+def _noted(conn, event, channel, state, *, minutes=5, error=None, title="Copia", audience="admin", user_id=None):
+    """Un envío ya terminado (o en espera) hace ``minutes``."""
+    row = repo.add(conn, event, channel, audience, {"kind": "alert", "title": title}, user_id=user_id)
+    conn.execute("UPDATE notifications SET created_at = ?, state = ?, error = ? WHERE id = ?",
+                 (iso(utcnow() - timedelta(minutes=minutes)), state, error, row))
+    conn.commit()
+
+
+def test_now_counts_what_was_sent_and_tells_each_notice_once(app, admin):
+    client, _ = admin
+    add_user(app, "ana")
+    with app.app_context():
+        conn = get_db()
+        _noted(conn, "alert", "email", "sent", minutes=60 * 24 * 3, title="Vieja")              # fuera de las 24 horas
+        for minutes in (30, 20):                                                    # seguidas e iguales: una línea
+            _noted(conn, "ip_banned", "email", "sent", minutes=minutes, title=f"IP {minutes}")
+        _noted(conn, "alert", "email", "sent", minutes=8)                                       # un aviso, dos canales
+        _noted(conn, "alert", "webhook", "failed", minutes=8, error="HTTP 502")
+        _noted(conn, "new_login", "email", "skipped", minutes=6, error="not wanted", audience="user",
+               user_id=get_user(app, "ana")["id"])
+        _noted(conn, "alert", "email", "pending", minutes=1, title="Nueva")
+        cfg = {**settings(), "notifications": {**settings()["notifications"], "webhook": WEBHOOK}}
+        found = notifications_page.overview(conn, cfg, "24h",
+                                            {delivery.HEALTH_KEY: {"webhook": {"ok": False, "error": "HTTP 502"}}})
+    assert found["totals"] == {"sent": 3, "skipped": 1, "failed": 1} and found["pending_count"] == 1
+    assert sum(c["total"] for c in found["columns"]) == found["total"] == 5
+    lines = [(it["kind"], it["event"], it["count"], [w["channel"] for w in it["ways"]])
+             for day in found["story"] for it in day["items"]]
+    assert lines == [("pending", "alert", 1, ["email"]), ("skipped", "new_login", 1, ["email"]),
+                     ("failed", "alert", 1, ["email", "webhook"]), ("sent", "ip_banned", 2, ["email"])]
+    assert [(c["channel"], c["enabled"], c["sent_count"], c["failed_count"]) for c in found["channels"]["items"]] == \
+        [("email", False, 3, 0), ("webhook", True, 0, 1)]
+    html = visible(client.get("/admin/settings/notifications?period=24h").get_data(as_text=True))
+    assert 'id="notify-now"' in html and "HTTP 502" in html and "para ana" in html
+    assert "La persona ya no lo quiere" in html and "not wanted" not in html                     # ningún código
+    assert "Vieja" in visible(client.get("/admin/settings/notifications?period=7d").get_data(as_text=True))
+
+
+def test_now_offers_only_the_periods_the_history_can_fill(app):
+    offered = notifications_page.offered_periods
+    assert offered(0) == offered(90) == ["24h", "7d", "30d", "all"]
+    assert offered(30) == ["24h", "7d", "30d"] and offered(10) == ["24h", "7d"]
 
 
 def test_page_renders_and_saves_unchanged(admin):

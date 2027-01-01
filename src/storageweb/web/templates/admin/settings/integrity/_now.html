@@ -1,0 +1,83 @@
+{# Seguridad → Integridad, pestaña Ahora: solo datos. Las cifras (arriba lo que pide atención, debajo cuánto se vigila y se
+   verifica) y, del periodo elegido (core/periods; cambiarlo renueva solo esto, #integrity-now), lo cambiado fuera de
+   StorageWeb por hora, día o semana, lo de cada carpeta y la cronología, de la auditoría #}
+{% from "admin/settings/_macros.html" import period_head with context %}
+{% from "_ui.html" import stat_tile, stacked_column, empty_state with context %}
+{% from "admin/settings/_timeline.html" import activity_timeline with context %}
+{% set watch = integrity_page.watch %}
+{% set evolution = integrity_page.evolution %}
+{% set outside_labels = {'modified': _("Modified"), 'created': _("Appeared"), 'removed': _("Disappeared")} %}
+<div class="stack" id="integrity-now">
+  {{ period_head('integrity', 'period', period_labels, integrity_page.period, '#integrity-now') }}
+  {% if watch %}
+  <div class="stat-grid security-tiles" role="list">
+    {{ stat_tile(_("In quarantine"), watch.blocked, _("files blocked now"), state='bad' if watch.blocked != '0' else None, icon='lock',
+                 href='#integrity-review' if watch.blocked != '0' else None) }}
+    {{ stat_tile(_("Pending review"), watch.pending, watch.oldest, state='warn' if watch.pending != '0' else None, icon='list',
+                 href='#integrity-review' if watch.pending != '0' else None) }}
+    {{ stat_tile(_("Blocked attempts"), watch.refused, _("7 days") ~ (' · ' ~ watch.refused_vias if watch.refused_vias else ''),
+                 state='warn' if watch.refused != '0' else None, icon='ban') }}
+    {{ stat_tile(_("Do not match"), watch.mismatch, _("with their fingerprint"), state='bad' if watch.mismatch != '0' else None, icon='file-broken') }}
+    {{ stat_tile(_("Watched"), integrity_page.stats.files_text, ngettext("files in %(num)s folder", "files in %(num)s folders", integrity_page.stats.folders), icon='shield') }}
+    {{ stat_tile(_("With fingerprint"), watch.hashed ~ ' %', watch.hashed_text, icon='fingerprint') }}
+    {{ stat_tile(_("Checked"), integrity_page.stats.percent ~ ' %', watch.checked_text, icon='sync') }}
+    {{ stat_tile(_("Outside StorageWeb"), integrity_page.stats.outside, _("changed, appeared or disappeared · last 7 days"), icon='eye') }}
+  </div>
+  {% endif %}
+
+  <div class="now-cols">
+  <div class="stack">
+    <figure class="mini-chart chart-card" id="integrity-chart">
+      <figcaption><strong>{{ _("Changed outside StorageWeb") }}</strong><span class="mini-chart-now">{{ evolution.outside_count|number }}</span></figcaption>
+      {# Sin nada que dibujar, se dice en el sitio de la gráfica; sin el índice no se vigila: no se puede decir que nada cambió #}
+      {% if not integrity_page.active and evolution.empty %}
+      {{ empty_state('list', _("There is no data yet"), _("With the search index on, what changes outside StorageWeb appears here."), compact=True) }}
+      {% elif evolution.empty %}
+      {{ empty_state('shield', _("Nothing changed outside StorageWeb in this period"),
+                     ngettext("%(num)s file was checked, and it matches its fingerprint.", "%(num)s files were checked, and they all match their fingerprint.",
+                              evolution.verified_count, num=evolution.verified_count|number) if evolution.verified_count else _("No file was checked either."), compact=True) }}
+      {% else %}
+      <div class="mini-chart-bars chart-bars" role="img" aria-label="{{ _('Changed outside StorageWeb in %(period)s', period=period_labels[evolution.period]) }}">
+        {%- for c in evolution.columns %}
+        {%- set head = (c.start|time) if c.step == 'hour' else (_("week of %(date)s", date=c.start|date) if c.step == 'week' else c.start|date) %}
+        {{ stacked_column(c, head ~ ' · ' ~ ngettext("%(num)d change outside", "%(num)d changes outside", c.total), outside_labels,
+                          tail=' · ' ~ _("%(num)s do not match", num=c.mismatch) if c.mismatch else '', cls=' is-bad' if c.mismatch else '', series=integrity_page.kind_series) }}
+        {%- endfor %}
+      </div>
+      <div class="mini-chart-axis muted small"><span>{{ (evolution.columns[0].start|time) if evolution.step == 'hour' else evolution.columns[0].start|date }}</span><span>{{ _("now") if evolution.step == 'hour' else _("today") }}</span></div>
+      <ul class="chart-legend">
+        {% for kind, label in outside_labels.items() %}{% set n = evolution.totals[kind] %}<li class="is-{{ integrity_page.kind_series[kind] }}{% if not n %} is-none{% endif %}"><span class="chart-key" aria-hidden="true"></span>{{ label }} <strong>{{ n|number }}</strong></li>{% endfor %}
+        <li class="is-blocked{% if not evolution.totals.mismatch %} is-none{% endif %}"><span class="chart-key" aria-hidden="true"></span>{{ _("Did not match") }} <strong>{{ evolution.totals.mismatch|number }}</strong></li>
+      </ul>
+      {% endif %}
+    </figure>
+  </div>
+  <section class="stack" aria-labelledby="integrity-story-title">
+    <div class="section-title-row">
+      <h3 class="section-title" id="integrity-story-title">{{ _("What happened") }}</h3>
+      <a class="small" href="{{ url_for('settings.page', page_key='audit', _anchor='audit-log', action='integrity_*') }}">{{ _("See in the audit log") }} →</a>
+    </div>
+    {% if integrity_page.story %}
+    {% call(e) activity_timeline(integrity_page.story, integrity_page.story_icons, tones=integrity_page.story_tones) %}<strong>{{ e.text }}</strong>{% endcall %}
+    {% else %}
+    {{ empty_state('shield', _("Nothing happened in this period"), None, compact=True) }}
+    {% endif %}
+  </section>
+  </div>
+  {% if evolution.places %}
+  <section class="card stack" aria-labelledby="integrity-places-title">
+    <h3 class="card-title" id="integrity-places-title">{{ _("By folder") }} <span class="muted small">· {{ period_labels[evolution.period] }}</span></h3>
+    <div class="table-scroll">
+    <table class="files small" data-table="integrity-places" data-no-columns>
+      <thead><tr><th>{{ _("Folder") }}</th>{% for label in outside_labels.values() %}<th class="num">{{ label }}</th>{% endfor %}<th class="num">{{ _("Checked") }}</th><th class="num">{{ _("Did not match") }}</th></tr></thead>
+      <tbody>{% for p in evolution.places %}<tr><td>{{ p.label }}</td>{% for kind in ('modified', 'created', 'removed', 'verified', 'mismatch') %}<td class="num" data-sort-value="{{ p[kind] }}">{{ p[kind]|number }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+    </table>
+    </div>
+  </section>
+  {% endif %}
+  {% if watch %}
+  <p class="foot-note"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-info"></use></svg>
+    <span>{{ _("Released (7 days):") }} <strong>{{ watch.released }}</strong> · {{ _("%(hand)s by an administrator, %(alone)s by themselves", hand=watch.released_by_hand, alone=watch.released_alone) }}
+      · {{ _("Mass changes (30 days):") }} <strong>{{ watch.masses }}</strong>{% if watch.last_mass %} · {{ watch.last_mass }}{% endif %}</span></p>
+  {% endif %}
+</div>

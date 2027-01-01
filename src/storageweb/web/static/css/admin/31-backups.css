@@ -47,7 +47,6 @@
 #backups .text-ok, .bk-panel .text-ok { color: var(--ok-fg); font-weight: 700; }
 #backups td.actions { white-space: nowrap; }
 #backups td.actions > * { vertical-align: middle; }
-.bk-actions { display: inline-flex; align-items: center; gap: 6px; }
 /* La ventana ⓘ de una copia: su cabecera, la franja de datos, el manifiesto, lo que lleva, su historial y sus botones */
 .sw-modal.bk-info-modal { width: min(1040px, calc(100vw - 32px)); }
 .bk-info-modal.is-ok { --modal-mark: var(--ok-dot); }      /* la raya: verde si sirve aquí (naranja o roja si no: base.css) */
@@ -159,7 +158,6 @@
 .bk-keep-row { display: flex; flex-direction: row; align-items: center; gap: 14px; padding: 11px 0; border-top: 1px solid var(--line-soft); color: var(--fg); }
 .bk-keep-rows > :first-child { border-top: 0; }
 .bk-keep-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.bk-keep-text small { font-size: 12px; }
 .bk-keep-value { flex: none; display: grid; grid-template-columns: 92px 58px; align-items: center; gap: 10px; }
 @media (max-width: 640px) { .bk-keep-value { grid-template-columns: 66px 54px; gap: 8px; } }
 .bk-step-key { flex: none; width: 12px; height: 12px; border-radius: 3px; background: var(--muted); }

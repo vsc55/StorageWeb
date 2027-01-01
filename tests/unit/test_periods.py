@@ -8,7 +8,6 @@ from storageweb.core.advisories import history
 from storageweb.core.audit import page as audit_page
 from storageweb.core.blocking import page as blocking_page
 from storageweb.core.locations import page as location_page
-from storageweb.web.views.settings import integrity
 
 TEMPLATES = Path(__file__).resolve().parents[2] / "src" / "storageweb" / "web" / "templates"
 
@@ -16,7 +15,7 @@ TEMPLATES = Path(__file__).resolve().parents[2] / "src" / "storageweb" / "web" /
 def test_every_page_offers_periods_of_the_common_list_in_its_order():
     order = list(periods.ALL_LABELS)
     for keys in (periods.PERIODS, periods.LONG_PERIODS, trends.PERIODS, history.PERIODS, location_page.PERIODS,
-                 integrity.PERIODS, audit_page.SUMMARY_PERIODS, tuple(blocking_page.STATS_PERIOD_DAYS)):
+                 audit_page.SUMMARY_PERIODS, tuple(blocking_page.STATS_PERIOD_DAYS)):
         assert [k for k in order if k in keys] == list(keys), keys
         assert list(periods.labels(keys)) == list(keys)
     assert history.DEFAULT_PERIOD in history.PERIODS and set(periods.PERIOD_DAYS) == set(order) - {"24h", "all"}

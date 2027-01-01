@@ -227,7 +227,7 @@
 .loc-cap { display: grid; grid-template-columns: 20px minmax(0, 1fr); column-gap: 10px; padding: 9px 0; border-top: 1px solid var(--line-soft); font-size: 13px; }
 .loc-cap > .icon { grid-row: span 2; margin-top: 2px; color: var(--muted); }
 .loc-cap.is-yes > .icon { color: var(--ok-fg); }
-.loc-cap > small { color: var(--muted); font-size: 12px; }
+.loc-cap > small { color: var(--muted); }
 .loc-cap b small { font-weight: 400; color: var(--muted); }
 .loc-cost dl { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; margin: 6px 0; font-size: 13px; }
 .loc-cost dl > div { display: contents; }
@@ -272,7 +272,7 @@
   background: none; color: var(--fg); text-align: left; font: inherit; font-size: 13px; cursor: pointer; min-width: 0; }
 .loc-conn-step:last-child { border-right: 0; }
 .loc-conn-step > span:last-child { display: flex; flex-direction: column; min-width: 0; }
-.loc-conn-step small { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.loc-conn-step small { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .loc-conn-num { flex: none; width: 24px; height: 24px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
   font-size: 12px; font-weight: 700; background: var(--surface-head); color: var(--muted); }
 .loc-conn-step.is-done .loc-conn-num { background: var(--ok-bg); color: var(--ok-fg); font-size: 0; }
@@ -331,7 +331,7 @@
 
 /* Nueva ubicación: los pasos, una tarjeta por tipo (su etiqueta, para qué sirve, lo que da) y, del elegido, lo que va
    a hacer falta y lo que costará (con JavaScript solo la del elegido: admin/locations.js) */
-.loc-steps { list-style: none; display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 16px; padding: 0; font-size: 13px; }
+.loc-steps { list-style: none; display: flex; flex-wrap: wrap; gap: 10px; margin: 0; padding: 0; font-size: 13px; }
 .loc-steps li { padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
 .loc-steps li.is-current { background: var(--primary-solid); border-color: var(--primary-solid); color: var(--primary-fg); font-weight: 600; }
 .loc-steps li + li { position: relative; margin-left: 18px; }
@@ -392,7 +392,7 @@
 /* «Cancelar»: arriba, a la altura del nombre (no centrado en toda la cabecera) */
 .record-head:has(> .loc-head-new) { align-items: flex-start; }
 .record-head:has(> .loc-head-new) > .record-tag { margin-top: 2px; }
-.loc-new-cancel { align-self: flex-start; min-height: 38px; }
+.loc-new-cancel { align-self: flex-start; }
 .loc-head-new .loc-new-name { font-size: 18px; font-weight: 600; padding: 7px 10px; }
 .loc-head-new .loc-new-description { font-family: inherit; font-size: 14px; resize: vertical; min-height: 44px; }
 

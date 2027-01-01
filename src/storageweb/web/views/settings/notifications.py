@@ -1,5 +1,5 @@
-"""*Sistema → Notificaciones*: los canales (correo por SMTP o Microsoft 365, Teams, Telegram, webhook) con su prueba,
-qué se avisa y a dónde (la matriz), los avisos personales que se ofrecen y el historial de envíos. Las reglas, en
+"""*Sistema → Notificaciones*: lo enviado en un periodo (*Ahora*), los canales (correo por SMTP o
+Microsoft 365, Teams, Telegram, webhook) con su prueba, qué se avisa y a dónde (la matriz), los avisos personales que se ofrecen y el historial de envíos. Las reglas, en
 ``core/notifications/``.
 
 Las rutas de Microsoft 365 (registrar, renovar, reparar, conectar la cuenta…) están en ``notifications_m365.py`` y
@@ -13,11 +13,12 @@ from urllib.parse import urlsplit
 from flask import abort, current_app, flash, g, jsonify, request, session
 
 from ....clock import iso_ago, now_iso
-from ....core import credentials as saved_credentials, notifications
+from ....core import credentials as saved_credentials, notifications, periods
 from ....core.accounts import directory
 from ....core.audit.details import detail_of
 from ....core.notifications import channels, delivery, m365
 from ....core.notifications.channels import personal_channels
+from ....core.notifications import page as notifications_page
 from ....core.notifications.events import ADMIN, CHANNEL_ICONS, CHANNEL_LABELS, GROUPS, PERSONAL, THEIR_TOPICS
 from ....i18n import LOCALES, _, _l, locale_display_name
 from ....providers.entraid import check as entraid_check
@@ -26,6 +27,7 @@ from ....providers import telegram
 from ....settings import ConfigError
 from ....settings.defaults import SMTP_SECURITY, TELEGRAM_TOPIC_GROUPS
 from ...context import get_db, maintenance_state, runtime, settings
+from ...forms import remembered
 from ...guards import admin_required, audit_event
 from . import bp, device_flow
 from .common import action_done, checked, form_int
@@ -173,13 +175,19 @@ def context(cfg: dict) -> dict:
     saved = settings()["notifications"]          # lo guardado (tras un error, ``cfg`` es lo escrito)
     routing = notifications.routing(cfg)
     counts = notifications.counts(get_db(), iso_ago(days=7))
+    kept_days = int(section.get("history_keep_days") or 0)
+    offered = notifications_page.offered_periods(kept_days)
+    period = remembered("period", "notifications_period", offered, periods.DEFAULT_PERIOD)
     groups = []
     for key, label in GROUPS.items():
         rows = [e for e in ADMIN if e.group == key]
         if rows:
             groups.append({"key": key, "label": label, "events": rows})
     return {
-        "channel_icons": CHANNEL_ICONS,
+        "notify_now": notifications_page.overview(get_db(), settings(), period, maintenance_state()),
+        "period_labels": periods.labels(offered), "notify_series": notifications_page.SERIES,
+        "notify_series_labels": notifications_page.SERIES_LABELS, "notify_story_icons": notifications_page.ICONS,
+        "notify_story_tones": notifications_page.TONES, "channel_icons": CHANNEL_ICONS,
         "notify_groups": groups, "notify_routing": routing, "notify_personal": PERSONAL,
         "notify_channels": [(c, CHANNEL_LABELS[c], channels.enabled(settings(), c)) for c in channels.NOTIFY_CHANNELS],
         # Con lo guardado se puede enviar (aunque esté apagado): solo entonces sale su «Enviar una notificación de prueba»
@@ -198,9 +206,9 @@ def context(cfg: dict) -> dict:
                               "webhook_secret": bool(saved["webhook"]["secret"])},
         "notify_hosts": {"teams": _host(saved["teams"]["url"]), "webhook": _host(saved["webhook"]["url"])},
         "notify_history": notifications.history(get_db(), HISTORY_SHOWN),
-        "notify_counts": counts, "notify_band": band(counts),
+        "notify_band": band(counts),
         # Cuánto se guarda el historial (notifications.history_keep_days, en Mantenimiento → Cuánto se guarda; 0 = siempre)
-        "notify_kept_days": int(section.get("history_keep_days") or 0),
+        "notify_kept_days": kept_days,
         "notify_recipients": delivery.admin_recipients(get_db(), settings()) if section["email"]["enabled"] else [],
         "notify_offered": [e.key for e in PERSONAL if e.key not in set(section["personal_not_offered"])],
         # La pestaña Personales (diseño G): los avisos por tema y el panel de estado (canales, personas, lo enviado)

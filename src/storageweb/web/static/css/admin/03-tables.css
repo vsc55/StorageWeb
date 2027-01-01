@@ -34,9 +34,9 @@ table[data-resize].is-sized { table-layout: fixed; width: 100%; }
 .page table[data-resize] th { position: relative; }
 table[data-resize].is-sized td { overflow: hidden; text-overflow: ellipsis; }
 table[data-resize].is-sized td:is(.actions, .cell-end, .row-actions) { text-overflow: clip; }
-/* Botones de icono pequeños en una fila (Quitar…): sin hacerla más alta que las demás */
-.files td .btn-small.btn-icon { width: 24px; height: 24px; min-height: 24px; margin: -4px 0; vertical-align: middle; }
-.people-table td .row-buttons .btn-small.btn-icon { width: 28px; height: 28px; min-height: 28px; margin: 0; }   /* al lado de otros con texto: como ellos */
+/* Botones de icono pequeños en una fila (Quitar…), de 28 px como los demás: sin hacerla más alta que las que no lo llevan */
+.files td .btn-small.btn-icon { margin: -6px 0; vertical-align: middle; }
+.files td .row-buttons .btn-small.btn-icon { margin: 0; }   /* al lado de otros con texto: en su misma línea */
 .files td form.inline { margin: 0; }
 /* En un móvil, los botones de la fila que tienen icono, sin su texto (se sigue leyendo en voz alta): el sitio es del nombre */
 @media (max-width: 760px) { .files td .btn-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }
