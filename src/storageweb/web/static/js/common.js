@@ -20,42 +20,37 @@
   }
 
   // Modal propio en lugar de confirm/prompt/alert del navegador. Devuelve una promesa:
-  //   SW.confirm(texto, {ok, icon, danger | warn | info, content, wide}) → true/false     SW.prompt(texto, valor) → texto o null
+  //   SW.confirm(texto, {ok, icon, danger | warn, content, wide}) → true/false     SW.prompt(texto, valor, {ok, icon}) → texto o null
   //   SW.alert(texto, {warn, icon, ok}) → cuando se cierra                  SW.show(título, elemento) → al cerrar
-  // ``content``: un elemento que va debajo del texto (el texto pasa a ser el título); ``wide``: más ancho; ``focus``: el
-  // campo de ``content`` donde empieza el cursor; ``foot``: un elemento a la izquierda de los botones; ``icon``:
-  // un icono de _icons.html a la izquierda del texto, del color de la raya (aviso, peligro) o gris.
+  // ``content``: un elemento que va debajo del texto (el texto pasa a ser el título, en la cabecera común); ``sub``: una línea
+  // debajo de ese título; ``wide``: más ancho; ``focus``: el campo de ``content`` donde empieza el cursor; ``foot``: un elemento a
+  // la izquierda de los botones; ``icon``: el de _icons.html que va delante, del color de la raya (sin él, el de su tono).
   // Usa <dialog>: el foco queda dentro, Esc cancela y el fondo no se puede tocar.
   var modals = 0;
   var fieldErrors = 0;         // para dar un id a cada error de un campo
   function modal(opts) {
     return new Promise(function (resolve) {
       var dialog = document.createElement("dialog");
-      // is-danger: la raya roja de arriba (también en los avisos de error, ``opts.error``, que no destruyen nada)
-      // is-warn: la raya en naranja (lo que no destruye nada pero conviene pensarlo, como desbloquear una dirección)
-      // is-info: la raya y el icono en azul (elegir o editar algo: una carpeta, el nombre de una ubicación)
+      // is-danger: rojo (también en los avisos de error, ``opts.error``, que no destruyen nada); is-warn: naranja (lo que no
+      // destruye nada pero conviene pensarlo, como desbloquear una dirección); sin ninguno, azul
+      var alarm = opts.danger || opts.error || opts.warn;
       dialog.className = "sw-modal" + (opts.danger || opts.error ? " is-danger" : "") + (opts.warn ? " is-warn" : "") +
-        (opts.info ? " is-info" : "") +
-        (opts.wide ? " is-wide" : "") + (opts.large ? " is-large" : "");
+        (opts.large ? " is-large" : opts.wide ? " is-wide" : "");
       dialog.setAttribute("role", opts.cancel === false && !opts.look ? "alertdialog" : "dialog");
       var form = document.createElement("form");
       form.method = "dialog";
-      var message = document.createElement("p");
-      message.className = "sw-modal-message" + (opts.content ? " sw-modal-title" : "");
-      message.id = "sw-modal-title-" + (modals += 1);   // único: una pregunta puede abrirse encima de otra ventana
-      if (opts.icon) {
-        message.classList.add("has-icon");
-        var badge = document.createElement("span");
-        badge.className = "sw-modal-icon";
-        badge.setAttribute("aria-hidden", "true");
-        badge.appendChild(window.SW.icon(opts.icon, "icon"));
-        var words = document.createElement("span");
-        words.textContent = opts.message;
-        message.appendChild(badge);
-        message.appendChild(words);
-      } else message.textContent = opts.message;
-      dialog.setAttribute("aria-labelledby", message.id);
-      form.appendChild(message);
+      var id = "sw-modal-title-" + (modals += 1);   // único: una pregunta puede abrirse encima de otra ventana
+      var icon = opts.icon || (alarm ? "alert" : "info");
+      if (opts.content || opts.input !== undefined) {
+        form.appendChild(window.SW.modalHead({ icon: icon, title: opts.message, id: id, sub: opts.sub }));
+      } else {
+        var message = window.SW.el("p", "sw-modal-message");
+        message.id = id;
+        message.appendChild(modalIcon(icon));
+        message.appendChild(window.SW.el("span", null, opts.message));
+        form.appendChild(message);
+      }
+      dialog.setAttribute("aria-labelledby", id);
       if (opts.content) form.appendChild(opts.content);
       var input = null;
       if (opts.input !== undefined) {
@@ -68,12 +63,15 @@
       }
       var actions = document.createElement("div");
       actions.className = "sw-modal-actions";
-      if (opts.foot) actions.appendChild(opts.foot);
+      if (opts.foot) {
+        opts.foot.classList.add("is-start");
+        actions.appendChild(opts.foot);
+      }
       var cancel = null;
       if (opts.cancel !== false) {
         cancel = document.createElement("button");
         cancel.value = "cancel";
-        cancel.className = "btn btn-ghost";
+        cancel.className = "btn";
         cancel.textContent = opts.cancel || t("Cancel");
         actions.appendChild(cancel);
       }
@@ -92,6 +90,7 @@
       ok.className = "btn" + (opts.look ? "" : opts.danger ? " btn-danger-solid" : " btn-primary");
       ok.textContent = opts.ok || t("Accept");
       actions.appendChild(ok);
+      if (opts.action) actions.appendChild(opts.action);
       form.appendChild(actions);
       dialog.appendChild(form);
       document.body.appendChild(dialog);
@@ -126,11 +125,13 @@
     t: t,
     confirm: function (message, opts) {
       return modal({ message: message, ok: opts && opts.ok, danger: opts && opts.danger, warn: opts && opts.warn,
-                     info: opts && opts.info, content: opts && opts.content, wide: opts && opts.wide, focus: opts && opts.focus, foot: opts && opts.foot,
+                     sub: opts && opts.sub, content: opts && opts.content, wide: opts && opts.wide, focus: opts && opts.focus, foot: opts && opts.foot,
                      extra: opts && opts.extra,
                      icon: opts && opts.icon });
     },
-    prompt: function (message, value) { return modal({ message: message, input: value || "" }); },
+    prompt: function (message, value, opts) {
+      return modal({ message: message, input: value || "", ok: opts && opts.ok, icon: (opts && opts.icon) || "rename" });
+    },
     alert: function (message, opts) {
       return modal({ message: message, cancel: false, ok: (opts && opts.ok) || t("OK"), warn: opts && opts.warn,
                      icon: opts && opts.icon });
@@ -138,13 +139,39 @@
     // Algo que no salió (error de red, no se pudo subir…): el mismo modal con la raya roja de los avisos de peligro
     error: function (message) { return modal({ message: message, cancel: false, ok: t("OK"), error: true, icon: "alert" }); },
     // Un modal solo para mirar: ``title`` arriba, el elemento ``content`` debajo y un botón de cerrar (``opts.ok``:
-    // otro texto para él; ``opts.large``: más ancho, para cifras y gráficos; ``opts.icon`` + ``opts.info``: con su
-    // icono y la raya azul, como las demás ventanas de elegir o editar). Para cerrarlo desde fuera:
-    // ``content.closest("dialog").close()``
+    // otro texto para él; ``opts.large``: más ancho, para cifras y gráficos; ``opts.icon``: el suyo; ``opts.sub``: una línea bajo
+    // el título; ``opts.foot``: algo a la izquierda del pie; ``opts.action``: un botón propio, después de cerrar). Para
+    // cerrarlo desde fuera: ``content.closest("dialog").close()``
     show: function (title, content, opts) {
       return modal({ message: title, content: content, cancel: false, ok: (opts && opts.ok) || t("Close"), wide: true,
-                     look: true, large: opts && opts.large, icon: opts && opts.icon, info: opts && opts.info });
+                     look: true, large: opts && opts.large, icon: opts && opts.icon, sub: opts && opts.sub,
+                     foot: opts && opts.foot, action: opts && opts.action, focus: opts && opts.focus });
     }
+  };
+
+  // La cabecera de una ventana, la misma en todas (la de plantilla es la macro modal_head de _ui.html): ``icon`` (de
+  // _icons.html), ``title``, su ``id`` (para aria-labelledby), ``sub`` (una línea debajo) y ``tools`` (elementos a la derecha)
+  function modalIcon(name) {
+    var box = window.SW.el("span", "sw-modal-icon");
+    box.setAttribute("aria-hidden", "true");
+    box.appendChild(window.SW.icon(name));
+    return box;
+  }
+  window.SW.modalHead = function (opts) {
+    var head = window.SW.el("div", "sw-modal-head");
+    head.appendChild(modalIcon(opts.icon));
+    var words = window.SW.el("div", "sw-modal-heading");
+    var title = window.SW.el("h2", "sw-modal-title", opts.title);
+    if (opts.id) title.id = opts.id;
+    words.appendChild(title);
+    if (opts.sub) words.appendChild(window.SW.el("p", "sw-modal-sub", opts.sub));
+    head.appendChild(words);
+    if (opts.tools) {
+      var tools = window.SW.el("div", "sw-modal-tools");
+      opts.tools.forEach(function (tool) { tools.appendChild(tool); });
+      head.appendChild(tools);
+    }
+    return head;
   };
 
   // Una ventana propia (<dialog class="sw-modal …">) para lo que no cabe en SW.confirm / SW.show: un formulario que
@@ -442,7 +469,7 @@
       var tone = asker.dataset.confirmTone || "danger";
       window.SW.confirm(message, { ok: label, icon: icon, content: content, wide: !!note,
         focus: note, foot: note && window.SW.charsLeft(note),      // lo que queda, en la línea de los botones
-        danger: tone === "danger", warn: tone === "warn", info: tone === "info",
+        danger: tone === "danger", warn: tone === "warn",
         extra: forever ? { label: forever, value: "forever" } : undefined }).then(function (ok) {
         if (!ok) return;
         if (ok === "forever") window.SW.setHidden(f, "forever", ["1"]);

@@ -145,7 +145,8 @@ JS_MESSAGES = [
     N_("Move here"),
     N_("Copy here"),
     N_("read-only"),
-    N_("New name:"),
+    N_("Rename"),
+    N_("Rename «%(name)s»"),
     N_("Cancel the upload?"),
     N_("It is not the same file: it is uploaded as a new one."),
     N_("An upload is in progress"),
@@ -472,7 +473,6 @@ JS_MESSAGES = [
     N_("Emptying the search index"),
     N_("%(done)s of %(total)s entries removed from the index."),
     # files/transfer.js: si ya existe en el destino, uno a uno (y jobs.js: los omitidos)
-    N_("Already exists in the destination"),
     N_("%(num)s of %(total)s"),
     N_("There is already one with this name in %(where)s."),
     N_("The one you copy"),

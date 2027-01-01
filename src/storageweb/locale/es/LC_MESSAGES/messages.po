@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2027-01-01 20:44+0100\n"
+"POT-Creation-Date: 2027-01-01 22:12+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: es\n"
@@ -3705,8 +3705,9 @@ msgstr "Descargar"
 msgid "Create folders"
 msgstr "Crear carpetas"
 
-#: storageweb/core/permissions.py storageweb/web/templates/files/_file_rows.html
-#: storageweb/web/templates/files/browse.html storageweb/web/templates/profile/profile.html
+#: storageweb/core/permissions.py storageweb/web/js_messages.py
+#: storageweb/web/templates/files/_file_rows.html storageweb/web/templates/files/browse.html
+#: storageweb/web/templates/profile/profile.html
 msgid "Rename"
 msgstr "Renombrar"
 
@@ -14758,8 +14759,9 @@ msgid "read-only"
 msgstr "lectura"
 
 #: storageweb/web/js_messages.py
-msgid "New name:"
-msgstr "Nuevo nombre:"
+#, python-format
+msgid "Rename «%(name)s»"
+msgstr "Renombrar «%(name)s»"
 
 #: storageweb/web/js_messages.py
 msgid "Cancel the upload?"
@@ -15209,13 +15211,11 @@ msgstr "Todavía no coinciden."
 #: storageweb/web/templates/admin/settings/_state.html
 #: storageweb/web/templates/admin/settings/auth/sso_test_done.html
 #: storageweb/web/templates/admin/settings/backups/_info.html
-#: storageweb/web/templates/admin/settings/backups/_info_head.html
 #: storageweb/web/templates/admin/settings/backups/_info_missing.html
 #: storageweb/web/templates/admin/settings/backups/_leaving.html
 #: storageweb/web/templates/admin/settings/notifications.html
 #: storageweb/web/templates/admin/settings/sessions/_open.html storageweb/web/templates/base.html
-#: storageweb/web/templates/files/_dedupe_modal.html storageweb/web/templates/files/_finder_peek.html
-#: storageweb/web/templates/profile/_activity.html
+#: storageweb/web/templates/files/_finder_peek.html storageweb/web/templates/profile/_activity.html
 msgid "Close"
 msgstr "Cerrar"
 
@@ -16168,10 +16168,6 @@ msgstr "Vaciando el índice de búsqueda"
 #, python-format
 msgid "%(done)s of %(total)s entries removed from the index."
 msgstr "%(done)s de %(total)s entradas quitadas del índice."
-
-#: storageweb/web/js_messages.py
-msgid "Already exists in the destination"
-msgstr "Ya existe en el destino"
 
 #: storageweb/web/js_messages.py storageweb/web/templates/admin/credentials/index.html
 #: storageweb/web/templates/admin/locations/index.html
@@ -38970,18 +38966,18 @@ msgstr ""
 " los grupos permitidos. Se activa sola cuando %(source)s la vuelva a dejar entrar."
 
 #: storageweb/web/templates/admin/users/_password_form.html
-#: storageweb/web/templates/admin/users/password.html
-#, python-format
-msgid "Change the password of «%(name)s»"
-msgstr "Cambiar la contraseña de «%(name)s»"
-
-#: storageweb/web/templates/admin/users/_password_form.html
 msgid ""
 "Their open sessions are closed and they will sign in with the new one. Give it to them by a safe "
 "way; they can change it afterwards in My profile."
 msgstr ""
 "Se cierran sus sesiones abiertas y entrará con la nueva. Dásela por un medio seguro; luego puede "
 "cambiarla en Mi perfil."
+
+#: storageweb/web/templates/admin/users/_password_form.html
+#: storageweb/web/templates/admin/users/password.html
+#, python-format
+msgid "Change the password of «%(name)s»"
+msgstr "Cambiar la contraseña de «%(name)s»"
 
 #: storageweb/web/templates/admin/users/_record.html
 msgid "Profile"
