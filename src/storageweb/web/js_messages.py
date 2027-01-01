@@ -21,8 +21,6 @@ JS_MESSAGES = [
     N_("stored"),
     N_("written"),
     N_("not written yet"),
-    N_("← Back"),
-    N_("Next →"),
     # Sistema → Vista previa → Qué archivos: «¿Se abre este archivo?» (admin/preview.js)
     N_("opens"),
     N_("is downloaded"),
@@ -278,8 +276,6 @@ JS_MESSAGES = [
     # tables.js
     N_("Sort by %(column)s"),
     # admin/system.js (la comprobación de vulnerabilidades y su barra de progreso)
-    N_("Newest versions: %(done)s of %(total)s"),
-    N_("Asking the vulnerability database…"),
     N_("Severity of each vulnerability: %(done)s of %(total)s"),
     N_("Starting…"),
     N_("It goes on in the server even if you close this or leave the page."),
@@ -385,7 +381,6 @@ JS_MESSAGES = [
     N_("Nothing changes: it already has the default values."),
     N_("This diagram could not be drawn: %(error)s"),
     N_("Waiting for you to sign in…"),
-    N_("Signed in. Registering the application in Entra ID…"),
     N_("What was done"),
     N_("Connection test"),
     N_("What is still being applied is checked again by itself on the page."),

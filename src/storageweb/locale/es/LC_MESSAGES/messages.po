@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2027-01-01 22:12+0100\n"
+"POT-Creation-Date: 2027-01-01 23:32+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: es\n"
@@ -4849,12 +4849,12 @@ msgstr "baja"
 msgid "none"
 msgstr "ninguna"
 
-#: storageweb/core/advisories/job.py storageweb/web/js_messages.py
+#: storageweb/core/advisories/job.py
 #, python-format
 msgid "Newest versions: %(done)s of %(total)s"
 msgstr "Versiones más nuevas: %(done)s de %(total)s"
 
-#: storageweb/core/advisories/job.py storageweb/web/js_messages.py
+#: storageweb/core/advisories/job.py
 msgid "Asking the vulnerability database…"
 msgstr "Preguntando a la base de vulnerabilidades…"
 
@@ -9861,6 +9861,7 @@ msgstr "Ahora es urgente: %(title)s"
 #: storageweb/web/templates/admin/settings/blocking/_accounts.html
 #: storageweb/web/templates/admin/settings/blocking/_bans.html
 #: storageweb/web/templates/admin/settings/maintenance/_services.html
+#: storageweb/web/views/admin/audit.py
 msgid "Since"
 msgstr "Desde"
 
@@ -14262,14 +14263,6 @@ msgid "not written yet"
 msgstr "sin escribir todavía"
 
 #: storageweb/web/js_messages.py
-msgid "← Back"
-msgstr "← Atrás"
-
-#: storageweb/web/js_messages.py
-msgid "Next →"
-msgstr "Siguiente →"
-
-#: storageweb/web/js_messages.py
 msgid "opens"
 msgstr "se abre"
 
@@ -15214,6 +15207,7 @@ msgstr "Todavía no coinciden."
 #: storageweb/web/templates/admin/settings/backups/_info_missing.html
 #: storageweb/web/templates/admin/settings/backups/_leaving.html
 #: storageweb/web/templates/admin/settings/notifications.html
+#: storageweb/web/templates/admin/settings/sessions/_new_token_secret.html
 #: storageweb/web/templates/admin/settings/sessions/_open.html storageweb/web/templates/base.html
 #: storageweb/web/templates/files/_finder_peek.html storageweb/web/templates/profile/_activity.html
 msgid "Close"
@@ -15735,10 +15729,6 @@ msgstr "No se ha podido dibujar este diagrama: %(error)s"
 #: storageweb/web/js_messages.py storageweb/web/templates/admin/settings/_device_flow.html
 msgid "Waiting for you to sign in…"
 msgstr "Esperando a que inicies sesión…"
-
-#: storageweb/web/js_messages.py
-msgid "Signed in. Registering the application in Entra ID…"
-msgstr "Sesión iniciada. Registrando la aplicación en Entra ID…"
 
 #: storageweb/web/js_messages.py
 msgid "What was done"

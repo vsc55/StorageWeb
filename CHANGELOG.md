@@ -32,6 +32,7 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 - *Registrar StorageWeb en Entra ID* dejaba sus botones fuera de la vista en una pantalla normal.
 - En un móvil, el historial de una tarea de mantenimiento enseñaba cada dato debajo del título de otra columna.
 - Con el teclado, en las listas de dentro de una ventana se ve entero el marco de la fila en la que estás. Al cambiar el nombre de una ubicación, se empieza en el nombre y no en su ayuda.
+- En el detalle de la auditoría de un cambio masivo de archivos, *Desde* salía como `since`.
 - Con la conexión lenta, una página de ajustes ya no se ve un momento a medio montar al llegar desde otra: sin sus secciones y con la barra de guardar. La anterior sigue a la vista hasta que la nueva está lista.
 
 ## [0.13.2] - 2027-01-01

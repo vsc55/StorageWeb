@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2027-01-01 22:12+0100\n"
+"POT-Creation-Date: 2027-01-01 23:32+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -4749,12 +4749,12 @@ msgstr ""
 msgid "none"
 msgstr ""
 
-#: storageweb/core/advisories/job.py storageweb/web/js_messages.py
+#: storageweb/core/advisories/job.py
 #, python-format
 msgid "Newest versions: %(done)s of %(total)s"
 msgstr ""
 
-#: storageweb/core/advisories/job.py storageweb/web/js_messages.py
+#: storageweb/core/advisories/job.py
 msgid "Asking the vulnerability database…"
 msgstr ""
 
@@ -9695,6 +9695,7 @@ msgstr ""
 #: storageweb/web/templates/admin/settings/blocking/_accounts.html
 #: storageweb/web/templates/admin/settings/blocking/_bans.html
 #: storageweb/web/templates/admin/settings/maintenance/_services.html
+#: storageweb/web/views/admin/audit.py
 msgid "Since"
 msgstr ""
 
@@ -13933,14 +13934,6 @@ msgid "not written yet"
 msgstr ""
 
 #: storageweb/web/js_messages.py
-msgid "← Back"
-msgstr ""
-
-#: storageweb/web/js_messages.py
-msgid "Next →"
-msgstr ""
-
-#: storageweb/web/js_messages.py
 msgid "opens"
 msgstr ""
 
@@ -14883,6 +14876,7 @@ msgstr ""
 #: storageweb/web/templates/admin/settings/backups/_info_missing.html
 #: storageweb/web/templates/admin/settings/backups/_leaving.html
 #: storageweb/web/templates/admin/settings/notifications.html
+#: storageweb/web/templates/admin/settings/sessions/_new_token_secret.html
 #: storageweb/web/templates/admin/settings/sessions/_open.html storageweb/web/templates/base.html
 #: storageweb/web/templates/files/_finder_peek.html storageweb/web/templates/profile/_activity.html
 msgid "Close"
@@ -15403,10 +15397,6 @@ msgstr ""
 
 #: storageweb/web/js_messages.py storageweb/web/templates/admin/settings/_device_flow.html
 msgid "Waiting for you to sign in…"
-msgstr ""
-
-#: storageweb/web/js_messages.py
-msgid "Signed in. Registering the application in Entra ID…"
 msgstr ""
 
 #: storageweb/web/js_messages.py

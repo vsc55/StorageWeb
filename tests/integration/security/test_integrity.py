@@ -4,6 +4,7 @@ StorageWeb no; las exclusiones; la tarea *Verificar la integridad* encuentra lo 
 tamaño y la fecha sí; el aviso de cambio masivo y su «solo lectura»; la página con sus pestañas."""
 from __future__ import annotations
 
+import json
 import os
 import re
 
@@ -179,6 +180,9 @@ def test_a_mass_change_warns_and_can_set_the_folder_read_only(setup):
     mass = [e for e in _events(app) if e["kind"] == "mass"]
     assert len(mass) == 1 and mass[0]["count"] >= 12 and mass[0]["info"]["exts"] == {"locked": 12}
     assert last_audit(app, "integrity_mass_changed") is not None
+    keys = admin.get("/admin/settings/audit").get_data(as_text=True).split('id="audit-keys">')[1].split("</script>")[0]
+    names = json.loads(keys)["keys"]                     # cómo se llaman los datos de su detalle, en la ventana
+    assert (names["since"], names["until"]) == ("Desde", "Hasta")
     html = visible(admin.get("/admin/settings/integrity").get_data(as_text=True))
     assert "Posible cifrado" in html or "ransomware" in html
     assert "Poner «Equipo» en solo lectura" in html

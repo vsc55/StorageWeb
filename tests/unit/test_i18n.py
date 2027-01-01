@@ -161,6 +161,16 @@ def test_js_messages_are_in_catalog(locale):
     assert translated["Are you sure?"] == "¿Seguro?"
 
 
+def test_js_messages_are_all_used():
+    """Un texto de la lista que ya no está en ningún script ni plantilla se quita: viaja en cada página para nada."""
+    from storageweb.web.js_messages import JS_MESSAGES
+
+    web = TEMPLATES.parent
+    used = "\n".join(path.read_text(encoding="utf-8") for path in
+                     [*(web / "static" / "js").rglob("*.js"), *TEMPLATES.rglob("*.html")]).replace("\\", "")
+    assert [text for text in JS_MESSAGES if text not in used] == []
+
+
 def test_js_messages_are_translated_on_their_own(locale):
     """Cada texto del JavaScript se encuentra como texto suelto: uno que en el catálogo solo está como singular de un
     plural (ngettext de una plantilla) no se traduce y sale en inglés."""
