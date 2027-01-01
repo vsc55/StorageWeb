@@ -1,5 +1,6 @@
 {% extends "admin/settings/_layout.html" %}
 {% from "_ui.html" import stat_tile, empty_state, who with context %}
+{% from "admin/settings/_macros.html" import status_band with context %}
 {% from "admin/settings/_timeline.html" import activity_timeline with context %}
 {% block section %}
 {# Seguridad → Estado de la seguridad (security_status.py): la barra con el estado de todo, las cifras, la lista de
@@ -12,16 +13,16 @@
 {#- Se pone al día sola (static/js/live.js), tocando solo lo que cambia #}
 {% set live_parts = '#security-band, #security-figures, #security-checks, #security-events' %}
 {% include "_live.html" %}
-<div class="status-bar sec-band is-{{ band }}" id="security-band">
-  <svg class="icon icon-sm" aria-hidden="true"><use href="#i-{{ 'check-circle' if band == 'ok' else 'alert' }}"></use></svg>
-  <span class="status-bar-text">
-    {%- if posture_summary.bad or posture_summary.warn %}<strong>{% if posture_summary.bad %}{{ ngettext("%(num)s to fix", "%(num)s to fix", posture_summary.bad) }}{% endif %}{% if posture_summary.bad and posture_summary.warn %} · {% endif %}{% if posture_summary.warn %}{{ ngettext("%(num)s to review", "%(num)s to review", posture_summary.warn) }}{% endif %}</strong>
-    {%- else %}<strong>{{ _("Everything in order") }}</strong>{% endif %}
-    <span class="muted"> · {{ _("%(ok)s of %(total)s checks right", ok=posture_summary.ok, total=total) }}</span></span>
+{% set share %}
   <span class="sec-share" role="img" aria-label="{{ _('%(bad)s to fix, %(warn)s to review, %(ok)s right', bad=posture_summary.bad, warn=posture_summary.warn, ok=posture_summary.ok) }}">
     {%- for st in ("bad", "warn", "info", "ok") if posture_summary[st] %}<span class="sec-share-part is-{{ st }}" data-grow="{{ posture_summary[st] }}"></span>{% endfor -%}
   </span>
-</div>
+{% endset %}
+{% call status_band('security-band', band, tail=share) %}
+    {%- if posture_summary.bad or posture_summary.warn %}<strong>{% if posture_summary.bad %}{{ ngettext("%(num)s to fix", "%(num)s to fix", posture_summary.bad) }}{% endif %}{% if posture_summary.bad and posture_summary.warn %} · {% endif %}{% if posture_summary.warn %}{{ ngettext("%(num)s to review", "%(num)s to review", posture_summary.warn) }}{% endif %}</strong>
+    {%- else %}<strong>{{ _("Everything in order") }}</strong>{% endif %}
+    <span class="muted"> · {{ _("%(ok)s of %(total)s checks right", ok=posture_summary.ok, total=total) }}</span>
+{% endcall %}
 
 {# Las cifras (cada una con su etiqueta, una línea de contexto y su estado: borde y fondo; nunca solo el color) #}
 <div class="stat-grid security-tiles section-gap" id="security-figures" role="list">

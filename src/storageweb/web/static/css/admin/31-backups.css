@@ -47,7 +47,6 @@
 #backups .text-ok, .bk-panel .text-ok { color: var(--ok-fg); font-weight: 700; }
 #backups td.actions { white-space: nowrap; }
 #backups td.actions > * { vertical-align: middle; }
-.bk-actions { display: inline-flex; align-items: center; gap: 6px; }
 /* La ventana ⓘ de una copia: su cabecera, la franja de datos, el manifiesto, lo que lleva, su historial y sus botones */
 .sw-modal.bk-info-modal { width: min(1040px, calc(100vw - 32px)); }
 .bk-info-modal.is-ok { --modal-mark: var(--ok-dot); }      /* la raya: verde si sirve aquí (naranja o roja si no: base.css) */

@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2027-01-01 20:35+0100\n"
+"POT-Creation-Date: 2027-01-01 20:44+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -24396,6 +24396,11 @@ msgstr ""
 
 #: storageweb/web/templates/admin/settings/security_status.html
 #, python-format
+msgid "%(bad)s to fix, %(warn)s to review, %(ok)s right"
+msgstr ""
+
+#: storageweb/web/templates/admin/settings/security_status.html
+#, python-format
 msgid "%(num)s to fix"
 msgid_plural "%(num)s to fix"
 msgstr[0] ""
@@ -24404,11 +24409,6 @@ msgstr[1] ""
 #: storageweb/web/templates/admin/settings/security_status.html
 #, python-format
 msgid "%(ok)s of %(total)s checks right"
-msgstr ""
-
-#: storageweb/web/templates/admin/settings/security_status.html
-#, python-format
-msgid "%(bad)s to fix, %(warn)s to review, %(ok)s right"
 msgstr ""
 
 #: storageweb/web/templates/admin/settings/security_status.html

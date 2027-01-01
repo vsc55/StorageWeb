@@ -50,7 +50,7 @@
 
 {# ▶ Ejecutar ahora (o «En marcha») y el reloj del historial; ``text``: el botón con su texto #}
 {% macro actions(t, text=False, history=True) -%}
-<div class="mt-task-actions">
+<div class="row-buttons">
   {% if t.running %}<span class="pill tone-run"><svg class="icon icon-sm is-spinning" aria-hidden="true"><use href="#i-sync"></use></svg>{{ _("Running…") }}</span>
   {% else %}{{ post_button(url_for('settings.maintenance_run'), _("Run now") if text else '', btn='btn btn-small' ~ ('' if text else ' btn-icon'),
                            hidden={'task': t.name}, icon='sync', title=_('Run «%(name)s» now', name=t.label),

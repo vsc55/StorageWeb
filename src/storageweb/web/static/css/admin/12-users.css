@@ -97,12 +97,6 @@
 .user-plate-source .icon { color: var(--primary-ink); }
 .user-plate-admin { color: var(--warn-fg); }
 
-/* Acciones de una fila como botones de icono (Personas → Usuarios) */
-.user-actions { display: inline-flex; gap: 4px; align-items: center; justify-content: flex-end; }
-.user-actions .btn-icon.btn-small { width: 30px; height: 30px; min-height: 30px; padding: 0; }
-.user-actions .btn-icon .icon { width: 16px; height: 16px; margin: 0; }
-.user-actions .btn:disabled { opacity: .4; cursor: not-allowed; }
-
 /* Ficha del usuario (admin/user_form.html): quién es arriba, lo editable con su barra de guardar y lo inmediato aparte */
 .user-role { max-width: 320px; }
 .user-mfa p { margin: 2px 0 0; }

@@ -8,7 +8,7 @@ import { BASE, noErrors, signedIn } from "./common.mjs";
 const page = signedIn("root");
 test("ficha de usuario: la barra de guardar sale al cambiar algo y se va al descartar", async () => {
   await page.go(`${BASE}/admin/users/list`);
-  const href = await page.evaluate("document.querySelector('.user-actions a.btn-icon')?.getAttribute('href')");
+  const href = await page.evaluate("document.querySelector('td.actions .row-buttons a.btn-icon')?.getAttribute('href')");
   assert.ok(href, "hay un enlace a una ficha");
   await page.go(`${BASE}${href}`);
   const bar = "document.querySelector('[data-record-save=\"user-form\"]')";
@@ -258,7 +258,7 @@ test("alta de usuario y probador de contraseñas: el medidor con el nombre que s
 
 test("un error al guardar: se abre su pestaña, sale junto al campo y se va al corregirlo", async () => {
   await page.go(`${BASE}/admin/users/list`);
-  await page.go(BASE + await page.evaluate("document.querySelector('.user-actions a.btn-icon').getAttribute('href')"));
+  await page.go(BASE + await page.evaluate("document.querySelector('td.actions .row-buttons a.btn-icon').getAttribute('href')"));
   const field = "document.querySelector('input[name=home_path][form=user-form]')";
   await page.evaluate(`(() => { const i = ${field}; i.value = '\\\\\\\\nas\\\\x';
     i.dispatchEvent(new Event('input', {bubbles: true})); })()`);

@@ -33,7 +33,7 @@ def test_the_dashboard_and_the_checklist(app, admin):
                  "nadie", "203.0.113.7", "/static/js/tables.js", "/admin/settings/vulnerabilities"):
         assert text in page, text
     # Arriba, la barra con el estado de todo; la lista, por grupos (a corregir y a revisar abiertos; lo que está bien, plegado)
-    assert 'class="status-bar sec-band is-' in page and 'class="sec-share"' in page
+    assert 'class="status-bar is-' in page and 'class="sec-share"' in page
     assert '<details class="sec-group is-ok">' in page and re.search(r'<details class="sec-group is-(bad|warn)" open>', page)
     assert 'class="settings-form"' not in page                            # el tablero es solo de lectura
     vuln = client.get("/admin/settings/vulnerabilities").get_data(as_text=True)

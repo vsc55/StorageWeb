@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2027-01-01 20:35+0100\n"
+"POT-Creation-Date: 2027-01-01 20:44+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: es\n"
@@ -24993,6 +24993,11 @@ msgstr "No hay carpetas compartidas."
 
 #: storageweb/web/templates/admin/settings/security_status.html
 #, python-format
+msgid "%(bad)s to fix, %(warn)s to review, %(ok)s right"
+msgstr "%(bad)s a corregir, %(warn)s a revisar, %(ok)s bien"
+
+#: storageweb/web/templates/admin/settings/security_status.html
+#, python-format
 msgid "%(num)s to fix"
 msgid_plural "%(num)s to fix"
 msgstr[0] "%(num)s a corregir"
@@ -25002,11 +25007,6 @@ msgstr[1] "%(num)s a corregir"
 #, python-format
 msgid "%(ok)s of %(total)s checks right"
 msgstr "%(ok)s de %(total)s comprobaciones bien"
-
-#: storageweb/web/templates/admin/settings/security_status.html
-#, python-format
-msgid "%(bad)s to fix, %(warn)s to review, %(ok)s right"
-msgstr "%(bad)s a corregir, %(warn)s a revisar, %(ok)s bien"
 
 #: storageweb/web/templates/admin/settings/security_status.html
 msgid "Never checked"
