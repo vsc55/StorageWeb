@@ -61,19 +61,15 @@
   // resultado ahí mismo y, al cerrarlo, la página con él
   function openPanel() {
     if (panel) return;
-    var dialog = el("dialog", "sw-modal adv-check-modal");
+    var dialog = el("dialog", "sw-modal is-wide adv-check-modal is-running");
     dialog.setAttribute("aria-labelledby", "adv-check-title");
-    var head = el("div", "adv-check-head");
-    var ic = el("span", "icon-box is-big is-round is-running");
-    ic.appendChild(window.SW.icon("sync", "icon"));
-    var title = el("h2", "adv-check-title");
-    title.id = "adv-check-title";
-    title.textContent = t("Checking the libraries");
-    head.appendChild(ic);
-    head.appendChild(title);
-    var sub = el("p", "adv-check-sub");
+    var head = window.SW.modalHead({ icon: "sync", title: t("Checking the libraries"), id: "adv-check-title", sub: " " });
+    var ic = head.querySelector(".sw-modal-icon");
+    var title = head.querySelector(".sw-modal-title");
+    var sub = head.querySelector(".sw-modal-sub");
     sub.setAttribute("aria-live", "polite");
-    var body = el("div", "adv-check-body");
+    var body = el("div", "sw-modal-body");
+    var result = el("div", "adv-check-body");
     var sources = el("div", "adv-check-sources");
     SOURCES.forEach(function (src) {
       var chip = el("span", "adv-check-src");
@@ -102,9 +98,9 @@
     });
     var note = el("p", "adv-check-note");
     note.textContent = t("Only the names and versions of the libraries go out; nothing about this server.");
-    [sources, bars, labels, note].forEach(function (n) { body.appendChild(n); });
-    var foot = el("div", "adv-check-foot");
-    var time = el("span", "adv-check-time");
+    [sources, bars, labels, note].forEach(function (n) { result.appendChild(n); });
+    var foot = el("div", "sw-modal-actions");
+    var time = el("span", "adv-check-time is-start");
     time.appendChild(window.SW.icon("clock", "icon-sm"));
     var timeText = el("span");
     time.appendChild(timeText);
@@ -115,11 +111,11 @@
     away.textContent = t("Continue in the background");
     away.addEventListener("click", function () { dialog.close(); });
     foot.appendChild(time);
-    foot.appendChild(el("span", "adv-check-grow"));
     foot.appendChild(away);
-    [head, sub, body, foot].forEach(function (n) { dialog.appendChild(n); });
+    [head, result, foot].forEach(function (n) { body.appendChild(n); });
+    dialog.appendChild(body);
     document.body.appendChild(dialog);
-    panel = { dialog: dialog, ic: ic, title: title, sub: sub, body: body, foot: foot, sources: sources, segs: segs,
+    panel = { dialog: dialog, ic: ic, title: title, sub: sub, body: result, foot: foot, sources: sources, segs: segs,
               marks: marks, bars: bars, time: timeText, done: false, reload: false };
     dialog.addEventListener("close", function () {
       var was = panel;
@@ -165,9 +161,9 @@
     panel.reload = true;                              // al cerrarlo, la página con el resultado
     var failed = !s.vulns_ok;
     var bad = failed || s.vuln_total > 0;
-    panel.ic.className = "icon-box is-big is-round " + (bad ? "is-bad" : "is-ok");
-    panel.ic.textContent = "";
-    panel.ic.appendChild(window.SW.icon(bad ? "alert" : "check-circle", "icon"));
+    panel.dialog.classList.remove("is-running");
+    panel.dialog.classList.add(bad ? "is-danger" : "is-ok");
+    panel.ic.replaceChildren(window.SW.icon(bad ? "alert" : "check-circle"));
     panel.title.textContent = s.vulns_error === "failed" ? t("The check failed") : (failed ? t("Could not finish") : t("Check finished"));
     panel.sub.textContent = "";
     panel.sub.hidden = true;
@@ -197,7 +193,6 @@
       if (facts.children.length) panel.body.appendChild(facts);
     }
     panel.foot.textContent = "";
-    panel.foot.appendChild(el("span", "adv-check-grow"));
     var close = el("button", "btn", t("Close"));
     close.type = "button";
     close.addEventListener("click", function () { panel.dialog.close(); });
@@ -227,10 +222,7 @@
       main.type = "button";
       panel.foot.appendChild(main);
       main.focus();
-    } else {
-      close.classList.add("btn-primary");
-      close.focus();
-    }
+    } else close.focus();
   }
 
   // «1 vulnerabilidad conocida · 6 con una versión más nueva», «Todo en orden»…

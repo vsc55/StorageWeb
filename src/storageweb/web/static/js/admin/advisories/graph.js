@@ -24,13 +24,6 @@
     var byName = {};
     Object.keys(nodes).forEach(function (k) { byName[canonical(nodes[k].name)] = k; });
     // Una ventana propia (como el diseño): cabecera con el título, cómo está y el buscador; el diagrama; la leyenda
-    var dialog = window.SW.el("dialog", "sw-modal adv-graph-modal");
-    dialog.setAttribute("aria-labelledby", "adv-graph-title");
-    var head = window.SW.el("div", "adv-graph-head");
-    head.appendChild(window.SW.icon("diagram", "icon"));
-    var title = window.SW.el("h2", "adv-graph-title");
-    title.id = "adv-graph-title";
-    var sub = window.SW.el("span", "adv-graph-sub");
     var find = window.SW.el("label", "filter adv-graph-find");
     find.appendChild(window.SW.icon("search", "icon-sm"));
     var input = window.SW.el("input");
@@ -53,18 +46,20 @@
     close.type = "button";
     close.setAttribute("aria-label", t("Close"));
     close.appendChild(window.SW.icon("x", "icon-sm"));
-    var grow = window.SW.el("span", "adv-graph-grow");
-    [title, sub, grow, find, close].forEach(function (el) { head.appendChild(el); });
+    close.title = t("Close");
+    close.setAttribute("data-close", "");
+    var head = window.SW.modalHead({ icon: "diagram", title: "", id: "adv-graph-title", sub: " ", tools: [find, close] });
+    var title = head.querySelector(".sw-modal-title");
+    var sub = head.querySelector(".sw-modal-sub");
     var scroll = window.SW.el("div", "adv-graph-scroll");
     var legend = graphLegend(t("Click one to center on it"));
-    var body = window.SW.el("div", "adv-graph-body");
+    var body = window.SW.el("div", "sw-modal-body");
     var vulns = window.SW.el("section", "adv-graph-vulns");
+    body.appendChild(head);
     body.appendChild(vulns);
     body.appendChild(scroll);
     body.appendChild(legend);
-    dialog.appendChild(head);
-    dialog.appendChild(body);
-    document.body.appendChild(dialog);
+    var dialog = window.SW.dialog({ cls: "is-full adv-graph-modal", label: "adv-graph-title", content: body, open: false }).dialog;
 
     function describe(key) {
       var n = nodes[key];
@@ -101,8 +96,6 @@
       var wanted = byName[canonical(input.value)];
       if (wanted) draw(wanted);
     });
-    close.addEventListener("click", function () { dialog.close(); });
-    dialog.addEventListener("close", function () { dialog.remove(); });
     dialog.showModal();
     draw(key);
     close.focus();

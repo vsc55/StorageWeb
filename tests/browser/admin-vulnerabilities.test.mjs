@@ -77,7 +77,7 @@ test("vulnerabilidades: barra de progreso, segundo plano, la banda, la tabla por
   assert.ok(await page.evaluate("!document.querySelector('details.adv-why[open]')"), "el globo se cierra");
   assert.equal(await page.evaluate("document.querySelector('.adv-graph-modal .adv-gnode.is-me').textContent.trim().startsWith('alfa')"), true);
   await page.evaluate("[...document.querySelectorAll('.adv-graph-modal button.adv-gnode')].find((b) => b.textContent.includes('zeta')).click()");
-  await page.waitFor("document.querySelector('.adv-graph-modal .adv-graph-title').textContent.includes('zeta')");
+  await page.waitFor("document.querySelector('.adv-graph-modal .sw-modal-title').textContent.includes('zeta')");
   assert.ok(await page.evaluate("[...document.querySelectorAll('.adv-graph-modal .adv-gnode')].some((b) => b.textContent.includes('StorageWeb'))"));
   await page.evaluate("document.querySelector('dialog.adv-graph-modal .adv-graph-close').click()");
   await page.waitFor("!document.querySelector('dialog.adv-graph-modal')");
@@ -182,7 +182,7 @@ test("vulnerabilidades: barra de progreso, segundo plano, la banda, la tabla por
   await page.waitFor("document.querySelector('dialog.adv-check-modal[open] .adv-check-result')", 20000);
   assert.ok(await page.evaluate("document.querySelector('.adv-check-result').textContent.includes('1 vulnerabilidad conocida')"));
   assert.ok(await page.evaluate("document.querySelector('.adv-check-facts').textContent.includes('alfa')"));
-  await page.evaluate("[...document.querySelectorAll('dialog.adv-check-modal .adv-check-foot button')].pop().click()");
+  await page.evaluate("[...document.querySelectorAll('dialog.adv-check-modal .sw-modal-actions button')].pop().click()");
   await page.waitFor("!document.querySelector('dialog.adv-check-modal') && document.querySelector('[data-adv-table]') && document.querySelector('.adv-filters[data-wired]') && document.querySelector('[data-adv-filter=all]').getAttribute('aria-pressed') === 'false' && document.querySelector('[data-adv-filter=vulns]').getAttribute('aria-pressed') === 'true'");
   await page.waitFor(`${rowsShown} === 1`);
   // La vista Diagrama cargada de una vez con una vulnerable: se dibuja (el orden del script) y la marca, con su aviso

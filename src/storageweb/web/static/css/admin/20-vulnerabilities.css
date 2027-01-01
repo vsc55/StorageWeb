@@ -141,15 +141,7 @@ div.adv-tn { padding-left: 27px; }
 @keyframes adv-flash { from { background: var(--primary-soft); } to { background: transparent; } }
 /* 3 · El diagrama de una biblioteca: su ventana (cabecera con título, cómo está, el buscador y ✕; el diagrama,
    desplazable si no cabe; la leyenda abajo) */
-.sw-modal.adv-graph-modal { width: min(1200px, calc(100vw - 32px)); }
-/* La raya de arriba (base.css, .sw-modal::before), al borde de su contenido (18 px) */
-.sw-modal.adv-graph-modal::before { margin: 20px 18px -2px; }
-.adv-graph-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 14px 18px; border-bottom: 1px solid var(--line); }
-.adv-graph-title { margin: 0; font-size: 15px; font-weight: 600; }
-.adv-graph-sub { font-size: 13px; color: var(--muted); }
-.adv-graph-grow { flex: 1; }
 .adv-graph-find input { min-width: 0; width: 190px; }
-.adv-graph-body { display: flex; flex-direction: column; gap: 12px; padding: 14px 18px 18px; }
 .adv-graph-scroll { overflow: auto; max-height: 64vh; }
 .adv-graph-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; font-size: 12px; color: var(--muted); }
 .adv-graph-legend > span { display: inline-flex; align-items: center; gap: 6px; }
@@ -181,14 +173,9 @@ button.adv-gnode:hover { border-color: var(--primary); }
 .adv-gnode.is-me.is-bad { border-color: var(--danger); box-shadow: 0 0 0 4px var(--danger-bg); }
 /* El modal mientras comprueba (diseño D: a quién pregunta, una barra partida en las tres fases, el tiempo) y al acabar
    (E: el resultado y qué hacer con él); admin/advisories.js */
-.sw-modal.adv-check-modal { width: min(540px, calc(100vw - 32px)); }
-.sw-modal.adv-check-modal::before { margin: 20px 20px -4px; }     /* la raya, al borde de su contenido */
-.adv-check-head { display: flex; align-items: center; gap: 12px; padding: 16px 20px 0; }
-.adv-check-title { margin: 0; font-size: 18px; font-weight: 650; }
-.adv-check-head > .icon-box.is-running .icon { animation: sw-spin 1.6s linear infinite; }
-@media (prefers-reduced-motion: reduce) { .adv-check-head > .icon-box.is-running .icon { animation: none; } }
-.adv-check-sub { margin: 4px 20px 0; font-size: 13px; color: var(--muted); }
-.adv-check-body { display: flex; flex-direction: column; gap: 12px; padding: 14px 20px; }
+.adv-check-modal.is-running .sw-modal-icon .icon { animation: sw-spin 1.6s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .adv-check-modal.is-running .sw-modal-icon .icon { animation: none; } }
+.adv-check-body { display: flex; flex-direction: column; gap: 12px; }
 .adv-check-sources { display: flex; flex-wrap: wrap; gap: 8px; }
 .adv-check-src { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border: 1px solid var(--line);
   border-radius: 999px; font-size: 12px; color: var(--muted); }
@@ -207,8 +194,6 @@ button.adv-gnode:hover { border-color: var(--primary); }
 .adv-check-label.is-now { color: var(--fg); font-weight: 600; }
 .adv-check-label.is-done { color: var(--ok-fg); }
 .adv-check-note { margin: 0; font-size: 13px; color: var(--muted); }
-.adv-check-foot { display: flex; align-items: center; gap: 10px; padding: 12px 20px 16px; border-top: 1px solid var(--line); }
-.adv-check-grow { flex: 1; }
 .adv-check-time { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .adv-check-result { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; }
 .adv-check-result.is-ok { background: var(--ok-bg); border-color: color-mix(in srgb, var(--ok-fg) 35%, var(--line)); }
