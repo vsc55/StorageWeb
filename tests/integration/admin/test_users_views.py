@@ -246,7 +246,7 @@ def test_change_password_in_a_modal(app, admin):
     url = f"/admin/users/{U(luis)}/password"
     fragment = client.get(url + "?fragment=form").get_data(as_text=True)
     assert fragment.lstrip().startswith(("{#", "<form")) and "<html" not in fragment
-    assert "modal-form" in fragment and "js-form-error" in fragment and "data-close" in fragment
+    assert "sw-modal-head" in fragment and "js-form-error" in fragment and "data-close" in fragment
     page = client.get(url).get_data(as_text=True)
     assert "<html" in page and 'class="card form-grid"' in page                  # sin JavaScript, la página
     assert "data-form-modal" in client.get("/admin/users/list").get_data(as_text=True)

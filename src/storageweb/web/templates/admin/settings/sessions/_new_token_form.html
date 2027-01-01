@@ -1,13 +1,14 @@
 {# Dar un token de API (views/settings/sessions.token_new): en su página y, solo él (?fragment=form), en la ventana de
    admin/form-modal.js. ``owner``: la cuenta, si se abre desde su ficha; si no, se elige: una persona o una cuenta de servicio.
    Lo de cada una se enseña según lo elegido (css/admin/04-forms.css) #}
+{% from "_ui.html" import modal_head with context %}
 {% from "admin/users/_macros.html" import avatar with context %}
 {% from "admin/settings/sessions/_token_fields.html" import token_actions, token_expiry_part, token_note, token_owner with context %}
 {% set for_service = is_service or (not owner and form.get('owner_kind') == 'service') %}
 {% set scope_words = {'read': (_("Read"), _("List and download"), "eye"), 'write': (_("Read and write"), _("Also upload, change and delete"), "rename")} %}
-<form method="post" action="{{ url_for('settings.token_new') }}" class="token-form token-new-form {{ 'modal-form' if modal else 'card' }}">
+<form method="post" action="{{ url_for('settings.token_new') }}" class="token-form token-new-form {{ 'is-modal' if modal else 'card' }}"{% if modal %} data-modal-large{% endif %}>
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
-  {% if modal %}<h2 class="sw-modal-title">{{ _("New token") }}</h2>{% endif %}
+  {% if modal %}{{ modal_head('key', _("New token")) }}{% endif %}
   <div class="token-columns">
   <div class="token-main">
     <label class="token-part"><span class="token-part-title">{{ _("Name of the token") }}</span>

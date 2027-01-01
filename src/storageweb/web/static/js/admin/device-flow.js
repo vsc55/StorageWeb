@@ -71,13 +71,13 @@
 
   function done(dialog, data) {
     clearTimeout(timer);
-    var body = dialog.querySelector(".device-modal-body");
-    var keep = body.querySelector(".device-modal-head");
-    body.textContent = "";
-    body.appendChild(keep);
+    var body = dialog.querySelector(".sw-modal-body");
+    var actions = body.querySelector(".sw-modal-actions");
+    body.replaceChildren(body.querySelector(".sw-modal-head"));
     var steps = data.steps || [];
     // En rojo solo si falló lo que se hizo; lo que encuentre la prueba de después (p. ej. sin remitente) va en su lista
     var failed = data.state !== "done" || steps.some(function (i) { return i.ok === false; });
+    dialog.classList.add(failed ? "is-danger" : "is-ok");
     var note = window.SW.el("p", "register-status" + (failed ? " is-bad" : ""), data.message || "");
     note.setAttribute("role", failed ? "alert" : "status");
     body.appendChild(note);
@@ -126,9 +126,10 @@
       };
       again(data.checks);
     }
-    var actions = dialog.querySelector(".device-modal-actions");
     actions.textContent = "";
-    var closeButton = window.SW.el("button", "btn btn-primary", t("Close"));
+    body.appendChild(actions);
+    countdown.classList.add("is-start");
+    var closeButton = window.SW.el("button", "btn", t("Close"));
     closeButton.type = "button";
     actions.appendChild(countdown);
     actions.appendChild(closeButton);

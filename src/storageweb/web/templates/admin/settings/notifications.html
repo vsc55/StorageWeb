@@ -1,7 +1,7 @@
 {% extends "admin/settings/_layout.html" %}
 {% from "admin/settings/_macros.html" import origin, err_class, field_error, form_start, save_bar, lock, check_list, secret_months_input with context %}
 {% from "admin/settings/notifications/_history.html" import history_row with context %}
-{% from "_ui.html" import empty_state, who with context %}
+{% from "_ui.html" import empty_state, modal_head, who with context %}
 {% from "admin/settings/_state.html" import check_summary, check_dialog, secret_meter with context %}
 {% from "admin/_credential_choice.html" import credential_choice with context %}
 {% block section %}
@@ -74,18 +74,12 @@
 {# Registrar la aplicación del correo: primero cómo será (nombre, solo con una cuenta y qué se crea); al pulsar,
    el modal pasa al código de dispositivo sin recargar (admin/device-flow.js). Sin JavaScript, el botón de la tarjeta
    envía este formulario con lo de serie #}
-<dialog class="sw-modal is-wide device-modal" id="m365-register-setup" aria-labelledby="m365-setup-title">
+<dialog class="sw-modal is-wide" id="m365-register-setup" aria-labelledby="m365-setup-title">
   <form id="m365-register-setup-form" method="post" action="{{ url_for('settings.notifications_m365_register') }}" class="device-setup" data-device-flow
         data-delegated="{{ '1' if notifications_cfg.email.graph_auth == 'user' else '0' }}">
     <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
-    <div class="device-modal-body">
-      <header class="device-modal-head">
-        <span class="icon-box is-big device-modal-icon" aria-hidden="true"><svg class="icon"><use href="#i-microsoft"></use></svg></span>
-        <div>
-          <p class="sw-modal-title" id="m365-setup-title">{{ _("Register the email application in Entra ID") }}</p>
-          <p class="muted small">{{ _("First how it will be; then you sign in with Microsoft and StorageWeb creates it.") }}</p>
-        </div>
-      </header>
+    {{ modal_head('microsoft', _("Register the email application in Entra ID"), 'm365-setup-title',
+                  _("First how it will be; then you sign in with Microsoft and StorageWeb creates it.")) }}
       <label>{{ _("Name of the application in Entra ID") }}
         <input type="text" name="app_name" value="{{ m365_app_name }}" maxlength="120" required></label>
       {# Qué aplicación, según desde dónde se abre (data-setup-delegated del botón: «Aplicación» o «Cuenta»), no una casilla #}
@@ -96,8 +90,7 @@
       <div class="register-summary small device-setup-user"><strong>{{ _("What will be created:") }}</strong>
         {{ _("an application for your organization only, with Mail.Send and offline_access delegated and their consent, without a secret, and its enterprise application. It can only send as the account that signs in. Tenant and client are saved in the settings and the email goes to «Account»; then, «Sign in with the account».") }}</div>
       <p class="muted small">{{ _("The sign-in uses the device code flow with the public «Microsoft Graph Command Line Tools» client. The first time, Microsoft may ask you to consent to it.") }}</p>
-    </div>
-    <div class="sw-modal-actions device-modal-actions">
+    <div class="sw-modal-actions">
       <button class="btn" type="button" data-close>{{ _("Cancel") }}</button>
       <button class="btn btn-primary" type="submit"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-microsoft"></use></svg>{{ _("Sign in with Microsoft and register") }}</button>
     </div>
@@ -125,15 +118,10 @@
 </form>
 {# Quién no tiene ningún canal de los avisos personales (el «Ver quiénes» de la pestaña Personales) #}
 {% if notify_people.none_count %}
-<dialog class="sw-modal is-wide device-modal" id="notify-people-none" aria-labelledby="notify-people-none-title">
-  <div class="device-modal-body">
-    <header class="device-modal-head">
-      <span class="icon-box is-big device-modal-icon" aria-hidden="true"><svg class="icon"><use href="#i-users"></use></svg></span>
-      <div>
-        <p class="sw-modal-title" id="notify-people-none-title">{{ _("People with no channel") }}</p>
-        <p class="muted small">{{ ngettext("%(num)s enabled account: no personal notification can reach it.", "%(num)s enabled accounts: no personal notification can reach them.", notify_people.none_count) }}</p>
-      </div>
-    </header>
+<dialog class="sw-modal is-wide" id="notify-people-none" aria-labelledby="notify-people-none-title">
+  <div class="sw-modal-body">
+    {{ modal_head('users', _("People with no channel"), 'notify-people-none-title',
+                  ngettext("%(num)s enabled account: no personal notification can reach it.", "%(num)s enabled accounts: no personal notification can reach them.", notify_people.none_count)) }}
     <p class="small muted">{{ _("Add an email address to their account or ask them to link their Telegram in My profile → Notifications.") if 'telegram' in notify_personal_channels else _("Add an email address to their account.") }}</p>
     <ul class="notify-people-list">
       {% for account in notify_people.none %}
@@ -149,14 +137,14 @@
       {% endfor %}
     </ul>
     {% if notify_people.none_count > notify_people.none|length %}<p class="muted small">{{ ngettext("And %(num)s more.", "And %(num)s more.", notify_people.none_count - notify_people.none|length) }}</p>{% endif %}
-  </div>
-  <div class="sw-modal-actions device-modal-actions">
+  <div class="sw-modal-actions">
     <button class="btn" type="button" data-close>{{ _("Close") }}</button>
+  </div>
   </div>
 </dialog>
 {% endif %}
 <div id="telegram-check-slot">
-{% if telegram_check %}{{ check_dialog('telegram-check-details', telegram_check.results, telegram_check.at) }}{% endif %}
+{% if telegram_check %}{{ check_dialog('telegram-check-details', telegram_check.results, telegram_check.at, icon='send') }}{% endif %}
 </div>
 {% for id, endpoint in (('telegram-check-form', 'settings.notifications_telegram_test'), ('telegram-check-hide-form', 'settings.notifications_telegram_test_hide')) %}
 <form id="{{ id }}" method="post" action="{{ url_for(endpoint) }}" hidden data-quiet data-quiet-swap="#notify-telegram-state, #telegram-check-slot">

@@ -39,6 +39,7 @@
     var submit = form.querySelector("[type=submit]");
     var first = form.querySelector("[autofocus]") || submit;
     function name() {
+      dialog.classList.toggle("is-large", !!dialog.querySelector("[data-modal-large]"));   // dos columnas: la ancha
       var title = dialog.querySelector(".sw-modal-title");
       if (title) { title.id = "form-modal-title"; dialog.setAttribute("aria-labelledby", title.id); }
     }

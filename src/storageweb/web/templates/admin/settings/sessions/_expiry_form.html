@@ -1,10 +1,11 @@
 {# Cuándo caduca un token (views/settings/sessions.token_expiry): en su página y, solo él (?fragment=form), en la ventana de
    admin/form-modal.js, que lo envía pidiendo JSON y enseña aquí el error #}
+{% from "_ui.html" import modal_head with context %}
 {% from "admin/users/_macros.html" import avatar with context %}
 {% from "admin/settings/sessions/_token_fields.html" import token_actions, token_expiry_part, token_note with context %}
-<form method="post" action="{{ url_for('settings.token_expiry', token_id=token.id) }}" class="token-form {{ 'modal-form' if modal else 'card' }}">
+<form method="post" action="{{ url_for('settings.token_expiry', token_id=token.id) }}" class="token-form {{ 'is-modal' if modal else 'card' }}"{% if modal %} data-modal-large{% endif %}>
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
-  {% if modal %}<h2 class="sw-modal-title">{{ _("Change when it expires") }}</h2>{% endif %}
+  {% if modal %}{{ modal_head('clock', _("Change when it expires")) }}{% endif %}
   <div class="token-columns">
   <div class="token-main">
     <div class="token-part"><h3>{{ _("Token") }}</h3>

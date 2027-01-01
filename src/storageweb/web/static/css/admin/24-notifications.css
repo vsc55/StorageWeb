@@ -172,6 +172,7 @@
   border-radius: 10px; }
 .notify-people-list li + li { border-top: 1px solid var(--line-soft); }
 .notify-people-list a { display: flex; align-items: center; gap: 12px; padding: 10px 12px; color: inherit; text-decoration: none; }
+.notify-people-list a:focus-visible { outline-offset: -2px; }     /* dentro: la lista se desplaza y lo de fuera se corta */
 .notify-people-list a:hover, .notify-people-list a:focus-visible { background: var(--bg-hover); }
 .notify-people-list a > .icon { color: var(--muted); flex: none; }
 .notify-person { flex: 1; min-width: 0; display: flex; flex-direction: column; }
