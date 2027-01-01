@@ -515,10 +515,10 @@ def test_the_chart_says_when_there_is_nothing_to_draw(setup):
 
     def chart():
         page = admin.get("/admin/settings/integrity").get_data(as_text=True)
-        return page[page.index('id="integrity-evo"'):page.index('id="integrity-review"')]
+        return page[page.index('id="integrity-chart"'):page.index('id="integrity-review"')]
     empty = chart()
     assert "En este periodo no cambió nada fuera de StorageWeb" in empty and "Tampoco se comprobó" in empty
-    assert "integrity-chart" not in empty and "integrity-legend" not in empty
+    assert "chart-bars" not in empty and "chart-legend" not in empty
     with app.app_context():
         from storageweb.web.context import get_db
         get_db().finder(writing=True).execute("UPDATE finder_files SET verified_at = '2000-01-01T00:00:00+00:00'")
@@ -528,7 +528,7 @@ def test_the_chart_says_when_there_is_nothing_to_draw(setup):
     _change_outside(shared / "otro.txt", b"otro, cambiado")
     _run(app, "finder_index")
     drawn = chart()
-    assert "integrity-chart" in drawn and "integrity-legend" in drawn and "no cambió nada" not in drawn
+    assert "chart-bars" in drawn and "chart-legend" in drawn and "no cambió nada" not in drawn
 
 
 def test_without_the_index_the_page_does_not_say_that_nothing_changed(make_app):
@@ -569,15 +569,13 @@ def test_the_folders_view_shows_the_tree_and_accepts_a_folder(setup):
     assert right.index("doc14.txt") < right.index("doc136.txt")                         # orden natural
     assert "Aceptar esta carpeta (5)" in right and "Y 1 más en sus subcarpetas" in right
     assert "/admin/settings/integrity/review" in right and "Poner en cuarentena" in right             # O4: en su cabecera
-    task = folder[folder.index('class="integrity-task'):folder.index("</div>", folder.index('class="integrity-task'))]
-    assert "integrity-folder-menu" not in task and "integrity-folder-menu" in folder                   # el menú, no en la tarea
-    # La tarea, fija encima de las pestañas (como la banda de Vulnerabilidades) y renovada al acabar; las cifras, en la
-    # pestaña Ahora (con la gráfica); en «Por revisar», lo que hay que revisar
-    evolution = folder[folder.index('id="integrity-evolution"'):]
-    review = folder[folder.index('id="integrity-review"'):folder.index('id="integrity-evolution"')]
-    assert folder.index('id="integrity-task"') < folder.index('class="js-tabs"') and "#integrity-task" in folder
-    assert "integrity-tiles" in evolution and 'class="integrity-task' not in evolution
-    assert 'class="integrity-task' not in review and "integrity-tiles" not in review
+    # La banda (cómo está y «Comprobar ahora»), encima de las pestañas y renovada al acabar la tarea; el aviso, las cifras
+    # y la gráfica, en Ahora; en «Por revisar», lo que hay que revisar y el menú de las carpetas
+    band, now, review = (folder.index(f'id="integrity-{part}"') for part in ("band", "now", "review"))
+    assert band < folder.index('class="js-tabs"') < folder.index('id="integrity-mass"') < now < review
+    assert 'data-jobs-swap="#integrity-band' in folder and 'form="integrity-run"' in folder[band:now]
+    assert "stat-grid" in folder[now:review] and "stat-grid" not in folder[review:]
+    assert "integrity-folder-menu" not in folder[band:review] and "integrity-folder-menu" in folder[review:]
     # Ningún formulario dentro de otro (el navegador ignoraría los de dentro): el menú va fuera del de los filtros
     from html.parser import HTMLParser
 

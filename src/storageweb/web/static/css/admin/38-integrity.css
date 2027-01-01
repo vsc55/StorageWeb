@@ -2,16 +2,16 @@
    orden (base.html); el orden importa (a igual especificidad, gana la regla de después) */
 /* Seguridad → Integridad (integrity.html): el aviso crítico de un cambio masivo (I4), las cifras y la lista (I1), la
    evolución (un SVG: las barras se colorean por clase, sin estilos en línea) y los ajustes (I5) */
-.integrity-off { margin: 0 0 16px; }                    /* el aviso de que falta el índice */
-.integrity-mass { display: flex; gap: 14px; align-items: flex-start; padding: 16px 18px; margin-bottom: 16px; border-radius: 12px;
+.integrity-page { display: flex; flex-direction: column; gap: 16px; }     /* como .settings-main: lo de dentro se renueva junto */
+.integrity-off { margin: 0; }                           /* el aviso de que falta el índice */
+.integrity-mass { display: flex; gap: 14px; align-items: flex-start; padding: 16px 18px; border-radius: 12px;
   border: 1px solid var(--danger-line); background: color-mix(in srgb, var(--danger) 12%, var(--surface)); }
 .integrity-mass-icon { width: 22px; height: 22px; color: var(--danger); flex: none; }
 .integrity-mass-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; line-height: 1.5; }
 .integrity-mass-body > b { font-size: 15px; }
 .integrity-mass-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.integrity-sample { margin-top: 0; }                    /* va en una pestaña: sin el margen de «fieldset details» */
 .integrity-sample ul { margin: 6px 0 0; padding-left: 18px; }
-.integrity-tiles { margin-bottom: 12px; }
-#integrity-task > .integrity-task { margin-bottom: 16px; }   /* encima de las pestañas (.status-bar, 01-pages.css) */
 .integrity-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 12px; }
 .integrity-filters select { width: auto; height: 34px; }
 /* Una sola rejilla para toda la lista (cada fila es una subrejilla): la cabecera y las filas comparten columnas */
@@ -134,38 +134,6 @@
 @media (max-width: 1000px) { .integrity-list { grid-template-columns: auto auto auto minmax(0, 1fr) auto; }
   .integrity-list.is-grouped { grid-template-columns: auto minmax(0, 1fr) auto; } .integrity-when, .integrity-what { display: none; }
   .integrity-group-meaning { display: none; } }
-/* Vigilancia (diseño V1 + «Lo último» de V6): las dos filas de cifras con su título, la línea de lo hecho y lo último */
-.section-label.integrity-watch-label { margin: 4px 0 6px; }
-.integrity-tiles .finder-tile a { margin-top: 2px; }
-.integrity-done { display: flex; flex-wrap: wrap; gap: 6px 20px; margin: 0 0 12px; padding: 8px 14px; border: 1px solid var(--line);
-  border-radius: 10px; background: var(--bg-soft); font-size: 13px; color: var(--muted); }
-.integrity-done span { display: inline-flex; align-items: center; gap: 6px; }
-.integrity-done b { color: var(--fg); }
-.integrity-latest { margin-bottom: 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); overflow: hidden; }
-.integrity-latest-head { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; }
-.integrity-latest-row { display: grid; grid-template-columns: 18px 120px minmax(0, 1fr); gap: 10px; align-items: center;
-  padding: 8px 14px; border-top: 1px solid var(--line); font-size: 13px; }
-.integrity-latest-empty { margin: 0; padding: 8px 14px; border-top: 1px solid var(--line); }
-.integrity-done .is-ok, .integrity-latest .is-ok { color: var(--ok-fg); }
-.integrity-done .is-bad, .integrity-latest .is-bad { color: var(--danger); }
-.integrity-latest .is-warn { color: var(--warn-fg); }
-.integrity-latest .is-info { color: var(--muted); }
-.integrity-evo-head { margin-bottom: 10px; }
-.integrity-evo { padding: 14px 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); margin-bottom: 14px; }
-.integrity-chart { display: block; width: 100%; height: 160px; }
-.integrity-bar-bg { fill: transparent; }
-.integrity-bar.is-modified { fill: var(--warn-bar); }
-.integrity-bar.is-created { fill: var(--primary); }
-.integrity-bar.is-removed { fill: var(--muted); }
-.integrity-dot { fill: var(--danger); }
-.integrity-axis { display: flex; justify-content: space-between; margin-top: 6px; }
-.integrity-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 8px 0 0; padding: 0; list-style: none; }
-.integrity-legend li { display: inline-flex; align-items: center; gap: 6px; }
-.integrity-key { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
-.integrity-key.is-modified { background: var(--warn-bar); }
-.integrity-key.is-created { background: var(--primary); }
-.integrity-key.is-removed { background: var(--muted); }
-.integrity-key.is-mismatch { background: var(--danger); border-radius: 50%; }
 .integrity-settings { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 16px; align-items: start; }
 @media (max-width: 1279px) { .integrity-settings { grid-template-columns: minmax(0, 1fr); } }
 .integrity-exclude { display: flex; flex-direction: column; gap: 10px; }

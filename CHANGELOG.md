@@ -6,6 +6,10 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 
 ## [Sin publicar]
 
+### Cambiado
+
+- **Integridad se ve como las demás páginas.** Su franja de arriba dice cómo está todo (en rojo con un posible cifrado o algo en cuarentena, en naranja con casos por revisar) y lleva *Comprobar ahora*; antes solo hablaba de la tarea. El aviso de cambio masivo pasa a la pestaña *Ahora*, que usa las mismas cifras, la misma gráfica, la misma cronología y los mismos periodos que el resto: también las últimas 24 horas.
+
 ### Corregido
 
 - Con la conexión lenta, una página de ajustes ya no se ve un momento a medio montar al llegar desde otra: sin sus secciones y con la barra de guardar. La anterior sigue a la vista hasta que la nueva está lista.
