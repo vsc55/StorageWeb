@@ -1,16 +1,25 @@
 {% extends "admin/_layout.html" %}
 {% from "_ui.html" import form_error with context %}
-{% from "admin/groups/_macros.html" import group_fields, member_picker with context %}
-{% from "admin/_page.html" import page_header with context %}
+{% from "admin/groups/_macros.html" import page_head, group_fields, member_picker with context %}
+{% from "admin/_page.html" import new_head with context %}
 {% from "_forms.html" import form_actions with context %}
 {% block title %}{{ _("New group") }} · {{ app_name }}{% endblock %}
 {% block admin_content %}
-{# Un grupo nuevo o el clon de otro: solo el formulario (la ficha de uno que existe, admin/groups/record.html) #}
-{% macro settings_form() -%}
-<form method="post" class="card form-grid">
+{# Un grupo nuevo o el clon de otro, con la cabecera y la lista de la ficha de uno que existe (admin/groups/record.html) #}
+{{ page_head(view, pending) }}
+{{ form_error(error) }}
+<div class="record-page side-tabs">
+  {% include "admin/groups/_list.html" %}
+  <div class="record-main side-main">
+<section class="record-edit stack" aria-labelledby="record-title">
+{{ new_head(_("Clone «%(name)s»", name=(original|group_label)) if original else _("New group"),
+            _("A copy with another name: the original is not touched.") if original
+            else _("What it is called, what it gives and who is in it. Its shared folders, in its record once created."), 'users') }}
+<form method="post" class="stack">
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
   {% if next_url %}<input type="hidden" name="next" value="{{ next_url }}">{% endif %}
   {% if original %}<input type="hidden" name="copy" value="{{ original['uid'] }}">{% endif %}
+  <div class="card form-grid">
   {{ group_fields(form, group, from_directory, clone=original is not none) }}
   {{ member_picker(picked or []) }}
   {% if original %}
@@ -23,12 +32,11 @@
     <small class="muted">{{ _("The copy is a local group: its members are kept by hand, even if the original comes from a provider.") }}</small>
   </fieldset>
   {% endif %}
-  {{ form_actions(_("Create group"), icon='plus', cancel=next_url or url_for('groups.index'), cls='span2') }}
+  </div>
+  {{ form_actions(_("Create group"), icon='plus', cancel=next_url or url_for('groups.index')) }}
 </form>
-{%- endmacro %}
-
-{{ page_header(_("Clone «%(name)s»", name=(original|group_label)) if original else _("New group"), back=(url_for('groups.index'), _("Groups"))) }}
-{{ form_error(error) }}
-{{ settings_form() }}
+</section>
+  </div>
+</div>
 {% endblock %}
 {% block page_scripts %}<script src="{{ url_for('static', filename='js/admin/combo.js') }}"></script><script src="{{ url_for('static', filename='js/admin/group-members.js') }}"></script>{% endblock %}

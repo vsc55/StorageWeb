@@ -7,7 +7,7 @@ import re
 from flask import render_template_string
 
 from storageweb.web import nav
-from tests.helpers import signed_in, visible
+from tests.helpers import PU, add_user, signed_in, visible
 
 PAGES = [nav.OVERVIEW, *nav.PAGES.values()]
 
@@ -32,10 +32,11 @@ def test_every_admin_page_has_the_same_head(admin, app):
         assert "back-link" not in head, page.key                      # las del menú no cuelgan de otra
 
 
-def test_a_page_under_another_goes_back_with_the_arrow(admin):
+def test_a_page_under_another_goes_back_with_the_arrow(admin, app):
     client, _ = admin
-    for url, back in (("/admin/users/new", "/admin/users"), ("/admin/groups/new", "/admin/groups"),
-                      ("/admin/access/roles/new", "/admin/access/roles")):
+    add_user(app, "ana")
+    for url, back in ((f"/admin/users/{PU('ana')}/password", f"/admin/users/{PU('ana')}"),
+                      ("/admin/settings/sessions/tokens/new", "/admin/settings/sessions?tab=tokens")):
         head = _head(client.get(url).get_data(as_text=True))
         link = re.search(r'<a class="back-link" href="([^"]+)"', head)
         assert link and link.group(1).rstrip("/") == back, url
@@ -43,7 +44,8 @@ def test_a_page_under_another_goes_back_with_the_arrow(admin):
 
 
 NEW_PAGES = (("/admin/credentials/new", "Credenciales", "Nueva credencial"),
-             ("/admin/locations/new", "Almacenamiento", "Nueva ubicación de almacenamiento"))
+             ("/admin/locations/new", "Almacenamiento", "Nueva ubicación de almacenamiento"),
+             ("/admin/users/new", "Usuarios", "Nuevo usuario"), ("/admin/groups/new", "Grupos", "Nuevo grupo"))
 
 
 def test_what_is_new_is_created_next_to_the_list(admin):

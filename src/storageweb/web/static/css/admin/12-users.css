@@ -68,7 +68,6 @@
 .user-head-top > .user-plate { grid-area: plate; }
 .user-head-top > .user-head-actions { grid-area: actions; align-self: start; }
 .user-head-text { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.user-head h1, .user-head .panel-detail-title { margin: 0; font-size: 22px; line-height: 1.25; overflow-wrap: anywhere; }
 .user-account { display: inline-flex; align-items: center; gap: 2px; min-width: 0; }
 .user-account code { font-size: 13px; color: var(--muted); background: none; padding: 0; overflow-wrap: anywhere; }
 .user-head-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: flex-end; }

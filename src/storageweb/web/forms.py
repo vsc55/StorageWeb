@@ -107,10 +107,11 @@ SIDE_ROWS = 100      # la lista de la izquierda de una ficha: como mucho estos (
 
 
 def around(rows: list, current, limit: int = SIDE_ROWS) -> list:
-    """Los de alrededor del abierto (``current``, por su ``id``) si son más de ``limit``: la lista junto a su ficha."""
+    """Los de alrededor del abierto (``current``, por su ``id``) si son más de ``limit``: la lista junto a su ficha. Sin
+    ninguno (``None``, el alta de uno), los primeros."""
     if len(rows) <= limit:
         return rows
-    at = next((i for i, r in enumerate(rows) if r["id"] == current["id"]), 0)
+    at = next((i for i, r in enumerate(rows) if current and r["id"] == current["id"]), 0)
     start = min(max(0, at - limit // 2), len(rows) - limit)
     return rows[start:start + limit]
 

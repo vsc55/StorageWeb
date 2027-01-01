@@ -13,6 +13,7 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 - **Los botones de una fila miden lo mismo en todas las tablas.** En la papelera había tres tamaños distintos, y el de descargar quedaba más bajo que los otros dos.
 - *Monitorización → Conectar* va en su tarjeta, como *Red y HTTPS → Configurar el proxy*, y las opciones de las dos ya no separan su nombre de su explicación.
 - **Crear una credencial o una ubicación está en la cabecera de su página**, como *Nuevo usuario* o *Nueva carpeta compartida*; antes iban en la franja de estado. Al elegir el tipo de una ubicación nueva se siguen viendo las demás a la izquierda.
+- **Nuevo usuario y Nuevo grupo se ven como una ficha**: con la cabecera de su página y los demás a la izquierda, lo que se crea arriba y *Crear* y *Cancelar* al final. El nombre, en todas las fichas, a un solo tamaño.
 
 ### Corregido
 

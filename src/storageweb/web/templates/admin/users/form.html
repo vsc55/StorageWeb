@@ -1,17 +1,23 @@
 {% extends "admin/_layout.html" %}
 {% from "_forms.html" import new_password_fields, form_actions with context %}
-{% from "admin/users/_macros.html" import role_select, home_picker with context %}
+{% from "admin/users/_macros.html" import page_head, role_select, home_picker with context %}
 {% from "_ui.html" import form_error with context %}
-{% from "admin/_page.html" import page_header with context %}
+{% from "admin/_page.html" import new_head with context %}
 {% block title %}{{ _("New user") }} · {{ app_name }}{% endblock %}
 {% block admin_content %}
-{# Alta: no hay nada inmediato todavía, así que un formulario normal, en el orden en que se piensa una cuenta nueva #}
-{{ page_header(_("New user"), back=(url_for('admin.users_index'), _("Users"))) }}
+{# Alta, con la cabecera y la lista de la ficha: no hay nada inmediato todavía, así que un formulario normal, en el orden
+   en que se piensa una cuenta nueva #}
+{{ page_head(view) }}
 {{ form_error(error) }}
+<div class="record-page side-tabs">
+  {% include "admin/users/_list.html" %}
+  <div class="record-main side-main">
+<section class="record-edit stack" aria-labelledby="record-title">
+{{ new_head(_("New user"), _("Who it is and what they can do. The rest (two-factor authentication, sessions, quota) is in their record once created."), 'user') }}
 <form method="post" class="stack user-new">
   <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
   <section class="card form-grid" aria-labelledby="sec-account">
-    <h2 id="sec-account" class="card-title span2">{{ _("Account") }}</h2>
+    <h3 id="sec-account" class="card-title span2">{{ _("Account") }}</h3>
     <label>{{ _("User") }}
       <input type="text" name="username" value="{{ form.username|default('', true) }}" required maxlength="128" autofocus
              pattern="[A-Za-z0-9][A-Za-z0-9._@+\-]*">
@@ -37,7 +43,7 @@
       <span>{{ _("Account enabled") }} <small class="muted">{{ _("Off, it is created but cannot sign in until it is enabled.") }}</small></span></label>
   </section>
   <section class="card form-grid" aria-labelledby="sec-access">
-    <h2 id="sec-access" class="card-title span2">{{ _("Access") }}</h2>
+    <h3 id="sec-access" class="card-title span2">{{ _("Access") }}</h3>
     <label>{{ _("Role") }}
       {{ role_select(form.role) }}
     </label>
@@ -50,6 +56,9 @@
   </section>
   {{ form_actions(_("Create user"), icon='plus', cancel=url_for('admin.users_index')) }}
 </form>
+</section>
+  </div>
+</div>
 {% endblock %}
 {% block page_scripts %}<script src="{{ url_for('static', filename='js/admin/user-form.js') }}"></script>
 <script src="{{ url_for('static', filename='js/auth/password-meter.js') }}"></script>

@@ -161,7 +161,7 @@ test("usuarios y grupos, vista Paneles: elegir y cambiar de pestaña sin recarga
   // en el buscador (que se queda con el foco) vuelve a abrirlo para añadir otra
   await page.go(`${BASE}/admin/groups/new`);
   // Crear sin nombre: no se envía y el campo queda marcado («Obligatorio.» debajo) hasta que se escribe
-  await page.evaluate("window.__noEnviado = true; document.querySelector('form.card button[type=submit]').click()");
+  await page.evaluate("window.__noEnviado = true; document.querySelector('.record-edit form button[type=submit]').click()");
   await page.waitFor("!!document.querySelector('label.is-missing input[name=label]')");
   assert.equal(await page.evaluate("document.querySelector('label.is-missing .field-missing').textContent"), "Obligatorio.");
   assert.ok(await page.evaluate("window.__noEnviado === true"), "sin nombre no se envía");
