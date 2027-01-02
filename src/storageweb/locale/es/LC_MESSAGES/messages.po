@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: StorageWeb VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2027-01-02 11:05+0100\n"
+"POT-Creation-Date: 2027-01-02 16:24+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: es\n"
@@ -199,7 +199,8 @@ msgstr "Base de datos"
 msgid "Homes"
 msgstr "Homes"
 
-#: storageweb/cli/config.py storageweb/core/audit/detail_labels.py storageweb/web/templates/base.html
+#: storageweb/cli/config.py storageweb/core/audit/detail_labels.py
+#: storageweb/core/audit/value_labels.py storageweb/web/templates/base.html
 #: storageweb/web/templates/profile/profile.html
 msgid "Language"
 msgstr "Idioma"
@@ -237,7 +238,8 @@ msgstr "no"
 msgid "Sign-in"
 msgstr "Inicio de sesión"
 
-#: storageweb/cli/config.py storageweb/core/audit/detail_labels.py storageweb/web/templates/_ui.html
+#: storageweb/cli/config.py storageweb/core/audit/detail_labels.py
+#: storageweb/core/audit/value_labels.py storageweb/web/templates/_ui.html
 #: storageweb/web/templates/admin/settings/integrity/_pending_review.html
 #: storageweb/web/templates/files/browse.html storageweb/web/templates/files/finder.html
 #: storageweb/web/templates/links/public.html
@@ -256,7 +258,7 @@ msgstr "OK"
 msgid "MISSING"
 msgstr "NO EXISTE"
 
-#: storageweb/cli/config.py storageweb/core/backends/smb.py
+#: storageweb/cli/config.py storageweb/core/audit/value_labels.py storageweb/core/backends/smb.py
 msgid "Share"
 msgstr "Compartida"
 
@@ -916,7 +918,7 @@ msgstr "sí"
 msgid "(template)"
 msgstr "(plantilla)"
 
-#: storageweb/core/activity.py storageweb/core/audit/page.py
+#: storageweb/core/activity.py storageweb/core/audit/page.py storageweb/core/audit/value_labels.py
 #: storageweb/web/templates/admin/_panels.html
 #: storageweb/web/templates/admin/settings/blocking/_bans.html
 #: storageweb/web/templates/admin/settings/integrity/_pending_review.html
@@ -1901,9 +1903,9 @@ msgstr "Usado por ti"
 msgid "Copies"
 msgstr "Copias"
 
-#: storageweb/core/audit/detail_labels.py storageweb/core/browse.py storageweb/core/finder/query.py
-#: storageweb/settings/auth_methods.py storageweb/settings/credentials.py
-#: storageweb/web/templates/admin/credentials/edit.html
+#: storageweb/core/audit/detail_labels.py storageweb/core/audit/value_labels.py
+#: storageweb/core/browse.py storageweb/core/finder/query.py storageweb/settings/auth_methods.py
+#: storageweb/settings/credentials.py storageweb/web/templates/admin/credentials/edit.html
 #: storageweb/web/templates/admin/credentials/new.html
 #: storageweb/web/templates/admin/locations/_explore.html
 #: storageweb/web/templates/admin/locations/disk.html
@@ -1978,10 +1980,10 @@ msgstr "Ejecuciones de tareas"
 msgid "Integrity"
 msgstr "Integridad"
 
-#: storageweb/core/database.py storageweb/core/disk_usage.py storageweb/core/features.py
-#: storageweb/core/finder/query.py storageweb/core/home.py storageweb/core/permissions.py
-#: storageweb/settings/fields/system.py storageweb/web/js_messages.py storageweb/web/nav.py
-#: storageweb/web/templates/admin/overview/_space_list.html
+#: storageweb/core/audit/value_labels.py storageweb/core/database.py storageweb/core/disk_usage.py
+#: storageweb/core/features.py storageweb/core/finder/query.py storageweb/core/home.py
+#: storageweb/core/permissions.py storageweb/settings/fields/system.py storageweb/web/js_messages.py
+#: storageweb/web/nav.py storageweb/web/templates/admin/overview/_space_list.html
 #: storageweb/web/templates/admin/overview/zones.html storageweb/web/templates/base.html
 #: storageweb/web/templates/files/finder.html storageweb/web/templates/files/trash.html
 #: storageweb/web/templates/files/trash_item.html storageweb/web/views/admin/overview.py
@@ -2360,7 +2362,8 @@ msgstr "Miniaturas"
 msgid "Search inside PDF files"
 msgstr "Buscar dentro de los PDF"
 
-#: storageweb/core/diagnostics.py storageweb/providers/saml/method.py
+#: storageweb/core/audit/value_labels.py storageweb/core/diagnostics.py
+#: storageweb/providers/saml/method.py
 msgid "SAML 2.0"
 msgstr "SAML 2.0"
 
@@ -2928,7 +2931,7 @@ msgstr "Mediana"
 msgid "Wide"
 msgstr "Ancha"
 
-#: storageweb/core/audit/detail_labels.py storageweb/core/home.py
+#: storageweb/core/audit/detail_labels.py storageweb/core/audit/value_labels.py storageweb/core/home.py
 #: storageweb/web/templates/admin/overview/zones.html storageweb/web/templates/admin/settings/auth.html
 #: storageweb/web/templates/admin/settings/auth/_register_tabs.html
 #: storageweb/web/templates/admin/settings/auth/_test_result.html
@@ -3629,7 +3632,7 @@ msgstr "Fuera de las carpetas del servidor permitidas: solo se lista lo que hay 
 msgid "disabled account"
 msgstr "cuenta desactivada"
 
-#: storageweb/core/people.py storageweb/web/views/admin/audit.py
+#: storageweb/core/audit/value_labels.py storageweb/core/people.py storageweb/web/views/admin/audit.py
 msgid "Command line"
 msgstr "Línea de comandos"
 
@@ -3693,8 +3696,8 @@ msgstr "Sin permisos"
 msgid "Upload files"
 msgstr "Subir archivos"
 
-#: storageweb/core/links/__init__.py storageweb/core/permissions.py
-#: storageweb/web/templates/admin/settings/_macros.html
+#: storageweb/core/audit/value_labels.py storageweb/core/links/__init__.py
+#: storageweb/core/permissions.py storageweb/web/templates/admin/settings/_macros.html
 #: storageweb/web/templates/admin/settings/backups/_info.html
 #: storageweb/web/templates/admin/settings/backups/_list.html
 #: storageweb/web/templates/admin/settings/backups/_restore.html
@@ -3708,13 +3711,13 @@ msgstr "Descargar"
 msgid "Create folders"
 msgstr "Crear carpetas"
 
-#: storageweb/core/permissions.py storageweb/web/js_messages.py
+#: storageweb/core/audit/value_labels.py storageweb/core/permissions.py storageweb/web/js_messages.py
 #: storageweb/web/templates/files/_file_rows.html storageweb/web/templates/files/browse.html
 #: storageweb/web/templates/profile/profile.html
 msgid "Rename"
 msgstr "Renombrar"
 
-#: storageweb/core/permissions.py storageweb/web/js_messages.py
+#: storageweb/core/audit/value_labels.py storageweb/core/permissions.py storageweb/web/js_messages.py
 #: storageweb/web/templates/admin/access/folder.html
 #: storageweb/web/templates/admin/credentials/edit.html
 #: storageweb/web/templates/admin/credentials/index.html
@@ -4103,7 +4106,7 @@ msgstr "Lo que cambia fuera no se pone en cuarentena."
 msgid "To fix"
 msgstr "A corregir"
 
-#: storageweb/core/posture.py
+#: storageweb/core/audit/value_labels.py storageweb/core/posture.py
 msgid "Right"
 msgstr "Bien"
 
@@ -4356,15 +4359,15 @@ msgstr "Administración (y lectura y escritura)"
 msgid "Replaced by a new one when it was renewed"
 msgstr "Sustituido por uno nuevo al renovarlo"
 
-#: storageweb/core/tokens.py
+#: storageweb/core/audit/value_labels.py storageweb/core/tokens.py
 msgid "Replaced when the application connected again"
 msgstr "Sustituido al volver a conectarse la aplicación"
 
-#: storageweb/core/tokens.py
+#: storageweb/core/audit/value_labels.py storageweb/core/tokens.py
 msgid "The account was deleted"
 msgstr "Se eliminó la cuenta"
 
-#: storageweb/core/tokens.py
+#: storageweb/core/audit/value_labels.py storageweb/core/tokens.py
 msgid "Its expiry date arrived"
 msgstr "Llegó su fecha de caducidad"
 
@@ -4485,7 +4488,8 @@ msgstr "Los tokens que nadie usa es mejor revocarlos: si se filtra uno, sigue si
 msgid "Visits"
 msgstr "Visitas"
 
-#: storageweb/core/trends.py storageweb/web/templates/admin/overview/trends.html
+#: storageweb/core/audit/value_labels.py storageweb/core/trends.py
+#: storageweb/web/templates/admin/overview/trends.html
 #: storageweb/web/templates/admin/settings/auth/local.html
 #: storageweb/web/templates/admin/settings/blocking.html
 #: storageweb/web/templates/admin/settings/blocking/_account_stats.html
@@ -4532,11 +4536,11 @@ msgstr "Borra los trozos de las subidas grandes que nunca se terminaron."
 msgid "Uploads unfinished for more than %(hours)s hours deleted"
 msgstr "Subidas a medias de hace más de %(hours)s horas eliminadas"
 
-#: storageweb/core/blocking/services.py storageweb/core/vias.py
+#: storageweb/core/audit/value_labels.py storageweb/core/blocking/services.py storageweb/core/vias.py
 msgid "Web"
 msgstr "Web"
 
-#: storageweb/core/blocking/services.py storageweb/core/vias.py
+#: storageweb/core/audit/value_labels.py storageweb/core/blocking/services.py storageweb/core/vias.py
 #: storageweb/web/templates/admin/settings/apps.html
 msgid "API"
 msgstr "API"
@@ -5092,8 +5096,8 @@ msgstr "Propietario"
 msgid "Member"
 msgstr "Miembro"
 
-#: storageweb/core/audit/detail_labels.py storageweb/web/js_messages.py
-#: storageweb/web/templates/admin/groups/_macros.html
+#: storageweb/core/audit/detail_labels.py storageweb/core/audit/value_labels.py
+#: storageweb/web/js_messages.py storageweb/web/templates/admin/groups/_macros.html
 #: storageweb/web/templates/admin/groups/_record.html storageweb/web/templates/admin/roles/list.html
 #: storageweb/web/templates/admin/settings/auth/_group_roles.html
 #: storageweb/web/templates/admin/settings/auth/_test_result.html
@@ -5105,8 +5109,8 @@ msgstr "Miembro"
 msgid "Role"
 msgstr "Rol"
 
-#: storageweb/core/audit/detail_labels.py storageweb/settings/auth_methods.py
-#: storageweb/web/templates/admin/settings/_macros.html
+#: storageweb/core/audit/detail_labels.py storageweb/core/audit/value_labels.py
+#: storageweb/settings/auth_methods.py storageweb/web/templates/admin/settings/_macros.html
 #: storageweb/web/templates/admin/settings/auth/_item_fields.html
 #: storageweb/web/templates/admin/settings/auth/_ways.html
 #: storageweb/web/templates/admin/settings/notifications.html
@@ -5308,10 +5312,11 @@ msgstr "Cuántos fallan"
 msgid "Errors"
 msgstr "Errores"
 
-#: storageweb/core/audit/detail_labels.py storageweb/web/js_messages.py storageweb/web/nav.py
-#: storageweb/web/templates/admin/groups/_list.html storageweb/web/templates/admin/groups/_macros.html
-#: storageweb/web/templates/admin/groups/import.html storageweb/web/templates/admin/groups/list.html
-#: storageweb/web/templates/admin/groups/panel.html storageweb/web/templates/admin/roles/list.html
+#: storageweb/core/audit/detail_labels.py storageweb/core/audit/value_labels.py
+#: storageweb/web/js_messages.py storageweb/web/nav.py storageweb/web/templates/admin/groups/_list.html
+#: storageweb/web/templates/admin/groups/_macros.html storageweb/web/templates/admin/groups/import.html
+#: storageweb/web/templates/admin/groups/list.html storageweb/web/templates/admin/groups/panel.html
+#: storageweb/web/templates/admin/roles/list.html
 #: storageweb/web/templates/admin/settings/auth/_diagnostics.html
 #: storageweb/web/templates/admin/settings/auth/_test_macros.html
 #: storageweb/web/templates/admin/settings/auth/_test_result.html
@@ -5423,7 +5428,7 @@ msgstr "Campos"
 msgid "Settings profile"
 msgstr "Perfil de ajustes"
 
-#: storageweb/core/audit/detail_labels.py
+#: storageweb/core/audit/detail_labels.py storageweb/core/audit/value_labels.py
 #: storageweb/web/templates/admin/settings/appearance/_theme_and_branding.html
 #: storageweb/web/templates/base.html storageweb/web/templates/profile/profile.html
 msgid "Theme"
@@ -6841,6 +6846,745 @@ msgid_plural "%(num)s times"
 msgstr[0] "%(num)s vez"
 msgstr[1] "%(num)s veces"
 
+#: storageweb/core/audit/value_labels.py storageweb/web/js_messages.py
+#: storageweb/web/templates/admin/roles/_record.html
+#: storageweb/web/templates/admin/settings/about/_network.html
+#: storageweb/web/templates/admin/settings/about/_startup.html
+#: storageweb/web/templates/admin/settings/finder/_fingerprints.html
+#: storageweb/web/templates/admin/settings/monitoring/_published.html
+#: storageweb/web/templates/admin/settings/network.html
+msgid "Yes"
+msgstr "Sí"
+
+#: storageweb/core/audit/value_labels.py storageweb/web/js_messages.py
+#: storageweb/web/templates/admin/roles/_record.html
+#: storageweb/web/templates/admin/settings/about/_network.html
+#: storageweb/web/templates/admin/settings/about/_startup.html
+#: storageweb/web/templates/admin/settings/monitoring/_published.html
+#: storageweb/web/templates/admin/settings/network.html
+msgid "No"
+msgstr "No"
+
+#: storageweb/core/audit/value_labels.py storageweb/web/js_messages.py
+#: storageweb/web/templates/admin/settings/finder/_now.html
+#: storageweb/web/templates/admin/settings/sessions/_token_fields.html
+#: storageweb/web/templates/admin/settings/sessions/_tokens.html
+#: storageweb/web/templates/admin/users/_macros.html storageweb/web/templates/links/_macros.html
+#: storageweb/web/views/settings/maintenance.py
+msgid "Never"
+msgstr "Nunca"
+
+#: storageweb/core/audit/value_labels.py
+msgid "It is in none of the allowed groups"
+msgstr "No está en ninguno de los grupos permitidos"
+
+#: storageweb/core/audit/value_labels.py
+msgid "The answer of the provider is not valid"
+msgstr "La respuesta del proveedor no es válida"
+
+#: storageweb/core/audit/value_labels.py
+msgid "The answer was not for this StorageWeb"
+msgstr "La respuesta no era para este StorageWeb"
+
+#: storageweb/core/audit/value_labels.py
+msgid "It could not be reached"
+msgstr "No se pudo contactar"
+
+#: storageweb/core/audit/value_labels.py
+msgid "The answer arrived outside its validity"
+msgstr "La respuesta llegó fuera de su plazo de validez"
+
+#: storageweb/core/audit/value_labels.py
+msgid "The answer was of another sign-in"
+msgstr "La respuesta era de otro inicio de sesión"
+
+#: storageweb/core/audit/value_labels.py
+msgid "The provider refused the request"
+msgstr "El proveedor rechazó la petición"
+
+#: storageweb/core/audit/value_labels.py
+msgid "The answer of the passkey could not be read"
+msgstr "No se pudo leer la respuesta de la passkey"
+
+#: storageweb/core/audit/value_labels.py
+msgid "The passkey answered another request"
+msgstr "La passkey respondió a otra petición"
+
+#: storageweb/core/audit/value_labels.py
+msgid "That passkey is not registered"
+msgstr "Esa passkey no está registrada"
+
+#: storageweb/core/audit/value_labels.py storageweb/core/links/__init__.py
+msgid "Wrong password"
+msgstr "Contraseña equivocada"
+
+#: storageweb/core/audit/value_labels.py
+msgid "There is no account with that name"
+msgstr "No hay ninguna cuenta con ese nombre"
+
+#: storageweb/core/audit/value_labels.py
+msgid "The account is disabled"
+msgstr "La cuenta está desactivada"
+
+#: storageweb/core/audit/value_labels.py
+msgid "It no longer exists in the directory"
+msgstr "Ya no existe en el directorio"
+
+#: storageweb/core/audit/value_labels.py
+msgid "The account is disabled in the directory"
+msgstr "La cuenta está desactivada en el directorio"
+
+#: storageweb/core/audit/value_labels.py
+msgid "The password has expired"
+msgstr "La contraseña ha caducado"
+
+#: storageweb/core/audit/value_labels.py
+msgid "The account is locked in the directory"
+msgstr "La cuenta está bloqueada en el directorio"
+
+#: storageweb/core/audit/value_labels.py
+msgid "The directory does not let it sign in now (allowed hours or computers)"
+msgstr "El directorio no la deja entrar ahora (horas o equipos permitidos)"
+
+#: storageweb/core/audit/value_labels.py
+msgid "The directory has no valid user name for that person"
+msgstr "El directorio no tiene un nombre de usuario válido para esa persona"
+
+#: storageweb/core/audit/value_labels.py
+msgid "The account belongs to another person of the directory"
+msgstr "La cuenta es de otra persona del directorio"
+
+#: storageweb/core/audit/value_labels.py
+msgid "The service account of the directory is not valid"
+msgstr "La cuenta de servicio del directorio no es válida"
+
+#: storageweb/core/audit/value_labels.py
+msgid "The search in the directory failed"
+msgstr "Falló la búsqueda en el directorio"
+
+#: storageweb/core/audit/value_labels.py
+msgid "Its sign-in method is disabled"
+msgstr "Su método de inicio de sesión está desactivado"
+
+#: storageweb/core/audit/value_labels.py
+msgid "It only signs in with its provider"
+msgstr "Solo entra con su proveedor"
+
+#: storageweb/core/audit/value_labels.py
+msgid "That sign-in method cannot be tested with a password"
+msgstr "Ese método de inicio de sesión no se puede probar con una contraseña"
+
+#: storageweb/core/audit/value_labels.py
+msgid "It does not exist, and no method creates accounts on sign-in"
+msgstr "No existe, y ningún método crea cuentas al iniciar sesión"
+
+#: storageweb/core/audit/value_labels.py
+msgid "It is not registered, and the method does not create accounts"
+msgstr "No está dada de alta, y el método no crea cuentas"
+
+#: storageweb/core/audit/value_labels.py
+msgid "There is already another account with that name"
+msgstr "Ya hay otra cuenta con ese nombre"
+
+#: storageweb/core/audit/value_labels.py
+msgid "The name already belongs to another account"
+msgstr "El nombre ya es de otra cuenta"
+
+#: storageweb/core/audit/value_labels.py
+msgid "It would get the personal folder of another account"
+msgstr "Le tocaría la carpeta personal de otra cuenta"
+
+#: storageweb/core/audit/value_labels.py
+msgid "Review against the directory"
+msgstr "Revisión contra el directorio"
+
+#: storageweb/core/audit/value_labels.py
+msgid "On signing in"
+msgstr "Al iniciar sesión"
+
+#: storageweb/core/audit/value_labels.py
+msgid "Invalid API token"
+msgstr "Token de API no válido"
+
+#: storageweb/core/audit/value_labels.py
+msgid "The token has expired"
+msgstr "El token ha caducado"
+
+#: storageweb/core/audit/value_labels.py
+msgid "The API token is disabled"
+msgstr "El token de API está desactivado"
+
+#: storageweb/core/audit/value_labels.py
+msgid "The password of the account is not accepted there, only API tokens"
+msgstr "Ahí no se admite la contraseña de la cuenta, solo tokens de API"
+
+#: storageweb/core/audit/value_labels.py
+msgid "With two-step verification, only API tokens are accepted there"
+msgstr "Con la verificación en dos pasos, ahí solo se admiten tokens de API"
+
+#: storageweb/core/audit/value_labels.py
+msgid "From a network that is not allowed"
+msgstr "Desde una red no permitida"
+
+#: storageweb/core/audit/value_labels.py
+msgid "Its owner"
+msgstr "Su dueño"
+
+#: storageweb/core/audit/value_labels.py
+msgid "An administrator"
+msgstr "Un administrador"
+
+#: storageweb/core/audit/value_labels.py
+msgid "Nobody picked it up in time"
+msgstr "Nadie lo recogió a tiempo"
+
+#: storageweb/core/audit/value_labels.py
+msgid "It reached the maximum days of a token"
+msgstr "Llegó al máximo de días de un token"
+
+#: storageweb/core/audit/value_labels.py
+msgid "It had been open for too long"
+msgstr "Llevaba demasiado tiempo abierta"
+
+#: storageweb/core/audit/value_labels.py
+msgid "Two-step verification is now required, and the account does not have it"
+msgstr "Ahora se exige la verificación en dos pasos, y la cuenta no la tiene"
+
+#: storageweb/core/audit/value_labels.py
+msgid "The session was closed"
+msgstr "La sesión se cerró"
+
+#: storageweb/core/audit/value_labels.py
+msgid "Its time was up"
+msgstr "Se le acabó el plazo"
+
+#: storageweb/core/audit/value_labels.py
+msgid "Failed two-step verifications"
+msgstr "Verificaciones en dos pasos fallidas"
+
+#: storageweb/core/audit/value_labels.py
+msgid "Requests without a valid form"
+msgstr "Peticiones sin un formulario válido"
+
+#: storageweb/core/audit/value_labels.py
+msgid "It tried a trap name"
+msgstr "Probó un nombre trampa"
+
+#: storageweb/core/audit/value_labels.py
+msgid "It tried many names that do not exist"
+msgstr "Probó muchos nombres que no existen"
+
+#: storageweb/core/audit/value_labels.py
+msgid "Without a code"
+msgstr "Sin código"
+
+#: storageweb/core/audit/value_labels.py
+msgid "Wrong code"
+msgstr "Código incorrecto"
+
+#: storageweb/core/audit/value_labels.py
+msgid "Passkeys cannot be used on this server"
+msgstr "En este servidor no se pueden usar passkeys"
+
+#: storageweb/core/audit/value_labels.py
+msgid "The signature of the passkey is not valid"
+msgstr "La firma de la passkey no es válida"
+
+#: storageweb/core/audit/value_labels.py
+msgid "Nobody touched the passkey"
+msgstr "Nadie tocó la passkey"
+
+#: storageweb/core/audit/value_labels.py
+msgid "The passkey did not check who was using it"
+msgstr "La passkey no comprobó quién la usaba"
+
+#: storageweb/core/audit/value_labels.py
+msgid "The passkey may have been copied"
+msgstr "Puede que la passkey esté copiada"
+
+#: storageweb/core/audit/value_labels.py
+msgid "That passkey was already registered"
+msgstr "Esa passkey ya estaba registrada"
+
+#: storageweb/core/audit/value_labels.py
+msgid "The passkey uses a type of key that is not supported"
+msgstr "La passkey usa un tipo de clave que no se admite"
+
+#: storageweb/core/audit/value_labels.py
+msgid "The account is of another organization"
+msgstr "La cuenta es de otra organización"
+
+#: storageweb/core/audit/value_labels.py
+msgid "The provider did not send a valid identifier or user name"
+msgstr "El proveedor no envió un identificador o un nombre de usuario válidos"
+
+#: storageweb/core/audit/value_labels.py
+msgid "Its groups could not be read"
+msgstr "No se pudieron leer sus grupos"
+
+#: storageweb/core/audit/value_labels.py
+msgid "Signing in from desktop applications is off"
+msgstr "Iniciar sesión desde aplicaciones de escritorio está desactivado"
+
+#: storageweb/core/audit/value_labels.py
+msgid "That answer had already been used"
+msgstr "Esa respuesta ya se había usado"
+
+#: storageweb/core/audit/value_labels.py
+msgid "It took too long to sign in"
+msgstr "Tardó demasiado en iniciar sesión"
+
+#: storageweb/core/audit/value_labels.py
+msgid "Signed with a certificate that is not the one in use"
+msgstr "Firmada con un certificado que no es el que está en uso"
+
+#: storageweb/core/audit/value_labels.py
+msgid "The answer is encrypted, and that is not supported"
+msgstr "La respuesta va cifrada, y eso no se admite"
+
+#: storageweb/core/audit/value_labels.py
+msgid "The provider has no valid metadata"
+msgstr "El proveedor no tiene metadatos válidos"
+
+#: storageweb/core/audit/value_labels.py
+msgid "The provider has no signing keys"
+msgstr "El proveedor no tiene claves de firma"
+
+#: storageweb/core/audit/value_labels.py
+msgid "The provider does not exist"
+msgstr "El proveedor no existe"
+
+#: storageweb/core/audit/value_labels.py
+msgid "The data of the person could not be read"
+msgstr "No se pudieron leer los datos de la persona"
+
+#: storageweb/core/audit/value_labels.py
+msgid "The provider does not accept the application or its secret"
+msgstr "El proveedor no acepta la aplicación o su secreto"
+
+#: storageweb/core/audit/value_labels.py
+msgid "The signature of the provider is not valid"
+msgstr "La firma del proveedor no es válida"
+
+#: storageweb/core/audit/value_labels.py
+msgid "Replaced by another one"
+msgstr "Sustituido por otro"
+
+#: storageweb/core/audit/value_labels.py
+msgid "The server stopped halfway; noted afterwards"
+msgstr "El servidor se cortó a mitad; se apuntó después"
+
+#: storageweb/core/audit/value_labels.py storageweb/core/trash/page.py
+msgid "Deleted by hand"
+msgstr "Eliminado a mano"
+
+#: storageweb/core/audit/value_labels.py storageweb/core/trash/page.py
+msgid "It was no longer there"
+msgstr "Ya no estaba"
+
+#: storageweb/core/audit/value_labels.py
+msgid "They no longer have that folder"
+msgstr "Ya no tiene esa carpeta"
+
+#: storageweb/core/audit/value_labels.py
+msgid "They no longer have permission"
+msgstr "Ya no tiene permiso"
+
+#: storageweb/core/audit/value_labels.py
+msgid "The path became hidden"
+msgstr "La ruta pasó a estar oculta"
+
+#: storageweb/core/audit/value_labels.py
+msgid "The link was revoked or expired"
+msgstr "El enlace se revocó o caducó"
+
+#: storageweb/core/audit/value_labels.py
+msgid "The application was changed"
+msgstr "Se cambió la aplicación"
+
+#: storageweb/core/audit/value_labels.py
+msgid "Code of the application"
+msgstr "Código de la aplicación"
+
+#: storageweb/core/audit/value_labels.py storageweb/web/templates/admin/settings/auth/_now.html
+msgid "Passkey"
+msgstr "Passkey"
+
+#: storageweb/core/audit/value_labels.py storageweb/web/templates/auth/login_mfa.html
+#: storageweb/web/templates/profile/profile.html
+msgid "Recovery code"
+msgstr "Código de recuperación"
+
+#: storageweb/core/audit/value_labels.py
+msgid "Passkey, without a password"
+msgstr "Passkey, sin contraseña"
+
+#: storageweb/core/audit/value_labels.py
+msgid "Yes, at the provider"
+msgstr "Sí, en el proveedor"
+
+#: storageweb/core/audit/value_labels.py
+msgid "No, the provider did not ask for it"
+msgstr "No, el proveedor no la pidió"
+
+#: storageweb/core/audit/value_labels.py
+msgid "Test sign-in"
+msgstr "Inicio de sesión de prueba"
+
+#: storageweb/core/audit/value_labels.py
+msgid "VS Code, with the Windows account"
+msgstr "VS Code, con la cuenta de Windows"
+
+#: storageweb/core/audit/value_labels.py
+msgid "The provider closed it"
+msgstr "La cerró el proveedor"
+
+#: storageweb/core/audit/value_labels.py
+msgid "On connecting an application"
+msgstr "Al conectar una aplicación"
+
+#: storageweb/core/audit/value_labels.py
+msgid "On connecting VS Code with the Windows account"
+msgstr "Al conectar VS Code con la cuenta de Windows"
+
+#: storageweb/core/audit/value_labels.py
+msgid "Imported from the directory"
+msgstr "Importado del directorio"
+
+#: storageweb/core/audit/value_labels.py
+msgid "Prepared by an administrator"
+msgstr "Preparado por un administrador"
+
+#: storageweb/core/audit/value_labels.py
+msgid "Token of a service account"
+msgstr "Token de una cuenta de servicio"
+
+#: storageweb/core/audit/value_labels.py
+msgid "The code, on signing in"
+msgstr "El código, al iniciar sesión"
+
+#: storageweb/core/audit/value_labels.py
+msgid "The passkey, on signing in"
+msgstr "La passkey, al iniciar sesión"
+
+#: storageweb/core/audit/value_labels.py
+msgid "On setting it up"
+msgstr "Al activarla"
+
+#: storageweb/core/audit/value_labels.py
+msgid "On changing it in My profile"
+msgstr "Al cambiarla en Mi perfil"
+
+#: storageweb/core/audit/value_labels.py
+msgid "On starting to sign in with Microsoft"
+msgstr "Al empezar a iniciar sesión con Microsoft"
+
+#: storageweb/core/audit/value_labels.py
+msgid "StorageWeb, by itself"
+msgstr "StorageWeb, solo"
+
+#: storageweb/core/audit/value_labels.py storageweb/core/blocking/page.py
+msgid "By hand"
+msgstr "A mano"
+
+#: storageweb/core/audit/value_labels.py
+msgid "The policy requires it"
+msgstr "Lo exige la política"
+
+#: storageweb/core/audit/value_labels.py storageweb/web/templates/admin/settings/preview/_now.html
+msgid "Opened in the viewer"
+msgstr "Abiertos en el visor"
+
+#: storageweb/core/audit/value_labels.py
+msgid "In a ZIP"
+msgstr "En un ZIP"
+
+#: storageweb/core/audit/value_labels.py
+msgid "For good"
+msgstr "Para siempre"
+
+#: storageweb/core/audit/value_labels.py storageweb/core/links/__init__.py
+#: storageweb/web/templates/admin/settings/appearance/_links.html
+#: storageweb/web/templates/admin/settings/appearance/_theme_and_branding.html
+#: storageweb/web/templates/admin/settings/backups/_info_missing.html
+#: storageweb/web/templates/admin/settings/preview/_diagrams.html
+msgid "Upload"
+msgstr "Subir"
+
+#: storageweb/core/audit/value_labels.py
+msgid "From the list of favorites"
+msgstr "Desde la lista de favoritos"
+
+#: storageweb/core/audit/value_labels.py
+msgid "Shortcut to the copy that stays"
+msgstr "Acceso directo a la copia que se queda"
+
+#: storageweb/core/audit/value_labels.py storageweb/web/views/settings/maintenance.py
+msgid "Move"
+msgstr "Mover"
+
+#: storageweb/core/audit/value_labels.py storageweb/web/js_messages.py
+#: storageweb/web/templates/_forms.html storageweb/web/templates/admin/locations/edit.html
+#: storageweb/web/templates/admin/settings/_field_info.html
+#: storageweb/web/templates/admin/settings/_macros.html
+#: storageweb/web/templates/admin/settings/about/_installation.html
+#: storageweb/web/templates/admin/settings/apps/_apps.html
+#: storageweb/web/templates/admin/settings/apps/_drive.html
+#: storageweb/web/templates/admin/settings/network/_now.html
+#: storageweb/web/templates/auth/mfa_codes.html storageweb/web/templates/files/_file_about.html
+#: storageweb/web/templates/links/public.html storageweb/web/views/settings/maintenance.py
+msgid "Copy"
+msgstr "Copiar"
+
+#: storageweb/core/audit/value_labels.py storageweb/web/templates/admin/groups/list.html
+#: storageweb/web/templates/admin/roles/list.html storageweb/web/templates/admin/users/list.html
+#: storageweb/web/templates/files/view.html
+msgid "Edit"
+msgstr "Editar"
+
+#: storageweb/core/audit/value_labels.py storageweb/web/js_messages.py
+#: storageweb/web/templates/admin/settings/backups.html
+#: storageweb/web/templates/admin/settings/backups/_info.html
+#: storageweb/web/templates/admin/settings/backups/_list.html
+#: storageweb/web/templates/admin/settings/backups/_restore.html
+#: storageweb/web/templates/files/_recent_chunk.html storageweb/web/templates/files/_recent_macros.html
+#: storageweb/web/templates/files/_trash_explorer.html
+#: storageweb/web/templates/files/_trash_item_rows.html storageweb/web/templates/files/_trash_list.html
+#: storageweb/web/templates/files/_trash_list_rows.html storageweb/web/templates/files/_trash_rows.html
+#: storageweb/web/templates/files/trash_conflict.html
+msgid "Restore"
+msgstr "Restaurar"
+
+#: storageweb/core/audit/value_labels.py storageweb/web/templates/admin/locations/edit.html
+#: storageweb/web/templates/admin/settings/integrity/_pending_review.html
+#: storageweb/web/templates/admin/settings/maintenance.html
+#: storageweb/web/templates/admin/settings/maintenance/_now.html
+#: storageweb/web/templates/admin/settings/maintenance/_retention.html
+#: storageweb/web/templates/admin/settings/vulnerabilities/_libraries.html
+#: storageweb/web/templates/files/trash.html storageweb/web/templates/files/view.html
+#: storageweb/web/templates/profile/_activity.html
+msgid "View"
+msgstr "Vista"
+
+#: storageweb/core/audit/value_labels.py
+msgid "Thumbnail"
+msgstr "Miniatura"
+
+#: storageweb/core/audit/value_labels.py storageweb/web/js_messages.py
+#: storageweb/web/templates/files/browse.html
+msgid "Add to favorites"
+msgstr "Añadir a favoritos"
+
+#: storageweb/core/audit/value_labels.py
+msgid "Read or save its content"
+msgstr "Leer o guardar su contenido"
+
+#: storageweb/core/audit/value_labels.py
+msgid "Rename, move or delete"
+msgstr "Renombrar, mover o eliminar"
+
+#: storageweb/core/audit/value_labels.py storageweb/core/links/__init__.py
+#: storageweb/web/templates/files/_file_rows.html
+msgid "Download as ZIP"
+msgstr "Descargar como ZIP"
+
+#: storageweb/core/audit/value_labels.py storageweb/web/js_messages.py
+#: storageweb/web/templates/admin/credentials/edit.html
+#: storageweb/web/templates/admin/locations/edit.html
+#: storageweb/web/templates/admin/settings/_macros.html
+#: storageweb/web/templates/admin/settings/sessions/_expiry_form.html
+#: storageweb/web/templates/files/edit.html storageweb/web/templates/links/_at_activity.html
+#: storageweb/web/templates/profile/profile.html
+msgid "Save"
+msgstr "Guardar"
+
+#: storageweb/core/audit/value_labels.py
+msgid "Lock"
+msgstr "Bloquear"
+
+#: storageweb/core/audit/value_labels.py
+msgid "Change its properties"
+msgstr "Cambiar sus propiedades"
+
+#: storageweb/core/audit/value_labels.py storageweb/web/templates/admin/settings/auth/_mfa.html
+#: storageweb/web/templates/profile/profile.html
+msgid "Authenticator app"
+msgstr "Aplicación de autenticación"
+
+#: storageweb/core/audit/value_labels.py storageweb/core/notifications/render.py
+#: storageweb/web/templates/admin/settings/sessions/_open.html
+#: storageweb/web/templates/admin/settings/sessions/_tokens.html
+#: storageweb/web/templates/admin/settings/vscode/_connect.html
+#: storageweb/web/templates/profile/_activity.html
+msgid "IP address"
+msgstr "Dirección IP"
+
+#: storageweb/core/audit/value_labels.py
+#: storageweb/web/templates/admin/settings/blocking/_accounts.html
+#: storageweb/web/templates/admin/settings/blocking/_ip_stats.html
+#: storageweb/web/templates/admin/settings/notifications/_email.html
+#: storageweb/web/templates/admin/users/form.html storageweb/web/views/profile/common.py
+msgid "Account"
+msgstr "Cuenta"
+
+#: storageweb/core/audit/value_labels.py
+msgid "The selected ones"
+msgstr "Las seleccionadas"
+
+#: storageweb/core/audit/value_labels.py
+msgid "The inactive ones"
+msgstr "Las inactivas"
+
+#: storageweb/core/audit/value_labels.py
+msgid "Only the connection"
+msgstr "Solo la conexión"
+
+#: storageweb/core/audit/value_labels.py storageweb/web/templates/admin/settings/blocking/_bans.html
+#: storageweb/web/templates/admin/settings/monitoring/_now.html
+msgid "Blocked addresses"
+msgstr "Direcciones bloqueadas"
+
+#: storageweb/core/audit/value_labels.py
+msgid "Allowed addresses"
+msgstr "Direcciones permitidas"
+
+#: storageweb/core/audit/value_labels.py
+msgid "Register the application"
+msgstr "Registrar la aplicación"
+
+#: storageweb/core/audit/value_labels.py storageweb/web/templates/admin/settings/auth/oidc_entraid.html
+#: storageweb/web/templates/admin/settings/auth/saml.html
+#: storageweb/web/templates/admin/settings/notifications/_email.html
+msgid "Repair the application"
+msgstr "Reparar la aplicación"
+
+#: storageweb/core/audit/value_labels.py
+msgid "Renew the secret or the certificate"
+msgstr "Renovar el secreto o el certificado"
+
+#: storageweb/core/audit/value_labels.py
+msgid "Allow reading groups"
+msgstr "Permitir leer los grupos"
+
+#: storageweb/core/audit/value_labels.py
+msgid "Connect the account that sends"
+msgstr "Conectar la cuenta que envía"
+
+#: storageweb/core/audit/value_labels.py
+msgid "Scheduled download"
+msgstr "Descarga programada"
+
+#: storageweb/core/audit/value_labels.py
+msgid "Downloaded by hand"
+msgstr "Descargada a mano"
+
+#: storageweb/core/audit/value_labels.py
+msgid "Uploaded file"
+msgstr "Archivo subido"
+
+#: storageweb/core/audit/value_labels.py storageweb/core/backups/page.py
+#: storageweb/web/views/settings/notifications.py
+msgid "Failed"
+msgstr "Fallida"
+
+#: storageweb/core/audit/value_labels.py
+msgid "Renamed too"
+msgstr "También se renombró"
+
+#: storageweb/core/audit/value_labels.py
+msgid "It keeps the one it had"
+msgstr "Se queda la que tenía"
+
+#: storageweb/core/audit/value_labels.py storageweb/web/templates/admin/settings/blocking/_now.html
+#: storageweb/web/templates/admin/settings/maintenance/_services.html
+msgid "Closed"
+msgstr "Cerrado"
+
+#: storageweb/core/audit/value_labels.py
+#: storageweb/web/templates/admin/settings/notifications/_personal.html
+msgid "No channel"
+msgstr "Sin canal"
+
+#: storageweb/core/audit/value_labels.py
+msgid "No notifications"
+msgstr "Ningún aviso"
+
+#: storageweb/core/audit/value_labels.py storageweb/web/templates/admin/settings/auth/oidc_entraid.html
+#: storageweb/web/templates/admin/settings/notifications/_email.html
+msgid "The secret"
+msgstr "El secreto"
+
+#: storageweb/core/audit/value_labels.py
+msgid "Name, description and date"
+msgstr "Nombre, descripción y fecha"
+
+#: storageweb/core/audit/value_labels.py storageweb/settings/credentials.py
+#: storageweb/web/templates/admin/credentials/edit.html
+#: storageweb/web/templates/admin/credentials/new.html
+#: storageweb/web/templates/admin/groups/_import_results.html
+#: storageweb/web/templates/admin/groups/_macros.html
+#: storageweb/web/templates/admin/locations/edit.html storageweb/web/templates/admin/roles/_macros.html
+#: storageweb/web/views/locations.py
+msgid "Description"
+msgstr "Descripción"
+
+#: storageweb/core/audit/value_labels.py
+msgid "Full name"
+msgstr "Nombre completo"
+
+#: storageweb/core/audit/value_labels.py storageweb/core/notifications/events.py
+#: storageweb/web/templates/admin/settings/auth/_diagnostics.html
+#: storageweb/web/templates/admin/settings/auth/_test_macros.html
+#: storageweb/web/templates/admin/settings/auth/_test_sso_result.html
+#: storageweb/web/templates/admin/users/_import_results.html
+#: storageweb/web/templates/admin/users/_macros.html storageweb/web/templates/admin/users/form.html
+#: storageweb/web/templates/profile/profile.html
+msgid "Email"
+msgstr "Correo"
+
+#: storageweb/core/audit/value_labels.py
+msgid "The next rows"
+msgstr "Las filas siguientes"
+
+#: storageweb/core/audit/value_labels.py storageweb/core/notifications/events.py
+msgid "New account"
+msgstr "Cuenta nueva"
+
+#: storageweb/core/audit/value_labels.py
+msgid "Linked to the account it had"
+msgstr "Vinculada con la cuenta que ya tenía"
+
+#: storageweb/core/audit/value_labels.py
+msgid "The one that sends as the application"
+msgstr "La que envía como aplicación"
+
+#: storageweb/core/audit/value_labels.py
+msgid "The browser gave it up"
+msgstr "El navegador la dio por perdida"
+
+#: storageweb/core/audit/value_labels.py storageweb/core/trash/page.py
+#: storageweb/web/templates/files/_dedupe_modal.html
+msgid "To the trash"
+msgstr "A la papelera"
+
+#: storageweb/core/audit/value_labels.py
+msgid "From the trash"
+msgstr "Desde la papelera"
+
+#: storageweb/core/audit/value_labels.py
+msgid "On uploading a folder"
+msgstr "Al subir una carpeta"
+
+#: storageweb/core/audit/value_labels.py storageweb/core/links/__init__.py
+#: storageweb/web/js_messages.py
+msgid "View and download"
+msgstr "Ver y descargar"
+
+#: storageweb/core/audit/value_labels.py storageweb/core/links/__init__.py
+#: storageweb/web/js_messages.py
+msgid "Upload only (drop box)"
+msgstr "Solo subir (buzón)"
+
 #: storageweb/core/backends/__init__.py
 #, python-format
 msgid "The credential of the storage location %(name)s was not loaded."
@@ -7523,10 +8267,6 @@ msgstr "Desde la web"
 msgid "Command line copy"
 msgstr "Línea de comandos"
 
-#: storageweb/core/backups/page.py storageweb/web/views/settings/notifications.py
-msgid "Failed"
-msgstr "Fallida"
-
 #: storageweb/core/backups/page.py
 msgid "Uploaded copy"
 msgstr "Subida"
@@ -7677,10 +8417,6 @@ msgstr "Nombre trampa"
 #: storageweb/core/blocking/page.py
 msgid "Many names"
 msgstr "Muchos nombres"
-
-#: storageweb/core/blocking/page.py
-msgid "By hand"
-msgstr "A mano"
 
 #: storageweb/core/blocking/page.py
 msgid "Slowdowns after failures"
@@ -8681,14 +9417,6 @@ msgstr "Ya tienes %(num)s trabajos en marcha: espera a que termine alguno."
 msgid "You no longer have access to this folder."
 msgstr "Ya no tienes acceso a esta carpeta."
 
-#: storageweb/core/links/__init__.py storageweb/web/js_messages.py
-msgid "View and download"
-msgstr "Ver y descargar"
-
-#: storageweb/core/links/__init__.py storageweb/web/js_messages.py
-msgid "Upload only (drop box)"
-msgstr "Solo subir (buzón)"
-
 #: storageweb/core/links/__init__.py
 msgid "Share links are turned off."
 msgstr "Los enlaces para compartir están apagados."
@@ -8773,23 +9501,8 @@ msgid "Opened"
 msgstr "Abierto"
 
 #: storageweb/core/links/__init__.py
-msgid "Wrong password"
-msgstr "Contraseña equivocada"
-
-#: storageweb/core/links/__init__.py
 msgid "Right password"
 msgstr "Contraseña correcta"
-
-#: storageweb/core/links/__init__.py storageweb/web/templates/files/_file_rows.html
-msgid "Download as ZIP"
-msgstr "Descargar como ZIP"
-
-#: storageweb/core/links/__init__.py storageweb/web/templates/admin/settings/appearance/_links.html
-#: storageweb/web/templates/admin/settings/appearance/_theme_and_branding.html
-#: storageweb/web/templates/admin/settings/backups/_info_missing.html
-#: storageweb/web/templates/admin/settings/preview/_diagrams.html
-msgid "Upload"
-msgstr "Subir"
 
 #: storageweb/core/links/__init__.py storageweb/core/links/story.py storageweb/core/monitoring/reads.py
 #: storageweb/web/templates/admin/settings/monitoring/_now.html
@@ -9735,16 +10448,6 @@ msgid "The channel is not set up yet: fill it in and save first."
 msgstr "El canal todavía no está configurado: rellénalo y guarda primero."
 
 #: storageweb/core/notifications/events.py
-#: storageweb/web/templates/admin/settings/auth/_diagnostics.html
-#: storageweb/web/templates/admin/settings/auth/_test_macros.html
-#: storageweb/web/templates/admin/settings/auth/_test_sso_result.html
-#: storageweb/web/templates/admin/users/_import_results.html
-#: storageweb/web/templates/admin/users/_macros.html storageweb/web/templates/admin/users/form.html
-#: storageweb/web/templates/profile/profile.html
-msgid "Email"
-msgstr "Correo"
-
-#: storageweb/core/notifications/events.py
 #: storageweb/web/templates/admin/settings/notifications/_webhook.html
 msgid "Webhook"
 msgstr "Webhook"
@@ -9844,10 +10547,6 @@ msgstr "Contraseña o verificación en dos pasos restablecida"
 #: storageweb/core/notifications/events.py
 msgid "An administrator reset the password or the two-step verification of an account."
 msgstr "Un administrador restableció la contraseña o la verificación en dos pasos de una cuenta."
-
-#: storageweb/core/notifications/events.py
-msgid "New account"
-msgstr "Cuenta nueva"
 
 #: storageweb/core/notifications/events.py
 msgid "Created by hand, imported or on its first sign-in."
@@ -10325,13 +11024,6 @@ msgstr "Notificación de prueba"
 msgid "File"
 msgstr "Archivo"
 
-#: storageweb/core/notifications/render.py storageweb/web/templates/admin/settings/sessions/_open.html
-#: storageweb/web/templates/admin/settings/sessions/_tokens.html
-#: storageweb/web/templates/admin/settings/vscode/_connect.html
-#: storageweb/web/templates/profile/_activity.html
-msgid "IP address"
-msgstr "Dirección IP"
-
 #: storageweb/core/notifications/render.py
 msgid "the system"
 msgstr "el sistema"
@@ -10666,10 +11358,6 @@ msgstr "Eliminados para siempre por el límite de tamaño"
 msgid "A shared folder that no longer exists"
 msgstr "Una carpeta compartida que ya no existe"
 
-#: storageweb/core/trash/page.py storageweb/web/templates/files/_dedupe_modal.html
-msgid "To the trash"
-msgstr "A la papelera"
-
 #: storageweb/core/trash/page.py
 msgid "Straight for good"
 msgstr "Para siempre"
@@ -10693,14 +11381,6 @@ msgstr "Limpieza: tamaño"
 #: storageweb/core/trash/page.py
 msgid "Emptied"
 msgstr "Vaciado"
-
-#: storageweb/core/trash/page.py
-msgid "Deleted by hand"
-msgstr "Eliminado a mano"
-
-#: storageweb/core/trash/page.py
-msgid "It was no longer there"
-msgstr "Ya no estaba"
 
 #: storageweb/core/trash/page.py
 msgid "Only administrators see the trash"
@@ -12556,15 +13236,6 @@ msgstr "Secreto de aplicación"
 #: storageweb/settings/credentials.py
 msgid "The client ID of an application and its secret (OAuth)."
 msgstr "El ID de cliente de una aplicación y su secreto (OAuth)."
-
-#: storageweb/settings/credentials.py storageweb/web/templates/admin/credentials/edit.html
-#: storageweb/web/templates/admin/credentials/new.html
-#: storageweb/web/templates/admin/groups/_import_results.html
-#: storageweb/web/templates/admin/groups/_macros.html
-#: storageweb/web/templates/admin/locations/edit.html storageweb/web/templates/admin/roles/_macros.html
-#: storageweb/web/views/locations.py
-msgid "Description"
-msgstr "Descripción"
 
 #: storageweb/settings/credentials.py storageweb/web/templates/admin/credentials/edit.html
 msgid "Change it before"
@@ -15168,18 +15839,6 @@ msgstr ""
 "Tus últimos cambios en este archivo no se guardaron (puede que tu sesión hubiera terminado). "
 "¿Recuperarlos?"
 
-#: storageweb/web/js_messages.py storageweb/web/templates/admin/settings/backups.html
-#: storageweb/web/templates/admin/settings/backups/_info.html
-#: storageweb/web/templates/admin/settings/backups/_list.html
-#: storageweb/web/templates/admin/settings/backups/_restore.html
-#: storageweb/web/templates/files/_recent_chunk.html storageweb/web/templates/files/_recent_macros.html
-#: storageweb/web/templates/files/_trash_explorer.html
-#: storageweb/web/templates/files/_trash_item_rows.html storageweb/web/templates/files/_trash_list.html
-#: storageweb/web/templates/files/_trash_list_rows.html storageweb/web/templates/files/_trash_rows.html
-#: storageweb/web/templates/files/trash_conflict.html
-msgid "Restore"
-msgstr "Restaurar"
-
 #: storageweb/web/js_messages.py
 msgid "This passkey is already on your account."
 msgstr "Esta passkey ya está en tu cuenta."
@@ -15593,14 +16252,6 @@ msgstr "Ha cambiado algo aquí."
 msgid "Update"
 msgstr "Actualizar"
 
-#: storageweb/web/js_messages.py storageweb/web/templates/admin/settings/finder/_now.html
-#: storageweb/web/templates/admin/settings/sessions/_token_fields.html
-#: storageweb/web/templates/admin/settings/sessions/_tokens.html
-#: storageweb/web/templates/admin/users/_macros.html storageweb/web/templates/links/_macros.html
-#: storageweb/web/views/settings/maintenance.py
-msgid "Never"
-msgstr "Nunca"
-
 #: storageweb/web/js_messages.py
 msgid "After 1 day"
 msgstr "En 1 día"
@@ -15651,19 +16302,6 @@ msgstr "Compartir «%(name)s»"
 #: storageweb/web/js_messages.py
 msgid "Anyone with this link can open it:"
 msgstr "Cualquiera con este enlace puede abrirlo:"
-
-#: storageweb/web/js_messages.py storageweb/web/templates/_forms.html
-#: storageweb/web/templates/admin/locations/edit.html
-#: storageweb/web/templates/admin/settings/_field_info.html
-#: storageweb/web/templates/admin/settings/_macros.html
-#: storageweb/web/templates/admin/settings/about/_installation.html
-#: storageweb/web/templates/admin/settings/apps/_apps.html
-#: storageweb/web/templates/admin/settings/apps/_drive.html
-#: storageweb/web/templates/admin/settings/network/_now.html
-#: storageweb/web/templates/auth/mfa_codes.html storageweb/web/templates/files/_file_about.html
-#: storageweb/web/templates/links/public.html storageweb/web/views/settings/maintenance.py
-msgid "Copy"
-msgstr "Copiar"
 
 #: storageweb/web/js_messages.py
 #, python-format
@@ -15975,10 +16613,6 @@ msgid "%(num)s vulnerabilities"
 msgstr "%(num)s vulnerabilidades"
 
 #: storageweb/web/js_messages.py storageweb/web/templates/files/browse.html
-msgid "Add to favorites"
-msgstr "Añadir a favoritos"
-
-#: storageweb/web/js_messages.py storageweb/web/templates/files/browse.html
 msgid "Remove from favorites"
 msgstr "Quitar de favoritos"
 
@@ -16157,23 +16791,6 @@ msgstr "Cambiado: guarda para conservarlo"
 #: storageweb/web/templates/admin/settings/vscode/_now.html
 msgid "now"
 msgstr "ahora"
-
-#: storageweb/web/js_messages.py storageweb/web/templates/admin/roles/_record.html
-#: storageweb/web/templates/admin/settings/about/_network.html
-#: storageweb/web/templates/admin/settings/about/_startup.html
-#: storageweb/web/templates/admin/settings/finder/_fingerprints.html
-#: storageweb/web/templates/admin/settings/monitoring/_published.html
-#: storageweb/web/templates/admin/settings/network.html
-msgid "Yes"
-msgstr "Sí"
-
-#: storageweb/web/js_messages.py storageweb/web/templates/admin/roles/_record.html
-#: storageweb/web/templates/admin/settings/about/_network.html
-#: storageweb/web/templates/admin/settings/about/_startup.html
-#: storageweb/web/templates/admin/settings/monitoring/_published.html
-#: storageweb/web/templates/admin/settings/network.html
-msgid "No"
-msgstr "No"
 
 #: storageweb/web/js_messages.py storageweb/web/views/admin/features.py
 #, python-format
@@ -16409,15 +17026,6 @@ msgstr "1 cambio sin guardar"
 #, python-format
 msgid "Settings that do not have their default value: %(num)s"
 msgstr "Ajustes que no tienen su valor predeterminado: %(num)s"
-
-#: storageweb/web/js_messages.py storageweb/web/templates/admin/credentials/edit.html
-#: storageweb/web/templates/admin/locations/edit.html
-#: storageweb/web/templates/admin/settings/_macros.html
-#: storageweb/web/templates/admin/settings/sessions/_expiry_form.html
-#: storageweb/web/templates/files/edit.html storageweb/web/templates/links/_at_activity.html
-#: storageweb/web/templates/profile/profile.html
-msgid "Save"
-msgstr "Guardar"
 
 #: storageweb/web/js_messages.py
 #, python-format
@@ -20086,11 +20694,6 @@ msgstr "Importar los seleccionados"
 msgid "+%(num)s manual"
 msgstr "+%(num)s a mano"
 
-#: storageweb/web/templates/admin/groups/list.html storageweb/web/templates/admin/roles/list.html
-#: storageweb/web/templates/admin/users/list.html storageweb/web/templates/files/view.html
-msgid "Edit"
-msgstr "Editar"
-
 #: storageweb/web/templates/admin/groups/list.html storageweb/web/templates/admin/groups/panel.html
 #: storageweb/web/templates/admin/settings/auth/_test_macros.html
 msgid "No groups."
@@ -21376,17 +21979,6 @@ msgstr "Conexión"
 #: storageweb/web/templates/admin/overview/_macros.html
 msgid "How it is shown"
 msgstr "Cómo se ve"
-
-#: storageweb/web/templates/admin/locations/edit.html
-#: storageweb/web/templates/admin/settings/integrity/_pending_review.html
-#: storageweb/web/templates/admin/settings/maintenance.html
-#: storageweb/web/templates/admin/settings/maintenance/_now.html
-#: storageweb/web/templates/admin/settings/maintenance/_retention.html
-#: storageweb/web/templates/admin/settings/vulnerabilities/_libraries.html
-#: storageweb/web/templates/files/trash.html storageweb/web/templates/files/view.html
-#: storageweb/web/templates/profile/_activity.html
-msgid "View"
-msgstr "Vista"
 
 #: storageweb/web/templates/admin/locations/edit.html
 msgid "With the diagram"
@@ -27804,10 +28396,6 @@ msgstr "La deben"
 msgid "they set it up on their next sign-in"
 msgstr "la configurarán al entrar"
 
-#: storageweb/web/templates/admin/settings/auth/_mfa.html storageweb/web/templates/profile/profile.html
-msgid "Authenticator app"
-msgstr "Aplicación de autenticación"
-
 #: storageweb/web/templates/admin/settings/auth/_mfa.html
 #: storageweb/web/templates/admin/settings/auth/_now.html
 #, python-format
@@ -27933,10 +28521,6 @@ msgstr "Nadie inició sesión en este periodo"
 #: storageweb/web/templates/admin/settings/auth/_now.html
 msgid "How people sign in"
 msgstr "Cómo entra la gente"
-
-#: storageweb/web/templates/admin/settings/auth/_now.html
-msgid "Passkey"
-msgstr "Passkey"
 
 #: storageweb/web/templates/admin/settings/auth/_now.html
 #, python-format
@@ -29322,17 +29906,6 @@ msgid ""
 msgstr ""
 "Inicias sesión con Microsoft y StorageWeb revisa la aplicación y arregla lo que falte (dirección "
 "de vuelta, permisos y consentimiento de administrador). Lo que ya está bien no se toca."
-
-#: storageweb/web/templates/admin/settings/auth/oidc_entraid.html
-#: storageweb/web/templates/admin/settings/auth/saml.html
-#: storageweb/web/templates/admin/settings/notifications/_email.html
-msgid "Repair the application"
-msgstr "Reparar la aplicación"
-
-#: storageweb/web/templates/admin/settings/auth/oidc_entraid.html
-#: storageweb/web/templates/admin/settings/notifications/_email.html
-msgid "The secret"
-msgstr "El secreto"
 
 #: storageweb/web/templates/admin/settings/auth/oidc_entraid.html
 #: storageweb/web/templates/admin/settings/notifications/_email.html
@@ -31526,13 +32099,6 @@ msgid "Nothing about its security in the audit log"
 msgstr "Nada sobre su seguridad en la auditoría"
 
 #: storageweb/web/templates/admin/settings/blocking/_accounts.html
-#: storageweb/web/templates/admin/settings/blocking/_ip_stats.html
-#: storageweb/web/templates/admin/settings/notifications/_email.html
-#: storageweb/web/templates/admin/users/form.html storageweb/web/views/profile/common.py
-msgid "Account"
-msgstr "Cuenta"
-
-#: storageweb/web/templates/admin/settings/blocking/_accounts.html
 msgid "Its user name"
 msgstr "Su nombre de usuario"
 
@@ -31733,11 +32299,6 @@ msgstr "servicio cerrado: %(service)s"
 #: storageweb/web/templates/admin/settings/blocking/_band.html
 msgid "addresses with many offenses are not blocked by themselves: turn it on in the Rules tab"
 msgstr "las direcciones con muchas infracciones no se bloquean solas: enciéndelo en la pestaña Reglas"
-
-#: storageweb/web/templates/admin/settings/blocking/_bans.html
-#: storageweb/web/templates/admin/settings/monitoring/_now.html
-msgid "Blocked addresses"
-msgstr "Direcciones bloqueadas"
 
 #: storageweb/web/templates/admin/settings/blocking/_bans.html
 msgid "203.0.113.7 or 198.51.100.0/24; several, with commas"
@@ -32163,11 +32724,6 @@ msgstr "Activo ahora"
 #: storageweb/web/templates/admin/settings/blocking/_now.html
 msgid "What keeps anyone from signing in at this moment"
 msgstr "Lo que impide entrar en este momento"
-
-#: storageweb/web/templates/admin/settings/blocking/_now.html
-#: storageweb/web/templates/admin/settings/maintenance/_services.html
-msgid "Closed"
-msgstr "Cerrado"
 
 #: storageweb/web/templates/admin/settings/blocking/_now.html
 #, python-format
@@ -36015,10 +36571,6 @@ msgid "off by default"
 msgstr "apagado si no se cambia"
 
 #: storageweb/web/templates/admin/settings/notifications/_personal.html
-msgid "No channel"
-msgstr "Sin canal"
-
-#: storageweb/web/templates/admin/settings/notifications/_personal.html
 msgid "Offer personal notifications"
 msgstr "Ofrecer notificaciones personales"
 
@@ -36477,10 +37029,6 @@ msgid ""
 "It answers as you type, without saving or reloading. Enter keeps the name in the list of tried "
 "ones."
 msgstr "Contesta al escribir, sin guardar ni recargar. Intro deja el nombre en la lista de probados."
-
-#: storageweb/web/templates/admin/settings/preview/_now.html
-msgid "Opened in the viewer"
-msgstr "Abiertos en el visor"
 
 #: storageweb/web/templates/admin/settings/preview/_now.html
 #, python-format
@@ -39541,10 +40089,6 @@ msgid "Passkeys are not available on this server right now. Enter one of your re
 msgstr ""
 "Ahora mismo este servidor no admite passkeys. Escribe uno de tus códigos de recuperación, "
 "%(name)s."
-
-#: storageweb/web/templates/auth/login_mfa.html storageweb/web/templates/profile/profile.html
-msgid "Recovery code"
-msgstr "Código de recuperación"
 
 #: storageweb/web/templates/auth/login_mfa.html
 msgid "Verify"
@@ -44558,10 +45102,6 @@ msgstr "%(num)s h"
 #, python-format
 msgid "%(num)s wk."
 msgstr "%(num)s sem."
-
-#: storageweb/web/views/settings/maintenance.py
-msgid "Move"
-msgstr "Mover"
 
 #: storageweb/web/views/settings/maintenance.py
 msgid "Restore from the trash"

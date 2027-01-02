@@ -117,7 +117,7 @@ def story(conn: Connection, rows, options: dict, since: str | None) -> list[dict
     items: list[dict] = []
     for row in rows:                                     # lo más reciente primero
         if row["action"] == "settings_updated":
-            if value_of(row["detail"], "section") == "preview":
+            if "preview" in value_of(row["detail"], "section").split(","):
                 if len(items) >= STORY_SHOWN:
                     break
                 items.append({"kind": "settings", "first_at": row["at"], "last_at": row["at"], "username": row["username"] or "",

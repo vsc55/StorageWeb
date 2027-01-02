@@ -6,11 +6,10 @@
   var tpl = document.getElementById("audit-detail");
   if (!tpl || !window.SW) return;
   var t = SW.t;
-  // El nombre de las claves de un detalle y de algunos de sus valores (#audit-keys, traducidos por el
-  // servidor: {keys: {clave: nombre}, values: {clave: {valor: nombre}}})
-  var names = {};
-  try { names = JSON.parse((document.getElementById("audit-keys") || {}).textContent || "{}"); } catch (e) { names = {}; }
-  var keys = names.keys || {}, values = names.values || {};
+  // El nombre de las claves de un detalle (#audit-keys, traducidos por el servidor: {clave: nombre}); el de sus valores
+  // viene con cada entrada (named)
+  var keys = {};
+  try { keys = JSON.parse((document.getElementById("audit-keys") || {}).textContent || "{}"); } catch (e) { keys = {}; }
 
   function copy(text, button) {
     window.SW.copy(text).then(function (ok) { if (ok) button.textContent = t("Copied"); });
@@ -44,7 +43,7 @@
         dt.textContent = keys[p[0]] || p[0];
         if (keys[p[0]]) { dt.title = p[0]; dt.className = "is-named"; }
         var dd = document.createElement("dd");
-        var named = values[p[0]] && values[p[0]][p[1]];
+        var named = (entry.named || {})[p[0]];
         dd.textContent = named || p[1];
         if (named) dd.title = p[1];
         if (/^[0-9a-f]{32,}$/i.test(p[1])) dd.className = "mono audit-hash";   // una huella: entera, partida donde quepa

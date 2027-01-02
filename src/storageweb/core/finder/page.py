@@ -96,7 +96,7 @@ def story(conn: Connection, cfg: dict, interval_minutes: int = 0, period: str = 
         items.append({"kind": "hand" if run["by_hand"] else "runs", "first_at": when, "last_at": when, "count": 1,
                       "created_by": run["created_by"], "created_by_id": run["created_by_id"], "figures": {k: int(got.get(k, 0) or 0) for k in (*FIGURES, "moved")}})
     for row in audit.recent(conn, limit=200, actions=STORY_ACTIONS, since=since or None):
-        if row["action"] == "settings_updated" and value_of(row["detail"], "section") != "finder":
+        if row["action"] == "settings_updated" and "finder" not in value_of(row["detail"], "section").split(","):
             continue
         kind = {"finder_index_cleared": "cleared", "duplicates_resolved": "resolved"}.get(row["action"], "settings")
         items.append({"kind": kind, "first_at": row["at"], "last_at": row["at"], "username": row["username"] or "",

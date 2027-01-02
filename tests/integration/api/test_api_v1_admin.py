@@ -448,7 +448,7 @@ def test_settings(api):
         from storageweb.web.context import settings
         assert settings()["metrics"]["token"] == "secreto-de-metricas"          # el tapado no se guarda
     detail = last_audit(api.app, "settings_updated")["detail"]
-    assert detail.startswith("section=app_name,metrics") and detail.split(" token=")[0].endswith(" via=api")
+    assert detail.startswith("section=general,monitoring") and detail.split(" token=")[0].endswith(" via=api")
     resp = api("PATCH", "/settings", js={"security": {"ip_max_failures": -1}})
     assert resp.status_code == 400 and resp.get_json()["field"] == "security.ip_max_failures"
     assert api("PATCH", "/settings", js={"storage": {"shares": []}}).status_code == 400

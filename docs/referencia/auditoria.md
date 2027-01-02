@@ -38,7 +38,7 @@ Cada suceso tiene un nivel, según su acción (columna *Nivel* de la tabla de ac
 
 ### Las claves del detalle
 
-El detalle son siempre pares `clave=valor` separados por espacios: `size=1532 via=vscode token="Visual Studio Code (PC-ANA)"`. Los nombres, las rutas y los textos van entre comillas, como en JSON (un `=` de dentro se escribe `\u003d`); los códigos y los números, sin ellas; un sí o no es `yes`/`no`, y varias cosas, separadas por comas. Una misma clave quiere decir lo mismo en todas las acciones. En la ventana de una entrada, cada clave sale con su nombre (*Tamaño*, *Motivo*…); la clave, al pasar el ratón:
+El detalle son siempre pares `clave=valor` separados por espacios: `size=1532 via=vscode token="Visual Studio Code (PC-ANA)"`. Los nombres, las rutas y los textos van entre comillas, como en JSON (un `=` de dentro se escribe `\u003d`); los códigos y los números, sin ellas; un sí o no es `yes`/`no`, y varias cosas, separadas por comas. Una misma clave quiere decir lo mismo en todas las acciones. En la ventana de una entrada, cada clave y cada código salen con su nombre (*Motivo*: *Contraseña equivocada*); como están guardados, al pasar el ratón:
 
 | Clave | Qué es |
 |---|---|
@@ -186,7 +186,7 @@ Las cifras de una tarea de mantenimiento (`maintenance_ran`, `maintenance_schedu
 | `password_changed` | `info` | El usuario cambia su contraseña desde su perfil | `sessions_closed=` |
 | `password_reset_by_admin` | `warning` | Un administrador pone una contraseña nueva a otra cuenta (*Cambiar contraseña* en *Personas*); se cierran sus sesiones | `sessions_closed=` |
 | `password_change_failed` | `warning` | Intento de cambio de contraseña con la contraseña actual incorrecta |  |
-| `settings_updated` | `info` | Ajustes web guardados | `section=` (`general`, `auth`…), o `fields=` si se guardó un ajuste suelto. Desde *Resumen → Funciones*, los dos y `enabled=` (`yes` o `no`) |
+| `settings_updated` | `info` | Ajustes guardados, desde la web o la API | `section=`, las páginas de esos ajustes (`general`, `auth`…), o `fields=` si se guardó un ajuste suelto. Desde *Resumen → Funciones*, los dos y `enabled=` (`yes` o `no`) |
 | `provider_created` | `info` | Un administrador da de alta un proveedor de inicio de sesión, apagado: OAuth2 / OIDC o SAML 2.0 (*Seguridad → Inicio de sesión → Añadir SSO*), o un directorio LDAP o Active Directory (*LDAP / AD*) (*target* = `oidc-<uid>`, `saml-<uid>` o `ldap-<uid>`) | `preset=`, la plantilla: `google`, `adfs`, `ad`… |
 | `provider_deleted` | `info` | Un administrador elimina un proveedor de inicio de sesión (solo sin cuentas ni grupos suyos) (*target* = `oidc-<uid>`, `saml-<uid>` o `ldap-<uid>`) |  |
 | `ldap_tested` | `info` | Un administrador prueba la conexión con un directorio LDAP (*Probar conexión*: llegar, la cuenta de servicio, encontrar personas y grupos), sin que nadie entre: el guardado o, al darlo de alta, lo escrito | `method=ldap-<uid>` o `draft=yes`, y `result=` |

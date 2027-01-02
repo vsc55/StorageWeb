@@ -3,7 +3,7 @@
 Cómo va a atender StorageWeb muchas peticiones y transferencias a la vez, y cómo podrá usar otra base de datos. Está escrito para que cualquiera pueda seguirlo sin haber visto las conversaciones anteriores.
 
 - **Estado:** hechas 58 de las 61 tareas, que salen en la 0.13.0. Unido a `master` el 31 de diciembre de 2026.
-- **Queda:** la 1.10, abrir un documento con Office desde dos equipos y por HTTPS; la 3.7, decidir si se admiten más de 100 conexiones, y la 3.8, volver a mirar ASGI. Las tres necesitan otro equipo.
+- **Queda:** de la 1.10, abrir un documento con Office directamente por HTTPS, que se puede probar en un solo equipo; la 3.7, decidir si se admiten más de 100 conexiones, y la 3.8, volver a mirar ASGI. Estas dos necesitan otro equipo.
 - **Fecha:** aprobado el 29 de diciembre de 2026, sobre la versión 0.12.0, con las decisiones de más abajo.
 - **Lo comprobado,** con sus datos: [al final](#lo-comprobado).
 
@@ -284,7 +284,7 @@ No cambia la arquitectura. Va antes que nada porque más hilos o más procesos m
 - dos personas con el mismo documento: a la segunda, 423 por WebDAV, y en la web y la API, quién lo tiene;
 - renovar, caducar, soltar, reiniciar StorageWeb a mitad y presentar un token de otra persona o de otro archivo;
 - la misma carpeta por dos direcciones distintas, y una carpeta bloqueada con todo lo de dentro;
-- a mano, Word, Excel y el Explorador de Windows: abrir, guardar y abrir a la vez desde dos equipos. **Necesita Office instalado.**
+- a mano, Word, Excel y el Explorador de Windows: abrir y guardar, y que otra cuenta no pueda cambiarlo mientras tanto. **Necesita Office instalado.**
 
 **Cómo quedó la 1.10.** Como dice la [decisión 0028](../arquitectura/decisiones/0028-bloqueos-de-webdav.md) (`core/files/locks.py`):
 
@@ -297,7 +297,8 @@ No cambia la arquitectura. Va antes que nada porque más hilos o más procesos m
 - **con Word y Excel de Microsoft 365, en un equipo** (31-12-2026, Windows 10, por HTTP): a través del cliente de Windows, el documento queda en uso al abrirlo, sigue en uso después de guardar dos veces y se suelta al cerrarlo. Mientras tanto, otra persona recibe 423 al cambiarlo o borrarlo por la unidad de red y por la API, y puede descargarlo. Al guardar queda libre unas tres décimas: Windows suelta el bloqueo, cambia un archivo por otro y vuelve a pedirlo;
 - **abrir el documento directamente en la unidad falla**: Word y Excel ven que es una dirección web, usan su propio cliente y no mandan las credenciales de la unidad (401). Microsoft 365 [no deja pedirlas con autenticación básica](https://learn.microsoft.com/DeployOffice/security/basic-authentication-prompts-blocked) si no se permite el servidor en una directiva. Por eso las primeras pruebas se hicieron por otra letra (`subst`);
 - **con el servidor en la directiva, Word abre directamente**: pide usuario y contraseña, reserva el documento, guarda dos veces encima y lo suelta al cerrarlo, sin dejarlo libre al guardar. La prueba iba por HTTP y necesitó además el ajuste `BasicAuthLevel` de Office. **Por HTTPS no se ha probado**;
-- **Falta por comprobar** el mismo documento desde dos equipos, y abrirlo directamente por HTTPS.
+- **no hace falta un segundo equipo**: un bloqueo es de una cuenta y de su token, y StorageWeb no mira desde qué equipo llega. Con otra cuenta en el mismo equipo se prueba lo mismo, y está probado. Lo único que no se ha visto es el aviso que enseña Word a esa otra persona, que es cosa de Word;
+- **Falta por comprobar** abrirlo directamente por HTTPS.
 
 **Cómo quedó la 1.15.** Word y Excel no escriben encima del documento: guardan uno nuevo, mueven el original a un `.tmp`, ponen el nuevo en su sitio y borran el `.tmp`. StorageWeb lo tomaba por un cambio de nombre y un borrado, y con la primera vez que se guardaba:
 
@@ -719,3 +720,4 @@ Las medidas de tiempo y memoria están en cada fase.
 | 30-12-2026 | En la 6.6, bloqueos con nombre en vez de bloqueos de filas | Lo que se protege casi nunca es una fila |
 | 30-12-2026 | Los bloqueos de filas pasan de la 6.4 a la 6.6, y las columnas que no distinguen mayúsculas, a la 6.5 | Con SQLite no se pueden probar los primeros, y las segundas son del esquema |
 | 31-12-2026 | Tarea nueva 1.15 (alta) | Fallo encontrado al probar la 1.10 con Word y Excel |
+| 2-1-2027 | La 1.10 ya no pide dos equipos | El bloqueo es de la cuenta, no del equipo: con otra cuenta en el mismo PC se prueba lo mismo. Queda abrir por HTTPS |

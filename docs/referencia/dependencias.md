@@ -133,7 +133,7 @@ No las pide StorageWeb directamente: las necesita otra dependencia. También est
 | [itsdangerous](https://pypi.org/project/itsdangerous/) | 2.2.0 | flask | — |
 | [jinja2](https://pypi.org/project/jinja2/) | 3.1.6 | flask, mkdocs, mkdocs-material | — |
 | [jmespath](https://pypi.org/project/jmespath/) | 1.1.0 | boto3, botocore | — |
-| [markdown](https://pypi.org/project/markdown/) | 3.11.4 | mkdocs, mkdocs-material, pymdown-extensions | — |
+| [markdown](https://pypi.org/project/markdown/) | 3.11.5 | mkdocs, mkdocs-material, pymdown-extensions | — |
 | [markupsafe](https://pypi.org/project/markupsafe/) | 3.0.4 | flask, jinja2, mkdocs, werkzeug | — |
 | [mergedeep](https://pypi.org/project/mergedeep/) | 1.3.4 | mkdocs, mkdocs-get-deps | — |
 | [mkdocs-get-deps](https://pypi.org/project/mkdocs-get-deps/) | 0.2.2 | mkdocs | — |

@@ -17,7 +17,8 @@ from ... import live, search
 from ...context import get_db, settings
 from ...forms import choice, page_of, per_page, remembered
 from ...guards import admin_required, audit_event
-from ..admin.audit import detail_names, export_options, log_filters
+from ..admin.audit import export_options, log_filters
+from ..admin.audit_names import key_names, named_values
 from . import bp
 from .common import action_done
 
@@ -46,8 +47,10 @@ def context(cfg: dict) -> dict:
                         **found["query"])
     # Cada fila, en una frase (quién, con su nombre de ahora, y qué), y su detalle en pares «clave=valor» si lo es
     who = people.of_rows(conn, rows, uid_column="user_uid")
+    pairs = [detail_pairs(r["detail"]) for r in rows]
+    named = named_values(cfg, [(r["action"], p) for r, p in zip(rows, pairs, strict=True)])
     items = [{"row": r, "sentence": sentence(r, who.get(r["username"], uid=r["user_uid"])),
-              "pairs": list(detail_pairs(r["detail"]).items()) or None} for r in rows]
+              "pairs": list(p.items()) or None, "named": n} for r, p, n in zip(rows, pairs, named, strict=True)]
     period = remembered("summary_period", "audit_summary_period", audit_page.SUMMARY_PERIODS, "24h")
     # El Resumen (cientos de ms con decenas de miles de entradas) solo cuando se pide: al abrir su pestaña la trae
     # (data-tab-load, admin/forms.js) con ?summary=1, y sus periodos llevan ?summary_period=. Si no, la página no lo calcula
@@ -66,7 +69,7 @@ def context(cfg: dict) -> dict:
     failing = bool(siem_on and status.get("active") and status.get("failing"))
     return {"log": {"rows": rows, "entries": items, "total": total, "all": everything, "page": page, "pages": pages,
                     "size": size, "sizes": sizes, "sort": sort, "order": order, **found},
-            "export_options": export_options(found["args"]), "detail_names": detail_names(),
+            "export_options": export_options(found["args"]), "key_names": key_names(),
             "topics": {k: v[0] for k, v in audit_page.TOPICS.items()}, "topic_hints": audit_page.TOPIC_HINTS,
             "summary": audit_page.summary(conn, cfg, period) if wanted else None,
             "retention": audit_page.retention(conn, cfg, total=everything),

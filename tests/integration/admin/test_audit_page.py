@@ -6,10 +6,12 @@ from __future__ import annotations
 
 import json
 import re
+from html import unescape
 
 import pytest
 
-from storageweb.core import audit, maintenance
+from storageweb.core import audit
+from storageweb.core.audit.details import detail_of
 from storageweb.db.repositories import users
 from storageweb.web.context import get_db
 from tests.helpers import add_user, audit_log_part, login, signed_in, update_settings, visible
@@ -24,14 +26,38 @@ def _log(app, action, target=None, username="ana", detail=None, ip="10.0.0.1", l
         audit.log(get_db(), action, target, username=username, detail=detail, ip=ip, level=level)
 
 
-def test_the_window_of_an_entry_says_the_task_by_its_name(admin):
+def _named(client, app, action, **pairs):
+    """Los nombres que la ventana de una entrada pone a los valores de su detalle."""
+    _log(app, action, detail=detail_of(**pairs))
+    html = client.get(f"{URL}?action={action}").get_data(as_text=True)
+    return json.loads(unescape(re.search(r"data-entry='([^']+)'", html).group(1)))["named"]
+
+
+def test_the_window_of_an_entry_says_the_task_by_its_name(admin, app):
     """El nombre de cada tarea, el mismo que en *Sistema → Mantenimiento*, y no su código."""
     client, _token = admin
     html = client.get(URL).get_data(as_text=True)
-    names = json.loads(html.split('id="audit-keys">')[1].split("</script>")[0])
-    assert names["keys"]["task"] == "Tarea"
-    assert set(names["values"]["task"]) == {t.name for t in maintenance.tasks()}
-    assert names["values"]["task"]["finder_index"] == "Índice de búsqueda"
+    assert json.loads(html.split('id="audit-keys">')[1].split("</script>")[0])["task"] == "Tarea"
+    assert _named(client, app, "maintenance_ran", task="finder_index", checked=3) == {"task": "Índice de búsqueda"}
+
+
+def test_the_window_of_an_entry_names_its_codes(admin, app):
+    """Los códigos, con su nombre; lo que no lo tiene (un número, una ruta, un nombre) no sale en ``named``."""
+    client, _token = admin
+    assert _named(client, app, "login_failed", method="local", reason="bad_password", stage="verify") == {
+        "method": "Local", "reason": "Contraseña equivocada", "stage": "El código, al iniciar sesión"}
+    assert _named(client, app, "role_changed", from_="user", to="admin", method="inventado") == {
+        "from": "Usuario", "to": "Administrador"}
+    assert _named(client, app, "move", to="user", size=12) == {}                # ``to`` solo es un rol si cambia un rol
+    assert _named(client, app, "user_imported", kind="created")["kind"] == "Cuenta nueva"
+    assert _named(client, app, "integrity_changed", kind="created")["kind"] == "Apareció fuera"
+    named = _named(client, app, "settings_updated", section=["finder", "trash"], fields="trash.enabled", enabled=False)
+    assert named["section"] == "Buscador, Papelera" and named["enabled"] == "No"
+    assert "trash.enabled" not in named["fields"]
+    named = _named(client, app, "preferences_updated", widgets=["space", "activity:list@1"], theme="dark",
+                   channels="none")
+    assert named["widgets"] == "Mi carpeta, Mi actividad (Solo la lista)" and named["theme"] == "Oscuro"
+    assert named["channels"] == "Sin canal"
 
 
 def test_one_page_and_the_old_addresses(admin):

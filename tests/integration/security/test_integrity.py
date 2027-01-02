@@ -181,7 +181,7 @@ def test_a_mass_change_warns_and_can_set_the_folder_read_only(setup):
     assert len(mass) == 1 and mass[0]["count"] >= 12 and mass[0]["info"]["exts"] == {"locked": 12}
     assert last_audit(app, "integrity_mass_changed") is not None
     keys = admin.get("/admin/settings/audit").get_data(as_text=True).split('id="audit-keys">')[1].split("</script>")[0]
-    names = json.loads(keys)["keys"]                     # cómo se llaman los datos de su detalle, en la ventana
+    names = json.loads(keys)                     # cómo se llaman los datos de su detalle, en la ventana
     assert (names["since"], names["until"]) == ("Desde", "Hasta")
     html = visible(admin.get("/admin/settings/integrity").get_data(as_text=True))
     assert "Posible cifrado" in html or "ransomware" in html

@@ -8,9 +8,8 @@ from ...forms import query_arg
 
 from .... import audit_levels
 from ....clock import utcnow
-from ....core import audit, people, periods, tokens, vias
+from ....core import audit, people, periods
 from ....core.audit import page as audit_page
-from ....core.audit.detail_labels import KEY_LABELS
 from ....core.audit.details import detail_of
 from ....i18n import _, _l, ngettext
 from ...context import get_db, settings
@@ -120,17 +119,6 @@ def audit_people():
     groups = {"accounts": str(_("Accounts")), "system": str(_("From the system")),
               "loose": str(_("Only in the audit log"))}
     return {"options": found, "more_count": max(0, len(accounts) - 20), "groups": groups}
-
-
-def detail_names() -> dict:
-    """Cómo se llaman, en la ventana de una entrada, las claves de un detalle «clave=valor» (core/audit/detail_labels) y
-    algunos de sus valores (admin/audit-log.js; los demás, tal cual)."""
-    from ....core import integrity, maintenance  # noqa: PLC0415
-    return {"keys": {k: str(v) for k, v in KEY_LABELS.items()},
-            "values": {"task": {t.name: str(t.label) for t in maintenance.tasks()},
-                       "kind": {k: str(v) for k, v in integrity.KIND_SHORT_LABELS.items()},
-                       "via": {k: str(v) for k, v in vias.VIA_LABELS.items()},
-                       "scope": {k: str(v) for k, v in tokens.SCOPE_LABELS.items()}}}
 
 
 @bp.route("/settings/audit/cleanup", methods=["POST"])

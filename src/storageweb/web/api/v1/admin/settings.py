@@ -17,6 +17,7 @@ from .....settings.layers import get_path, runtime_view
 from .....settings.loader import mask_secrets
 from ....context import get_db, runtime, settings
 from ....guards import audit_event, deny
+from .... import nav
 from ..common import _json
 from .common import MASK, _save, admin_bp
 from .....core.audit.details import detail_of
@@ -93,5 +94,5 @@ def settings_update():
     failed = _save(partial)
     if failed:
         return failed
-    audit_event("settings_updated", None, detail_of(section=sorted({p.split(".")[0] for p in flat})))
+    audit_event("settings_updated", None, detail_of(section=sorted({nav.page_for_path(p) for p in flat})))
     return settings_get()

@@ -16,6 +16,10 @@ test("auditoría: pulsar una línea abre un modal con sus datos", async () => {
   const text = await page.evaluate("document.querySelector('dialog.sw-modal[open]').textContent");
   assert.match(text, /login/);
   assert.match(text, new RegExp(entry.user));
+  // Cada código de su detalle, con su nombre; el código, al pasar el ratón
+  const method = await page.evaluate(`(() => { const dt = document.querySelector('dialog.sw-modal[open] .audit-pairs dt[title=method]');
+    return [dt.textContent, dt.nextSibling.textContent, dt.nextSibling.title]; })()`);
+  assert.deepEqual(method, ["Método", "Local", "local"]);
   assert.ok(await page.evaluate("!!document.querySelector('dialog.sw-modal[open] a[href*=\"action=login\"]')"));
   await page.evaluate("document.querySelector('dialog.sw-modal[open] button[value=ok]').click()");
   await page.waitFor("!document.querySelector('dialog.sw-modal[open]')");

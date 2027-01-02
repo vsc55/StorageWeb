@@ -6,8 +6,13 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 
 ## [Sin publicar]
 
+### Cambiado
+
+- **La auditoría también dice con palabras los valores.** En la ventana de una entrada salían códigos como `bad_password`, `frontchannel` o `totp`; ahora pone *Contraseña equivocada*, *La cerró el proveedor* o *Código de la aplicación*. El código sigue ahí al pasar el ratón, y no cambia en lo que se exporta ni en lo que recibe un SIEM.
+
 ### Corregido
 
+- Al cambiar ajustes con la API, la auditoría apunta la página de esos ajustes, como al cambiarlos en la web. Antes ponía el nombre interno del grupo, y las pestañas *Ahora* del buscador y de la vista previa no contaban esos cambios.
 - Al descargar la extensión de VS Code de la página de *releases*, ya se puede comprobar que ha llegado bien, como los demás archivos: faltaba en `SHA256SUMS`.
 
 ## [0.13.3] - 2027-01-02
