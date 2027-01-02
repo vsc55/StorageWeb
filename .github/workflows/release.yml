@@ -121,12 +121,15 @@ jobs:
           HOMEPAGE: ${{ github.server_url }}/${{ github.repository }}
         run: bash packaging/build.sh "${{ steps.version.outputs.version }}" amd64 arm64
 
-      - name: Extensión de VS Code (.vsix)
-        # Con su propia versión (clients/vscode/package.json), no la de StorageWeb
+      - name: Comprobar la extensión de VS Code (.vsix) y las sumas
         run: |
-          python tools/build_vsix.py --out dist
+          # Con su propia versión (clients/vscode/package.json), no la de StorageWeb
           EXT=$(python -c "import json; print(json.load(open('clients/vscode/package.json'))['version'])")
           unzip -p "dist/storageweb-sync-$EXT.vsix" extension/package.json | grep -q "\"version\": \"$EXT\""
+          cd dist
+          sha256sum -c SHA256SUMS
+          # Todos los archivos tienen la suya (el nombre empieza en la columna 67)
+          diff <(ls -I SHA256SUMS | sort) <(cut -c67- SHA256SUMS | sort)
 
       - name: Inspeccionar paquetes
         run: |

@@ -91,6 +91,16 @@ def test_the_backup_unit_can_send_the_copy_off_the_server():
     assert "network-online.target" in backup["After"] and backup["Wants"] == "network-online.target"
 
 
+def test_every_file_of_the_release_has_its_checksum():
+    """``SHA256SUMS`` se calcula al final de build.sh, y la release no añade nada a dist/ después: la extensión de VS Code
+    se publicaba sin su suma."""
+    build = (ROOT / "packaging" / "build.sh").read_text(encoding="utf-8")
+    after = build.split("sha256sum -- * > SHA256SUMS")[1]
+    assert "build_vsix.py\" --out \"$DIST\"" in build and "$DIST/" not in after and "--out" not in after
+    release = (ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
+    assert "sha256sum -c SHA256SUMS" in release and "--out dist" not in release
+
+
 def test_dockerfile_and_entrypoint():
     dockerfile = (ROOT / "Dockerfile").read_text(encoding="utf-8")
     assert "USER storageweb" in dockerfile and "HEALTHCHECK" in dockerfile and "/healthz" in dockerfile

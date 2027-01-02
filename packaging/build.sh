@@ -5,7 +5,8 @@
 #   storageweb-gentoo-overlay-<version>.tar.gz  (overlay con el ebuild y su Manifest)
 #   storageweb_<version>_<arch>.deb        (Debian/Ubuntu, amd64 y arm64)
 #   storageweb-<version>.<arch>.rpm        (RHEL/Rocky/Alma/Fedora/openSUSE, x86_64 y aarch64)
-#   SHA256SUMS
+#   storageweb-sync-<version>.vsix         (extensión de VS Code, con su propia versión)
+#   SHA256SUMS                             (todos los de arriba)
 #
 # Los .deb/.rpm incluyen el wheel de la aplicación y los de sus dependencias para Python 3.15. Python no va dentro: se
 # usa el del sistema y, si no tiene la 3.15, el postinstall la descarga (scripts/python.sh).
@@ -108,6 +109,10 @@ for ARCH in "${ARCHES[@]}"; do
        --target "$DIST/storageweb-${VERSION}.${RPMARCH}.rpm"
 done
 
+log "Empaquetando la extensión de VS Code"
+python3 "$ROOT/tools/build_vsix.py" --out "$DIST"
+
+# Lo último: lo que llegue a dist/ después se queda sin su suma
 log "Calculando SHA256SUMS"
 (cd "$DIST" && sha256sum -- * > SHA256SUMS)
 ls -lh "$DIST"

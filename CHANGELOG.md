@@ -6,6 +6,10 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 
 ## [Sin publicar]
 
+### Corregido
+
+- Al descargar la extensión de VS Code de la página de *releases*, ya se puede comprobar que ha llegado bien, como los demás archivos: faltaba en `SHA256SUMS`.
+
 ## [0.13.3] - 2027-01-02
 
 **Todas las páginas y todas las ventanas siguen el mismo diseño.** Lo que hace lo mismo se ve igual y está en el mismo sitio en toda la aplicación. *Notificaciones* estrena su pestaña *Ahora*, y la auditoría llama a cada dato por su nombre.
