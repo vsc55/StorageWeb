@@ -33,6 +33,12 @@ def test_gentoo_version_invalid(version):
         make_overlay.gentoo_version(version)
 
 
+def test_the_trial_version_of_the_release_can_be_built():
+    """La que propone *Run workflow*: con un sufijo que Gentoo no admite, la prueba fallaba sin overlay."""
+    release = (ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
+    assert make_overlay.gentoo_version(re.search(r'default: "([^"]+)"', release)[1])
+
+
 def test_overlay(tmp_path):
     tarball = tmp_path / "storageweb-1.4.0-rc2.tar.gz"
     tarball.write_bytes(b"contenido de prueba")

@@ -46,7 +46,7 @@ Si una release ya publicada necesita rehacerse (por ejemplo, un fallo del propio
 
 ## Probar sin publicar
 
-*Actions → Release → Run workflow*, con una versión de prueba (por ejemplo `0.0.0-dev`). Genera todos los artefactos como *artifact* del workflow, sin crear la release ni subir la imagen.
+*Actions → Release → Run workflow*, con una versión de prueba (por ejemplo `0.0.0-rc1`; el sufijo, uno que admita Gentoo: `alpha`, `beta`, `pre` o `rc`). Genera todos los artefactos como *artifact* del workflow, sin crear la release ni subir la imagen.
 
 En local, en Linux con `nfpm`:
 
