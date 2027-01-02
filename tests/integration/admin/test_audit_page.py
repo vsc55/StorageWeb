@@ -4,11 +4,12 @@ nombre, la frase de un intento fallido), lo que borraría la retención, «Elimi
 recargar, el ajuste de *Mi actividad* por niveles y los atajos de días."""
 from __future__ import annotations
 
+import json
 import re
 
 import pytest
 
-from storageweb.core import audit
+from storageweb.core import audit, maintenance
 from storageweb.db.repositories import users
 from storageweb.web.context import get_db
 from tests.helpers import add_user, audit_log_part, login, signed_in, update_settings, visible
@@ -21,6 +22,16 @@ JSON = {"Accept": "application/json"}
 def _log(app, action, target=None, username="ana", detail=None, ip="10.0.0.1", level=None):
     with app.app_context():
         audit.log(get_db(), action, target, username=username, detail=detail, ip=ip, level=level)
+
+
+def test_the_window_of_an_entry_says_the_task_by_its_name(admin):
+    """El nombre de cada tarea, el mismo que en *Sistema → Mantenimiento*, y no su código."""
+    client, _token = admin
+    html = client.get(URL).get_data(as_text=True)
+    names = json.loads(html.split('id="audit-keys">')[1].split("</script>")[0])
+    assert names["keys"]["task"] == "Tarea"
+    assert set(names["values"]["task"]) == {t.name for t in maintenance.tasks()}
+    assert names["values"]["task"]["finder_index"] == "Índice de búsqueda"
 
 
 def test_one_page_and_the_old_addresses(admin):

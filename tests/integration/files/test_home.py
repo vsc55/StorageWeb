@@ -53,7 +53,7 @@ def test_saving_the_pieces_their_order_and_reset(make_app, tmp_path):
     assert resp.status_code == 200 and resp.get_json()["widgets"] == ["news", "devices", "space"]
     assert _shown(_home(client)) == ["news", "devices", "space"]
     assert json.loads(get_user(app)["home_widgets"]) == ["news", "devices", "space"]
-    assert last_audit(app, "preferences_updated")["detail"] == "home=news,devices,space"
+    assert last_audit(app, "preferences_updated")["detail"] == "widgets=news,devices,space"
     assert client.post("/home/widgets", json={"widgets": "space"}, headers=headers).status_code == 400
     assert client.post("/home/widgets", json={"widgets": []}, headers=headers).status_code == 200
     assert _shown(_home(client)) == []

@@ -25,6 +25,7 @@ Las rutas del código son dentro de `src/storageweb/`.
 | Las plantillas | `web/templates/admin/<tema>/` | — |
 | La frase de cada acción | `core/audit/sentences.py` | `test_audit_sentences.py` |
 | La fila de cada acción | `docs/referencia/auditoria.md` | `test_docs.py` |
+| El nombre de cada clave del detalle, y su fila | `core/audit/detail_labels.py` y `docs/referencia/auditoria.md` | `test_audit_detail_labels.py` |
 | Los textos traducidos | `locale/es/…/messages.po` | `test_i18n.py` |
 | La documentación | `docs/administracion/<zona>/` y `mkdocs.yml` | `test_docs.py` |
 | Lo que se genera | `python tools/gen_docs.py` | `test_docs.py` |

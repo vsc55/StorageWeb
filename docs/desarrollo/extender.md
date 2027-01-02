@@ -294,7 +294,7 @@ Un recurso entero, con todos sus métodos: `web/api/v1/admin/roles.py`.
 
 ## Añadir una acción auditada
 
-Llama a `audit.log(conn, "mi_accion", objetivo, username=…, ip=…, detail=…)` (en una vista, `guards.audit_event`), añade la fila en `docs/referencia/auditoria.md` y escribe su frase en `SENTENCES` (`core/audit/sentences.py`): lo que se lee detrás del nombre de quien lo hizo («subió %(target)s»), en pasado, en el Resumen, la auditoría, *Bloqueos*, *Estado de la seguridad* y las fichas. Con dos frases, la segunda es para cuando no hay sobre qué. Un test busca todas las acciones del código y exige que estén documentadas, y otro, que cada una documentada tenga su frase: un código no se enseña a nadie. Si no es de nivel `info`, su nivel va en `audit_levels.py`.
+Llama a `audit.log(conn, "mi_accion", objetivo, username=…, ip=…, detail=…)` (en una vista, `guards.audit_event`), añade la fila en `docs/referencia/auditoria.md` y escribe su frase en `SENTENCES` (`core/audit/sentences.py`): lo que se lee detrás del nombre de quien lo hizo («subió %(target)s»), en pasado, en el Resumen, la auditoría, *Bloqueos*, *Estado de la seguridad* y las fichas. Con dos frases, la segunda es para cuando no hay sobre qué. Un test busca todas las acciones del código y exige que estén documentadas, y otro, que cada una documentada tenga su frase: un código no se enseña a nadie. Si su detalle lleva una clave nueva, ponle nombre en `KEY_LABELS` (`core/audit/detail_labels.py`) y una fila en *Las claves del detalle*, en el mismo documento; antes mira si ya hay una que diga lo mismo. También la cifra nueva de una tarea (`run.figure`). Si no es de nivel `info`, su nivel va en `audit_levels.py`.
 
 ## Añadir una notificación
 

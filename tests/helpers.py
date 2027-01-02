@@ -473,9 +473,9 @@ def fake_http(monkeypatch, answer):
 
 def audit_log_part(html: str) -> str:
     """De la página de *Seguridad → Auditoría*, solo la pestaña Registro (la tabla y sus filtros): Ahora, en la
-    misma página, también nombra sucesos."""
+    misma página, también nombra sucesos, y detrás de la tabla van los nombres de los datos de un detalle."""
     start = html.index('id="audit-log"')
-    return html[start:html.index("<legend>Ajustes</legend>", start)]
+    return html[start:html.index('id="audit-keys"', start)]
 
 
 def notify_cfg(**notifications) -> dict:

@@ -187,7 +187,7 @@ def cleanup(conn: Connection, cfg: dict, seconds: float | None = None, run=None)
 
 
 @maintenance.task("trash_cleanup", minutes=60, order=78, cancellable=True, icon="delete", topic="trash", details_page="trash",
-                  audit_links={"days": "trash_cleaned", "size": "trash_cleaned"},
+                  audit_links={"old_count": "trash_cleaned", "oversize_count": "trash_cleaned"},
                   label=_l("Trash cleanup"),
                   hint=_l("Deletes for good what is past the days or the size of the trash."))
 def _cleanup_task(conn: Connection, cfg: dict, run: maintenance.Run) -> None:
@@ -196,8 +196,8 @@ def _cleanup_task(conn: Connection, cfg: dict, run: maintenance.Run) -> None:
     if any(found.values()):
         audit.log(conn, "trash_cleaned", username=run.by, ip=run.ip,
                   detail=detail_of(old_count=found["days"], oversize_count=found["size"]))
-    run.figure("days", found["days"], N_("Deleted for good for their age"), "fixed")
-    run.figure("size", found["size"], N_("Deleted for good to stay under the size limit"), "fixed")
+    run.figure("old_count", found["days"], N_("Deleted for good for their age"), "fixed")
+    run.figure("oversize_count", found["size"], N_("Deleted for good to stay under the size limit"), "fixed")
 
 
 # Lo de cada raíz, de los totales de cada sitio (las métricas para Prometheus: nunca por persona)

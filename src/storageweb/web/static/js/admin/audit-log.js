@@ -6,7 +6,7 @@
   var tpl = document.getElementById("audit-detail");
   if (!tpl || !window.SW) return;
   var t = SW.t;
-  // El nombre de las claves conocidas de un detalle y de algunos de sus valores (#audit-keys, traducidos por el
+  // El nombre de las claves de un detalle y de algunos de sus valores (#audit-keys, traducidos por el
   // servidor: {keys: {clave: nombre}, values: {clave: {valor: nombre}}})
   var names = {};
   try { names = JSON.parse((document.getElementById("audit-keys") || {}).textContent || "{}"); } catch (e) { names = {}; }

@@ -38,7 +38,7 @@ Cada suceso tiene un nivel, según su acción (columna *Nivel* de la tabla de ac
 
 ### Las claves del detalle
 
-El detalle son siempre pares `clave=valor` separados por espacios: `size=1532 via=vscode token="Visual Studio Code (PC-ANA)"`. Los nombres, las rutas y los textos van entre comillas, como en JSON (un `=` de dentro se escribe `\u003d`); los códigos y los números, sin ellas; un sí o no es `yes`/`no`, y varias cosas, separadas por comas. Una misma clave quiere decir lo mismo en todas las acciones:
+El detalle son siempre pares `clave=valor` separados por espacios: `size=1532 via=vscode token="Visual Studio Code (PC-ANA)"`. Los nombres, las rutas y los textos van entre comillas, como en JSON (un `=` de dentro se escribe `\u003d`); los códigos y los números, sin ellas; un sí o no es `yes`/`no`, y varias cosas, separadas por comas. Una misma clave quiere decir lo mismo en todas las acciones. En la ventana de una entrada, cada clave sale con su nombre (*Tamaño*, *Motivo*…); la clave, al pasar el ratón:
 
 | Clave | Qué es |
 |---|---|
@@ -46,28 +46,70 @@ El detalle son siempre pares `clave=valor` separados por espacios: `size=1532 vi
 | `source` | De dónde viene una cuenta o un grupo (`local`, `oidc-<uid>`…), o una lista descargada |
 | `flow` | Por qué camino, si no es el normal: `sso`, `desktop`, `frontchannel`, `connect`, `connect-desktop`, `import`, `offer` (el token que preparó un administrador y recoge su dueño), `service` (el de una cuenta de servicio) |
 | `stage` | En qué paso: `verify`, `passkey`, `enroll`, `manage`, `mfa` |
+| `mfa` | Cómo se hizo la verificación en dos pasos |
 | `trigger` | Quién lo lanzó: `auto`, `manual`, `forced`, `web`, `api`, `cli` |
+| `by` | Quién cambió un enlace, en la actividad del enlace |
 | `result` | Cómo fue una prueba: `ok` o `failed` |
 | `reason` | Por qué, un código de una lista cerrada |
 | `error` | Lo que dijo el fallo, en palabras |
+| `status`, `http_method` | El código HTTP con que se contestó; el método de la petición |
+| `fixed` | Lo que arregló una reparación, en palabras |
 | `note` | Lo que escribió una persona |
 | `label`, `prefix`, `replaces` | El nombre de un token de API, que se puede repetir; cómo empieza (`sw_` y seis caracteres, lo que se ve en las listas), que dice cuál es; y cómo empezaba el anterior, al rotarlo |
+| `locked` | `yes` si el dueño de un token preparado por un administrador no puede cambiar cuándo caduca |
 | `scope` | El alcance de un token de API: `read`, `write` o `admin` |
 | `kind` | De qué clase, cuando la acción vale para varias |
 | `mode` | Cómo se hizo: `view`, `zip`, `trash`, `forever`, `upload`, `download`, `list`, `shortcut` |
 | `action` | Dentro de qué se hizo: `move`, `copy`, `edit` |
+| `name` | Un nombre: el de una cuenta de Telegram, el de una imagen o el que se probó y estaba puesto como trampa |
 | `from`, `to` | De dónde a dónde, o el valor de antes y el de ahora |
 | `path`, `where` | Una ruta (`carpeta:/ruta`); la dirección de una carpeta o de una ubicación |
+| `location`, `root_key` | El nombre de una ubicación; la carpeta de la que es la papelera que se vació |
+| `home` | La carpeta personal al renombrarse la cuenta: `moved` (también se renombró) o `kept` (se queda la de antes) |
 | `size`, `size_before`, `size_after` | Un tamaño en bytes |
-| `count`, `<qué>_count` | Cuántos |
+| `size_complete` | `no` si no dio tiempo a medirlo entero |
+| `count`, `failed_count`, `error_count`, `removed_count`, `trashed_count`, `group_count`, `user_count`, `link_count`, `event_count`, `left_count`, `repeat_count`, `checked_count`, `vulnerable_count`, `advisory_count`, `behind_count` | Cuántos: `count`, de lo que dice la acción; los demás, los que fallaron, los eliminados, los que fueron a la papelera, los códigos de recuperación que quedan (`left_count`), los bloqueos anteriores de la misma IP (`repeat_count`)… |
+| `old_count`, `oversize_count` | Cuántos elementos de la papelera se eliminaron por llevar demasiado tiempo y cuántos por pasarse del tamaño |
+| `sessions_closed`, `rows` | Las sesiones que se cerraron con ello; las filas copiadas a la otra base de datos |
 | `days`, `hours`, `minutes`, `wait` | Cuánto tiempo; `wait`, en segundos |
-| `since`, `until`, `expires_at` | Desde cuándo, hasta cuándo, cuándo caduca |
+| `since`, `until`, `created_at`, `expires_at` | Desde cuándo, hasta cuándo, cuándo se hizo (una copia) y cuándo caduca |
 | `owner`, `member` | La cuenta dueña de un enlace o de un token de API, o la que tenía algo en uso; la que entra o sale de un grupo |
+| `role`, `permissions`, `enabled` | El rol; los permisos de un rol; si queda activado |
+| `access`, `read_only` | Quién entra en una carpeta compartida y cómo (`quién:write` o `quién:read`); `yes` si es de solo lectura para todos |
+| `external_id`, `tenant_id`, `client_id` | El identificador de un grupo en su proveedor; el del tenant y el de la aplicación, en Entra ID |
+| `delegated` | `yes` si la aplicación de correo usa los permisos de la cuenta que envía |
+| `preset` | La plantilla con que se creó un proveedor |
+| `session_ip` | La IP de la sesión que se cerró |
+| `services` | A qué servicios afecta un bloqueo (`web`, `webdav`, `api`…); sin ella, a todos |
+| `uid`, `event_id` | El identificador de un elemento de la papelera; el número de un caso de *Integridad* |
 | `link` | El inicio del identificador de un enlace para compartir |
-| `section`, `fields` | La página de ajustes; los campos o ajustes |
+| `password`, `max_downloads` | `yes` si el enlace lleva contraseña (`no` si se le quitó); su límite de descargas |
+| `section`, `fields`, `profile` | La página de ajustes; los campos o ajustes; el perfil de ajustes |
+| `theme`, `locale`, `widgets`, `browse`, `details` | Las preferencias de una persona: el tema, el idioma, las piezas de su Inicio, las columnas de su explorador y `off` si tiene cerrado el panel de detalles |
+| `channels`, `channel`, `email`, `telegram` | Los canales encendidos de las notificaciones de una persona; el que se probó; los avisos que le llegan por cada uno |
+| `query`, `page`, `fragment` | Lo que se buscó; la página de una lista y, si solo se pidió el trozo siguiente, `rows` |
 | `format` | El formato de una descarga: `csv` o `json` |
+| `version`, `schema_from`, `schema_to`, `safety` | De una copia que se restaura: la versión de StorageWeb, la de su base de datos y a la que se llevó, y la copia que se hizo antes |
+| `sha256_before`, `sha256_after` | La huella de antes y la de ahora |
 | `draft` | `yes` si se probó lo escrito, sin guardar |
 | `via`, `token` | Por dónde se hizo y con qué token (abajo), siempre al final |
+| `task` | La tarea de mantenimiento (en la ventana, con su nombre); detrás van sus cifras (abajo) |
+
+Las cifras de una tarea de mantenimiento (`maintenance_ran`, `maintenance_scheduled` y `maintenance_failed`) dicen cuántos hubo de cada cosa; solo `freed` va en KB:
+
+| Clave | Qué es |
+|---|---|
+| `checked`, `changed`, `removed`, `skipped`, `pending`, `measured`, `missing` | En varias tareas: lo comprobado, lo nuevo o cambiado, lo eliminado, lo que no se pudo mirar, lo que queda para la próxima vez, lo medido y lo que ya no estaba |
+| `disabled`, `updated`, `groups`, `unknown`, `lifted` | Cuentas: las desactivadas, las que cambian de grupos o de rol, los grupos puestos al día, las que el directorio no dejó leer y las desbloqueadas |
+| `closed`, `expired`, `withdrawn` | Sesiones caducadas que se cierran; tokens de API que caducaron; tokens preparados que nadie recogió a tiempo |
+| `links`, `events` | Enlaces eliminados, o de los que se avisó porque caducan pronto; entradas antiguas de su actividad |
+| `packages`, `vulnerable`, `advisories`, `behind` | Bibliotecas comprobadas y con vulnerabilidades; vulnerabilidades conocidas; bibliotecas con una versión más nueva |
+| `offsite_failed`, `problems`, `freed` | Copias que no salieron del servidor; problemas de la base de datos; los KB que se liberaron al compactarla |
+| `listed`, `texts`, `moved`, `hashed`, `outside`, `mismatch` | El buscador e *Integridad*: carpetas miradas, textos leídos, archivos movidos, huellas calculadas, cambios hechos fuera de StorageWeb y archivos que no coinciden con su huella |
+| `places`, `adopted`, `leftover` | Carpetas con papelera; huérfanos recuperados; restos eliminados |
+| `incomplete`, `near`, `over` | Cuotas: carpetas demasiado grandes para medirlas enteras, cerca de su límite y por encima |
+| `shares`, `locations`, `down`, `disks`, `failing` | Almacenamiento: carpetas compartidas medidas, ubicaciones, las que no contestan, discos del servidor y ubicaciones que no contestaron |
+| `new`, `worse`, `reminders`, `resolved`, `purged` | Avisos nuevos, los que pasaron a urgentes, los recordados y los resueltos; notificaciones antiguas eliminadas |
 
 ### Qué se apunta
 
@@ -136,7 +178,7 @@ El detalle son siempre pares `clave=valor` separados por espacios: `size=1532 vi
 | `disk_browsed` | `info` | Un administrador abre una carpeta del disco del servidor en *Almacenamiento → Disco del servidor → Explorar* (solo lectura; *target* = la carpeta) |  |
 | `location_enabled` | `info` | Ubicación activa otra vez (a mano; pasada la hora de vuelta lo está sola, sin entrada) |  |
 | `profile_updated` | `info` | El usuario guarda su perfil | `fields=`, los campos guardados |
-| `preferences_updated` | `debug` | Cambio de tema o de idioma (desde el menú; también antes de entrar), de las piezas del Inicio o de los avisos personales | `theme=` o `locale=`; las piezas del [Inicio](../uso/inicio.md), `home=<piezas, en orden>` o `home=default` (*Restablecer*); el explorador, `browse=<columnas>` y `details=off`; las [notificaciones](../uso/cuenta.md#notificaciones) que quiere, `channels=` los canales encendidos y cada canal con las suyas (`email=`, `telegram=`; `none` si ninguna) |
+| `preferences_updated` | `debug` | Cambio de tema o de idioma (desde el menú; también antes de entrar), de las piezas del Inicio o de los avisos personales | `theme=` o `locale=`; las piezas del [Inicio](../uso/inicio.md), `widgets=<piezas, en orden>` o `widgets=default` (*Restablecer*); el explorador, `browse=<columnas>` y `details=off`; las [notificaciones](../uso/cuenta.md#notificaciones) que quiere, `channels=` los canales encendidos y cada canal con las suyas (`email=`, `telegram=`; `none` si ninguna) |
 | `telegram_connected` | `info` | La persona vinculó su Telegram en *Mi perfil → Notificaciones* (sus [avisos personales](../uso/cuenta.md#notificaciones) pueden llegar allí) | `name=`, el nombre del chat |
 | `telegram_disconnected` | `info` | La persona desvinculó su Telegram |  |
 | `alert_snoozed` | `debug` | Un administrador pospuso un aviso del Resumen (vista *Pendientes*); *target* la clave del aviso | `days=` |

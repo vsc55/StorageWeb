@@ -118,7 +118,8 @@ def save_widgets():
     if keys is not None and not isinstance(keys, list):
         return jsonify(error=_("The list of pieces is not valid.")), 400
     saved = home.save(get_db(), settings(), g.user, keys)
-    audit_event("preferences_updated", None, detail_of(home=list(saved) or "none" if keys is not None else "default"))
+    shown = "default" if keys is None else list(saved) or "none"
+    audit_event("preferences_updated", None, detail_of(widgets=shown))
     return jsonify(widgets=saved)
 
 

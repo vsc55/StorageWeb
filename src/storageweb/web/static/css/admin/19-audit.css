@@ -33,7 +33,7 @@
 .audit-fields dt { color: var(--muted); font-size: 13px; }
 .audit-fields dd { margin: 0; min-width: 0; }
 .audit-long { white-space: pre-wrap; overflow-wrap: anywhere; }
-.audit-pairs { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 2px 12px; margin: 6px 0 0;
+.audit-pairs { display: grid; grid-template-columns: fit-content(50%) minmax(0, 1fr); gap: 2px 12px; margin: 6px 0 0;
                padding: 8px 10px; background: var(--bg-soft); border-radius: var(--radius); font-size: 13px; }
 .audit-pairs dt { font-family: var(--font-mono); }
 .audit-pairs dd { margin: 0; overflow-wrap: anywhere; }

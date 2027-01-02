@@ -10,6 +10,7 @@ from .... import audit_levels
 from ....clock import utcnow
 from ....core import audit, people, periods, tokens, vias
 from ....core.audit import page as audit_page
+from ....core.audit.detail_labels import KEY_LABELS
 from ....core.audit.details import detail_of
 from ....i18n import _, _l, ngettext
 from ...context import get_db, settings
@@ -122,19 +123,12 @@ def audit_people():
 
 
 def detail_names() -> dict:
-    """Cómo se llaman, en el modal de una entrada, las claves conocidas de un detalle «clave=valor» y algunos de sus
-    valores (admin/audit-log.js; las demás, tal cual)."""
-    from ....core import integrity  # noqa: PLC0415
-    return {"keys": {"kind": _("Kind"), "size": _("Size"), "size_before": _("Size before"), "size_after": _("Size now"),
-                     "count": _("How many"), "via": _("Way"), "token": _("Token"), "result": _("Result"),
-                     "error": _("Error"), "reason": _("Reason"), "method": _("Method"), "role": _("Role"),
-                     "source": _("Source"), "member": _("Member"), "owner": _("Owner"), "note": _("Note"),
-                     "label": _("Name"), "prefix": _("Token starts with"), "scope": _("Scope"), "replaces": _("Replaces"),
-                     "from": _("From"), "to": _("To"), "since": _("Since"), "until": _("Until"), "task": _("Task"),
-                     "section": _("Page"), "fields": _("Fields"), "path": _("Path"), "where": _("Where"),
-                     "query": _("Search"), "format": _("Format"), "sessions_closed": _("Sessions closed"),
-                     "sha256_before": _("Fingerprint before (SHA-256)"), "sha256_after": _("Fingerprint now (SHA-256)")},
-            "values": {"kind": {k: str(v) for k, v in integrity.KIND_SHORT_LABELS.items()},
+    """Cómo se llaman, en la ventana de una entrada, las claves de un detalle «clave=valor» (core/audit/detail_labels) y
+    algunos de sus valores (admin/audit-log.js; los demás, tal cual)."""
+    from ....core import integrity, maintenance  # noqa: PLC0415
+    return {"keys": {k: str(v) for k, v in KEY_LABELS.items()},
+            "values": {"task": {t.name: str(t.label) for t in maintenance.tasks()},
+                       "kind": {k: str(v) for k, v in integrity.KIND_SHORT_LABELS.items()},
                        "via": {k: str(v) for k, v in vias.VIA_LABELS.items()},
                        "scope": {k: str(v) for k, v in tokens.SCOPE_LABELS.items()}}}
 
