@@ -6,6 +6,17 @@ Secciones de cada versión: *Añadido*, *Cambiado*, *Obsoleto*, *Eliminado*, *Co
 
 ## [Sin publicar]
 
+## [0.13.3] - 2027-01-02
+
+**Todas las páginas y todas las ventanas siguen el mismo diseño.** Lo que hace lo mismo se ve igual y está en el mismo sitio en toda la aplicación. *Notificaciones* estrena su pestaña *Ahora*, y la auditoría llama a cada dato por su nombre.
+
+### Notas de actualización
+
+- **Desde la 0.13.0, la 0.13.1 o la 0.13.2 se actualiza sola**, sin migraciones ni ajustes nuevos. Desde una anterior, lee también las notas de la 0.13.0. Haz antes una copia de seguridad.
+- **Algunos botones cambian de sitio**: *Nueva credencial* y *Nueva ubicación* están en la cabecera de su página, y los de una ventana, siempre al pie.
+- **Si un SIEM o un programa lee el detalle de la auditoría**, mira en *Corregido* los dos datos que cambian de nombre.
+- **La extensión de VS Code no cambia**: sigue siendo la 0.8.20.
+
 ### Añadido
 
 - **Notificaciones tiene su pestaña *Ahora***, como las demás páginas: cuántas se enviaron, las que esperan, las que fallaron y por qué, lo de cada día, cómo va cada canal, lo que más se avisa y lo que ha pasado.
